@@ -10,15 +10,21 @@ namespace Game.Datas.Excels {
 		public int id;
 		public int trapid;
 		public int facility;
+		public string CardID;
+		public string Side;
+		public string FactionBondCount;
 		public string trapname;
 		public int type;
 		public int traplevel;
+		public string CharacterClass;
+		public string AiType;
 		public int property;
 		public int level;
 		public string name;
 		public string name_cn;
 		public float mobileinterval;
 		public float travelingtime;
+		public string Magnification;
 		public float radius;
 		public float viewradius;
 		public string description;
@@ -26,6 +32,7 @@ namespace Game.Datas.Excels {
 		public float healthmax;
 		public float defense;
 		public float shield;
+		public string AtkSpeed;
 		public float speed;
 		public string skillid;
 		public float interval;
@@ -37,6 +44,8 @@ namespace Game.Datas.Excels {
 		public string NumberOfReleases;
 		public string TriggerButton;
 		public float duration;
+		public string DeadTime;
+		public string DieoutTime;
 		public int price;
 		public int unlock;
 		public string chapter;

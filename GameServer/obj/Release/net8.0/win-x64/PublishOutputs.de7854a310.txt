@@ -1,4 +1,5 @@
 D:\BaiduNetdiskDownload\CSharpGame\Publish\GameServer-win-x64\GameServer.exe
+D:\BaiduNetdiskDownload\CSharpGame\Publish\GameServer-win-x64\Configs\Csvs.zip
 D:\BaiduNetdiskDownload\CSharpGame\Publish\GameServer-win-x64\Configs\Csvs\BaseInventory.csv
 D:\BaiduNetdiskDownload\CSharpGame\Publish\GameServer-win-x64\Configs\Csvs\BonuesRuleA.csv
 D:\BaiduNetdiskDownload\CSharpGame\Publish\GameServer-win-x64\Configs\Csvs\BuffAConfig.csv

@@ -14,6 +14,7 @@ namespace Game.Datas.Excels {
 		public string Type;
 		public string TrapLevel;
 		public string Property;
+		public string Magnification;
 		public string Level;
 		public string MobileInterval;
 		public string TravelingTime;

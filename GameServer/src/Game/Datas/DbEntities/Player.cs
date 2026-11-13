@@ -7,6 +7,7 @@ namespace Game.Datas.DBEntities
     ///<summary>
     ///
     ///</summary>
+    [SqlSugar.SugarTable("player")]
     public partial class Player
     {
            public Player(){
