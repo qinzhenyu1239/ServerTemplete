@@ -42,5 +42,8 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public long quantity {get;set;}
 
+           /// <summary>装备穿戴或皮肤启用；数量包含正在使用的那一件。</summary>
+           public bool is_on_use {get;set;}
+
     }
 }

@@ -196,16 +196,24 @@ CREATE TABLE IF NOT EXISTS `player` (
 -- Existing installations: back up player, then run migrations/20261112_001_zombie_player_minimal.sql
 -- followed by migrations/20261112_002_zombie_player_progress.sql.
 
--- 普通道具背包：按玩家和物品ID保存总数量；装备穿戴暂不接入。
+-- 玩家物品：货币、材料、宝箱、装备和皮肤共用；quantity 包含正在使用的那一件。
+-- is_on_use：装备表示已穿戴，皮肤表示当前启用，其他物品保持为0。
 -- 旧云存档 ItemDateList.key 对应 item_id，stack 对应 quantity；dictKey 由客户端重新生成。
 CREATE TABLE IF NOT EXISTS `player_item` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT '记录ID',
   `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
   `item_id` int(11) NOT NULL COMMENT 'Item配置表ID',
   `quantity` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '拥有数量',
+  `is_on_use` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否正在使用：0否，1装备穿戴或皮肤启用',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_player_item` (`player_id`,`item_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家道具背包';
+
+-- 已有数据库升级：重复执行不会重置物品数量或使用状态。
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='is_on_use'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `is_on_use` tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否正在使用：0否，1装备穿戴或皮肤启用'' AFTER `quantity`');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
 
 CREATE TABLE IF NOT EXISTS `player_character` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '角色实例ID',

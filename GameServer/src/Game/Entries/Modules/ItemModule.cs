@@ -30,7 +30,8 @@ namespace Game.Entries.Modules
                 items = result.Items.Select(item => new PlayerItemMessage
                 {
                     itemId = item.ItemId,
-                    quantity = item.Quantity
+                    quantity = item.Quantity,
+                    isOnUse = item.IsOnUse
                 }).ToList()
             };
         }

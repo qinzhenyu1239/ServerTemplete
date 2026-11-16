@@ -1,0 +1,8 @@
+player_item	CREATE TABLE `player_item` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT '记录ID',
+  `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
+  `item_id` int(11) NOT NULL COMMENT 'Item配置表ID',
+  `quantity` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '拥有数量',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_player_item` (`player_id`,`item_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COMMENT='玩家道具背包'

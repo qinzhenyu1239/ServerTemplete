@@ -40,5 +40,8 @@ namespace Game.Datas.Excels {
 		public string SkinID;
 		public string Lock;
 		public string Chapter;
+		public string RateValue;
+		public string IsonUse;
+		public string EquipmentPrefab;
 	}
 }

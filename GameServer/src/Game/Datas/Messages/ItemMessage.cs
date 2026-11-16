@@ -10,6 +10,7 @@ namespace Game.Datas.Messages
     {
         [ProtoMember(1)] public int itemId;
         [ProtoMember(2)] public long quantity;
+        [ProtoMember(3)] public bool isOnUse;
     }
 
     [ProtoContract]

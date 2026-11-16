@@ -2891,6 +2891,8 @@ namespace Framework.Core.Serializer
             output.WriteInt32(message.itemId);
             output.WriteTag(2, WireFormat.WireType.Varint);
             output.WriteInt64(message.quantity);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteBool(message.isOnUse);
         }
 
         private static PlayerItemMessage ReadPlayerItemMessage(CodedInputStream input)
@@ -2907,6 +2909,9 @@ namespace Framework.Core.Serializer
                     case 2:
                         message.quantity = input.ReadInt64();
                         break;
+                    case 3:
+                        message.isOnUse = input.ReadBool();
+                        break;
                     default:
                         input.SkipLastField();
                         break;
@@ -2921,6 +2926,7 @@ namespace Framework.Core.Serializer
             int size = 0;
             size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.itemId);
             size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt64Size(message.quantity);
+            size += CodedOutputStream.ComputeTagSize(3) + 1;
             return size;
         }
 

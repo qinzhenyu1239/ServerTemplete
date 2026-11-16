@@ -13,6 +13,7 @@ namespace Game.Core.GM_Item
     {
         public int ItemId { get; init; }
         public long Quantity { get; init; }
+        public bool IsOnUse { get; init; }
     }
 
     public sealed class ItemInventoryResult

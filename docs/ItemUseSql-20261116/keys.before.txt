@@ -1,0 +1,4 @@
+PRIMARY	0	1	id
+uk_player_item	0	1	player_id
+uk_player_item	0	2	item_id
+32

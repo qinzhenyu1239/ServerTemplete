@@ -1,0 +1,7 @@
+PASS imported only the player_item upgrade block into local zombie_game
+PASS is_on_use tinyint(1) NOT NULL DEFAULT 0
+PASS all 6 original rows and quantities unchanged
+PASS all existing rows default to unused
+PASS primary/unique indexes and AUTO_INCREMENT unchanged
+PASS repeated upgrade changed no data
+No client, protocol, business code or Excel export changed.

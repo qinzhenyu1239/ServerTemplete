@@ -25,15 +25,18 @@ namespace Game.Core.GM_Item
         {
             if (entity.uItem.quantities == null)
                 ReloadItemComponent(entity);
+            entity.uItem.usedItemIds ??= new HashSet<int>();
         }
 
         public void ReloadItemComponent(GM_PlayerEntity entity)
         {
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            entity.uItem.quantities = db.Queryable<Player_item>()
+            var rows = db.Queryable<Player_item>()
                 .Where(item => item.player_id == entity.uPlayer.playerInfo.id)
-                .ToList()
-                .ToDictionary(item => item.item_id, item => item.quantity);
+                .ToList();
+            entity.uItem.quantities = rows.ToDictionary(item => item.item_id, item => item.quantity);
+            entity.uItem.usedItemIds = rows.Where(item => item.quantity > 0 && item.is_on_use)
+                .Select(item => item.item_id).ToHashSet();
         }
 
         public Dictionary<int, long> GetQuantities(long playerId, params int[] itemIds)
@@ -73,19 +76,11 @@ namespace Game.Core.GM_Item
         {
             try
             {
-                IReadOnlyDictionary<int, long> quantities = ReadAllQuantities(playerId);
                 return new ItemInventoryResult
                 {
                     Status = ItemInventoryStatus.Success,
-                    Items = quantities
-                        .Where(item => item.Value > 0)
-                        .OrderBy(item => item.Key)
-                        .Select(item => new PlayerItemSnapshot
-                        {
-                            ItemId = item.Key,
-                            Quantity = item.Value
-                        })
-                        .ToList()
+                    Items = ReadAllItems(playerId).Where(item => item.Quantity > 0)
+                        .OrderBy(item => item.ItemId).ToList()
                 };
             }
             catch (Exception exception)
@@ -96,26 +91,33 @@ namespace Game.Core.GM_Item
             }
         }
 
-        private IReadOnlyDictionary<int, long> ReadAllQuantities(long playerId)
+        private IReadOnlyList<PlayerItemSnapshot> ReadAllItems(long playerId)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity != null)
             {
                 EnsureLoaded(entity);
-                return new Dictionary<int, long>(entity.uItem.quantities);
+                return entity.uItem.quantities.Select(item => new PlayerItemSnapshot
+                {
+                    ItemId = item.Key, Quantity = item.Value,
+                    IsOnUse = entity.uItem.usedItemIds.Contains(item.Key)
+                }).ToList();
             }
 
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             return db.Queryable<Player_item>()
                 .Where(item => item.player_id == playerId)
                 .ToList()
-                .ToDictionary(item => item.item_id, item => item.quantity);
+                .Select(item => new PlayerItemSnapshot
+                {
+                    ItemId = item.item_id, Quantity = item.quantity, IsOnUse = item.is_on_use
+                }).ToList();
         }
 
         private static void InvalidateItemComponent(long playerId)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
-            if (entity != null) entity.uItem.quantities = null;
+            if (entity != null) { entity.uItem.quantities = null; entity.uItem.usedItemIds = null; }
         }
 
         // Caller owns the transaction. Lock even missing rows before checking additions.
@@ -148,7 +150,11 @@ namespace Game.Core.GM_Item
         {
             var entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity?.uItem.quantities == null) return;
-            foreach (var pair in quantities) entity.uItem.quantities[pair.Key] = pair.Value;
+            foreach (var pair in quantities)
+            {
+                entity.uItem.quantities[pair.Key] = pair.Value;
+                if (pair.Value <= 0) entity.uItem.usedItemIds?.Remove(pair.Key);
+            }
         }
     }
 }
