@@ -293,6 +293,10 @@ namespace Framework.Core.Serializer
                 {
                     WriteResPullingPlayerData(output, value69);
                 }
+                else if (source is ResPullingRank rankResponse)
+                {
+                    WriteResPullingRank(output, rankResponse);
+                }
                 else if (source is ResRecvBonues value70)
                 {
                     WriteResRecvBonues(output, value70);
@@ -545,6 +549,7 @@ namespace Framework.Core.Serializer
                 else if (messageType == typeof(ResExchangeProduct)) message = ReadResExchangeProduct(input);
                 else if (messageType == typeof(ResPullingMailMsg)) message = ReadResPullingMailMsg(input);
                 else if (messageType == typeof(ResPullingPlayerData)) message = ReadResPullingPlayerData(input);
+                else if (messageType == typeof(ResPullingRank)) message = ReadResPullingRank(input);
                 else if (messageType == typeof(ResRecvBonues)) message = ReadResRecvBonues(input);
                 else if (messageType == typeof(ResRecvLoginBonues)) message = ReadResRecvLoginBonues(input);
                 else if (messageType == typeof(ResSelectPlayer)) message = ReadResSelectPlayer(input);
@@ -5375,6 +5380,72 @@ namespace Framework.Core.Serializer
             return size;
         }
 
+        private static void WriteResPullingRank(CodedOutputStream output, ResPullingRank message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.selfIndex);
+            if (message.ranks != null)
+                foreach (RankItem item in message.ranks)
+                    WriteMessage(output, 3, item, WriteRankItem, ComputeSizeRankItem);
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt64(message.totalCount);
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt64(message.selfRank);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(6, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+        }
+
+        private static ResPullingRank ReadResPullingRank(CodedInputStream input)
+        {
+            var message = new ResPullingRank();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1: message.status = input.ReadInt32(); break;
+                    case 2: message.selfIndex = input.ReadInt32(); break;
+                    case 3: message.ranks = Append(message.ranks, ReadMessage(input, ReadRankItem)); break;
+                    case 4: message.totalCount = input.ReadInt64(); break;
+                    case 5: message.selfRank = input.ReadInt64(); break;
+                    case 6: message.errorMessage = input.ReadString(); break;
+                    default: input.SkipLastField(); break;
+                }
+            }
+            return message;
+        }
+
+        private static RankItem[] Append(RankItem[] items, RankItem item)
+        {
+            if (items == null) return new[] { item };
+            Array.Resize(ref items, items.Length + 1);
+            items[^1] = item;
+            return items;
+        }
+
+        private static int ComputeSizeResPullingRank(ResPullingRank message)
+        {
+            if (message == null) return 0;
+            int size = CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status) +
+                       CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.selfIndex) +
+                       CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt64Size(message.totalCount) +
+                       CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt64Size(message.selfRank);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.ranks != null)
+                foreach (RankItem item in message.ranks)
+                {
+                    int childSize = ComputeSizeRankItem(item);
+                    size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            return size;
+        }
+
         private static void WriteRankItem(CodedOutputStream output, RankItem message)
         {
             if (message.unick != null)
@@ -5386,6 +5457,12 @@ namespace Framework.Core.Serializer
             output.WriteInt32(message.value);
             output.WriteTag(3, WireFormat.WireType.Varint);
             output.WriteInt32(message.uface);
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt64(message.playerId);
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt64(message.createTime);
+            output.WriteTag(6, WireFormat.WireType.Varint);
+            output.WriteInt32(message.rankNo);
         }
 
         private static RankItem ReadRankItem(CodedInputStream input)
@@ -5405,6 +5482,15 @@ namespace Framework.Core.Serializer
                     case 3:
                         message.uface = input.ReadInt32();
                         break;
+                    case 4:
+                        message.playerId = input.ReadInt64();
+                        break;
+                    case 5:
+                        message.createTime = input.ReadInt64();
+                        break;
+                    case 6:
+                        message.rankNo = input.ReadInt32();
+                        break;
                     default:
                         input.SkipLastField();
                         break;
@@ -5421,6 +5507,9 @@ namespace Framework.Core.Serializer
                 size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeStringSize(message.unick);
             size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.value);
             size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt32Size(message.uface);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt64Size(message.playerId);
+            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt64Size(message.createTime);
+            size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeInt32Size(message.rankNo);
             return size;
         }
 

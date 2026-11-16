@@ -1,48 +1,33 @@
-﻿using StackExchange.Redis;
+using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Game.Core.Db
 {
-    public class RedisService
+    public sealed class RedisService
     {
-        public static RedisService Instance = new RedisService();
-
+        public static RedisService Instance { get; } = new();
         private ConnectionStringSettings redisIpAddr;
         private ConnectionStringSettings redisPort;
-
-        private readonly object connectionLock = new object();
+        private readonly object connectionLock = new();
         private ConnectionMultiplexer connection;
 
-
-        public void Init() {
-            this.redisIpAddr = ConfigurationManager.ConnectionStrings["redisIpAddr"];
-            this.redisPort = ConfigurationManager.ConnectionStrings["redisPort"];
+        public void Init()
+        {
+            redisIpAddr = ConfigurationManager.ConnectionStrings["redisIpAddr"];
+            redisPort = ConfigurationManager.ConnectionStrings["redisPort"];
         }
 
         private ConnectionMultiplexer GetConnection()
         {
-            if (connection != null && connection.IsConnected)
-            {
-                return connection;
-            }
-
+            if (connection != null && connection.IsConnected) return connection;
             lock (connectionLock)
             {
-                if (connection != null && connection.IsConnected)
-                {
-                    return connection;
-                }
-
+                if (connection != null && connection.IsConnected) return connection;
+                if (redisIpAddr == null || redisPort == null) Init();
                 if (redisIpAddr == null || redisPort == null)
-                {
-                    Init();
-                }
-
+                    throw new InvalidOperationException("Redis connection settings are missing.");
                 connection?.Dispose();
                 connection = ConnectionMultiplexer.Connect(new ConfigurationOptions
                 {
@@ -54,15 +39,9 @@ namespace Game.Core.Db
             }
         }
 
-        public IDatabase GetAuthDatabase()
-        {
-            return GetConnection().GetDatabase(4);
-        }
-
-        public ISubscriber GetSubscriber()
-        {
-            return GetConnection().GetSubscriber();
-        }
+        private IDatabase GetDatabase(int database) => GetConnection().GetDatabase(database);
+        public IDatabase GetAuthDatabase() => GetDatabase(4);
+        public ISubscriber GetSubscriber() => GetConnection().GetSubscriber();
 
         public void Shutdown()
         {
@@ -74,47 +53,43 @@ namespace Game.Core.Db
             }
         }
 
+        public void SortedSetAdd(string name, string key, double value, int database = 3) =>
+            GetDatabase(database).SortedSetAdd(name, key, value);
 
-        public void SortedSetAdd(string name, string key, int value) {
-            try {
-                ConfigurationOptions configurationOptions = new ConfigurationOptions
-                {
-                    EndPoints = { { this.redisIpAddr.ConnectionString, int.Parse(this.redisPort.ConnectionString) } },
-                };
-                ConnectionMultiplexer connection = ConnectionMultiplexer.Connect(configurationOptions);
-
-                IDatabase database = connection.GetDatabase(3);
-                database.SortedSetAdd(name, key, value);
-
-                connection.Close();
-                connection.Dispose();
-            } catch (Exception e) { 
-
-            }
-            
-        }
-
-
-        public SortedSetEntry[] SortedSetRangeByRankWithScores(string rankName, int num) {
-            try {
-                ConfigurationOptions configurationOptions = new ConfigurationOptions
-                {
-                    EndPoints = { { this.redisIpAddr.ConnectionString, int.Parse(this.redisPort.ConnectionString) } },
-                };
-                ConnectionMultiplexer connection = ConnectionMultiplexer.Connect(configurationOptions);
-
-                IDatabase database = connection.GetDatabase(3);
-                SortedSetEntry[] rankValueWithScore = database.SortedSetRangeByRankWithScores(rankName, 0, num, Order.Descending);
-
-                connection.Close();
-                connection.Dispose();
-
-                return rankValueWithScore;
-
-            } catch (Exception) { 
+        public void SortedSetReplace(string name, IReadOnlyCollection<SortedSetEntry> entries, int database = 3)
+        {
+            IDatabase db = GetDatabase(database);
+            if (entries.Count == 0)
+            {
+                db.KeyDelete(name);
+                return;
             }
 
-            return null;
+            // Build under an isolated key, then swap it into place so readers never
+            // observe a partially rebuilt leaderboard.
+            string temporaryName = $"{name}:rebuild:{Guid.NewGuid():N}";
+            try
+            {
+                db.SortedSetAdd(temporaryName, new List<SortedSetEntry>(entries).ToArray());
+                db.KeyRename(temporaryName, name, When.Always);
+            }
+            finally
+            {
+                db.KeyDelete(temporaryName);
+            }
         }
+
+        public SortedSetEntry[] SortedSetRangeByRankWithScores(string rankName, int limit,
+            Order order = Order.Descending, int database = 3)
+        {
+            if (limit <= 0) return Array.Empty<SortedSetEntry>();
+            return GetDatabase(database).SortedSetRangeByRankWithScores(rankName, 0, limit - 1, order);
+        }
+
+        public long SortedSetLength(string rankName, int database = 3) =>
+            GetDatabase(database).SortedSetLength(rankName);
+
+        public long? SortedSetRank(string rankName, string key, Order order = Order.Ascending, int database = 3) =>
+            GetDatabase(database).SortedSetRank(rankName, key, order);
     }
 }

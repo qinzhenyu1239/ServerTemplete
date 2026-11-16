@@ -4,7 +4,7 @@ set "SCRIPT_DIR=%~dp0tools\LubanExcelToCsv"
 
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass ^
   -File "%SCRIPT_DIR%\Export-LubanExcelToCsv.ps1" ^
-  -ConfigPath "%SCRIPT_DIR%\LubanExcelToCsv.json"
+  -ConfigPath "%SCRIPT_DIR%\LubanExcelToCsv.json" %*
 
 set "EXIT_CODE=%ERRORLEVEL%"
 echo.

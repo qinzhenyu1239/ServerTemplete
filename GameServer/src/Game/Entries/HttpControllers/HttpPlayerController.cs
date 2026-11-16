@@ -369,7 +369,7 @@ namespace Game.Entries.HttpControllers
             
             if (msg is ReqPullingRank)
             {
-                return PlayerModule.Instance.HandlerReqPullingRank(null, (ReqPullingRank)msg, this.openIdToPlayerId[openId]);
+                return RankModule.Instance.HandlerPullingRank(null, (ReqPullingRank)msg, this.openIdToPlayerId[openId]);
             }
 
             return null;

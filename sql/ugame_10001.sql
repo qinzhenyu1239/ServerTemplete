@@ -12,11 +12,11 @@
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 
 
--- 导出 auth_10001 的数据库结构
-CREATE DATABASE IF NOT EXISTS `auth_10001` /*!40100 DEFAULT CHARACTER SET utf8 */;
-USE `auth_10001`;
+-- 导出 zombie_auth 的数据库结构
+CREATE DATABASE IF NOT EXISTS `zombie_auth` /*!40100 DEFAULT CHARACTER SET utf8 */;
+USE `zombie_auth`;
 
--- 导出  表 auth_10001.account 结构
+-- 导出  表 zombie_auth.account 结构
 CREATE TABLE IF NOT EXISTS `account` (
   `uid` bigint(20) unsigned NOT NULL COMMENT '玩家唯一的UID号',
   `unick` varchar(32) NOT NULL DEFAULT '""' COMMENT '玩家的昵称',
@@ -37,11 +37,11 @@ CREATE TABLE IF NOT EXISTS `account` (
   UNIQUE KEY `uk_account_uname` (`uname`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='存放我们的玩家信息';
 
--- 导出 ugame_10001 的数据库结构
-CREATE DATABASE IF NOT EXISTS `ugame_10001` /*!40100 DEFAULT CHARACTER SET utf8 */;
-USE `ugame_10001`;
+-- 导出 zombie_game 的数据库结构
+CREATE DATABASE IF NOT EXISTS `zombie_game` /*!40100 DEFAULT CHARACTER SET utf8 */;
+USE `zombie_game`;
 
--- 导出  表 ugame_10001.bonues 结构
+-- 导出  表 zombie_game.bonues 结构
 CREATE TABLE IF NOT EXISTS `bonues` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '领取奖励的唯一ID号',
   `uid` bigint(20) NOT NULL COMMENT '用户的UID',
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS `bonues` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='玩家奖励管理';
 
--- 导出  表 ugame_10001.gamegoods 结构
+-- 导出  表 zombie_game.gamegoods 结构
 CREATE TABLE IF NOT EXISTS `gamegoods` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '物品实例ID号',
   `uid` bigint(20) NOT NULL COMMENT '用户的UID',
@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS `gamegoods` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='玩家当前的任务实例列表';
 
--- 导出  表 ugame_10001.gametask 结构
+-- 导出  表 zombie_game.gametask 结构
 CREATE TABLE IF NOT EXISTS `gametask` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '任务实例ID号',
   `uid` bigint(20) NOT NULL COMMENT '用户的UID',
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS `gametask` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='玩家当前的任务实例列表';
 
--- 导出  表 ugame_10001.loginbonues 结构
+-- 导出  表 zombie_game.loginbonues 结构
 CREATE TABLE IF NOT EXISTS `loginbonues` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '领取奖励的唯一ID号',
   `uid` bigint(20) NOT NULL COMMENT '用户的UID',
@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS `loginbonues` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='登陆奖励管理';
 
--- 导出  表 ugame_10001.playerreddot 结构
+-- 导出  表 zombie_game.playerreddot 结构
 CREATE TABLE IF NOT EXISTS `playerreddot` (
   `playerId` bigint NOT NULL COMMENT '玩家ID',
   `nodeId` int NOT NULL COMMENT '红点叶子节点ID',
@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS `playerreddot` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家红点状态';
 
 
--- 导出  表 ugame_10001.mailmessage 结构
+-- 导出  表 zombie_game.mailmessage 结构
 CREATE TABLE IF NOT EXISTS `mailmessage` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '邮件唯一ID',
   `fromPlayerId` bigint NOT NULL DEFAULT -1 COMMENT '发件玩家，系统为-1',
@@ -134,122 +134,70 @@ CREATE TABLE IF NOT EXISTS `mailattachment` (
   PRIMARY KEY (`mailId`,`sortOrder`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='邮件附件快照';
 
+-- 排行榜活动与结算记录
+-- activity 同时保存活动实例、周期信息和当前运行状态；实时分数由各业务表保存。
+-- rank_settlement 保存活动结束后的最终排名以及奖励邮件发放状态。
+CREATE TABLE IF NOT EXISTS `activity` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '活动实例ID',
+  `activity_code` varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '活动唯一编码',
+  `activity_type` int(11) NOT NULL COMMENT '活动类型：每日、每周、赛季、限时活动',
+  `rank_type` int(11) NOT NULL DEFAULT '0' COMMENT '关联排行榜类型',
+  `period_code` varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '周期或活动轮次编码',
+  `name` varchar(128) NOT NULL COMMENT '活动名称快照',
+  `start_time` bigint(20) NOT NULL COMMENT '活动开始Unix秒',
+  `end_time` bigint(20) NOT NULL COMMENT '活动结束Unix秒',
+  `settle_time` bigint(20) NOT NULL DEFAULT '0' COMMENT '计划结算Unix秒，0表示未设置',
+  `status` int(11) NOT NULL DEFAULT '0' COMMENT '0准备中，1进行中，2已冻结，3结算中，4发奖中，5已结算，6已关闭',
+  `frozen_time` bigint(20) NOT NULL DEFAULT '0' COMMENT '实际冻结Unix秒',
+  `settled_time` bigint(20) NOT NULL DEFAULT '0' COMMENT '实际结算完成Unix秒',
+  `reward_finished_time` bigint(20) NOT NULL DEFAULT '0' COMMENT '奖励发放完成Unix秒',
+  `last_error` varchar(512) DEFAULT NULL COMMENT '最近一次处理错误',
+  `version` int(11) NOT NULL DEFAULT '0' COMMENT '乐观锁版本',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_activity_period` (`activity_code`,`period_code`),
+  KEY `idx_activity_status_time` (`status`,`start_time`,`end_time`),
+  KEY `idx_activity_rank_type` (`rank_type`,`status`,`end_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='排行榜活动实例及运行状态';
 
--- 导出  表 ugame_10001.player 结构
+CREATE TABLE IF NOT EXISTS `rank_settlement` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '结算记录ID',
+  `activity_id` bigint(20) NOT NULL COMMENT '活动实例ID，对应activity.id',
+  `player_id` bigint(20) NOT NULL COMMENT '玩家ID，对应player.id',
+  `rank_no` int(11) NOT NULL COMMENT '最终名次，从1开始',
+  `score` bigint(20) NOT NULL DEFAULT '0' COMMENT '结算时最终分数',
+  `reward_status` int(11) NOT NULL DEFAULT '0' COMMENT '0待发放，1发送中，2已发送，3失败',
+  `mail_id` bigint(20) NOT NULL DEFAULT '0' COMMENT '奖励邮件ID',
+  `settled_time` bigint(20) NOT NULL COMMENT '结算Unix秒',
+  `reward_attempts` int(11) NOT NULL DEFAULT '0' COMMENT '奖励发送尝试次数',
+  `reward_error` varchar(512) DEFAULT NULL COMMENT '最近一次奖励发送错误',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_rank_settlement_player` (`activity_id`,`player_id`),
+  KEY `idx_rank_settlement_rank` (`activity_id`,`rank_no`),
+  KEY `idx_rank_settlement_reward` (`activity_id`,`reward_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='排行榜活动最终结算与奖励发放记录';
+
+
+-- 导出  表 zombie_game.player 结构
 CREATE TABLE IF NOT EXISTS `player` (
   `id` bigint(20) NOT NULL DEFAULT '10000' COMMENT 'playerId',
   `accountId` bigint(20) NOT NULL DEFAULT '0' COMMENT '账号ID',
-  `level` int(11) NOT NULL DEFAULT '1' COMMENT '等级',
   `name` varchar(128) DEFAULT NULL COMMENT '用户名字',
   `avatarId` int(11) NOT NULL DEFAULT '0' COMMENT '头像ID，0表示未设置',
-  `guildId` bigint(20) NOT NULL DEFAULT '0' COMMENT '公会ID，0表示未加入公会',
-  `titleId` int(11) NOT NULL DEFAULT '0' COMMENT '称号ID，0表示未佩戴称号',
-  `signature` varchar(255) CHARACTER SET utf8mb4 NOT NULL DEFAULT '' COMMENT '个性签名',
   `createTime` bigint(20) NOT NULL DEFAULT '0' COMMENT '创建角色Unix秒时间戳，0表示未知',
-  `avatarFrameId` int(11) NOT NULL DEFAULT '0' COMMENT '头像框ID，0表示未设置',
-  `backgroundId` int(11) NOT NULL DEFAULT '0' COMMENT '资料背景ID，0表示默认背景',
-  `displayAchievementIds` varchar(255) NOT NULL DEFAULT '[0,0,0,0,0,0,0]' COMMENT '展示成就ID的JSON数组，固定7项，按槽位排序，0表示空位',
-  `displayCharacterIds` varchar(255) NOT NULL DEFAULT '[0,0,0,0,0,0]' COMMENT '展示角色实例ID的JSON数组，关联player_character.id，固定6项，按槽位排序，0表示空位',
-  `usex` int(11) NOT NULL DEFAULT '0',
-  `job` int(11) NOT NULL DEFAULT '0' COMMENT '职业',
-  `exp` int(11) NOT NULL DEFAULT '0' COMMENT '经验',
-  `HP` int(11) NOT NULL DEFAULT '0' COMMENT '玩家当前的HP',
-  `MP` int(11) NOT NULL DEFAULT '0' COMMENT '玩家当前的MP',
-  `equipment` varchar(128) DEFAULT NULL COMMENT '装备情况',
-  `ucoin` int(11) NOT NULL DEFAULT '0' COMMENT '玩家的金币,游戏，奖励，卖装备获取, 购买消耗品',
-  `umoney` int(11) NOT NULL DEFAULT '0' COMMENT '玩家的元宝, 充值可以获得',
-  `lastDailyReset` bigint(255) DEFAULT NULL,
-  `vipRightJson` varchar(255) DEFAULT NULL COMMENT 'VIP特权',
-  `platform` varchar(255) DEFAULT NULL COMMENT '用户在哪个平台',
   `status` int(11) NOT NULL DEFAULT '0' COMMENT '账号的状态',
+  `baseLevel` int(11) NOT NULL DEFAULT '1' COMMENT '基地等级',
+  `mainStage` int(11) NOT NULL DEFAULT '1' COMMENT '主线关卡章节编号',
+  `resonanceLevel` int(11) NOT NULL DEFAULT '0' COMMENT '共鸣等级',
+  `towerStage` int(11) NOT NULL DEFAULT '0' COMMENT '爬塔关卡',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
 
--- 兼容已有player表：仅添加缺少的资料字段，重复执行不会重复添加列（兼容MySQL 5.7）。
-SET @player_profile_sql = IF(
-  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'player' AND column_name = 'avatarId'),
-  'SELECT 1',
-  'ALTER TABLE `player` ADD COLUMN `avatarId` int(11) NOT NULL DEFAULT 0 COMMENT ''头像ID，0表示未设置'' AFTER `name`'
-);
-PREPARE player_profile_statement FROM @player_profile_sql;
-EXECUTE player_profile_statement;
-DEALLOCATE PREPARE player_profile_statement;
 
-SET @player_profile_sql = IF(
-  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'player' AND column_name = 'guildId'),
-  'SELECT 1',
-  'ALTER TABLE `player` ADD COLUMN `guildId` bigint(20) NOT NULL DEFAULT 0 COMMENT ''公会ID，0表示未加入公会'' AFTER `avatarId`'
-);
-PREPARE player_profile_statement FROM @player_profile_sql;
-EXECUTE player_profile_statement;
-DEALLOCATE PREPARE player_profile_statement;
+-- Existing installations: back up player, then run migrations/20261112_001_zombie_player_minimal.sql
+-- followed by migrations/20261112_002_zombie_player_progress.sql.
 
-SET @player_profile_sql = IF(
-  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'player' AND column_name = 'titleId'),
-  'SELECT 1',
-  'ALTER TABLE `player` ADD COLUMN `titleId` int(11) NOT NULL DEFAULT 0 COMMENT ''称号ID，0表示未佩戴称号'' AFTER `guildId`'
-);
-PREPARE player_profile_statement FROM @player_profile_sql;
-EXECUTE player_profile_statement;
-DEALLOCATE PREPARE player_profile_statement;
-
-SET @player_profile_sql = IF(
-  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'player' AND column_name = 'signature'),
-  'SELECT 1',
-  'ALTER TABLE `player` ADD COLUMN `signature` varchar(255) CHARACTER SET utf8mb4 NOT NULL DEFAULT '''' COMMENT ''个性签名'' AFTER `titleId`'
-);
-PREPARE player_profile_statement FROM @player_profile_sql;
-EXECUTE player_profile_statement;
-DEALLOCATE PREPARE player_profile_statement;
-
-SET @player_profile_sql = IF(
-  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'player' AND column_name = 'createTime'),
-  'SELECT 1',
-  'ALTER TABLE `player` ADD COLUMN `createTime` bigint(20) NOT NULL DEFAULT 0 COMMENT ''创建角色Unix秒时间戳，0表示未知'' AFTER `signature`'
-);
-PREPARE player_profile_statement FROM @player_profile_sql;
-EXECUTE player_profile_statement;
-DEALLOCATE PREPARE player_profile_statement;
-
--- MySQL 5.7的JSON列不支持非NULL默认值，展示槽位使用varchar保存JSON数组文本。
--- 数组长度、ID有效性、重复ID和归属由服务端保存时校验。
-SET @player_profile_sql = IF(
-  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'player' AND column_name = 'avatarFrameId'),
-  'SELECT 1',
-  'ALTER TABLE `player` ADD COLUMN `avatarFrameId` int(11) NOT NULL DEFAULT 0 COMMENT ''头像框ID，0表示未设置'' AFTER `createTime`'
-);
-PREPARE player_profile_statement FROM @player_profile_sql;
-EXECUTE player_profile_statement;
-DEALLOCATE PREPARE player_profile_statement;
-
-SET @player_profile_sql = IF(
-  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'player' AND column_name = 'backgroundId'),
-  'SELECT 1',
-  'ALTER TABLE `player` ADD COLUMN `backgroundId` int(11) NOT NULL DEFAULT 0 COMMENT ''资料背景ID，0表示默认背景'' AFTER `avatarFrameId`'
-);
-PREPARE player_profile_statement FROM @player_profile_sql;
-EXECUTE player_profile_statement;
-DEALLOCATE PREPARE player_profile_statement;
-
-SET @player_profile_sql = IF(
-  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'player' AND column_name = 'displayAchievementIds'),
-  'SELECT 1',
-  'ALTER TABLE `player` ADD COLUMN `displayAchievementIds` varchar(255) NOT NULL DEFAULT ''[0,0,0,0,0,0,0]'' COMMENT ''展示成就ID的JSON数组，固定7项，按槽位排序，0表示空位'' AFTER `backgroundId`'
-);
-PREPARE player_profile_statement FROM @player_profile_sql;
-EXECUTE player_profile_statement;
-DEALLOCATE PREPARE player_profile_statement;
-
-SET @player_profile_sql = IF(
-  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'player' AND column_name = 'displayCharacterIds'),
-  'SELECT 1',
-  'ALTER TABLE `player` ADD COLUMN `displayCharacterIds` varchar(255) NOT NULL DEFAULT ''[0,0,0,0,0,0]'' COMMENT ''展示角色实例ID的JSON数组，关联player_character.id，固定6项，按槽位排序，0表示空位'' AFTER `displayAchievementIds`'
-);
-PREPARE player_profile_statement FROM @player_profile_sql;
-EXECUTE player_profile_statement;
-DEALLOCATE PREPARE player_profile_statement;
-
--- 抽奖使用的玩家角色、道具、保底和记录表。全部使用 InnoDB，确保一次抽奖可原子提交。
+-- 普通道具背包：按玩家和物品ID保存总数量；装备穿戴暂不接入。
+-- 旧云存档 ItemDateList.key 对应 item_id，stack 对应 quantity；dictKey 由客户端重新生成。
 CREATE TABLE IF NOT EXISTS `player_item` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT '记录ID',
   `player_id` bigint(20) NOT NULL COMMENT '玩家ID',

@@ -79,11 +79,6 @@ namespace Game.Entries.Controllers
 
 
         [RequestMapping]
-        public object DoReqPullingRank(IdSession s, ReqPullingRank req, long playerId) {
-            return PlayerModule.Instance.HandlerReqPullingRank(s, req, playerId);
-        }
-
-        [RequestMapping]
         public object DoReqPullingPackData(IdSession s, ReqPullingPackData req, long playerId) {
             return PlayerModule.Instance.HandlerReqPullingPackData(s, req, playerId);
         }

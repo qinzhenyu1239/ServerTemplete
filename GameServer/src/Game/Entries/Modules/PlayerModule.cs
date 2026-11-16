@@ -464,10 +464,6 @@ namespace Game.Entries.Modules
             return MailModule.Instance.HandlerReqPullingMailMsg(s, req, playerId);
         }
 
-        public ResPullingRank HandlerReqPullingRank(IdSession s, ReqPullingRank req, long playerId) {
-            return new ResPullingRank { status = (int)(playerId <= 0 ? Respones.AccountIsNotLogin : Respones.InvalidOpt) };
-        }
-
         public void HandlerReqEnterLogicServer(IdSession s, ReqEnterLogicServer req, long playerId)
         {
             ResEnterLogicServer res = new ResEnterLogicServer();

@@ -289,6 +289,7 @@ namespace Game{
     public enum RankType
     {
         WorldCoin = 100001,
+        RegistrationTime = 100002,
 
         // ...
 

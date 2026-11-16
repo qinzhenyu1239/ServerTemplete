@@ -1,6 +1,8 @@
 [CmdletBinding()]
 param(
-    [string]$ConfigPath
+    [string]$ConfigPath,
+    [string[]]$TableName,
+    [switch]$ValidateOnly
 )
 
 Set-StrictMode -Version Latest
@@ -116,12 +118,36 @@ if (-not (Test-Path -LiteralPath $sourceDirectory -PathType Container)) {
 if (-not (Test-Path -LiteralPath $csvOutputDirectory -PathType Container)) {
     throw "CSV output directory does not exist: $csvOutputDirectory"
 }
-[System.IO.Directory]::CreateDirectory($excelCopyDirectory) | Out-Null
-
 $enabledTables = @($config.tables | Where-Object { $_.enabled })
+if ($TableName) {
+    $requestedNames = @($TableName | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)
+    foreach ($name in $requestedNames) {
+        if (@($config.tables | Where-Object { $_.name -eq $name }).Count -ne 1) {
+            throw "Unknown or duplicate table name '$name'. Add it to $resolvedConfigPath first."
+        }
+    }
+    $enabledTables = @($config.tables | Where-Object { $_.name -in $requestedNames })
+}
 if ($enabledTables.Count -eq 0) {
     throw 'No enabled tables were found in the conversion configuration.'
 }
+
+# Check every selected workbook before copying or exporting any table.
+foreach ($table in $enabledTables) {
+    $sourceWorkbook = Join-Path $sourceDirectory ([string]$table.workbook)
+    if (-not (Test-Path -LiteralPath $sourceWorkbook -PathType Leaf)) {
+        throw "Source workbook does not exist for table '$($table.name)': $sourceWorkbook"
+    }
+}
+Write-Host "Source: $sourceDirectory"
+Write-Host "Workbook copies: $excelCopyDirectory"
+Write-Host "CSV output: $csvOutputDirectory"
+Write-Host "Selected tables: $($enabledTables.name -join ', ')"
+if ($ValidateOnly) {
+    Write-Host 'Validation completed. No workbook was opened, copied or exported.'
+    return
+}
+[System.IO.Directory]::CreateDirectory($excelCopyDirectory) | Out-Null
 
 $application = New-SpreadsheetApplication
 $application.Visible = $false

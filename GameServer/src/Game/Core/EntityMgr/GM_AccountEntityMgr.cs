@@ -1,6 +1,7 @@
 using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.GM_Auth;
+using Game.Core.GM_Rank;
 using Game.Debug;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
@@ -10,6 +11,7 @@ using SqlSugar;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -278,6 +280,45 @@ namespace Game.Core.EntityMgr
             return player == null ? null : AttachPlayer(player);
         }
 
+        /// <summary>
+        /// Cache-first batch player lookup. Only cache misses touch the database,
+        /// and loaded rows are attached back to the shared player cache.
+        /// </summary>
+        public Dictionary<long, Player> GetPlayersByIds(IEnumerable<long> playerIds)
+        {
+            var ids = (playerIds ?? Enumerable.Empty<long>())
+                .Where(id => id > 0)
+                .Distinct()
+                .ToArray();
+            var result = new Dictionary<long, Player>(ids.Length);
+            var misses = new List<long>();
+
+            foreach (long playerId in ids)
+            {
+                if (accountIdsByPlayerId.TryGetValue(playerId, out long accountId) &&
+                    accounts.TryGetValue(accountId, out GM_AccountEntity entity) &&
+                    entity.uPlayer.playerInfo?.id == playerId)
+                {
+                    result[playerId] = entity.uPlayer.playerInfo;
+                }
+                else
+                {
+                    misses.Add(playerId);
+                }
+            }
+
+            if (misses.Count == 0) return result;
+            using var db = DBService.Instance.GetGameInstance();
+            Player[] loaded = db.Queryable<Player>()
+                .Where(player => misses.Contains(player.id))
+                .ToArray();
+            foreach (Player player in loaded)
+            {
+                result[player.id] = AttachPlayer(player);
+            }
+            return result;
+        }
+
         public Player GetPlayerByAccountId(long accountId, int job)
         {
             if (accountId <= 0) return null;
@@ -347,6 +388,7 @@ namespace Game.Core.EntityMgr
             }
 
             // Only this branch created and committed a new character.
+            GM_RankMgr.Instance.RefreshRegistrationRank(player.id, player.createTime);
             MailDebugTool.SendNewPlayerMails(player.id);
             return player;
         }
