@@ -337,6 +337,37 @@ public sealed class MailMySqlTests
         Assert.Equal(-103,MailModule.Instance.HandlerReqUpdateMailMsg(e.Session,new ReqUpdateMailMsg{mailMsgId=b.MailId,status=0},e.PlayerId).status);
     });
 
+    [DatabaseFact, Trait("Category","Database")]
+    public async Task ClaimReturnsOnlyAffectedAbsoluteTotalsAndPreservesUseState() => await Run(async e=>
+    {
+        e.ItemConfigs["2001"] = new Item { id = 2001, type = 6 };
+        e.ItemConfigs["11001"] = new Item { id = 11001, type = 5 };
+        e.ItemConfigs["11002"] = new Item { id = 11002, type = 5 };
+        e.ItemConfigs["10001"] = new Item { id = 10001, type = 1 };
+        await e.Sql($"INSERT INTO player_item(player_id,item_id,quantity,is_on_use) VALUES ({e.PlayerId},2001,2,1),({e.PlayerId},11001,1,1)");
+        e.Entity.uPlayer.playerInfo = new Game.Datas.DBEntities.Player { id = e.PlayerId };
+        Game.Datas.GMEntities.ItemComponent.Reload(e.Entity);
+        var mail = e.Send("gear-and-skin", true, rewards: new[] {
+            new MailReward { ItemId = 2001, Quantity = 1 }, new MailReward { ItemId = 11002, Quantity = 1 },
+            new MailReward { ItemId = 10001, Quantity = 5 } });
+        var response = MailModule.Instance.HandlerClaimMail(e.Session, new ReqMailClaim { mailId = mail.MailId }, e.PlayerId);
+        Assert.Equal(1, response.status);
+        Assert.Equal(3, response.itemQuantities.Count);
+        var gear = response.itemQuantities.Single(x => x.itemId == 2001);
+        Assert.Equal(3, gear.quantity);
+        Assert.Equal(1, await e.Scalar($"SELECT is_on_use FROM player_item WHERE player_id={e.PlayerId} AND item_id=2001"));
+        Assert.False(response.itemQuantities.Single(x => x.itemId == 11002).isOnUse);
+        Assert.DoesNotContain(response.itemQuantities, x => x.itemId == 11001);
+        Assert.Equal(1, await e.Scalar($"SELECT is_on_use FROM player_item WHERE player_id={e.PlayerId} AND item_id=11001"));
+        var repeated = MailModule.Instance.HandlerClaimMail(e.Session, new ReqMailClaim { mailId = mail.MailId }, e.PlayerId);
+        Assert.Equal(1, repeated.status); Assert.Empty(repeated.itemQuantities);
+        Assert.Equal(3, await e.Scalar($"SELECT quantity FROM player_item WHERE player_id={e.PlayerId} AND item_id=2001"));
+        var bulk = e.Send("bulk-gear", true, rewards: new[] { new MailReward { ItemId = 2001, Quantity = 2 } });
+        var all = MailModule.Instance.HandlerClaimAllMail(e.Session, new ReqMailClaimAll(), e.PlayerId);
+        Assert.Equal(5, Assert.Single(all.itemQuantities).quantity);
+        Assert.Equal(1, await e.Scalar($"SELECT is_on_use FROM player_item WHERE player_id={e.PlayerId} AND item_id=2001"));
+    });
+
     private static async Task Run(Func<Environment,Task> test,bool legacy=false)
     {
         string name="codex_mail_"+Guid.NewGuid().ToString("N");
