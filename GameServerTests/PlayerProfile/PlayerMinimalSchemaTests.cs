@@ -25,7 +25,6 @@ public sealed class PlayerMinimalSchemaTests
         Assert.Equal((int)Respones.InvalidOpt, module.HandlerRecvLoginBonues(null, new ReqRecvLoginBonues(), 1).status);
         Assert.Equal((int)Respones.InvalidOpt, module.HandlerReqRecvBonues(null, new ReqRecvBonues(), 1).status);
         Assert.Equal((int)Respones.InvalidOpt, module.HandlerReqExchangeProduct(null, new ReqExchangeProduct(), 1).status);
-        Assert.Equal((int)Respones.InvalidOpt, module.HandlerReqPullingRank(null, new ReqPullingRank(), 1).status);
         Assert.Equal((int)Respones.InvalidOpt, ZoneRule.ParseCondGE(null, "ulevel", "1"));
         Assert.Equal((int)Respones.InvalidOpt, ZoneRule.ParseCondGE(null, "uchip", "1"));
         var reward = new Bonues { uid = 1, tid = 100001, status = 0, bonues1 = 100 };

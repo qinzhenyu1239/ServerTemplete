@@ -1,0 +1,3 @@
+掉落行ID,掉落组ID,奖励配置,掉落模式
+int,int,string,int
+id,Drop_Group_ID,ItemID,Type

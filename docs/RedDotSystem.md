@@ -16,7 +16,7 @@
 
 ## 安装数据库
 
-新建环境使用 `sql/ugame_10001.sql`，其中已同步加入红点表。已有环境在对应游戏数据库执行 `sql/migrations/20261023_001_reddot.sql` 后再启动更新后的游戏服。迁移兼容 MySQL 5.7，可重复执行，不会删除现有数据。
+新建环境使用 `sql/zombie_game.sql`，其中已同步加入红点表。已有环境在对应游戏数据库执行 `sql/migrations/20261023_001_reddot.sql` 后再启动更新后的游戏服。迁移兼容 MySQL 5.7，可重复执行，不会删除现有数据。
 
 本次已撤回所有邮件接入：GM_MailMsgMgr、邮件实体及 PlayerModule 的邮件处理恢复为本功能实施前的代码。没有新增邮件有效期、容量清理、定时扫描或邮件红点写入。迁移脚本只创建 playerreddot，不依赖或修改 mailmessage。
 

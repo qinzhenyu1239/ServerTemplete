@@ -11,6 +11,34 @@
       "workbook": "Item.xlsx",
       "worksheet": "Sheet1",
       "outputCsv": "Item.csv"
+    },
+    {
+      "enabled": true,
+      "name": "Dropgroup",
+      "workbook": "Dropgroup.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "Dropgroup.csv"
+    },
+    {
+      "enabled": true,
+      "name": "Dropbase",
+      "workbook": "Dropbase.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "Dropbase.csv"
+    },
+    {
+      "enabled": true,
+      "name": "ChapterOverall",
+      "workbook": "ChapterOverall.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "ChapterOverall.csv"
+    },
+    {
+      "enabled": true,
+      "name": "Stagedrop",
+      "workbook": "Stagedrop.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "Stagedrop.csv"
     }
   ]
 }

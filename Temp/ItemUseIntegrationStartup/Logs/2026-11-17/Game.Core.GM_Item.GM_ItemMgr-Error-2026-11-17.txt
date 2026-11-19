@@ -1,0 +1,12 @@
+[2026-11-17 18:23:05.9187] Item use failed. Arithmetic operation resulted in an overflow. 
+ Environment.Use => ItemModule.HandlerUse => GM_ItemMgr.UseItem 
+
+[2026-11-17 18:23:05.9348] Item use failed. Table 'codex_itemuse_074193ebc2b24dc78bfb9b37b3460c58.player_item_use_operation' doesn't exist 
+ Environment.Use => ItemModule.HandlerUse => GM_ItemMgr.UseItem 
+
+[2026-11-17 18:27:42.2315] Item use failed. Arithmetic operation resulted in an overflow. 
+ Environment.Use => ItemModule.HandlerUse => GM_ItemMgr.UseItem 
+
+[2026-11-17 18:27:42.2405] Item use failed. Table 'codex_itemuse_62b12bf4148140cb9bcbf528d9936f6d.player_item_use_operation' doesn't exist 
+ Environment.Use => ItemModule.HandlerUse => GM_ItemMgr.UseItem 
+

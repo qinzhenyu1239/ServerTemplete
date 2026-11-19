@@ -6,25 +6,31 @@
 
 ## 导出已有表
 
-双击根目录 BAT，导出配置中 `enabled: true` 的表。目前仅启用 `Item`。
+双击根目录 BAT 会导出默认启用的 `Item`、`Dropgroup`、`Dropbase`、`ChapterOverall`、`Stagedrop`。只需同步章节配置时，显式指定 `ChapterOverall,Stagedrop`，避免重导其他表。
 
-在服务端根目录命令行可指定表名；显式选择会覆盖该表的 enabled 开关：
+在服务端根目录指定表名。显式选择会覆盖该表的 `enabled` 开关。
 
 ```bat
 Export-LubanExcelToCsv.bat -TableName Item
-Export-LubanExcelToCsv.bat -TableName Item,Trap
+Export-LubanExcelToCsv.bat -TableName Dropgroup,Dropbase
+Export-LubanExcelToCsv.bat -TableName ChapterOverall,Stagedrop
 ```
 
 只检查路径及所选源文件是否存在，不打开 Excel、不复制、不导出：
 
 ```bat
 Export-LubanExcelToCsv.bat -ValidateOnly
-Export-LubanExcelToCsv.bat -TableName Item,Trap -ValidateOnly
+Export-LubanExcelToCsv.bat -TableName Dropgroup,Dropbase -ValidateOnly
+Export-LubanExcelToCsv.bat -TableName ChapterOverall,Stagedrop -ValidateOnly
 ```
 
 这项检查不校验工作表内容、字段类型和业务引用。
 
 导出时会将源工作簿复制到本项目 `Excels` 目录，并在 `GameServer/Configs/Csvs` 生成 CSV。原始客户端 Excel 不会被修改。
+
+两张掉落表均取源工作簿的 `Sheet1`，对应后端的 `Dropgroup.csv` 和 `Dropbase.csv`。保留这两个 CSV 的前三行服务端表头，转换器用其中的字段名和类型匹配源列。Excel 将这些列声明为字符串，服务端的 ID、概率和类型列需要按对应 CSV 表头转成整数。掉落两表的配置类已存在，单纯更新 Excel 数据行无需重新生成配置类。
+
+章节表同样取 `Sheet1`。`Stagedrop` 允许同一个 `Stage_ID + WaveID` 出现多行；这些行表示该结算点关联多组 `Drop_ID`，服务端会逐组计算并汇总奖励。
 
 ## 添加其他表
 

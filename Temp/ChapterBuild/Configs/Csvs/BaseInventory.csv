@@ -1,0 +1,7 @@
+不重复ID,道具ID,道具数量
+string,string,string
+ID,ItemID,ItemCount
+1,10001,20
+2,10002,100
+3,20001,1
+4,10027,60

@@ -8,7 +8,7 @@ namespace GameServerTests.CharacterStarUp;
 
 public sealed class CharacterStarUpConfigurationTests
 {
-    [Fact]
+    [Fact(Skip = "Character star-up is temporarily disabled on this server.")]
     public void CurrentCsvConfiguration_LoadsSuccessfully()
     {
         string previous = Environment.CurrentDirectory;

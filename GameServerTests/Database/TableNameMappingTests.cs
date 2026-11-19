@@ -68,10 +68,10 @@ namespace GameServerTests.Database
         {
             for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
             {
-                string path = Path.Combine(dir.FullName, "sql", "ugame_10001.sql");
+                string path = Path.Combine(dir.FullName, "sql", "zombie_game.sql");
                 if (File.Exists(path)) return path;
             }
-            throw new FileNotFoundException("Could not locate sql/ugame_10001.sql.");
+            throw new FileNotFoundException("Could not locate sql/zombie_game.sql.");
         }
         private sealed class UnmappedProjection { public long Id { get; set; } }
     }

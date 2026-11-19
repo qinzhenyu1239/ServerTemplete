@@ -1,28 +1,89 @@
+using Framework.Core.Idempotency;
 using Framework.Core.Net;
+using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
+using Game.Datas.Excels;
 using Game.Datas.Messages;
+using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 namespace Game.Entries.Modules
 {
+    /// <summary>
+    /// Validates item requests and prepares configuration used by the domain manager.
+    /// </summary>
     public sealed class ItemModule
     {
-        public static ItemModule Instance { get; } = new ItemModule();
+        public static readonly ItemModule Instance = new ItemModule();
 
         private ItemModule() { }
+
+        public void Init()
+        {
+            if (!File.Exists("Configs/Csvs/Dropgroup.csv") ||
+                !File.Exists("Configs/Csvs/Dropbase.csv"))
+            {
+                GM_ItemMgr.Instance.ConfigureUse(null);
+                return;
+            }
+
+            List<Dropgroup> groups =
+                ExcelUtils.GetConfigDatas<Dropgroup>(nameof(Dropgroup));
+            List<Dropbase> bases =
+                ExcelUtils.GetConfigDatas<Dropbase>(nameof(Dropbase));
+            if (groups.Count == 0 && bases.Count == 0)
+            {
+                GM_ItemMgr.Instance.ConfigureUse(null);
+                NLog.LogManager.GetCurrentClassLogger().Warn(
+                    "Item use disabled: export Dropgroup/Dropbase before enabling item use.");
+                return;
+            }
+
+            GM_ItemMgr.Instance.ConfigureUse(BuildUseConfiguration(
+                ExcelUtils.GetConfigDatas<Item>(nameof(Item)), groups, bases));
+        }
 
         public ResGetPlayerItems HandlerGetAll(
             IdSession session, ReqGetPlayerItems request, long playerId)
         {
-            if (playerId <= 0 || GM_AccountEntityMgr.Instance.GetPlayerById(playerId) == null)
-                return Error(Respones.AccountIsNotLogin, "Player is not logged in.");
+            if (!IsLoggedIn(playerId))
+                return ErrorInventory(
+                    Respones.AccountIsNotLogin, "Player is not logged in.");
             if (request == null)
-                return Error(Respones.InvalidParams, "Invalid player items request.");
+                return ErrorInventory(
+                    Respones.InvalidParams, "Invalid player items request.");
 
-            ItemInventoryResult result = GM_ItemMgr.Instance.GetAllItems(playerId);
+            return MapInventoryResponse(GM_ItemMgr.Instance.GetAllItems(playerId));
+        }
+
+        public ResUseItem HandlerUse(
+            IdSession session, ReqUseItem request, long playerId)
+        {
+            if (!CanUseSession(session, playerId))
+                return ErrorUse(
+                    Respones.AccountIsNotLogin,
+                    "Invalid item use request or session.", request?.operationId);
+            if (request == null || request.itemId <= 0 ||
+                !OperationIdValidator.IsValid(request.operationId))
+            {
+                return ErrorUse(
+                    Respones.InvalidParams,
+                    "Invalid item use request or session.", request?.operationId);
+            }
+
+            ItemUseResult result = GM_ItemMgr.Instance.UseItem(
+                playerId, request.itemId, request.operationId);
+            return MapUseResponse(playerId, result);
+        }
+
+        private static ResGetPlayerItems MapInventoryResponse(ItemInventoryResult result)
+        {
             if (result.Status != ItemInventoryStatus.Success)
-                return Error(Respones.SystemErr, "Failed to query player items.");
+                return ErrorInventory(
+                    Respones.SystemErr, "Failed to query player items.");
 
             return new ResGetPlayerItems
             {
@@ -36,10 +97,237 @@ namespace Game.Entries.Modules
             };
         }
 
-        private static ResGetPlayerItems Error(Respones status, string message) => new()
+        private static ResUseItem MapUseResponse(long playerId, ItemUseResult result)
         {
-            status = (int)status,
+            ItemUseResultMessage message = MapUseResult(result);
+            return new ResUseItem
+            {
+                result = message,
+                inventory = message.status == (int)Respones.OK
+                    ? MapInventoryResponse(GM_ItemMgr.Instance.GetAllItems(playerId))
+                    : null
+            };
+        }
+
+        private static ItemUseResultMessage MapUseResult(ItemUseResult result)
+        {
+            Respones response = result.Status switch
+            {
+                ItemUseStatus.Success => Respones.OK,
+                ItemUseStatus.NotAllowed => Respones.ItemUseNotAllowed,
+                ItemUseStatus.NotEnough => Respones.ItemUseNotEnough,
+                ItemUseStatus.ConfigError => Respones.ItemUseConfigError,
+                ItemUseStatus.Conflict => Respones.EconomicOperationConflict,
+                _ => Respones.ItemUseFailed
+            };
+            string error = result.Status switch
+            {
+                ItemUseStatus.NotAllowed => "该物品暂不支持使用。",
+                ItemUseStatus.NotEnough => "物品数量不足。",
+                ItemUseStatus.ConfigError => "道具奖励配置未就绪，请联系管理员。",
+                ItemUseStatus.Conflict => "操作标识与之前的请求不一致。",
+                ItemUseStatus.Success => null,
+                _ => "使用未完成，请核对结果。"
+            };
+            return new ItemUseResultMessage
+            {
+                status = (int)response,
+                operationId = result.OperationId,
+                itemId = result.ItemId,
+                errorMessage = error,
+                rewards = result.Rewards.Select(item => new ItemRewardMessage
+                {
+                    itemId = item.ItemId,
+                    quantity = item.Quantity
+                }).ToList()
+            };
+        }
+
+        private static ResGetPlayerItems ErrorInventory(
+            Respones response, string message) => new()
+        {
+            status = (int)response,
             errorMessage = message
         };
+
+        private static ResUseItem ErrorUse(
+            Respones response, string message, string operationId) => new()
+        {
+            result = new ItemUseResultMessage
+            {
+                status = (int)response,
+                errorMessage = message,
+                operationId = operationId
+            }
+        };
+
+        internal static ItemUseConfiguration BuildUseConfiguration(
+            IReadOnlyCollection<Item> itemRows,
+            IReadOnlyCollection<Dropgroup> groupRows,
+            IReadOnlyCollection<Dropbase> baseRows)
+        {
+            Dictionary<int, Item> items = itemRows.ToDictionary(item => item.id);
+            Dropbase[] bases = baseRows.OrderBy(row => row.id).ToArray();
+            Dropgroup[] groups = groupRows.OrderBy(row => row.id).ToArray();
+            if (bases.Select(row => row.id).Distinct().Count() != bases.Length ||
+                groups.Select(row => row.id).Distinct().Count() != groups.Length)
+            {
+                throw new ItemRewardConfigurationException("Duplicate drop row ID.");
+            }
+
+            Dictionary<int, IReadOnlyList<ItemDropBase>> parsedBases = bases
+                .GroupBy(row => row.Drop_Group_ID)
+                .ToDictionary(
+                    group => group.Key,
+                    group => (IReadOnlyList<ItemDropBase>)group
+                        .Select(row => ParseDropBase(row, items))
+                        .ToArray());
+            Dictionary<int, IReadOnlyList<ItemDropGroup>> drops = groups
+                .GroupBy(row => row.Drop_ID)
+                .ToDictionary(
+                    group => group.Key,
+                    group => (IReadOnlyList<ItemDropGroup>)group.Select(row =>
+                    {
+                        if (row.Probability < 0 || row.Probability > 10000 ||
+                            !parsedBases.TryGetValue(
+                                row.Drop_Group_ID,
+                                out IReadOnlyList<ItemDropBase> entries))
+                        {
+                            throw new ItemRewardConfigurationException(
+                                $"Invalid drop group row {row.id}.");
+                        }
+                        return new ItemDropGroup
+                        {
+                            Probability = row.Probability,
+                            Bases = entries
+                        };
+                    }).ToArray());
+
+            Item[] usableItems = items.Values
+                .Where(item => item.type == 4 ||
+                    item.ISBox == "1" && item.isusable == 1)
+                .ToArray();
+            var visited = new HashSet<int>();
+            foreach (Item item in usableItems)
+            {
+                ValidateAutomaticRewards(
+                    item, items, drops, new HashSet<int>(), visited);
+            }
+
+            return new ItemUseConfiguration
+            {
+                AllDrops = drops,
+                Drops = usableItems.ToDictionary(
+                    item => item.id,
+                    item => drops[int.Parse(item.drop_group_id)])
+            };
+        }
+
+        private static ItemDropBase ParseDropBase(
+            Dropbase row, IReadOnlyDictionary<int, Item> items)
+        {
+            if (row.Type != 0 && row.Type != 1 ||
+                string.IsNullOrWhiteSpace(row.ItemID))
+            {
+                throw new ItemRewardConfigurationException(
+                    $"Invalid drop base row {row.id}.");
+            }
+
+            ItemDropEntry[] entries = row.ItemID.Split('|').Select(token =>
+            {
+                string[] parts = token.Split(',');
+                if (parts.Length < 2 || !int.TryParse(parts[0], out int id) ||
+                    !items.ContainsKey(id))
+                {
+                    throw new ItemRewardConfigurationException(
+                        $"Unknown reward in row {row.id}.");
+                }
+
+                int min;
+                int max;
+                int probability = 100;
+                if (row.Type == 0)
+                {
+                    if (parts.Length != 3 || !int.TryParse(parts[1], out min) ||
+                        !int.TryParse(parts[2], out probability) ||
+                        probability < 0 || probability > 10000)
+                    {
+                        throw new ItemRewardConfigurationException(
+                            $"Invalid probability reward in row {row.id}.");
+                    }
+                    max = min;
+                }
+                else
+                {
+                    string[] range = parts[1].Split('-');
+                    if (range.Length != 2 ||
+                        !int.TryParse(range[0], out min) ||
+                        !int.TryParse(range[1], out max))
+                    {
+                        throw new ItemRewardConfigurationException(
+                            $"Invalid reward range in row {row.id}.");
+                    }
+                }
+
+                if (min < 0 || max < min ||
+                    (long)max - min + 1 > int.MaxValue)
+                {
+                    throw new ItemRewardConfigurationException(
+                        $"Invalid reward quantity in row {row.id}.");
+                }
+                return new ItemDropEntry
+                {
+                    ItemId = id,
+                    Min = min,
+                    Max = max,
+                    Probability = probability
+                };
+            }).ToArray();
+            return new ItemDropBase { Mode = row.Type, Entries = entries };
+        }
+
+        private static void ValidateAutomaticRewards(
+            Item item,
+            IReadOnlyDictionary<int, Item> items,
+            IReadOnlyDictionary<int, IReadOnlyList<ItemDropGroup>> drops,
+            HashSet<int> path,
+            HashSet<int> visited)
+        {
+            if (visited.Contains(item.id)) return;
+            if (!path.Add(item.id))
+                throw new ItemRewardConfigurationException(
+                    "Automatic item reward cycle.");
+            if (!int.TryParse(item.drop_group_id, out int dropId) ||
+                !drops.TryGetValue(
+                    dropId, out IReadOnlyList<ItemDropGroup> groups))
+            {
+                throw new ItemRewardConfigurationException(
+                    $"Missing drop configuration for item {item.id}.");
+            }
+
+            foreach (ItemDropEntry reward in groups
+                .SelectMany(group => group.Bases)
+                .SelectMany(dropBase => dropBase.Entries))
+            {
+                if (items[reward.ItemId].type == 4)
+                {
+                    ValidateAutomaticRewards(
+                        items[reward.ItemId], items, drops, path, visited);
+                }
+            }
+            path.Remove(item.id);
+            visited.Add(item.id);
+        }
+
+        private static bool IsLoggedIn(long playerId) =>
+            playerId > 0 &&
+            GM_AccountEntityMgr.Instance.GetPlayerById(playerId) != null;
+
+        private static bool CanUseSession(IdSession session, long playerId) =>
+            IsLoggedIn(playerId) &&
+            session != null &&
+            session.playerId == playerId &&
+            ReferenceEquals(
+                GM_EntityMgr.Instance.Get(playerId)?.uPlayer.s, session);
     }
 }

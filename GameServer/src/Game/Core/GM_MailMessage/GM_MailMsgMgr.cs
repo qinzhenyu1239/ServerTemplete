@@ -44,7 +44,7 @@ namespace Game.Core.GM_MailMessage
                 Synchronize(playerId, result);
                 return result;
             }
-            catch (Exception ex) { logger.Error(ex, "Mail operation failed."); return new MailResult { Status = MailStatus.Failed }; }
+            catch (Exception ex) { logger.Error(ex, "Mail operation failed."); return new MailResult { Status = ex is ItemRewardConfigurationException || ex is OverflowException ? MailStatus.InvalidReward : MailStatus.Failed }; }
         }
 
         public MailResult Send(MailSendCommand command)
@@ -167,14 +167,7 @@ namespace Game.Core.GM_MailMessage
                         additions[a.itemId] = checked(existing + a.quantity);
                     }
                 }
-                var stored = GM_ItemMgr.Instance.LockRewardQuantities(db, playerId, additions.Keys);
-                foreach (var pair in additions)
-                {
-                    if (stored[pair.Key] < 0) { result.Status = MailStatus.InvalidReward; return; }
-                    stored[pair.Key] = checked(stored[pair.Key] + pair.Value);
-                }
-                // No gameplay upper limit in this release; all validation occurs before any grant.
-                GM_ItemMgr.Instance.GrantLocked(db, playerId, additions);
+                var grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, additions);
                 foreach (var mail in mails)
                 {
                     RequireOne(db.Ado.ExecuteCommand("UPDATE mailmessage SET claimTime=@now,readTime=IF(readTime=0,@now,readTime) " +
@@ -182,9 +175,9 @@ namespace Game.Core.GM_MailMessage
                         new { now, id = mail.id, pid = playerId }));
                     result.ChangedIds.Add(mail.id);
                 }
-                result.ItemQuantities = stored;
+                result.ItemQuantities = grant.Quantities;
             }
-            catch (OverflowException) { result.Status = MailStatus.InvalidReward; }
+            catch (OverflowException) { throw; }
         }
 
         private static void LockPlayer(SqlSugarClient db, long playerId)

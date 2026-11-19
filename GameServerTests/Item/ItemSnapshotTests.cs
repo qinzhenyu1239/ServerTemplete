@@ -93,7 +93,7 @@ public sealed class ItemSnapshotTests
         {
             await using var db = new MySqlConnection(connection.ConnectionString);
             await db.OpenAsync();
-            string sql = await File.ReadAllTextAsync(Path.Combine(FindRoot(), "sql/ugame_10001.sql"));
+            string sql = await File.ReadAllTextAsync(Path.Combine(FindRoot(), "sql/zombie_game.sql"));
             foreach (string table in new[] { "player", "player_item" })
                 await Execute(db, Regex.Match(sql, @"CREATE TABLE IF NOT EXISTS `" + table + @"`[\s\S]*?\) ENGINE=[^;]+;").Value);
             await Execute(db, "INSERT INTO player(id,accountId,name,avatarId,createTime,status) VALUES(992101,992101,'item-test',0,0,0),(992102,992102,'other',0,0,0);" +
@@ -126,7 +126,7 @@ public sealed class ItemSnapshotTests
     private static string FindRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "sql/ugame_10001.sql"))) directory = directory.Parent;
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "sql/zombie_game.sql"))) directory = directory.Parent;
         return directory?.FullName ?? throw new DirectoryNotFoundException("Server source root not found.");
     }
     private static async Task Execute(MySqlConnection connection, string sql)

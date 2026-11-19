@@ -37,6 +37,8 @@
 
         public GachaComponent uGacha;
 
+        public ChapterComponent uChapter;
+
         public FormationComponent uFormation;
         public RedDotComponent uRedDot;
         public MailComponent uMail;

@@ -1,0 +1,3 @@
+掉落行ID,掉落ID,掉落组ID,概率万分比
+int,int,int,int
+id,Drop_ID,Drop_Group_ID,Probability

@@ -34,6 +34,10 @@ namespace Game.Core.Configs
             ExcelUtils.ReadConfigData<GachaPoolConfig>();
             ExcelUtils.ReadConfigData<GachaPoolRewardConfig>();
             ExcelUtils.ReadConfigData<Item>();
+            ExcelUtils.ReadConfigData<ChapterOverall>();
+            ExcelUtils.ReadConfigData<Stagedrop>();
+            ExcelUtils.ReadConfigData<Dropgroup>();
+            ExcelUtils.ReadConfigData<Dropbase>();
             ExcelUtils.ReadConfigData<StarLevel>();
             ExcelUtils.ReadConfigData<MapConfig>();
             ExcelUtils.ReadConfigData<MedicineGoods>();

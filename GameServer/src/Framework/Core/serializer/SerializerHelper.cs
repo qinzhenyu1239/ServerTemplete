@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using ProtoBuf;
 
 namespace Framework.Core.Serializer
 {
@@ -15,12 +16,8 @@ namespace Framework.Core.Serializer
 
             try {
                 using (var stream = new MemoryStream()) {
-                    if (!GoogleProtocolCodec.TrySerialize(msg, stream, out string googleError)) {
-                        string reason = string.IsNullOrEmpty(googleError)
-                            ? "Protocol is not generated in GoogleProtocolCodec."
-                            : googleError;
-                        throw new InvalidOperationException(reason);
-                    }
+                    if (!GoogleProtocolCodec.TrySerialize(msg, stream, out string googleError))
+                        ProtoBuf.Serializer.Serialize(stream, msg);
                     body = stream.ToArray();
                 }
             }
@@ -44,10 +41,7 @@ namespace Framework.Core.Serializer
                         return _fw;
                     }
 
-                    string reason = string.IsNullOrEmpty(googleError)
-                        ? "Protocol is not generated in GoogleProtocolCodec."
-                        : googleError;
-                    throw new InvalidOperationException(reason);
+                    return (Message)ProtoBuf.Serializer.Deserialize(msgType, stream);
                 }
             } catch (Exception e) {
                 logger.Error($"读取消息出错,模块号[{module}]，类型[{cmd}],异常:{e.Message}");

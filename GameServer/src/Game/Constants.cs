@@ -218,6 +218,14 @@ namespace Game{
         eMailDeleteRes = 121,
         eMailDeleteReadReq = 122,
         eMailDeleteReadRes = 123,
+        eUseItemReq = 124,
+        eUseItemRes = 125,
+        eGetChapterProgressReq = 126,
+        eGetChapterProgressRes = 127,
+        eStartStageBattleReq = 128,
+        eStartStageBattleRes = 129,
+        eSettleStageBattleReq = 130,
+        eSettleStageBattleRes = 131,
         
     }
 
@@ -273,6 +281,18 @@ namespace Game{
         MailNoRewards = -142,
         MailInvalidReward = -143,
         MailSourceConflict = -144,
+        ItemUseNotAllowed = -145,
+        ItemUseNotEnough = -146,
+        ItemUseConfigError = -147,
+        ItemUseFailed = -149,
+        StageNotFound = -150,
+        StageLocked = -151,
+        StageStaminaNotEnough = -152,
+        StageBattleNotFound = -153,
+        StageBattleExpired = -154,
+        StageSettlementInvalid = -155,
+        StageConfigError = -156,
+        StageBattleFailed = -157,
         // ...
     }
 

@@ -20,7 +20,7 @@ pwsh -NoProfile -File tools/Initialize-ZombieDatabases.ps1 -VerifyOnly
 
 初始化使用 `sql/zombie_init.sql`，创建账号库 1 张表、游戏库 16 张表，不导入账号和游戏记录。脚本只接受这两个目标库名，不会执行原库初始化文件。再次执行不会清空数据。没有安装默认路径的 MySQL 客户端时，通过 `-MySqlPath` 指定 `mysql.exe`。
 
-历史 `sql/ugame_10001.sql` 及其迁移保留作结构参考；僵尸项目新环境请使用上述独立初始化入口。
+`sql/zombie_game.sql` 及其迁移保留作结构参考；僵尸项目新环境请使用上述独立初始化入口。
 
 ## 本机独立服务
 

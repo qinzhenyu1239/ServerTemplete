@@ -37,7 +37,7 @@ public sealed class RedDotMySqlTests
             await Execute(db, "CREATE TABLE player(id BIGINT PRIMARY KEY);" +
                 "CREATE TABLE testcondition(playerId BIGINT PRIMARY KEY,active TINYINT NOT NULL);");
             var current = new DirectoryInfo(AppContext.BaseDirectory);
-            while (current != null && !File.Exists(Path.Combine(current.FullName, "sql/ugame_10001.sql"))) current = current.Parent;
+            while (current != null && !File.Exists(Path.Combine(current.FullName, "sql/zombie_game.sql"))) current = current.Parent;
             string migration = await File.ReadAllTextAsync(Path.Combine(current.FullName, "sql/migrations/20261023_001_reddot.sql"));
             await Execute(db, migration); await Execute(db, migration);
             // The generic migration must not require a mail table.

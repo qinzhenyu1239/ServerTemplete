@@ -9,6 +9,9 @@ namespace Game.Entries.Controllers
     public sealed class ItemController
     {
         [RequestMapping]
+        public object DoUseItem(IdSession session, ReqUseItem request, long playerId) =>
+            ItemModule.Instance.HandlerUse(session, request, playerId);
+        [RequestMapping]
         public object DoGetPlayerItems(
             IdSession session, ReqGetPlayerItems request, long playerId) =>
             ItemModule.Instance.HandlerGetAll(session, request, playerId);

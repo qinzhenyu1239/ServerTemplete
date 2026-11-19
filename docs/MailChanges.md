@@ -23,7 +23,7 @@
 | server | 新增 | `GameServerTests/Mail/MailRulesTests.cs` | 邮件规则、登录校验、协议长整数与旧邮件契约测试。 |
 | server | 新增 | `docs/MailSystem.md` | 上线配置、迁移、发送示例、协议、UI 绑定和验证说明。 |
 | server | 新增 | `sql/migrations/20261026_001_mail.sql` | 可重复执行的非破坏性增量迁移，保留旧字段与数据。 |
-| server | 修改 | `sql/ugame_10001.sql` | 同步完整建库邮件表和索引、附件表。 |
+| server | 修改 | `sql/zombie_game.sql` | 同步完整建库邮件表和索引、附件表。 |
 | client | 新增 | `Assets/Scripts/HotUpdate/Game/Mail.meta` | Unity 资源 GUID 和导入元数据，供新增脚本/目录识别。 |
 | client | 新增 | `Assets/Scripts/HotUpdate/Game/Mail/Events.meta` | Unity 资源 GUID 和导入元数据，供新增脚本/目录识别。 |
 | client | 新增 | `Assets/Scripts/HotUpdate/Game/Mail/Events/MailUpdatedEvent.cs` | 邮件状态和操作结果事件。 |

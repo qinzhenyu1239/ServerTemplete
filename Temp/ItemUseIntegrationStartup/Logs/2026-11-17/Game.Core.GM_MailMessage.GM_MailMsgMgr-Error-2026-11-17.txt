@@ -1,0 +1,36 @@
+[2026-11-17 18:23:00.1821] Mail operation failed. Item 20 drop configuration is unavailable. Export Dropgroup/Dropbase first. 
+ <<MissingConfigDoesNotConsumeMailOrInventory>b__10_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:23:16.5141] Mail operation failed. Arithmetic operation resulted in an overflow. 
+ <<OverflowAndDatabaseFailureNeverPartiallyGrantOrUpdateComponents>b__10_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:23:16.5367] Mail operation failed. rollback claim 
+ <<OverflowAndDatabaseFailureNeverPartiallyGrantOrUpdateComponents>b__10_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:25:33.4002] Mail operation failed. Arithmetic operation resulted in an overflow. 
+ <<OverflowAndDatabaseFailureNeverPartiallyGrantOrUpdateComponents>b__10_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:25:33.4440] Mail operation failed. rollback claim 
+ <<OverflowAndDatabaseFailureNeverPartiallyGrantOrUpdateComponents>b__10_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:27:35.7515] Mail operation failed. Arithmetic operation resulted in an overflow. 
+ <<OverflowAndDatabaseFailureNeverPartiallyGrantOrUpdateComponents>b__10_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:27:35.7764] Mail operation failed. rollback claim 
+ <<OverflowAndDatabaseFailureNeverPartiallyGrantOrUpdateComponents>b__10_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:27:38.4674] Mail operation failed. Item 20 drop configuration is unavailable. Export Dropgroup/Dropbase first. 
+ <<MissingConfigDoesNotConsumeMailOrInventory>b__11_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:34:37.4882] Mail operation failed. Arithmetic operation resulted in an overflow. 
+ <<OverflowAndDatabaseFailureNeverPartiallyGrantOrUpdateComponents>b__10_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:34:37.5310] Mail operation failed. rollback claim 
+ <<OverflowAndDatabaseFailureNeverPartiallyGrantOrUpdateComponents>b__10_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:34:39.7320] Mail operation failed. Automatic reward expansion exceeds 10000 units per operation. 
+ <<ExcessiveAutomaticExpansionRollsBackWholeClaim>b__13_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+
+[2026-11-17 18:34:41.4215] Mail operation failed. Item 20 drop configuration is unavailable. Export Dropgroup/Dropbase first. 
+ <<MissingConfigDoesNotConsumeMailOrInventory>b__11_0>d.MoveNext => GM_MailMsgMgr.Execute => GM_MailMsgMgr.ExecuteLocked 
+

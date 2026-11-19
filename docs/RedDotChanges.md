@@ -29,7 +29,7 @@
 | 新增 | [RedDotChanges.md](D:/BaiduNetdiskDownload/CSharpGame/CSharpGameServer/docs/RedDotChanges.md) | 接入、安装、验证及本次完整变更说明。 |
 | 新增 | [RedDotSystem.md](D:/BaiduNetdiskDownload/CSharpGame/CSharpGameServer/docs/RedDotSystem.md) | 接入、安装、验证及本次完整变更说明。 |
 | 新增 | [20261023_001_reddot.sql](D:/BaiduNetdiskDownload/CSharpGame/CSharpGameServer/sql/migrations/20261023_001_reddot.sql) | 已有库的可重复迁移，保留旧邮件数据。 |
-| 修改 | [ugame_10001.sql](D:/BaiduNetdiskDownload/CSharpGame/CSharpGameServer/sql/ugame_10001.sql) | 完整建库结构同步红点表；邮件结构恢复原状，保留原有玩家资料改动。 |
+| 修改 | [zombie_game.sql](D:/BaiduNetdiskDownload/CSharpGame_js/CSharpGameServer/sql/zombie_game.sql) | 完整建库结构同步红点表；邮件结构恢复原状，保留原有玩家资料改动。 |
 | 修改 | [Export-LubanExcelToCsv.ps1](D:/BaiduNetdiskDownload/CSharpGame/CSharpGameServer/tools/LubanExcelToCsv/Export-LubanExcelToCsv.ps1) | 兼容三行和四行 Excel 表头，正确读取说明及首条数据。 |
 | 修改 | [LubanExcelToCsv.json](D:/BaiduNetdiskDownload/CSharpGame/CSharpGameServer/tools/LubanExcelToCsv/LubanExcelToCsv.json) | 现有 Excel → CSV 导出流程登记 RedDotConfig。 |
 | 新增 | [RedDotConfig.xlsx](D:/iaowu/MiaoWu/Assets/Luban/Template/Datas/RedDotConfig.xlsx) | Luban 三行表头及样式与 ResonanceLv 一致，七个预留节点全部禁用；两处副本内容一致。 |

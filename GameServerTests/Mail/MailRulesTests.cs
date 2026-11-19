@@ -55,7 +55,7 @@ public sealed class MailRulesTests
         Assert.Equal(111, (int)Cmd.eMailSummaryRes);
         Assert.Equal(122, (int)Cmd.eMailDeleteReadReq);
         Assert.Equal(123, (int)Cmd.eMailDeleteReadRes);
-        Assert.DoesNotContain(Enum.GetValues<Cmd>(), command => (int)command == 124);
+        Assert.Equal(124, (int)Cmd.eUseItemReq);
         Assert.Null(typeof(MailEntryMessage).Assembly.GetType("Game.Datas.Messages.ResMailChanged"));
     }
 }

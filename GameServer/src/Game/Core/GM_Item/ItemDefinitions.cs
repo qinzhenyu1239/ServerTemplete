@@ -9,6 +9,16 @@ namespace Game.Core.GM_Item
         Failed
     }
 
+    public enum ItemUseStatus
+    {
+        Success,
+        NotAllowed,
+        NotEnough,
+        ConfigError,
+        Conflict,
+        Failed
+    }
+
     public sealed class PlayerItemSnapshot
     {
         public int ItemId { get; init; }
@@ -21,5 +31,57 @@ namespace Game.Core.GM_Item
         public ItemInventoryStatus Status { get; init; }
         public IReadOnlyList<PlayerItemSnapshot> Items { get; init; } =
             Array.Empty<PlayerItemSnapshot>();
+    }
+
+    public sealed class ItemReward
+    {
+        public int ItemId { get; init; }
+        public long Quantity { get; init; }
+    }
+
+    public sealed class ItemUseResult
+    {
+        public ItemUseStatus Status { get; init; }
+        public string OperationId { get; init; }
+        public int ItemId { get; init; }
+        public IReadOnlyList<ItemReward> Rewards { get; init; } =
+            Array.Empty<ItemReward>();
+    }
+
+    public sealed class ItemGrantResult
+    {
+        public Dictionary<int, long> Quantities { get; } = new();
+        public Dictionary<int, long> Rewards { get; } = new();
+    }
+
+    public sealed class ItemDropEntry
+    {
+        public int ItemId { get; init; }
+        public int Min { get; init; }
+        public int Max { get; init; }
+        public int Probability { get; init; }
+    }
+
+    public sealed class ItemDropBase
+    {
+        public int Mode { get; init; }
+        public IReadOnlyList<ItemDropEntry> Entries { get; init; }
+    }
+
+    public sealed class ItemDropGroup
+    {
+        public int Probability { get; init; }
+        public IReadOnlyList<ItemDropBase> Bases { get; init; }
+    }
+
+    public sealed class ItemUseConfiguration
+    {
+        public IReadOnlyDictionary<int, IReadOnlyList<ItemDropGroup>> Drops { get; init; }
+        public IReadOnlyDictionary<int, IReadOnlyList<ItemDropGroup>> AllDrops { get; init; }
+    }
+
+    public sealed class ItemRewardConfigurationException : Exception
+    {
+        public ItemRewardConfigurationException(string message) : base(message) { }
     }
 }

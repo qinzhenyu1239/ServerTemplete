@@ -1,0 +1,244 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using DotNetty.Transport.Channels.Embedded;
+using Framework.Core.Net;
+using Framework.Core.Utils;
+using Game.Core.Db;
+using Game.Core.EntityMgr;
+using Game.Core.GM_Item;
+using Game.Core.GM_MailMessage;
+using Game.Core.Maintenance;
+using Game.Datas.Excels;
+using Game.Datas.Messages;
+using Game.Entries.Modules;
+using GameServerTests.Gacha;
+using MySqlConnector;
+
+namespace GameServerTests.ItemUse;
+
+public sealed class ItemUseTests
+{
+    [Fact]
+    public void UseContractsRoundTripAcrossBothCodecs()
+    {
+        var response = new ResUseItem { result = new ItemUseResultMessage { status = 1, itemId = 10,
+            operationId = Guid.NewGuid().ToString("N"), rewards = new() { new() { itemId = 1, quantity = long.MaxValue - 1 } } } };
+        using var google = new MemoryStream();
+        Assert.True(Framework.Core.Serializer.GoogleProtocolCodec.TrySerialize(response, google, out var error), error);
+        google.Position = 0;
+        var proto = ProtoBuf.Serializer.Deserialize<ResUseItem>(google);
+        Assert.Equal(long.MaxValue - 1, Assert.Single(proto.result.rewards).quantity);
+        using var reverse = new MemoryStream(); ProtoBuf.Serializer.Serialize(reverse, response); reverse.Position = 0;
+        Assert.True(Framework.Core.Serializer.GoogleProtocolCodec.TryDeserialize(typeof(ResUseItem), reverse, out var decoded, out error), error);
+        Assert.Equal(response.result.operationId, Assert.IsType<ResUseItem>(decoded).result.operationId);
+    }
+    [DatabaseFact]
+    public async Task UseDeductsOneAndDuplicateReturnsSameResult() => await Run(async e =>
+    {
+        await e.Stock(10, 2); string op = Guid.NewGuid().ToString("N");
+        var result = e.Use(10, op); Assert.Equal(1, result.status); Assert.Equal(3, Assert.Single(result.rewards).quantity);
+        Assert.Equal(1, await e.Quantity(10)); Assert.Equal(3, await e.Quantity(1));
+        var again = e.Use(10, op); Assert.Equal(3, Assert.Single(again.rewards).quantity);
+        Assert.Equal(1, await e.Quantity(10)); Assert.Equal(3, await e.Quantity(1));
+        Assert.Equal(1, again.status); Assert.Equal(op, again.operationId); Assert.Equal(10, again.itemId);
+        Assert.Equal((int)Game.Respones.EconomicOperationConflict, e.Use(20, op).status);
+    });
+
+    [DatabaseFact]
+    public async Task ConcurrentDuplicateNeverConsumesTwice() => await Run(async e =>
+    {
+        await e.Stock(10, 3); string op = Guid.NewGuid().ToString("N");
+        var results = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => Task.Run(() => e.Use(10, op))));
+        Assert.All(results, result => Assert.Equal(1, result.status));
+        Assert.Equal(2, await e.Quantity(10)); Assert.Equal(3, await e.Quantity(1));
+    });
+
+    [DatabaseFact]
+    public async Task QuantityChecksUnsupportedItemsAndUnconfirmedRead() => await Run(async e =>
+    {
+        Assert.Equal((int)Game.Respones.ItemUseNotEnough, e.Use(10).status);
+        e.Items["1"].isusable = 1; await e.Stock(1, 3);
+        Assert.Equal((int)Game.Respones.ItemUseNotAllowed, e.Use(1).status);
+        Assert.Equal(3, await e.Quantity(1));
+        Assert.Equal((int)Game.Respones.ItemUseNotAllowed, e.Use(999).status);
+        var foreign = new IdSession { playerId = e.PlayerId };
+        Assert.Equal((int)Game.Respones.AccountIsNotLogin, ItemModule.Instance.HandlerUse(foreign,
+            new ReqUseItem { itemId = 10, operationId = Guid.NewGuid().ToString("N") }, e.PlayerId).result.status);
+        Assert.Equal((int)Game.Respones.InvalidParams, e.Use(10, "bad").status);
+    });
+
+    [DatabaseFact]
+    public async Task RewardCapTruncatesButStillConsumesSource() => await Run(async e =>
+    {
+        e.Items["1"].ItemMAX = 5; await e.Stock(1, 4); await e.Stock(10, 2);
+        var first = e.Use(10); Assert.Equal(1, Assert.Single(first.rewards).quantity);
+        Assert.Equal(5, await e.Quantity(1)); Assert.Equal(1, await e.Quantity(10));
+        var second = e.Use(10); Assert.Equal(1, second.status); Assert.Empty(second.rewards);
+        Assert.Equal(0, await e.Quantity(10)); Assert.Equal(5, await e.Quantity(1));
+    });
+
+    [DatabaseFact]
+    public async Task AutomaticAndNestedMailRewardsAreExpandedInClaimTransaction() => await Run(async e =>
+    {
+        var mail = e.Send(new MailReward { ItemId = 21, Quantity = 3 });
+        var result = MailModule.Instance.HandlerClaimMail(e.Session, new ReqMailClaim { mailId = mail.MailId }, e.PlayerId);
+        Assert.Equal(1, result.status); Assert.Equal(6, await e.Quantity(1));
+        Assert.Equal(0, await e.Quantity(20)); Assert.Equal(0, await e.Quantity(21));
+        Assert.Equal(6, result.itemQuantities.Single(item => item.itemId == 1).quantity);
+        MailModule.Instance.HandlerClaimMail(e.Session, new ReqMailClaim { mailId = mail.MailId }, e.PlayerId);
+        Assert.Equal(6, await e.Quantity(1));
+    });
+
+    [DatabaseFact]
+    public async Task ManualRewardsAlsoExpandAutomaticWrappers() => await Run(async e =>
+    {
+        e.Bases[0].ItemID = "21,2,100"; e.Configure(); await e.Stock(10, 1);
+        var result = e.Use(10); Assert.Equal(1, result.status);
+        Assert.Equal(4, Assert.Single(result.rewards).quantity); Assert.Equal(1, Assert.Single(result.rewards).itemId);
+        Assert.Equal(4, await e.Quantity(1)); Assert.Equal(0, await e.Quantity(20));
+    });
+
+    [DatabaseFact]
+    public async Task AutomaticRangeRewardsExcludeDuplicatesPerWrapperOnly() => await Run(async e =>
+    {
+        e.Groups.Add(new Dropgroup { id = 4, Drop_ID = 200, Drop_Group_ID = 201, Probability = 10000 });
+        e.Bases[1].Type = 1; e.Bases[1].ItemID = "1,1-1,50|2,1-1,50";
+        e.Bases.Add(new Dropbase { id = 4, Drop_Group_ID = 201, Type = 1, ItemID = "1,1-1,50|2,1-1,50" });
+        e.Configure();
+        var mail = e.Send(new MailReward { ItemId = 20, Quantity = 2 });
+        var result = GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.Claim, mail.MailId);
+        Assert.Equal(MailStatus.Success, result.Status);
+        Assert.Equal(2, await e.Quantity(1)); Assert.Equal(2, await e.Quantity(2));
+    });
+
+    [DatabaseFact]
+    public async Task ZeroAndFullProbabilitiesHaveExactMeaning() => await Run(async e =>
+    {
+        e.Bases[0].ItemID = "1,3,0|2,1,100"; e.Configure(); await e.Stock(10, 2);
+        Assert.Equal(2, Assert.Single(e.Use(10).rewards).itemId);
+        Assert.Equal(0, await e.Quantity(1)); Assert.Equal(1, await e.Quantity(2));
+        e.Groups[0].Probability = 0; e.Configure(); Assert.Empty(e.Use(10).rewards);
+        Assert.Equal(0, await e.Quantity(10)); Assert.Equal(1, await e.Quantity(2));
+    });
+
+    [DatabaseFact]
+    public async Task RandomResultIsPersistedAndNeverRolledAgain() => await Run(async e =>
+    {
+        e.Bases[0].Type = 1; e.Bases[0].ItemID = "1,1-5,50|2,1-3,50"; e.Configure(); await e.Stock(10, 2);
+        string op = Guid.NewGuid().ToString("N"); var first = e.Use(10, op); var next = e.Use(10, op);
+        var reward = Assert.Single(first.rewards); Assert.InRange(reward.quantity, 1, reward.itemId == 1 ? 5 : 3);
+        Assert.Equal(reward.itemId, Assert.Single(next.rewards).itemId); Assert.Equal(reward.quantity, Assert.Single(next.rewards).quantity);
+        Assert.Equal(1, await e.Quantity(10));
+    });
+
+    [DatabaseFact]
+    public async Task ConfigAndPersistenceFailureRollBackSourceAndRewards() => await Run(async e =>
+    {
+        await e.Stock(10, 2); await e.Stock(1, long.MaxValue);
+        Assert.Equal((int)Game.Respones.ItemUseConfigError, e.Use(10).status);
+        Assert.Equal(2, await e.Quantity(10)); Assert.Equal(long.MaxValue, await e.Quantity(1));
+        await e.Sql("DELETE FROM player_item WHERE item_id=1; DROP TABLE player_item_use_operation;");
+        Assert.Equal((int)Game.Respones.ItemUseFailed, e.Use(10).status);
+        Assert.Equal(2, await e.Quantity(10)); Assert.Equal(0, await e.Quantity(1));
+    });
+
+    [DatabaseFact]
+    public async Task MissingConfigDoesNotConsumeMailOrInventory() => await Run(async e =>
+    {
+        await e.Stock(10, 1); GM_ItemMgr.Instance.ConfigureUse(null);
+        Assert.Equal((int)Game.Respones.ItemUseConfigError, e.Use(10).status); Assert.Equal(1, await e.Quantity(10));
+        var mail = e.Send(new MailReward { ItemId = 20, Quantity = 1 });
+        Assert.Equal(MailStatus.InvalidReward, GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.Claim, mail.MailId).Status);
+        Assert.Equal(0, await e.Scalar($"SELECT claimTime FROM mailmessage WHERE id={mail.MailId}"));
+        Assert.Equal(0, await e.Quantity(1));
+    });
+
+    [Fact]
+    public void ConfigurationRejectsCyclesAndInvalidProbabilities()
+    {
+        var items = new[] { new Item { id = 20, type = 4, drop_group_id = "200" } };
+        var groups = new[] { new Dropgroup { id = 1, Drop_ID = 200, Drop_Group_ID = 200, Probability = 10000 } };
+        var bases = new[] { new Dropbase { id = 1, Drop_Group_ID = 200, ItemID = "20,1,100" } };
+        Assert.Throws<ItemRewardConfigurationException>(() => ItemModule.BuildUseConfiguration(items, groups, bases));
+        groups[0].Probability = 10001;
+        Assert.Throws<ItemRewardConfigurationException>(() => ItemModule.BuildUseConfiguration(items, groups, bases));
+    }
+
+    [DatabaseFact]
+    public async Task ExcessiveAutomaticExpansionRollsBackWholeClaim() => await Run(async e =>
+    {
+        var mail = e.Send(new MailReward { ItemId = 20, Quantity = 10001 });
+        Assert.Equal(MailStatus.InvalidReward, GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.Claim, mail.MailId).Status);
+        Assert.Equal(0, await e.Quantity(1));
+        Assert.Equal(0, await e.Scalar($"SELECT claimTime FROM mailmessage WHERE id={mail.MailId}"));
+    });
+
+    private static async Task Run(Func<Environment, Task> test)
+    {
+        string database = "codex_itemuse_" + Guid.NewGuid().ToString("N");
+        var builder = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
+        await using var admin = new MySqlConnection(builder.ConnectionString); await admin.OpenAsync();
+        await Command(admin, $"CREATE DATABASE `{database}` CHARACTER SET utf8mb4"); builder.Database = database;
+        var field = typeof(DBService).GetField("connGameDataStr", BindingFlags.Instance | BindingFlags.NonPublic); var previous = field.GetValue(DBService.Instance);
+        var cache = (Dictionary<string, Dictionary<string, object>>)typeof(ExcelUtils).GetField("dataDic", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        bool hadItems = cache.TryGetValue(nameof(Item), out var oldItems);
+        var configField = typeof(GM_ItemMgr).GetField("useConfiguration", BindingFlags.Instance | BindingFlags.NonPublic);
+        var oldConfig = (ItemUseConfiguration)configField.GetValue(GM_ItemMgr.Instance);
+        var channel = new EmbeddedChannel();
+        try
+        {
+            await using var db = new MySqlConnection(builder.ConnectionString); await db.OpenAsync();
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root != null && !File.Exists(Path.Combine(root.FullName, "sql/zombie_game.sql"))) root = root.Parent;
+            string master = await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/zombie_game.sql"));
+            await Command(db, "CREATE TABLE player(id BIGINT PRIMARY KEY); INSERT INTO player VALUES(910001),(910002);" +
+                "CREATE TABLE mailmessage(id BIGINT AUTO_INCREMENT PRIMARY KEY,fromPlayerId BIGINT NOT NULL DEFAULT -1,toPlayerId BIGINT NOT NULL,msgBody VARCHAR(256) NOT NULL,status INT NOT NULL DEFAULT 0,sendTime INT NOT NULL DEFAULT 0,userData BIGINT NOT NULL DEFAULT 0,readTime INT NOT NULL DEFAULT 0);");
+            await Command(db, Regex.Match(master, @"CREATE TABLE IF NOT EXISTS `player_item`[\s\S]*?\) ENGINE=[^;]+;").Value);
+            await Command(db, await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/migrations/20261026_001_mail.sql")));
+            string migration = await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/migrations/20261117_001_item_use.sql"));
+            await Command(db, migration); await Command(db, migration);
+            GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
+            var entity = GachaMySqlTestEnvironment.AddOnlinePlayer(910001, new Dictionary<int, long>());
+            entity.uPlayer.playerInfo = new Game.Datas.DBEntities.Player { id = 910001 };
+            var session = new IdSession { playerId = 910001, accountId = 910001, client = channel }; entity.uPlayer.s = session;
+            var env = new Environment(db, session); cache[nameof(Item)] = env.Items.ToDictionary(pair => pair.Key, pair => (object)pair.Value);
+            env.Configure(); GM_MailMsgMgr.Instance.Configure(20); await test(env);
+        }
+        finally
+        {
+            MailCleanupService.Instance.Stop(); GM_EntityMgr.Instance.RemovePlayer(910001); field.SetValue(DBService.Instance, previous);
+            if (hadItems) cache[nameof(Item)] = oldItems; else cache.Remove(nameof(Item));
+            GM_ItemMgr.Instance.ConfigureUse(oldConfig); channel.FinishAndReleaseAll(); await Command(admin, $"DROP DATABASE `{database}`");
+        }
+    }
+    private sealed class Environment
+    {
+        private readonly MySqlConnection db;
+        public long PlayerId => 910001;
+        public IdSession Session { get; }
+        public Dictionary<string, Item> Items { get; } = new() {
+            ["1"] = new Item { id = 1, type = 2 }, ["2"] = new Item { id = 2, type = 6, EquipTypeNum = 1 },
+            ["10"] = new Item { id = 10, type = 3, ISBox = "1", isusable = 1, drop_group_id = "100" },
+            ["20"] = new Item { id = 20, type = 4, drop_group_id = "200" },
+            ["21"] = new Item { id = 21, type = 4, drop_group_id = "210" } };
+        public List<Dropgroup> Groups { get; } = new() {
+            new() { id = 1, Drop_ID = 100, Drop_Group_ID = 100, Probability = 10000 },
+            new() { id = 2, Drop_ID = 200, Drop_Group_ID = 200, Probability = 10000 },
+            new() { id = 3, Drop_ID = 210, Drop_Group_ID = 210, Probability = 10000 } };
+        public List<Dropbase> Bases { get; } = new() {
+            new() { id = 1, Drop_Group_ID = 100, ItemID = "1,3,100" },
+            new() { id = 2, Drop_Group_ID = 200, ItemID = "1,2,100" },
+            new() { id = 3, Drop_Group_ID = 210, ItemID = "20,1,100" } };
+        public Environment(MySqlConnection connection, IdSession session) { db = connection; Session = session; }
+        public void Configure() => GM_ItemMgr.Instance.ConfigureUse(ItemModule.BuildUseConfiguration(Items.Values, Groups, Bases));
+        public ItemUseResultMessage Use(int id, string operation = null) => ItemModule.Instance.HandlerUse(Session,
+            new ReqUseItem { itemId = id, operationId = operation ?? Guid.NewGuid().ToString("N") }, PlayerId).result;
+        public Task Sql(string sql) => Command(db, sql);
+        public Task Stock(int id, long quantity) => Sql($"INSERT INTO player_item(player_id,item_id,quantity) VALUES({PlayerId},{id},{quantity}) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity)");
+        public async Task<long> Scalar(string sql) { using var cmd = new MySqlCommand(sql, db); return Convert.ToInt64(await cmd.ExecuteScalarAsync()); }
+        public Task<long> Quantity(int id) => Scalar($"SELECT COALESCE(SUM(quantity),0) FROM player_item WHERE player_id={PlayerId} AND item_id={id}");
+        public MailResult Send(params MailReward[] rewards) => GM_MailMsgMgr.Instance.Send(new MailSendCommand {
+            PlayerId = PlayerId, Title = "item-use-fixture", Body = "test", MailType = 1, LifetimeSeconds = 3600, Rewards = rewards });
+    }
+    private static async Task Command(MySqlConnection db, string sql) { using var cmd = new MySqlCommand(sql, db); await cmd.ExecuteNonQueryAsync(); }
+}

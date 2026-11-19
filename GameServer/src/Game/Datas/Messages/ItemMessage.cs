@@ -6,6 +6,35 @@ using System.Collections.Generic;
 namespace Game.Datas.Messages
 {
     [ProtoContract]
+    public sealed class ItemRewardMessage
+    {
+        [ProtoMember(1)] public int itemId;
+        [ProtoMember(2)] public long quantity;
+    }
+    [ProtoContract]
+    public sealed class ItemUseResultMessage
+    {
+        [ProtoMember(1)] public int status;
+        [ProtoMember(2)] public string errorMessage;
+        [ProtoMember(3)] public string operationId;
+        [ProtoMember(4)] public int itemId;
+        [ProtoMember(5)] public List<ItemRewardMessage> rewards = new List<ItemRewardMessage>();
+    }
+    [ProtoContract]
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eUseItemReq)]
+    public sealed class ReqUseItem : Message
+    {
+        [ProtoMember(1)] public int itemId;
+        [ProtoMember(2)] public string operationId;
+    }
+    [ProtoContract]
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eUseItemRes)]
+    public sealed class ResUseItem : Message
+    {
+        [ProtoMember(1)] public ItemUseResultMessage result;
+        [ProtoMember(2)] public ResGetPlayerItems inventory;
+    }
+    [ProtoContract]
     public sealed class PlayerItemMessage
     {
         [ProtoMember(1)] public int itemId;

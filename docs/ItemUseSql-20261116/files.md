@@ -2,7 +2,7 @@
 
 ## 项目文件
 
-- 修改 `sql/ugame_10001.sql`：player_item 新增 is_on_use，更新说明，加入兼容 MySQL 5.7 的可重复执行升级段。
+- 修改 `sql/zombie_game.sql`：player_item 新增 is_on_use，更新说明，加入兼容 MySQL 5.7 的可重复执行升级段。
 
 ## 本地数据库
 

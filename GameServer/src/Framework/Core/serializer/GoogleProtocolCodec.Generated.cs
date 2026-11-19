@@ -10,13 +10,22 @@ namespace Framework.Core.Serializer
 {
     public static class GoogleProtocolCodec
     {
+        private static void WriteMessage<T>(CodedOutputStream output, int field, T value, Action<CodedOutputStream, T> writer)
+        {
+            using var stream = new MemoryStream();
+            using (var nested = new CodedOutputStream(stream, leaveOpen: true)) { writer(nested, value); nested.Flush(); }
+            output.WriteTag(field, WireFormat.WireType.LengthDelimited);
+            output.WriteBytes(ByteString.CopyFrom(stream.ToArray()));
+        }
         public static bool TrySerialize(Message source, Stream stream, out string error)
         {
             error = null;
             try
             {
                 var output = new CodedOutputStream(stream, leaveOpen: true);
-                if (source is ReqUpdatePlayerBasicInfo updatedReqUpdatePlayerBasicInfo) { WriteReqUpdatePlayerBasicInfo(output, updatedReqUpdatePlayerBasicInfo); }
+                if (source is ReqUseItem itemUse0) { WriteReqUseItem(output, itemUse0); }
+                else if (source is ResUseItem itemUse1) { WriteResUseItem(output, itemUse1); }
+                else if (source is ReqUpdatePlayerBasicInfo updatedReqUpdatePlayerBasicInfo) { WriteReqUpdatePlayerBasicInfo(output, updatedReqUpdatePlayerBasicInfo); }
                 else if (source is ReqGuestLogin value0)
                 {
                     WriteReqGuestLogin(output, value0);
@@ -479,7 +488,9 @@ namespace Framework.Core.Serializer
             try
             {
                 var input = new CodedInputStream(stream, leaveOpen: true);
-                if (messageType == typeof(ReqUpdatePlayerBasicInfo)) message = ReadReqUpdatePlayerBasicInfo(input);
+                if (messageType == typeof(ReqUseItem)) message = ReadReqUseItem(input);
+                else if (messageType == typeof(ResUseItem)) message = ReadResUseItem(input);
+                else if (messageType == typeof(ReqUpdatePlayerBasicInfo)) message = ReadReqUpdatePlayerBasicInfo(input);
                 else if (messageType == typeof(ReqGuestLogin)) message = ReadReqGuestLogin(input);
                 else if (messageType == typeof(ReqGuestUpgrade)) message = ReadReqGuestUpgrade(input);
                 else if (messageType == typeof(ReqRegisterUser)) message = ReadReqRegisterUser(input);
@@ -7658,5 +7669,147 @@ namespace Framework.Core.Serializer
             if (items_updateFields.Count > 0) message.updateFields = items_updateFields.ToArray();
             return message;
         }
+        private static void WriteItemRewardMessage(CodedOutputStream output, ItemRewardMessage message)
+        {
+            output.WriteTag(1, (WireFormat.WireType)0);
+            output.WriteInt32(message.itemId);
+            output.WriteTag(2, (WireFormat.WireType)0);
+            output.WriteInt64(message.quantity);
+        }
+
+        private static ItemRewardMessage ReadItemRewardMessage(CodedInputStream input)
+        {
+            var message = new ItemRewardMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (tag)
+                {
+                    case 8:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 16:
+                        message.quantity = input.ReadInt64();
+                        break;
+                    default: input.SkipLastField(); break;
+                }
+            }
+            return message;
+        }
+
+        private static void WriteItemUseResultMessage(CodedOutputStream output, ItemUseResultMessage message)
+        {
+            output.WriteTag(1, (WireFormat.WireType)0);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, (WireFormat.WireType)2);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, (WireFormat.WireType)2);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(4, (WireFormat.WireType)0);
+            output.WriteInt32(message.itemId);
+            if (message.rewards != null)
+                foreach (var item in message.rewards)
+                {
+                    WriteMessage(output, 5, item, WriteItemRewardMessage);
+                }
+        }
+
+        private static ItemUseResultMessage ReadItemUseResultMessage(CodedInputStream input)
+        {
+            var message = new ItemUseResultMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (tag)
+                {
+                    case 8:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 18:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 26:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 32:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 42:
+                        if (message.rewards == null) message.rewards = new List<ItemRewardMessage>();
+                        message.rewards.Add(ReadMessage(input, ReadItemRewardMessage));
+                        break;
+                    default: input.SkipLastField(); break;
+                }
+            }
+            return message;
+        }
+
+        private static void WriteReqUseItem(CodedOutputStream output, ReqUseItem message)
+        {
+            output.WriteTag(1, (WireFormat.WireType)0);
+            output.WriteInt32(message.itemId);
+            if (message.operationId != null)
+            {
+                output.WriteTag(2, (WireFormat.WireType)2);
+                output.WriteString(message.operationId);
+            }
+        }
+
+        private static ReqUseItem ReadReqUseItem(CodedInputStream input)
+        {
+            var message = new ReqUseItem();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (tag)
+                {
+                    case 8:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 18:
+                        message.operationId = input.ReadString();
+                        break;
+                    default: input.SkipLastField(); break;
+                }
+            }
+            return message;
+        }
+
+        private static void WriteResUseItem(CodedOutputStream output, ResUseItem message)
+        {
+            if (message.result != null)
+            {
+                WriteMessage(output, 1, message.result, WriteItemUseResultMessage);
+            }
+            if (message.inventory != null)
+                WriteMessage(output, 2, message.inventory, WriteResGetPlayerItems, ComputeSizeResGetPlayerItems);
+        }
+
+        private static ResUseItem ReadResUseItem(CodedInputStream input)
+        {
+            var message = new ResUseItem();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (tag)
+                {
+                    case 10:
+                        message.result = ReadMessage(input, ReadItemUseResultMessage);
+                        break;
+                    case 18:
+                        message.inventory = ReadMessage(input, ReadResGetPlayerItems);
+                        break;
+                    default: input.SkipLastField(); break;
+                }
+            }
+            return message;
+        }
+
     }
 }

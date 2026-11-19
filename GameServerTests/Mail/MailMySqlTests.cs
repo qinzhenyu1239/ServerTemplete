@@ -300,7 +300,8 @@ public sealed class MailMySqlTests
         e.Send("one",true);e.Send("two",true,null,new[]{new MailReward{ItemId=2,Quantity=9}});
         await e.Sql($"INSERT INTO player_item(player_id,item_id,quantity) VALUES({e.PlayerId},1,{long.MaxValue})");
         var overflow=GM_MailMsgMgr.Instance.Execute(e.PlayerId,MailAction.ClaimAll);
-        Assert.Equal(MailStatus.InvalidReward,overflow.Status);Assert.Equal(0,overflow.UnreadCount);
+        Assert.Equal(MailStatus.InvalidReward,overflow.Status);
+        Assert.Equal(2,await e.Scalar("SELECT COUNT(*) FROM mailmessage WHERE readTime=0"));
         Assert.Equal(0,await e.Scalar("SELECT COUNT(*) FROM mailmessage WHERE claimTime>0"));
         await e.Sql("UPDATE player_item SET quantity=0");
         e.Send("db-failure-unread");
@@ -308,7 +309,7 @@ public sealed class MailMySqlTests
             "IF NEW.claimTime>OLD.claimTime THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='rollback claim'; END IF; END");
         var failure=GM_MailMsgMgr.Instance.Execute(e.PlayerId,MailAction.ClaimAll);
         Assert.Equal(MailStatus.Failed,failure.Status);
-        Assert.Equal(1,await e.Scalar("SELECT COUNT(*) FROM mailmessage WHERE readTime=0"));
+        Assert.Equal(3,await e.Scalar("SELECT COUNT(*) FROM mailmessage WHERE readTime=0"));
         Assert.Equal(0,await e.Scalar("SELECT SUM(quantity) FROM player_item"));
         Assert.Empty(e.Entity.uItem.quantities);
         await e.Sql("DROP TRIGGER reject_mail_claim");
@@ -384,8 +385,8 @@ public sealed class MailMySqlTests
         {
             await using var db=new MySqlConnection(builder.ConnectionString);await db.OpenAsync();
             var root=new DirectoryInfo(AppContext.BaseDirectory);
-            while(root!=null && !File.Exists(Path.Combine(root.FullName,"sql/ugame_10001.sql")))root=root.Parent;
-            string master=await File.ReadAllTextAsync(Path.Combine(root.FullName,"sql/ugame_10001.sql"));
+            while(root!=null && !File.Exists(Path.Combine(root.FullName,"sql/zombie_game.sql")))root=root.Parent;
+            string master=await File.ReadAllTextAsync(Path.Combine(root.FullName,"sql/zombie_game.sql"));
             await Command(db,"CREATE TABLE player(id BIGINT PRIMARY KEY);"+
                 "CREATE TABLE mailmessage(id BIGINT AUTO_INCREMENT PRIMARY KEY,fromPlayerId BIGINT NOT NULL DEFAULT -1,"+
                 "toPlayerId BIGINT NOT NULL,msgBody VARCHAR(256) NOT NULL,status INT NOT NULL DEFAULT 0,"+

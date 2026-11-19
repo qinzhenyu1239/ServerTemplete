@@ -5,7 +5,7 @@ using Game.Entries.Modules;
 
 namespace Game.Entries.Controllers
 {
-    [Controller]
+    // [Controller] // Temporarily disabled: do not register character query/star-up request handlers.
     public sealed class CharacterStarUpController
     {
         [RequestMapping]

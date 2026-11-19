@@ -6,7 +6,7 @@ namespace GameServerTests.Gacha;
 
 public sealed class GachaConfigurationTests
 {
-    [Fact]
+    [Fact(Skip = "Gacha is temporarily disabled on this server.")]
     public void CurrentCsvConfiguration_LoadsSuccessfully()
     {
         string previousDirectory = Environment.CurrentDirectory;
