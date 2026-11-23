@@ -12,7 +12,7 @@ namespace GameServerTests.Inventory;
 public sealed class StaminaRecoveryMySqlTests
 {
     [DatabaseFact, Trait("Category", "Database")]
-    public async Task InventorySnapshotPersistsDailyGrantAndElapsedRecovery()
+    public async Task InventorySnapshotPersistsElapsedRecovery()
     {
         string database = "codex_stamina_" + Guid.NewGuid().ToString("N");
         var connectionBuilder = new MySqlConnectionStringBuilder(
@@ -46,26 +46,25 @@ public sealed class StaminaRecoveryMySqlTests
 
             GachaMySqlTestEnvironment.InitializeServerServices(connectionBuilder.ConnectionString);
             GM_AccountEntityMgr.Instance.Init();
-            GM_ItemMgr.Instance.ConfigureStamina(Configuration());
+            GM_ItemMgr.Instance.ConfigureStamina(new[] { Configuration() });
 
             ItemInventoryResult first = GM_ItemMgr.Instance.GetAllItems(playerId);
-            Assert.Equal(50, first.Items.Single(item => item.ItemId == 10027).Quantity);
+            Assert.Equal(20, first.Items.Single(item => item.ItemId == 10027).Quantity);
             await using (var verify = new MySqlCommand(
-                $"SELECT quantity,last_daily_grant_date IS NOT NULL,stamina_settled_at IS NOT NULL " +
+                $"SELECT quantity,stamina_settled_at IS NOT NULL " +
                 $"FROM player_item WHERE player_id={playerId} AND item_id=10027", db))
             await using (MySqlDataReader reader = await verify.ExecuteReaderAsync())
             {
                 Assert.True(await reader.ReadAsync());
-                Assert.Equal(50, reader.GetInt64(0));
+                Assert.Equal(20, reader.GetInt64(0));
                 Assert.True(reader.GetBoolean(1));
-                Assert.True(reader.GetBoolean(2));
             }
 
             await Execute(db,
                 $"UPDATE player_item SET stamina_settled_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1440 SECOND) " +
                 $"WHERE player_id={playerId} AND item_id=10027");
             ItemInventoryResult recovered = GM_ItemMgr.Instance.GetAllItems(playerId);
-            Assert.Equal(52, recovered.Items.Single(item => item.ItemId == 10027).Quantity);
+            Assert.Equal(22, recovered.Items.Single(item => item.ItemId == 10027).Quantity);
         }
         finally
         {
@@ -84,7 +83,6 @@ public sealed class StaminaRecoveryMySqlTests
         InventoryLimit = 9999,
         RecoverySeconds = 720,
         DailyResetTime = TimeSpan.FromHours(4),
-        DailyGrant = 30,
         BusinessUtcOffset = TimeSpan.FromHours(8)
     };
 

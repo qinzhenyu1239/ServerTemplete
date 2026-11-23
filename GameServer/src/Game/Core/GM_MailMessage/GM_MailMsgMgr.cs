@@ -72,7 +72,7 @@ namespace Game.Core.GM_MailMessage
                     {
                         long now = Now();
                         var mail = new Mailmessage { toPlayerId = command.PlayerId, fromPlayerId = command.SenderId,
-                            mailType = command.MailType, title = command.Title, msgBody = command.Body,
+                            mailType = checked((byte)command.MailType), title = command.Title, msgBody = command.Body,
                             sourceType = command.SourceType, sourceKey = command.SourceKey,
                             sendTime = now, expireTime = checked(now + command.LifetimeSeconds) };
                         result.MailId = db.Insertable(mail).ExecuteReturnBigIdentity();

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Text;
 
@@ -7,7 +7,6 @@ namespace Game.Datas.DBEntities
     ///<summary>
     ///
     ///</summary>
-    [SqlSugar.SugarTable("player")]
     public partial class Player
     {
            public Player(){
@@ -56,17 +55,33 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public int status {get;set;}
 
-           /// <summary>基地等级。</summary>
-           public int baseLevel {get;set;} = 1;
+           /// <summary>
+           /// Desc:基地等级
+           /// Default:1
+           /// Nullable:False
+           /// </summary>           
+           public int baseLevel {get;set;}
 
-           /// <summary>主线关卡章节编号。</summary>
-           public int mainStage {get;set;} = 1;
+           /// <summary>
+           /// Desc:主线关卡章节编号
+           /// Default:1
+           /// Nullable:False
+           /// </summary>           
+           public int mainStage {get;set;}
 
-           /// <summary>共鸣等级。</summary>
-           public int resonanceLevel {get;set;} = 0;
+           /// <summary>
+           /// Desc:共鸣等级
+           /// Default:0
+           /// Nullable:False
+           /// </summary>           
+           public int resonanceLevel {get;set;}
 
-           /// <summary>爬塔关卡。</summary>
-           public int towerStage {get;set;} = 0;
+           /// <summary>
+           /// Desc:爬塔关卡
+           /// Default:0
+           /// Nullable:False
+           /// </summary>           
+           public int towerStage {get;set;}
 
     }
 }

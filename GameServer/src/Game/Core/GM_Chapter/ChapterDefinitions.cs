@@ -57,4 +57,17 @@ namespace Game.Core.GM_Chapter
         public IReadOnlyList<int> UnlockedStageIds { get; init; } = Array.Empty<int>();
         public int MainStage { get; init; }
     }
+
+    public sealed class ChapterSweepResult
+    {
+        public int Status { get; init; }
+        public string OperationId { get; init; }
+        public int StageId { get; init; }
+        public int TicketItemId { get; init; }
+        public long RemainingTickets { get; init; }
+        public IReadOnlyDictionary<int, long> Rewards { get; init; } =
+            new Dictionary<int, long>();
+        public IReadOnlyDictionary<int, long> InventoryChanges { get; init; } =
+            new Dictionary<int, long>();
+    }
 }

@@ -1,0 +1,3 @@
+[2026-11-20 15:25:40.0122] New player test mails: playerId[117163436038701056], succeeded[10/10] 
+[2026-11-20 18:10:33.5171] New player test mails: playerId[117204932137861120], succeeded[10/10] 
+[2026-11-20 18:26:25.6033] New player test mails: playerId[117208925593419776], succeeded[10/10] 

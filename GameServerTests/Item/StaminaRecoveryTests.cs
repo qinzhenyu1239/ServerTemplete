@@ -13,15 +13,14 @@ public sealed class StaminaRecoveryTests
         InventoryLimit = 9999,
         RecoverySeconds = 720,
         DailyResetTime = TimeSpan.FromHours(4),
-        DailyGrant = 30,
         BusinessUtcOffset = TimeSpan.FromHours(8)
     };
 
     [Fact]
     public void ServerConfigurationMatchesMigratedClientRules()
     {
-        StaminaRecoveryConfiguration configuration =
-            ItemModule.BuildStaminaConfiguration(new[]
+        IReadOnlyList<StaminaRecoveryConfiguration> configurations =
+            ItemModule.BuildStaminaConfigurations(new[]
             {
                 new PhysicalPower
                 {
@@ -32,43 +31,38 @@ public sealed class StaminaRecoveryTests
                     AdvertisingID = 1,
                     Refresh_Time = "4:00",
                     ItemID = 10027,
-                    Description = "寻常体力",
-                    DailyGrant = 30
-                }
-            });
-
-        Assert.Equal(10027, configuration.ItemId);
-        Assert.Equal(60, configuration.NaturalCap);
-        Assert.Equal(9999, configuration.InventoryLimit);
-        Assert.Equal(720, configuration.RecoverySeconds);
-        Assert.Equal(TimeSpan.FromHours(4), configuration.DailyResetTime);
-        Assert.Equal(30, configuration.DailyGrant);
-        Assert.Equal(TimeSpan.FromHours(8), configuration.BusinessUtcOffset);
-    }
-
-    [Fact]
-    public void ServerConfigurationUsesDailyGrantFromPhysicalPower()
-    {
-        StaminaRecoveryConfiguration configuration =
-            ItemModule.BuildStaminaConfiguration(new[]
-            {
+                    Description = "寻常体力"
+                },
                 new PhysicalPower
                 {
-                    ID = 1,
-                    Vit_Max = 60,
+                    ID = 2,
+                    Vit_Max = 3,
                     Vit_Limit = 9999,
-                    RecoverSec = 720,
+                    RecoverSec = 0,
+                    AdvertisingID = 0,
                     Refresh_Time = "4:00",
-                    ItemID = 10027,
-                    DailyGrant = 17
+                    ItemID = 10093,
+                    Description = "扫荡券"
                 }
             });
 
-        Assert.Equal(17, configuration.DailyGrant);
+        StaminaRecoveryConfiguration stamina = configurations[0];
+        Assert.Equal(10027, stamina.ItemId);
+        Assert.Equal(60, stamina.NaturalCap);
+        Assert.Equal(9999, stamina.InventoryLimit);
+        Assert.Equal(720, stamina.RecoverySeconds);
+        Assert.Equal(TimeSpan.FromHours(4), stamina.DailyResetTime);
+        Assert.Equal(TimeSpan.FromHours(8), stamina.BusinessUtcOffset);
+
+        StaminaRecoveryConfiguration sweepTicket = configurations[1];
+        Assert.Equal(10093, sweepTicket.ItemId);
+        Assert.Equal(3, sweepTicket.NaturalCap);
+        Assert.Equal(9999, sweepTicket.InventoryLimit);
+        Assert.Equal(0, sweepTicket.RecoverySeconds);
     }
 
     [Fact]
-    public void FirstSettlementGrantsOnceAndInitializesRecoveryCursor()
+    public void FirstSettlementInitializesRecoveryCursorWithoutChangingQuantity()
     {
         DateTime now = Utc(2026, 11, 19, 2);
         StaminaSettlementResult first = StaminaRecoveryCalculator.Settle(
@@ -76,9 +70,7 @@ public sealed class StaminaRecoveryTests
             new StaminaSettlementState { Quantity = 20 },
             now);
 
-        Assert.Equal(50, first.Quantity);
-        Assert.Equal(30, first.GrantedQuantity);
-        Assert.Equal(new DateTime(2026, 11, 19), first.LastDailyGrantDate);
+        Assert.Equal(20, first.Quantity);
         Assert.Equal(now, first.SettledAtUtc);
 
         StaminaSettlementResult repeated = StaminaRecoveryCalculator.Settle(
@@ -86,13 +78,11 @@ public sealed class StaminaRecoveryTests
             new StaminaSettlementState
             {
                 Quantity = first.Quantity,
-                LastDailyGrantDate = first.LastDailyGrantDate,
                 SettledAtUtc = first.SettledAtUtc
             },
             now.AddMinutes(1));
 
-        Assert.Equal(50, repeated.Quantity);
-        Assert.Equal(0, repeated.GrantedQuantity);
+        Assert.Equal(20, repeated.Quantity);
     }
 
     [Fact]
@@ -104,7 +94,6 @@ public sealed class StaminaRecoveryTests
             new StaminaSettlementState
             {
                 Quantity = 10,
-                LastDailyGrantDate = new DateTime(2026, 11, 19),
                 SettledAtUtc = start
             },
             start.AddSeconds(720 * 3 + 100));
@@ -124,7 +113,6 @@ public sealed class StaminaRecoveryTests
             new StaminaSettlementState
             {
                 Quantity = 59,
-                LastDailyGrantDate = new DateTime(2026, 11, 20),
                 SettledAtUtc = start
             },
             now);
@@ -143,7 +131,6 @@ public sealed class StaminaRecoveryTests
             new StaminaSettlementState
             {
                 Quantity = 12,
-                LastDailyGrantDate = new DateTime(2026, 11, 19),
                 SettledAtUtc = beforeReset
             },
             afterReset);
@@ -154,27 +141,74 @@ public sealed class StaminaRecoveryTests
     }
 
     [Fact]
-    public void DailyDecisionUsesChinaCalendarDateAndDoesNotReopenAfterSpending()
+    public void DailyOnlyResourceStartsFullAndDoesNotRecoverDuringTheDay()
     {
-        DateTime now = Utc(2026, 11, 18, 16, 1);
-        StaminaSettlementResult capped = StaminaRecoveryCalculator.Settle(
-            Configuration,
-            new StaminaSettlementState { Quantity = 60, SettledAtUtc = now },
-            now);
-        Assert.Equal(new DateTime(2026, 11, 19), capped.LastDailyGrantDate);
-        Assert.Equal(0, capped.GrantedQuantity);
+        var configuration = new StaminaRecoveryConfiguration
+        {
+            ItemId = 10093,
+            NaturalCap = 3,
+            InventoryLimit = 9999,
+            RecoverySeconds = 0,
+            DailyResetTime = TimeSpan.FromHours(4),
+            BusinessUtcOffset = TimeSpan.FromHours(8)
+        };
+        DateTime firstLogin = Utc(2026, 11, 19, 5);
+        StaminaSettlementResult initial = StaminaRecoveryCalculator.Settle(
+            configuration,
+            new StaminaSettlementState { Quantity = 0 },
+            firstLogin);
 
-        StaminaSettlementResult spent = StaminaRecoveryCalculator.Settle(
-            Configuration,
+        Assert.True(initial.DailyResetApplied);
+        Assert.Equal(3, initial.Quantity);
+
+        StaminaSettlementResult sameDay = StaminaRecoveryCalculator.Settle(
+            configuration,
             new StaminaSettlementState
             {
-                Quantity = 50,
-                LastDailyGrantDate = capped.LastDailyGrantDate,
-                SettledAtUtc = capped.SettledAtUtc
+                Quantity = 1,
+                SettledAtUtc = initial.SettledAtUtc
             },
-            now.AddMinutes(1));
-        Assert.Equal(50, spent.Quantity);
-        Assert.Equal(0, spent.GrantedQuantity);
+            firstLogin.AddHours(6));
+
+        Assert.False(sameDay.DailyResetApplied);
+        Assert.Equal(1, sameDay.Quantity);
+        Assert.Equal(0, sameDay.RecoveredQuantity);
+    }
+
+    [Fact]
+    public void DailyOnlyResourceRefillsToThreeWithoutDiscardingOverflow()
+    {
+        var configuration = new StaminaRecoveryConfiguration
+        {
+            ItemId = 10093,
+            NaturalCap = 3,
+            InventoryLimit = 9999,
+            RecoverySeconds = 0,
+            DailyResetTime = TimeSpan.FromHours(4),
+            BusinessUtcOffset = TimeSpan.FromHours(8)
+        };
+        DateTime beforeReset = Utc(2026, 11, 18, 19, 59);
+        DateTime afterReset = Utc(2026, 11, 18, 20, 1);
+
+        StaminaSettlementResult belowCap = StaminaRecoveryCalculator.Settle(
+            configuration,
+            new StaminaSettlementState
+            {
+                Quantity = 1,
+                SettledAtUtc = beforeReset
+            },
+            afterReset);
+        StaminaSettlementResult aboveCap = StaminaRecoveryCalculator.Settle(
+            configuration,
+            new StaminaSettlementState
+            {
+                Quantity = 8,
+                SettledAtUtc = beforeReset
+            },
+            afterReset);
+
+        Assert.Equal(3, belowCap.Quantity);
+        Assert.Equal(8, aboveCap.Quantity);
     }
 
     private static DateTime Utc(int year, int month, int day, int hour, int minute = 0) =>

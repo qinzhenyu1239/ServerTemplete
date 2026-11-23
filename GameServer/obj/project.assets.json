@@ -147,18 +147,15 @@
           "Microsoft.AspNetCore.App"
         ]
       },
-      "Google.Protobuf/3.12.4": {
+      "Google.Protobuf/3.25.8": {
         "type": "package",
-        "dependencies": {
-          "System.Memory": "4.5.2"
-        },
         "compile": {
-          "lib/netstandard2.0/Google.Protobuf.dll": {
+          "lib/net5.0/Google.Protobuf.dll": {
             "related": ".pdb;.xml"
           }
         },
         "runtime": {
-          "lib/netstandard2.0/Google.Protobuf.dll": {
+          "lib/net5.0/Google.Protobuf.dll": {
             "related": ".pdb;.xml"
           }
         }
@@ -1706,21 +1703,24 @@
         "lib/net8.0/EnyimMemcachedCore.dll"
       ]
     },
-    "Google.Protobuf/3.12.4": {
-      "sha512": "Vl0FuEKLBQp6WOFacaRXnwSlnBKwYtoWtSK0tErYBcLvipbx5Jdq3V17xLHsUUluF/ZOSyjZ2L2skCVxwGNhZw==",
+    "Google.Protobuf/3.25.8": {
+      "sha512": "6UAqSO8J9u7S2gSd2euf2sAREmmwN67RbmOeQEj1i+puU+SujFdAXYeYVeap3VESUoqumkRaibls0nt7Nb1zRA==",
       "type": "package",
-      "path": "google.protobuf/3.12.4",
+      "path": "google.protobuf/3.25.8",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
-        "google.protobuf.3.12.4.nupkg.sha512",
+        "google.protobuf.3.25.8.nupkg.sha512",
         "google.protobuf.nuspec",
         "lib/net45/Google.Protobuf.dll",
         "lib/net45/Google.Protobuf.pdb",
         "lib/net45/Google.Protobuf.xml",
-        "lib/netstandard1.0/Google.Protobuf.dll",
-        "lib/netstandard1.0/Google.Protobuf.pdb",
-        "lib/netstandard1.0/Google.Protobuf.xml",
+        "lib/net5.0/Google.Protobuf.dll",
+        "lib/net5.0/Google.Protobuf.pdb",
+        "lib/net5.0/Google.Protobuf.xml",
+        "lib/netstandard1.1/Google.Protobuf.dll",
+        "lib/netstandard1.1/Google.Protobuf.pdb",
+        "lib/netstandard1.1/Google.Protobuf.xml",
         "lib/netstandard2.0/Google.Protobuf.dll",
         "lib/netstandard2.0/Google.Protobuf.pdb",
         "lib/netstandard2.0/Google.Protobuf.xml"
@@ -4433,7 +4433,7 @@
       "DotNetty.Handlers >= 0.7.6",
       "DotNetty.Transport >= 0.7.6",
       "EnyimMemcachedCore >= 3.2.3",
-      "Google.Protobuf >= 3.12.4",
+      "Google.Protobuf >= 3.25.8",
       "LogicLooper >= 1.6.0",
       "Microsoft.Extensions.Configuration >= 8.0.0",
       "NLog >= 5.3.3",
@@ -4521,7 +4521,7 @@
           },
           "Google.Protobuf": {
             "target": "Package",
-            "version": "[3.12.4, )"
+            "version": "[3.25.8, )"
           },
           "LogicLooper": {
             "target": "Package",
@@ -4571,17 +4571,5 @@
         "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.424/PortableRuntimeIdentifierGraph.json"
       }
     }
-  },
-  "logs": [
-    {
-      "code": "NU1903",
-      "level": "Warning",
-      "warningLevel": 1,
-      "message": "Package 'Google.Protobuf' 3.12.4 has a known high severity vulnerability, https://github.com/advisories/GHSA-77rm-9x9h-xj3g",
-      "libraryId": "Google.Protobuf",
-      "targetGraphs": [
-        "net8.0"
-      ]
-    }
-  ]
+  }
 }

@@ -1,0 +1,9 @@
+数据不能重复,"商店类型（1钻石商店,2付费商店,3爬塔商店,4其他商店）",商店开放条件说明,解锁任务类型，0无条件,解锁参数，0无条件,是否显示（1显示，0隐藏）,UI展示货币Item ID，免费/广告填0,开启时间（北京时间yyyy-MM-dd HH:mm:ss）,关闭时间（北京时间yyyy-MM-dd HH:mm:ss，空为永久）,"刷新类型（1每日,2每周,3从open_time起N天）","刷新间隔天数（每日1,每周7,自定义N）",商品名称,商品图标,"奖励道具（itemId,count|itemId,count）","支付类型（1免费,2广告,3钻石,4游戏货币）",实际扣款Item ID，免费/广告填0,商品原价（整数）,"折扣万分比（10000原价,8000八折）",是否限购（1限购，0不限购）,周期限购次数，0不限,终身限购次数，0不限,商品排序（从小到大）,商品简介,商品状态（1上架，0下架）
+int,string,string,string,string,string,string,string,string,string,string,string,string,string,string,int,long,int,string,string,int,string,string,string
+ID,ShopType,Text_CN,Task_Type,task_value,is_show,show_currency_id,open_time,close_time,SecondShop,RefreshTime,Product_name,Product_picture,Item,PayType,cost_item_id,original_cost_quantity,discount_basis_points,is_limit,limit_count,lifetime_limit_count,product_sort,product_desc,Item_status
+1,1,,0,0,1,0,2026-11-17 00:00:00,,1,1,主线道具,,"10001,1000|10002,10",1,0,88,9000,1,5,0,1,主线卖的道具,1
+2,1,,0,0,1,0,2026-11-17 00:00:00,,2,7,主线道具,,"10001,1000|10002,11",2,0,199,8000,1,10,0,2,主线卖的道具,1
+3,2,,0,0,1,10092,2026-11-17 00:00:00,,2,7,爬塔道具,,"10001,1000|10002,12",3,10092,20,7000,0,0,0,3,爬塔的道具,1
+4,3,通关爬塔-2层,1,2,1,10001,2026-11-17 00:00:00,,3,30,爬塔道具,,"10001,1000|10002,13",4,10001,58,6000,1,0,2,4,爬塔的道具,1
+5,3,通关爬塔-2层,1,2,1,10001,2026-11-17 00:00:00,,3,30,爬塔道具,,"10001,1000|10002,13",4,10001,58,6000,1,0,2,4,爬塔的道具,0
+6,4,通关爬塔-2层,1,2,0,10001,2026-11-17 00:00:00,,3,30,爬塔道具,,"10001,1000|10002,13",4,10001,58,6000,1,0,2,4,爬塔的道具,0

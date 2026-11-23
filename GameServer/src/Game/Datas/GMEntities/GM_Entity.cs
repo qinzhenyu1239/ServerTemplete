@@ -40,6 +40,7 @@
         public ChapterComponent uChapter;
 
         public FormationComponent uFormation;
+        public EquipmentComponent uEquipment;
         public RedDotComponent uRedDot;
         public MailComponent uMail;
 

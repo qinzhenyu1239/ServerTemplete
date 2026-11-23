@@ -1,0 +1,15 @@
+[2026-11-20 15:24:15.9621] Failed to settle stage battle 117163052645761024 for player 116847844022829056. Sequence contains no elements 
+ ChapterModule.HandlerSettle => GM_ChapterMgr.Settle => GM_ChapterMgr.SettleLocked 
+
+[2026-11-20 15:39:04.6674] Failed to settle stage battle 117166723106357248 for player 116847844022829056. Sequence contains no elements 
+ ChapterModule.HandlerSettle => GM_ChapterMgr.Settle => GM_ChapterMgr.SettleLocked 
+
+[2026-11-20 15:40:22.0480] Failed to settle stage battle 117166723106357248 for player 116847844022829056. Sequence contains no elements 
+ ChapterModule.HandlerSettle => GM_ChapterMgr.Settle => GM_ChapterMgr.SettleLocked 
+
+[2026-11-20 15:40:22.8629] Failed to settle stage battle 117166723106357248 for player 116847844022829056. Sequence contains no elements 
+ ChapterModule.HandlerSettle => GM_ChapterMgr.Settle => GM_ChapterMgr.SettleLocked 
+
+[2026-11-20 15:40:23.0957] Failed to settle stage battle 117166723106357248 for player 116847844022829056. Sequence contains no elements 
+ ChapterModule.HandlerSettle => GM_ChapterMgr.Settle => GM_ChapterMgr.SettleLocked 
+

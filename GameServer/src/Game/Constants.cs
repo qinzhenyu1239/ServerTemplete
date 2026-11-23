@@ -226,6 +226,12 @@ namespace Game{
         eStartStageBattleRes = 129,
         eSettleStageBattleReq = 130,
         eSettleStageBattleRes = 131,
+        eSweepChapterReq = 132,
+        eSweepChapterRes = 133,
+        eGetEquipmentSlotsReq = 134,
+        eGetEquipmentSlotsRes = 135,
+        eSetEquipmentReq = 136,
+        eSetEquipmentRes = 137,
         
     }
 
@@ -293,6 +299,13 @@ namespace Game{
         StageSettlementInvalid = -155,
         StageConfigError = -156,
         StageBattleFailed = -157,
+        ChapterSweepNotCleared = -158,
+        ChapterSweepTicketNotEnough = -159,
+        ChapterSweepConfigError = -160,
+        ChapterSweepFailed = -161,
+        EquipmentItemNotOwned = -162,
+        EquipmentTypeMismatch = -163,
+        EquipmentUpdateFailed = -164,
         // ...
     }
 

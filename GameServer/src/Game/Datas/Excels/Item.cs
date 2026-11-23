@@ -38,6 +38,7 @@ namespace Game.Datas.Excels {
 		public string drop_group_id;
 		public string PropID;
 		public string SkinID;
+		public string Decompose;
 		public string Lock;
 		public string Chapter;
 		public string RateValue;

@@ -1,14 +1,52 @@
-using SqlSugar;
+﻿using System;
+using System.Linq;
+using System.Text;
 
 namespace Game.Datas.DBEntities
 {
-    [SugarTable("playerreddot")]
-    public sealed class Playerreddot
+    ///<summary>
+    ///玩家红点状态
+    ///</summary>
+    public partial class Playerreddot
     {
-        [SugarColumn(IsPrimaryKey = true)] public long playerId { get; set; }
-        [SugarColumn(IsPrimaryKey = true)] public int nodeId { get; set; }
-        public bool isActive { get; set; }
-        public long seenVersion { get; set; }
-        public long updateTime { get; set; }
+           public Playerreddot(){
+
+
+           }
+           /// <summary>
+           /// Desc:玩家ID
+           /// Default:
+           /// Nullable:False
+           /// </summary>           
+           public long playerId {get;set;}
+
+           /// <summary>
+           /// Desc:红点叶子节点ID
+           /// Default:
+           /// Nullable:False
+           /// </summary>           
+           public int nodeId {get;set;}
+
+           /// <summary>
+           /// Desc:0隐藏，1显示
+           /// Default:0
+           /// Nullable:False
+           /// </summary>           
+           public byte isActive {get;set;}
+
+           /// <summary>
+           /// Desc:已查看提示版本
+           /// Default:0
+           /// Nullable:False
+           /// </summary>           
+           public long seenVersion {get;set;}
+
+           /// <summary>
+           /// Desc:更新时间，Unix秒
+           /// Default:0
+           /// Nullable:False
+           /// </summary>           
+           public long updateTime {get;set;}
+
     }
 }

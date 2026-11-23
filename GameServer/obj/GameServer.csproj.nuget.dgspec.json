@@ -79,7 +79,7 @@
             },
             "Google.Protobuf": {
               "target": "Package",
-              "version": "[3.12.4, )"
+              "version": "[3.25.8, )"
             },
             "LogicLooper": {
               "target": "Package",

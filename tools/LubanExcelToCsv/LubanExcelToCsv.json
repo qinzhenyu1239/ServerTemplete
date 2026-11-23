@@ -46,6 +46,27 @@
       "workbook": "PhysicalPower.xlsx",
       "worksheet": "Sheet1",
       "outputCsv": "PhysicalPower.csv"
+    },
+    {
+      "enabled": true,
+      "name": "Sweepdrop",
+      "workbook": "Sweepdrop.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "Sweepdrop.csv"
+    },
+    {
+      "enabled": true,
+      "name": "BaseInventory",
+      "workbook": "BaseInventory.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "BaseInventory.csv"
+    },
+    {
+      "enabled": true,
+      "name": "Shop",
+      "workbook": "Shop.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "Shop.csv"
     }
   ]
 }

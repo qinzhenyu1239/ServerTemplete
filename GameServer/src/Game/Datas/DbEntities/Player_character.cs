@@ -7,7 +7,6 @@ namespace Game.Datas.DBEntities
     ///<summary>
     ///玩家拥有的角色
     ///</summary>
-    [SqlSugar.SugarTable("player_character")]
     public partial class Player_character
     {
            public Player_character(){
@@ -22,7 +21,7 @@ namespace Game.Datas.DBEntities
            public long id {get;set;}
 
            /// <summary>
-           /// Desc:玩家ID，对应player.id
+           /// Desc:玩家ID
            /// Default:
            /// Nullable:False
            /// </summary>           

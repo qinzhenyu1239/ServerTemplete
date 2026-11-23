@@ -6,7 +6,7 @@
 
 ## 导出已有表
 
-双击根目录 BAT 会导出默认启用的 `Item`、`Dropgroup`、`Dropbase`、`ChapterOverall`、`Stagedrop`、`PhysicalPower`。只需同步章节配置时，显式指定 `ChapterOverall,Stagedrop`，避免重导其他表。
+双击根目录 BAT 会导出 `LubanExcelToCsv.json` 中默认启用的全部表，包括 `Shop`。只需同步商店配置时，显式指定 `Shop`，避免重导其他表。
 
 在服务端根目录指定表名。显式选择会覆盖该表的 `enabled` 开关。
 
@@ -15,6 +15,7 @@ Export-LubanExcelToCsv.bat -TableName Item
 Export-LubanExcelToCsv.bat -TableName Dropgroup,Dropbase
 Export-LubanExcelToCsv.bat -TableName ChapterOverall,Stagedrop
 Export-LubanExcelToCsv.bat -TableName PhysicalPower
+Export-LubanExcelToCsv.bat -TableName Shop
 ```
 
 只检查路径及所选源文件是否存在，不打开 Excel、不复制、不导出：
@@ -24,6 +25,7 @@ Export-LubanExcelToCsv.bat -ValidateOnly
 Export-LubanExcelToCsv.bat -TableName Dropgroup,Dropbase -ValidateOnly
 Export-LubanExcelToCsv.bat -TableName ChapterOverall,Stagedrop -ValidateOnly
 Export-LubanExcelToCsv.bat -TableName PhysicalPower -ValidateOnly
+Export-LubanExcelToCsv.bat -TableName Shop -ValidateOnly
 ```
 
 这项检查不校验工作表内容、字段类型和业务引用。

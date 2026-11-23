@@ -79,4 +79,26 @@ namespace Game.Datas.Messages
         [ProtoMember(10)] public List<int> unlockedStageIds = new();
         [ProtoMember(11)] public int mainStage;
     }
+
+    [ProtoContract]
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eSweepChapterReq)]
+    public sealed class ReqSweepChapter : Message
+    {
+        [ProtoMember(1)] public string operationId;
+        [ProtoMember(2)] public int stageId;
+    }
+
+    [ProtoContract]
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eSweepChapterRes)]
+    public sealed class ResSweepChapter : Message
+    {
+        [ProtoMember(1)] public int status;
+        [ProtoMember(2)] public string errorMessage;
+        [ProtoMember(3)] public string operationId;
+        [ProtoMember(4)] public int stageId;
+        [ProtoMember(5)] public int ticketItemId;
+        [ProtoMember(6)] public long remainingTickets;
+        [ProtoMember(7)] public List<ItemRewardMessage> rewards = new();
+        [ProtoMember(8)] public List<PlayerItemMessage> inventoryChanges = new();
+    }
 }

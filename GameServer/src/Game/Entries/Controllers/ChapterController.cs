@@ -22,5 +22,10 @@ namespace Game.Entries.Controllers
         public object DoSettleStageBattle(
             IdSession session, ReqSettleStageBattle request, long playerId) =>
             ChapterModule.Instance.HandlerSettle(session, request, playerId);
+
+        [RequestMapping]
+        public object DoSweepChapter(
+            IdSession session, ReqSweepChapter request, long playerId) =>
+            ChapterModule.Instance.HandlerSweep(session, request, playerId);
     }
 }

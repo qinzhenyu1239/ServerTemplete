@@ -8,17 +8,35 @@ namespace Game.Core.GM_Chapter
 {
     public sealed class ChapterConfiguration
     {
+        private static readonly int[] RewardCheckpointWaves = { 1, 6, 13, 19, 20 };
+
         public IReadOnlyDictionary<int, ChapterStageDefinition> Stages { get; init; }
         public IReadOnlyDictionary<int, int> NightmareByNormal { get; init; }
         public IReadOnlyList<int> NormalStageIds { get; init; }
+        public IReadOnlyDictionary<int, int> SweepDropByStage { get; init; }
 
         public static ChapterConfiguration Build(
             IReadOnlyCollection<ChapterOverall> chapters,
             IReadOnlyCollection<Stagedrop> drops,
+            Func<int, bool> hasDrop) =>
+            Build(chapters, drops, Array.Empty<Sweepdrop>(), hasDrop);
+
+        public static ChapterConfiguration Build(
+            IReadOnlyCollection<ChapterOverall> chapters,
+            IReadOnlyCollection<Stagedrop> drops,
+            IReadOnlyCollection<Sweepdrop> sweepDrops,
             Func<int, bool> hasDrop)
         {
-            if (chapters == null || drops == null || hasDrop == null)
+            if (chapters == null || drops == null || sweepDrops == null || hasDrop == null)
                 throw new ArgumentNullException();
+
+            Dictionary<int, int> sweepDropByStage = sweepDrops
+                .Where(row => Parse(row.Type, "Type", row.ID) == 1)
+                .ToDictionary(
+                    row => Parse(row.Stage_ID, "Stage_ID", row.ID),
+                    row => Parse(row.Drop_ID, "Drop_ID", row.ID));
+            if (sweepDropByStage.Values.Any(dropId => !hasDrop(dropId)))
+                throw new InvalidOperationException("Sweepdrop references an unknown drop group.");
 
             var chapterRows = chapters.Where(row => Parse(row.Type, "Type", row.ID) == 1)
                 .ToDictionary(row => Parse(row.StageID, "StageID", row.ID));
@@ -43,10 +61,9 @@ namespace Game.Core.GM_Chapter
                 throw new InvalidOperationException("Stagedrop references a stage outside ChapterOverall.");
 
             // Future ChapterOverall rows stay closed until all five reward checkpoints exist.
-            int[] expectedWaves = { 0, 6, 13, 19, 20 };
             int[] configuredIds = rewardRows.GroupBy(row => row.StageId)
                 .Where(group => group.Select(row => row.Wave).Distinct().OrderBy(wave => wave)
-                    .SequenceEqual(expectedWaves))
+                    .SequenceEqual(RewardCheckpointWaves))
                 .Select(group => group.Key).ToArray();
             stages = stages.Where(pair => configuredIds.Contains(pair.Key))
                 .ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -59,7 +76,8 @@ namespace Game.Core.GM_Chapter
                 Stages = stages,
                 NightmareByNormal = nightmareByNormal,
                 NormalStageIds = stages.Values.Where(stage => !stage.IsNightmare)
-                    .Select(stage => stage.StageId).OrderBy(id => id).ToArray()
+                    .Select(stage => stage.StageId).OrderBy(id => id).ToArray(),
+                SweepDropByStage = sweepDropByStage
             };
 
             void AddStage(int stageId, int normalId, bool nightmare, string payment)
@@ -77,8 +95,7 @@ namespace Game.Core.GM_Chapter
                 }
                 int[] distinctWaves = stageRewards.Select(reward => reward.Wave)
                     .Distinct().OrderBy(wave => wave).ToArray();
-                int[] stageExpectedWaves = { 0, 6, 13, 19, 20 };
-                if (!distinctWaves.SequenceEqual(stageExpectedWaves))
+                if (!distinctWaves.SequenceEqual(RewardCheckpointWaves))
                 {
                     stages.Add(stageId, new ChapterStageDefinition
                     {
@@ -97,7 +114,7 @@ namespace Game.Core.GM_Chapter
                     IsNightmare = nightmare,
                     StaminaItemId = itemId,
                     StaminaCost = cost,
-                    MaxWave = stageExpectedWaves[^1],
+                    MaxWave = RewardCheckpointWaves[^1],
                     DropsByWave = stageRewards.GroupBy(reward => reward.Wave)
                         .ToDictionary(group => group.Key,
                             group => (IReadOnlyList<int>)group.Select(reward => reward.DropId).ToArray())

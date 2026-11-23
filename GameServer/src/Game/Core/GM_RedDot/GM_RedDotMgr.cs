@@ -161,8 +161,8 @@ namespace Game.Core.GM_RedDot
             if (c == null || !ReferenceEquals(c.Session, entity.uPlayer.s))
                 entity.uRedDot = c = new RedDotComponent { Session = entity.uPlayer.s };
             var changed = states.Values.Where(r => !c.States.TryGetValue(r.nodeId, out var old)
-                ? r.isActive : old.isActive != r.isActive)
-                .Select(r => new RedDotValue { NodeId = r.nodeId, IsActive = r.isActive }).ToArray();
+                ? r.isActive != 0 : old.isActive != r.isActive)
+                .Select(r => new RedDotValue { NodeId = r.nodeId, IsActive = r.isActive != 0 }).ToArray();
             c.States = states;
             c.IsLoaded = true;
             c.ConfigVersion = Catalog.Version;
@@ -184,7 +184,7 @@ namespace Game.Core.GM_RedDot
             ConfigVersion = Catalog.Version, StateVersion = c.StateVersion,
             States = Catalog.Nodes.Where(n => n.clearType != 0 && Catalog.IsEnabled(n.id))
                 .Select(n => new RedDotValue { NodeId = n.id,
-                    IsActive = c.States.TryGetValue(n.id, out var r) && r.isActive }).ToArray()
+                    IsActive = c.States.TryGetValue(n.id, out var r) && r.isActive != 0 }).ToArray()
         };
         private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
     }

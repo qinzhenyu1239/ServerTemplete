@@ -7,7 +7,6 @@ namespace Game.Datas.DBEntities
     ///<summary>
     ///玩家道具背包
     ///</summary>
-    [SqlSugar.SugarTable("player_item")]
     public partial class Player_item
     {
            public Player_item(){
@@ -42,8 +41,26 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public long quantity {get;set;}
 
-           /// <summary>装备穿戴或皮肤启用；数量包含正在使用的那一件。</summary>
+           /// <summary>
+           /// Desc:是否正在使用：0否，1装备穿戴或皮肤启用
+           /// Default:true
+           /// Nullable:False
+           /// </summary>           
            public bool is_on_use {get;set;}
+
+           /// <summary>
+           /// Desc:上次每日体力赠送判定日期，仅恢复类物品使用
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public DateTime? last_daily_grant_date {get;set;}
+
+           /// <summary>
+           /// Desc:上次体力恢复结算时间（UTC），仅恢复类物品使用
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public DateTime? stamina_settled_at {get;set;}
 
     }
 }

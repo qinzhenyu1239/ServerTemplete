@@ -7,6 +7,7 @@ using Game.Datas.Excels;
 using Game.Datas.Messages;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 
@@ -23,6 +24,9 @@ namespace Game.Entries.Modules
 
         public void Init()
         {
+            GM_ItemMgr.Instance.ConfigureStamina(BuildStaminaConfigurations(
+                ExcelUtils.GetConfigDatas<PhysicalPower>(nameof(PhysicalPower))));
+
             if (!File.Exists("Configs/Csvs/Dropgroup.csv") ||
                 !File.Exists("Configs/Csvs/Dropbase.csv"))
             {
@@ -44,6 +48,41 @@ namespace Game.Entries.Modules
 
             GM_ItemMgr.Instance.ConfigureUse(BuildUseConfiguration(
                 ExcelUtils.GetConfigDatas<Item>(nameof(Item)), groups, bases));
+        }
+
+        internal static IReadOnlyList<StaminaRecoveryConfiguration> BuildStaminaConfigurations(
+            IReadOnlyCollection<PhysicalPower> rows)
+        {
+            if (rows == null || rows.Count == 0)
+                throw new InvalidOperationException("PhysicalPower must contain at least one row.");
+            if (rows.Select(row => row.ID).Distinct().Count() != rows.Count ||
+                rows.Select(row => row.ItemID).Distinct().Count() != rows.Count)
+                throw new InvalidOperationException("PhysicalPower contains duplicate IDs.");
+
+            return rows.OrderBy(row => row.ID).Select(row =>
+            {
+                if (row.ID <= 0 || row.ItemID <= 0 || row.Vit_Max <= 0 ||
+                    row.Vit_Limit < row.Vit_Max || row.RecoverSec < 0 ||
+                    !TimeSpan.TryParseExact(
+                        row.Refresh_Time,
+                        @"h\:mm",
+                        CultureInfo.InvariantCulture,
+                        out TimeSpan resetTime) || resetTime >= TimeSpan.FromDays(1))
+                {
+                    throw new InvalidOperationException(
+                        $"PhysicalPower row {row.ID} contains invalid recovery values.");
+                }
+
+                return new StaminaRecoveryConfiguration
+                {
+                    ItemId = row.ItemID,
+                    NaturalCap = row.Vit_Max,
+                    InventoryLimit = row.Vit_Limit,
+                    RecoverySeconds = row.RecoverSec,
+                    DailyResetTime = resetTime,
+                    BusinessUtcOffset = TimeSpan.FromHours(8)
+                };
+            }).ToArray();
         }
 
         public ResGetPlayerItems HandlerGetAll(

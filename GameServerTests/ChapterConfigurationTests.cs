@@ -47,21 +47,25 @@ public sealed class ChapterConfigurationTests
     }
 
     [Fact]
-    public void DeployedCsvs_BuildChapterAndRepeatedDropsSuccessfully()
+    public void DeployedCsvs_BuildAllConfiguredChaptersWithExpectedCheckpoints()
     {
+        IReadOnlyCollection<ChapterOverall> chapters =
+            ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall));
         ItemUseConfiguration itemConfiguration = ItemModule.BuildUseConfiguration(
             ExcelUtils.GetConfigDatas<Item>(nameof(Item)),
             ExcelUtils.GetConfigDatas<Dropgroup>(nameof(Dropgroup)),
             ExcelUtils.GetConfigDatas<Dropbase>(nameof(Dropbase)));
         ChapterConfiguration chapterConfiguration = ChapterConfiguration.Build(
-            ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),
+            chapters,
             ExcelUtils.GetConfigDatas<Stagedrop>(nameof(Stagedrop)),
             itemConfiguration.AllDrops.ContainsKey);
 
-        Assert.Equal(35, chapterConfiguration.NormalStageIds.Count);
+        Assert.Equal(chapters.Count(row => row.Type == "1"),
+            chapterConfiguration.NormalStageIds.Count);
         Assert.True(chapterConfiguration.Stages.Count > chapterConfiguration.NormalStageIds.Count);
-        Assert.Contains(chapterConfiguration.Stages.Values,
-            stage => stage.DropsByWave.Values.Any(dropIds => dropIds.Count > 1));
+        Assert.All(chapterConfiguration.Stages.Values,
+            stage => Assert.Equal(new[] { 1, 6, 13, 19, 20 },
+                stage.DropsByWave.Keys.OrderBy(wave => wave)));
     }
 
     [Fact]
@@ -117,7 +121,7 @@ public sealed class ChapterConfigurationTests
 
     private static IEnumerable<Stagedrop> Drops(int stageId, int dropBase)
     {
-        int[] waves = { 0, 6, 13, 19, 20 };
+        int[] waves = { 1, 6, 13, 19, 20 };
         for (int index = 0; index < waves.Length; index++)
             yield return new Stagedrop
             {

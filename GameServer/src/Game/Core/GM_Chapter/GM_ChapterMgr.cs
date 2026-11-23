@@ -18,6 +18,7 @@ namespace Game.Core.GM_Chapter
         public static readonly GM_ChapterMgr Instance = new();
         private static readonly TimeSpan BattleLifetime = TimeSpan.FromHours(2);
         private const int MinimumSettlementSeconds = 5;
+        private const int SweepTicketItemId = 10093;
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         private ChapterConfiguration configuration;
 
@@ -84,6 +85,7 @@ namespace Game.Core.GM_Chapter
                 Player player = db.Ado.SqlQuery<Player>(
                     "SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).SingleOrDefault();
                 StageStartResult result;
+                Dictionary<int, long> committedStamina = null;
                 if (player == null) result = StartError(Respones.PlayerIsNotExist, operationId, stageId);
                 else if (!configuration.Stages.TryGetValue(stageId, out ChapterStageDefinition stage))
                     result = StartError(Respones.StageNotFound, operationId, stageId);
@@ -94,8 +96,12 @@ namespace Game.Core.GM_Chapter
                         result = StartError(Respones.StageLocked, operationId, stageId);
                     else
                     {
-                        long quantity = GM_ItemMgr.Instance.LockRewardQuantities(
-                            db, playerId, new[] { stage.StaminaItemId })[stage.StaminaItemId];
+                        long quantity = GM_ItemMgr.Instance.SettleStaminaQuantityLocked(
+                            db, playerId, stage.StaminaItemId);
+                        committedStamina = new Dictionary<int, long>
+                        {
+                            [stage.StaminaItemId] = quantity
+                        };
                         if (quantity < stage.StaminaCost)
                             result = StartError(Respones.StageStaminaNotEnough, operationId, stageId);
                         else
@@ -116,7 +122,7 @@ namespace Game.Core.GM_Chapter
                                 battle_result = 0,
                                 highest_wave = 0,
                                 stamina_item_id = stage.StaminaItemId,
-                                stamina_cost = checked((uint)stage.StaminaCost),
+                                stamina_cost = checked((int)stage.StaminaCost),
                                 reward_json = null,
                                 started_at = now,
                                 settled_at = null,
@@ -133,6 +139,7 @@ namespace Game.Core.GM_Chapter
                                 RemainingStamina = quantity - stage.StaminaCost,
                                 ExpiresAt = expires
                             };
+                            committedStamina[stage.StaminaItemId] = result.RemainingStamina;
                         }
                     }
                 }
@@ -140,9 +147,8 @@ namespace Game.Core.GM_Chapter
                 StageBattleOperationRepository.Instance.Complete(
                     db, playerId, operationId, result.BattleId, result.Status, result);
                 db.Ado.CommitTran();
-                if (result.Status == (int)Respones.OK)
-                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId,
-                        new Dictionary<int, long> { [result.StaminaItemId] = result.RemainingStamina });
+                if (committedStamina != null)
+                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, committedStamina);
                 return result;
             }
             catch (IdempotentOperationConflictException)
@@ -209,7 +215,8 @@ namespace Game.Core.GM_Chapter
                 else
                 {
                     IReadOnlyList<int> dropIds = stage.DropsByWave.Where(pair => pair.Key <= highestWave)
-                        .OrderBy(pair => pair.Key).Last().Value;
+                        .OrderByDescending(pair => pair.Key).Select(pair => pair.Value).FirstOrDefault()
+                        ?? Array.Empty<int>();
                     var rolled = new Dictionary<int, long>();
                     foreach (int dropId in dropIds)
                     {
@@ -293,6 +300,110 @@ namespace Game.Core.GM_Chapter
             }
         }
 
+        public ChapterSweepResult Sweep(long playerId, int stageId, string operationId)
+        {
+            using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot) return SweepLocked(playerId, stageId, operationId);
+        }
+
+        private ChapterSweepResult SweepLocked(long playerId, int stageId, string operationId)
+        {
+            if (configuration == null)
+                return SweepError(Respones.ChapterSweepConfigError, operationId, stageId);
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            try
+            {
+                db.Ado.BeginTran();
+                string hash = OperationRequestHasher.Compute("chapter-sweep", stageId);
+                ChapterSweepResult stored = ChapterSweepOperationRepository.Instance.TryBegin(
+                    db, playerId, operationId, stageId, hash);
+                if (stored != null)
+                {
+                    db.Ado.CommitTran();
+                    return stored;
+                }
+
+                ChapterSweepResult result;
+                Player player = db.Ado.SqlQuery<Player>(
+                    "SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId })
+                    .SingleOrDefault();
+                if (player == null)
+                    result = SweepError(Respones.PlayerIsNotExist, operationId, stageId);
+                else if (!configuration.Stages.TryGetValue(stageId, out ChapterStageDefinition stage) ||
+                    stage.IsNightmare)
+                    result = SweepError(Respones.StageNotFound, operationId, stageId);
+                else if (!configuration.SweepDropByStage.TryGetValue(stageId, out int dropId))
+                    result = SweepError(Respones.ChapterSweepConfigError, operationId, stageId);
+                else
+                {
+                    Player_chapter_progress progress = db.Ado.SqlQuery<Player_chapter_progress>(
+                        "SELECT * FROM player_chapter_progress WHERE player_id=@playerId AND stage_id=@stageId FOR UPDATE",
+                        new { playerId, stageId }).SingleOrDefault();
+                    if (progress?.cleared_at == null)
+                        result = SweepError(Respones.ChapterSweepNotCleared, operationId, stageId);
+                    else
+                    {
+                        Player_item ticket = db.Ado.SqlQuery<Player_item>(
+                            "SELECT * FROM player_item WHERE player_id=@playerId AND item_id=@itemId FOR UPDATE",
+                            new { playerId, itemId = SweepTicketItemId }).SingleOrDefault();
+                        if (ticket == null || ticket.quantity < 1)
+                            result = SweepError(Respones.ChapterSweepTicketNotEnough, operationId, stageId);
+                        else
+                        {
+                            if (db.Ado.ExecuteCommand(
+                                "UPDATE player_item SET quantity=quantity-1 " +
+                                "WHERE player_id=@playerId AND item_id=@itemId AND quantity>=1",
+                                new { playerId, itemId = SweepTicketItemId }) != 1)
+                                throw new InvalidOperationException("Sweep ticket deduction failed.");
+
+                            IReadOnlyDictionary<int, long> rolled =
+                                GM_ItemMgr.Instance.RollConfiguredDrop(dropId);
+                            ItemGrantResult grant =
+                                GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
+                            var inventory = new Dictionary<int, long>(grant.Quantities);
+                            long remainingTickets = ticket.quantity - 1;
+                            if (inventory.TryGetValue(SweepTicketItemId, out long grantedTickets))
+                                remainingTickets = grantedTickets;
+                            inventory[SweepTicketItemId] = remainingTickets;
+                            result = new ChapterSweepResult
+                            {
+                                Status = (int)Respones.OK,
+                                OperationId = operationId,
+                                StageId = stageId,
+                                TicketItemId = SweepTicketItemId,
+                                RemainingTickets = remainingTickets,
+                                Rewards = new Dictionary<int, long>(grant.Rewards),
+                                InventoryChanges = inventory
+                            };
+                        }
+                    }
+                }
+
+                ChapterSweepOperationRepository.Instance.Complete(
+                    db, playerId, operationId, result);
+                db.Ado.CommitTran();
+                if (result.Status == (int)Respones.OK)
+                    GM_ItemMgr.Instance.SyncCommittedQuantities(
+                        playerId, result.InventoryChanges);
+                return result;
+            }
+            catch (IdempotentOperationConflictException)
+            {
+                SafeRollback(db);
+                return SweepError(Respones.EconomicOperationConflict, operationId, stageId);
+            }
+            catch (Exception exception)
+            {
+                SafeRollback(db);
+                logger.Error(exception, $"Failed to sweep chapter {stageId} for player {playerId}.");
+                return SweepError(
+                    exception is ItemRewardConfigurationException || exception is OverflowException
+                        ? Respones.ChapterSweepConfigError
+                        : Respones.ChapterSweepFailed,
+                    operationId, stageId);
+            }
+        }
+
         private static List<ChapterProgressSnapshot> ReadProgress(SqlSugarClient db, long playerId) =>
             db.Queryable<Player_chapter_progress>().Where(row => row.player_id == playerId).ToList()
                 .Select(row => new ChapterProgressSnapshot
@@ -352,6 +463,15 @@ namespace Game.Core.GM_Chapter
             Respones status, string operationId, long battleId) => new()
         {
             Status = (int)status, OperationId = operationId, BattleId = battleId
+        };
+
+        private static ChapterSweepResult SweepError(
+            Respones status, string operationId, int stageId) => new()
+        {
+            Status = (int)status,
+            OperationId = operationId,
+            StageId = stageId,
+            TicketItemId = SweepTicketItemId
         };
 
         private static StageSettleResult CopyOperationId(StageSettleResult source, string operationId) => new()

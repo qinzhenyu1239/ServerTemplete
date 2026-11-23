@@ -65,8 +65,11 @@ public sealed class ItemSnapshotTests
         {
             System.Environment.CurrentDirectory = Path.Combine(root, "GameServer");
             var items = ExcelUtils.GetConfigDatas<Item>(nameof(Item));
-            Assert.Equal(201, items.Count);
+            Assert.Equal(202, items.Count);
             Assert.Equal("金币", items.Single(x => x.id == 10001).name_cn);
+            Item sweepTicket = items.Single(x => x.id == 10093);
+            Assert.Equal("扫荡券", sweepTicket.name_cn);
+            Assert.Equal(9999, sweepTicket.ItemMAX);
             Assert.False(string.IsNullOrEmpty(items.Single(x => x.id == 2001).RateValue));
             Assert.Equal("2", items.Single(x => x.id == 11001).SkinID);
         }

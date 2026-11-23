@@ -108,6 +108,21 @@ public sealed class ChapterBattleMySqlIntegrationTests
             Assert.Equal(1, online.uPlayer.playerInfo.mainStage);
             ChapterSnapshotResult cached = GM_ChapterMgr.Instance.GetSnapshot(910101);
             Assert.Equal(6, Assert.Single(cached.Progress).HighestWave);
+
+            StageStartResult zeroWaveBattle = GM_ChapterMgr.Instance.Start(
+                910101, 1, Guid.NewGuid().ToString("N"));
+            Assert.Equal((int)Respones.OK, zeroWaveBattle.Status);
+            await Execute(db,
+                $"UPDATE player_stage_battle SET started_at=UTC_TIMESTAMP(6)-INTERVAL 10 SECOND WHERE battle_id={zeroWaveBattle.BattleId}");
+
+            StageSettleResult zeroWaveSettlement = GM_ChapterMgr.Instance.Settle(
+                910101, zeroWaveBattle.BattleId, 2, 0, 10, Guid.NewGuid().ToString("N"));
+
+            Assert.Equal((int)Respones.OK, zeroWaveSettlement.Status);
+            Assert.Empty(zeroWaveSettlement.Rewards);
+            Assert.Empty(zeroWaveSettlement.InventoryChanges);
+            Assert.Equal(1, await Scalar(db,
+                $"SELECT COUNT(*) FROM player_stage_battle WHERE battle_id={zeroWaveBattle.BattleId} AND status=1 AND highest_wave=0"));
         }
         finally
         {

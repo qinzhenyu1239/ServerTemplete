@@ -23,10 +23,16 @@ namespace Game.Core.GM_Item
         public static readonly GM_ItemMgr Instance = new GM_ItemMgr();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         private ItemUseConfiguration useConfiguration;
+        private IReadOnlyDictionary<int, StaminaRecoveryConfiguration> staminaConfigurations =
+            new Dictionary<int, StaminaRecoveryConfiguration>();
 
         private GM_ItemMgr() { }
 
         public void ConfigureUse(ItemUseConfiguration configuration) => useConfiguration = configuration;
+        public void ConfigureStamina(IEnumerable<StaminaRecoveryConfiguration> configurations) =>
+            staminaConfigurations = configurations == null
+                ? new Dictionary<int, StaminaRecoveryConfiguration>()
+                : configurations.ToDictionary(configuration => configuration.ItemId);
 
         public void EnsureLoaded(GM_PlayerEntity entity)
         {
@@ -83,6 +89,11 @@ namespace Game.Core.GM_Item
         {
             try
             {
+                IReadOnlyDictionary<int, StaminaSettlementResult> settlements =
+                    SettleStaminaForSnapshot(playerId);
+                if (settlements.Count > 0)
+                    SyncCommittedQuantities(playerId, settlements.ToDictionary(
+                        pair => pair.Key, pair => pair.Value.Quantity));
                 return new ItemInventoryResult
                 {
                     Status = ItemInventoryStatus.Success,
@@ -127,6 +138,97 @@ namespace Game.Core.GM_Item
             if (entity != null) { entity.uItem.quantities = null; entity.uItem.usedItemIds = null; }
         }
 
+        private IReadOnlyDictionary<int, StaminaSettlementResult> SettleStaminaForSnapshot(
+            long playerId)
+        {
+            StaminaRecoveryConfiguration[] configurations = staminaConfigurations.Values
+                .OrderBy(configuration => configuration.ItemId).ToArray();
+            if (configurations.Length == 0)
+                return new Dictionary<int, StaminaSettlementResult>();
+
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            bool transactionStarted = false;
+            try
+            {
+                db.Ado.BeginTran();
+                transactionStarted = true;
+                if (db.Ado.SqlQuery<long>(
+                    "SELECT id FROM player WHERE id=@pid FOR UPDATE",
+                    new { pid = playerId }).Count != 1)
+                {
+                    db.Ado.CommitTran();
+                    return new Dictionary<int, StaminaSettlementResult>();
+                }
+
+                var results = new Dictionary<int, StaminaSettlementResult>();
+                foreach (StaminaRecoveryConfiguration configuration in configurations)
+                {
+                    results[configuration.ItemId] = SettleConfiguredStaminaLocked(
+                        db, playerId, configuration);
+                }
+                db.Ado.CommitTran();
+                transactionStarted = false;
+                return results;
+            }
+            catch
+            {
+                if (transactionStarted)
+                {
+                    try { db.Ado.RollbackTran(); }
+                    catch (Exception rollbackException) { logger.Error(rollbackException); }
+                }
+                throw;
+            }
+        }
+
+        // Caller owns the player operation lock, player row lock and SQL transaction.
+        public long SettleStaminaQuantityLocked(
+            SqlSugarClient db, long playerId, int itemId)
+        {
+            if (!staminaConfigurations.TryGetValue(
+                itemId, out StaminaRecoveryConfiguration configuration))
+                return LockRewardQuantities(db, playerId, new[] { itemId })[itemId];
+            return SettleConfiguredStaminaLocked(db, playerId, configuration).Quantity;
+        }
+
+        private StaminaSettlementResult SettleConfiguredStaminaLocked(
+            SqlSugarClient db,
+            long playerId,
+            StaminaRecoveryConfiguration configuration)
+        {
+            int itemId = configuration.ItemId;
+            db.Ado.ExecuteCommand(
+                "INSERT IGNORE INTO player_item(player_id,item_id,quantity) VALUES(@pid,@id,0)",
+                new { pid = playerId, id = itemId });
+            Player_item row = db.Ado.SqlQuery<Player_item>(
+                "SELECT * FROM player_item WHERE player_id=@pid AND item_id=@id FOR UPDATE",
+                new { pid = playerId, id = itemId }).Single();
+            DateTime nowUtc = db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single();
+            StaminaSettlementResult result = StaminaRecoveryCalculator.Settle(
+                configuration,
+                new StaminaSettlementState
+                {
+                    Quantity = row.quantity,
+                    SettledAtUtc = row.stamina_settled_at
+                },
+                nowUtc);
+
+            if (db.Ado.ExecuteCommand(
+                "UPDATE player_item SET quantity=@quantity,stamina_settled_at=@settledAt " +
+                "WHERE player_id=@pid AND item_id=@id",
+                new
+                {
+                    quantity = result.Quantity,
+                    settledAt = result.SettledAtUtc,
+                    pid = playerId,
+                    id = itemId
+                }) < 0)
+            {
+                throw new InvalidOperationException("Failed to settle stamina recovery.");
+            }
+            return result;
+        }
+
         // Caller owns the transaction. Lock even missing rows before checking additions.
         public Dictionary<int, long> LockRewardQuantities(SqlSugarClient db, long playerId, IEnumerable<int> itemIds)
         {
@@ -165,7 +267,10 @@ namespace Game.Core.GM_Item
                 if (item.ItemMAX < 0) throw new ItemRewardConfigurationException($"Invalid ItemMAX for {id}.");
                 if (!result.Quantities.TryGetValue(id, out long current))
                 {
-                    current = LockRewardQuantities(db, playerId, new[] { id })[id];
+                    current = staminaConfigurations.TryGetValue(
+                        id, out StaminaRecoveryConfiguration configuration)
+                        ? SettleConfiguredStaminaLocked(db, playerId, configuration).Quantity
+                        : LockRewardQuantities(db, playerId, new[] { id })[id];
                     if (current < 0) throw new ItemRewardConfigurationException("Negative stored item quantity.");
                     result.Quantities[id] = current;
                 }
