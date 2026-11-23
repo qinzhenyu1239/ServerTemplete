@@ -1805,3 +1805,4 @@ D:\BaiduNetdiskDownload\CSharpGame_js\CSharpGameServer\Temp\ChapterBuild\GameSer
 D:\BaiduNetdiskDownload\CSharpGame_js\CSharpGameServer\Temp\ChapterBuild\GameServer.dll
 D:\BaiduNetdiskDownload\CSharpGame_js\CSharpGameServer\Temp\ChapterBuild\GameServer.pdb
 D:\BaiduNetdiskDownload\CSharpGame_js\CSharpGameServer\GameServer\bin\Debug\net8.0\Configs\Csvs\Stagedrop.csv
+D:\BaiduNetdiskDownload\CSharpGame_js\CSharpGameServer\GameServer\bin\Debug\net8.0\Configs\Csvs\PhysicalPower.csv

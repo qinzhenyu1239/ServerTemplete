@@ -205,12 +205,22 @@ CREATE TABLE IF NOT EXISTS `player_item` (
   `item_id` int(11) NOT NULL COMMENT 'Item配置表ID',
   `quantity` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '拥有数量',
   `is_on_use` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否正在使用：0否，1装备穿戴或皮肤启用',
+  `last_daily_grant_date` date NULL COMMENT '上次每日体力赠送判定日期，仅恢复类物品使用',
+  `stamina_settled_at` datetime(6) NULL COMMENT '上次体力恢复结算时间（UTC），仅恢复类物品使用',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_player_item` (`player_id`,`item_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家道具背包';
 
 -- 已有数据库升级：重复执行不会重置物品数量或使用状态。
 SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='is_on_use'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `is_on_use` tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否正在使用：0否，1装备穿戴或皮肤启用'' AFTER `quantity`');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='last_daily_grant_date'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `last_daily_grant_date` date NULL COMMENT ''上次每日体力赠送判定日期，仅恢复类物品使用'' AFTER `is_on_use`');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='stamina_settled_at'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `stamina_settled_at` datetime(6) NULL COMMENT ''上次体力恢复结算时间（UTC），仅恢复类物品使用'' AFTER `last_daily_grant_date`');
 PREPARE item_stmt FROM @item_ddl;
 EXECUTE item_stmt;
 DEALLOCATE PREPARE item_stmt;

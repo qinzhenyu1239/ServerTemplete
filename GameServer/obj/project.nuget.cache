@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "bBaywP2GPiM=",
+  "dgSpecHash": "Nu6HYxjulmc=",
   "success": true,
   "projectFilePath": "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\GameServer\\GameServer.csproj",
   "expectedPackageFiles": [
@@ -97,8 +97,10 @@
     {
       "code": "NU1903",
       "level": "Warning",
+      "message": "Package 'Google.Protobuf' 3.12.4 has a known high severity vulnerability, https://github.com/advisories/GHSA-77rm-9x9h-xj3g",
+      "projectPath": "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\GameServer\\GameServer.csproj",
       "warningLevel": 1,
-      "message": "包 \"Google.Protobuf\" 3.12.4 具有已知的 高 严重性漏洞，https://github.com/advisories/GHSA-77rm-9x9h-xj3g",
+      "filePath": "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\GameServer\\GameServer.csproj",
       "libraryId": "Google.Protobuf",
       "targetGraphs": [
         "net8.0"

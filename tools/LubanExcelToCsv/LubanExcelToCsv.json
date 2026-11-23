@@ -39,6 +39,13 @@
       "workbook": "Stagedrop.xlsx",
       "worksheet": "Sheet1",
       "outputCsv": "Stagedrop.csv"
+    },
+    {
+      "enabled": true,
+      "name": "PhysicalPower",
+      "workbook": "PhysicalPower.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "PhysicalPower.csv"
     }
   ]
 }
