@@ -1,0 +1,256 @@
+using Framework.Core.Concurrency;
+using Framework.Core.Idempotency;
+using Framework.Core.Utils;
+using Game.Core.Db;
+using Game.Core.EntityMgr;
+using Game.Core.GM_Item;
+using Game.Core.GM_PlayerProfile;
+using Game.Datas.DBEntities;
+using Game.Datas.GMEntities;
+using SqlSugar;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Core.GM_Shop
+{
+    public sealed class GM_ShopMgr
+    {
+        public static readonly GM_ShopMgr Instance = new();
+        private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
+        private GM_ShopMgr() { }
+
+        public void ReloadShopComponent(GM_PlayerEntity entity)
+        {
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            entity.uShop.productStates = db.Queryable<Player_shop_product_state>()
+                .Where(row => row.player_id == entity.uPlayer.playerInfo.id).ToList()
+                .ToDictionary(row => row.product_id);
+            entity.uShop.isLoaded = true;
+        }
+
+        public ShopSnapshotResult GetSnapshot(long playerId, IReadOnlyCollection<ShopProductDefinition> products)
+        {
+            using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot) return GetSnapshotLocked(playerId, products);
+        }
+
+        private ShopSnapshotResult GetSnapshotLocked(long playerId, IReadOnlyCollection<ShopProductDefinition> products)
+        {
+            try
+            {
+                PlayerBasicInfoResult profile = GM_PlayerProfileMgr.Instance.GetBasicInfo(playerId);
+                if (profile.Status != PlayerProfileStatus.Success)
+                    return new ShopSnapshotResult { Status = ShopStatus.Failed };
+                IReadOnlyDictionary<int, Player_shop_product_state> states = ReadProductStates(playerId);
+                int[] itemIds = products.SelectMany(p => new[] { p.ShowCurrencyItemId, p.CostItemId })
+                    .Where(id => id > 0).Distinct().ToArray();
+                Dictionary<int, long> balances = GM_ItemMgr.Instance.GetQuantities(playerId, itemIds);
+                DateTime now = DateTime.UtcNow;
+                return new ShopSnapshotResult
+                {
+                    Status = ShopStatus.Success,
+                    ServerUtc = now,
+                    Products = products.Where(p => !p.CloseUtc.HasValue || now < p.CloseUtc.Value)
+                        .OrderBy(p => p.ShopType).ThenBy(p => p.Sort).ThenBy(p => p.ProductId)
+                        .Select(p => BuildSnapshot(p, states.TryGetValue(p.ProductId, out var state) ? state : null,
+                            profile.Info.TowerStage, now)).ToList(),
+                    ItemBalances = balances
+                };
+            }
+            catch (Exception error)
+            {
+                InvalidateShopComponent(playerId);
+                logger.Error(error, $"Failed to query shop for player {playerId}.");
+                return new ShopSnapshotResult { Status = ShopStatus.Failed };
+            }
+        }
+
+        private IReadOnlyDictionary<int, Player_shop_product_state> ReadProductStates(long playerId)
+        {
+            GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity != null)
+            {
+                ShopComponent.EnsureLoaded(entity);
+                return entity.uShop.productStates;
+            }
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            return db.Queryable<Player_shop_product_state>().Where(row => row.player_id == playerId)
+                .ToList().ToDictionary(row => row.product_id);
+        }
+
+        public ShopPurchaseResult Purchase(ShopPurchaseCommand command)
+        {
+            using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(command.PlayerId);
+            lock (lease.SyncRoot) return PurchaseLocked(command);
+        }
+
+        private ShopPurchaseResult PurchaseLocked(ShopPurchaseCommand command)
+        {
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            bool transaction = false;
+            try
+            {
+                db.Ado.BeginTran(); transaction = true;
+                Player player = db.Ado.SqlQuery<Player>("SELECT * FROM player WHERE id=@id FOR UPDATE",
+                    new SugarParameter("@id", command.PlayerId)).SingleOrDefault();
+                if (player == null) return Rollback(ShopStatus.Failed);
+
+                string hash = OperationRequestHasher.Compute(command.Product.ProductId, command.PurchaseCount);
+                ShopPurchaseResult previous = ShopOperationRepository.Instance.TryBegin(db, command, hash);
+                if (previous != null) { db.Ado.CommitTran(); transaction = false; return previous; }
+
+                DateTime now = db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single();
+                ShopProductDefinition product = command.Product;
+                if (command.PurchaseCount != 1) return CompleteFailure(ShopStatus.Unavailable);
+                if (now < product.OpenUtc || product.CloseUtc.HasValue && now >= product.CloseUtc.Value)
+                    return CompleteFailure(ShopStatus.Unavailable);
+                if (product.TaskType == 1 && player.towerStage < product.TaskValue)
+                    return CompleteFailure(ShopStatus.Locked);
+                if (product.PayType == 2 || product.PayType == 5)
+                    return CompleteFailure(ShopStatus.PaymentUnsupported);
+
+                db.Ado.ExecuteCommand(
+                    "INSERT IGNORE INTO player_shop_product_state(player_id,product_id,period_purchase_count,lifetime_purchase_count,updated_at) " +
+                    "VALUES(@playerId,@productId,0,0,@now)", new SugarParameter("@playerId", command.PlayerId),
+                    new SugarParameter("@productId", product.ProductId), new SugarParameter("@now", now));
+                Player_shop_product_state state = db.Ado.SqlQuery<Player_shop_product_state>(
+                    "SELECT * FROM player_shop_product_state WHERE player_id=@playerId AND product_id=@productId FOR UPDATE",
+                    new SugarParameter("@playerId", command.PlayerId), new SugarParameter("@productId", product.ProductId)).Single();
+                ShopPeriod period = ShopPeriodCalculator.GetPeriod(product, now);
+                long periodCount = state.period_start_utc.HasValue && state.period_start_utc.Value == period.StartUtc
+                    ? state.period_purchase_count : 0;
+                if (product.PeriodLimit > 0 && periodCount >= product.PeriodLimit ||
+                    product.LifetimeLimit > 0 && state.lifetime_purchase_count >= product.LifetimeLimit)
+                    return CompleteFailure(ShopStatus.LimitReached);
+
+                var balances = new Dictionary<int, long>();
+                if (product.PayType == 3 || product.PayType == 4)
+                {
+                    long quantity = GM_ItemMgr.Instance.DeductItemLocked(
+                        db, command.PlayerId, product.CostItemId, product.ActualCost);
+                    if (quantity < 0) return CompleteFailure(ShopStatus.CurrencyNotEnough);
+                    balances[product.CostItemId] = quantity;
+                }
+
+                Dictionary<int, long> configuredRewards = product.Rewards.ToDictionary(r => r.ItemId, r => r.Quantity);
+                ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, command.PlayerId, configuredRewards);
+                foreach (var pair in grant.Quantities) balances[pair.Key] = pair.Value;
+
+                state.period_start_utc = period.StartUtc;
+                state.period_purchase_count = checked((int)(periodCount + 1));
+                state.lifetime_purchase_count = checked(state.lifetime_purchase_count + 1);
+                state.last_purchase_at = now;
+                state.updated_at = now;
+                int updated = db.Ado.ExecuteCommand(
+                    "UPDATE player_shop_product_state SET period_start_utc=@periodStart,period_purchase_count=@periodCount," +
+                    "lifetime_purchase_count=@lifetimeCount,last_purchase_at=@now,updated_at=@now " +
+                    "WHERE player_id=@playerId AND product_id=@productId",
+                    new SugarParameter("@periodStart", period.StartUtc), new SugarParameter("@periodCount", state.period_purchase_count),
+                    new SugarParameter("@lifetimeCount", state.lifetime_purchase_count), new SugarParameter("@now", now),
+                    new SugarParameter("@playerId", command.PlayerId), new SugarParameter("@productId", product.ProductId));
+                if (updated != 1) throw new InvalidOperationException("Failed to update shop purchase state.");
+
+                long purchaseId = IdGenerator.GetNextId();
+                db.Ado.ExecuteCommand(
+                    "INSERT INTO player_shop_purchase_record(id,player_id,operation_id,product_id,purchase_count,shop_type,pay_type," +
+                    "cost_item_id,cost_quantity,payment_order_id,reward_json,purchased_at) " +
+                    "VALUES(@id,@playerId,@operationId,@productId,1,@shopType,@payType,@costItemId,@cost,0,@rewards,@now)",
+                    new SugarParameter("@id", purchaseId), new SugarParameter("@playerId", command.PlayerId),
+                    new SugarParameter("@operationId", command.OperationId), new SugarParameter("@productId", product.ProductId),
+                    new SugarParameter("@shopType", product.ShopType), new SugarParameter("@payType", product.PayType),
+                    new SugarParameter("@costItemId", product.PayType is 3 or 4 ? product.CostItemId : 0),
+                    new SugarParameter("@cost", product.PayType is 3 or 4 ? product.ActualCost : 0),
+                    new SugarParameter("@rewards", EconomicOperationPersistence.Serialize(grant.Rewards)),
+                    new SugarParameter("@now", now));
+
+                var result = new ShopPurchaseResult
+                {
+                    Status = ShopStatus.Success, OperationId = command.OperationId, PurchaseId = purchaseId,
+                    Product = BuildSnapshot(product, state, player.towerStage, now),
+                    Rewards = new Dictionary<int, long>(grant.Rewards), ItemBalances = balances
+                };
+                ShopOperationRepository.Instance.Complete(db, command, result);
+                db.Ado.CommitTran(); transaction = false;
+                GM_ItemMgr.Instance.SyncCommittedQuantities(command.PlayerId, balances);
+                SyncCommittedState(command.PlayerId, state);
+                return result;
+            }
+            catch (IdempotentOperationConflictException)
+            {
+                if (transaction) db.Ado.RollbackTran();
+                return Failure(ShopStatus.Conflict, command.OperationId);
+            }
+            catch (Exception error)
+            {
+                if (transaction) { try { db.Ado.RollbackTran(); } catch { } }
+                InvalidateShopComponent(command.PlayerId);
+                logger.Error(error, $"Shop purchase failed for player {command.PlayerId}.");
+                return Failure(ShopStatus.Failed, command.OperationId);
+            }
+
+            ShopPurchaseResult Rollback(ShopStatus status)
+            {
+                db.Ado.RollbackTran(); transaction = false;
+                return Failure(status, command.OperationId);
+            }
+
+            ShopPurchaseResult CompleteFailure(ShopStatus status)
+            {
+                ShopPurchaseResult result = Failure(status, command.OperationId);
+                ShopOperationRepository.Instance.Complete(db, command, result);
+                db.Ado.CommitTran(); transaction = false;
+                return result;
+            }
+        }
+
+        public int CleanupExpiredOperations(int batchSize = 10000)
+        {
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            return db.Ado.ExecuteCommand(
+                $"DELETE FROM player_shop_purchase_operation WHERE expires_at < UTC_TIMESTAMP(6) LIMIT {Math.Max(1, batchSize)}");
+        }
+
+        private static ShopProductSnapshot BuildSnapshot(
+            ShopProductDefinition product, Player_shop_product_state state, int towerStage, DateTime now)
+        {
+            ShopPeriod period = ShopPeriodCalculator.GetPeriod(product, now);
+            long periodCount = state?.period_start_utc == period.StartUtc ? state.period_purchase_count : 0;
+            long lifetimeCount = state?.lifetime_purchase_count ?? 0;
+            ShopAvailability availability;
+            string text;
+            if (now < product.OpenUtc) { availability = ShopAvailability.NotOpen; text = "尚未开放"; }
+            else if (product.TaskType == 1 && towerStage < product.TaskValue) { availability = ShopAvailability.Locked; text = product.LockText; }
+            else if (product.PayType is 2 or 5) { availability = ShopAvailability.PaymentUnsupported; text = "暂未开放"; }
+            else if (product.PeriodLimit > 0 && periodCount >= product.PeriodLimit || product.LifetimeLimit > 0 && lifetimeCount >= product.LifetimeLimit)
+            { availability = ShopAvailability.SoldOut; text = "已售罄"; }
+            else { availability = ShopAvailability.Available; text = string.Empty; }
+            long remaining = -1;
+            if (product.PeriodLimit > 0) remaining = Math.Max(0, product.PeriodLimit - periodCount);
+            if (product.LifetimeLimit > 0) remaining = remaining < 0
+                ? Math.Max(0, product.LifetimeLimit - lifetimeCount)
+                : Math.Min(remaining, Math.Max(0, product.LifetimeLimit - lifetimeCount));
+            return new ShopProductSnapshot
+            {
+                Definition = product, Availability = availability, AvailabilityText = text,
+                PeriodPurchased = periodCount, LifetimePurchased = lifetimeCount, RemainingCount = remaining,
+                NextRefreshUtc = product.PeriodLimit > 0 ? period.NextUtc : null
+            };
+        }
+
+        private static ShopPurchaseResult Failure(ShopStatus status, string operationId) =>
+            new() { Status = status, OperationId = operationId };
+
+        private static void SyncCommittedState(long playerId, Player_shop_product_state state)
+        {
+            GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity?.uShop.isLoaded == true) entity.uShop.productStates[state.product_id] = state;
+        }
+
+        private static void InvalidateShopComponent(long playerId)
+        {
+            GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity != null) ShopComponent.Invalidate(entity);
+        }
+    }
+}

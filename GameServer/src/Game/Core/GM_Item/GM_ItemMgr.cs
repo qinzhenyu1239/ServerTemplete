@@ -243,6 +243,19 @@ namespace Game.Core.GM_Item
             return result;
         }
 
+        // Caller owns the player lock and transaction.
+        public long DeductItemLocked(SqlSugarClient db, long playerId, int itemId, long amount)
+        {
+            if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            long current = LockRewardQuantities(db, playerId, new[] { itemId })[itemId];
+            if (current < amount) return -1;
+            int affected = db.Ado.ExecuteCommand(
+                "UPDATE player_item SET quantity=quantity-@amount WHERE player_id=@pid AND item_id=@id AND quantity>=@amount",
+                new { amount, pid = playerId, id = itemId });
+            if (affected != 1) throw new InvalidOperationException("Item deduction failed.");
+            return current - amount;
+        }
+
         // Caller owns the player lock and SQL transaction. No component changes until commit.
         public ItemGrantResult GrantRewardsLocked(SqlSugarClient db, long playerId, IReadOnlyDictionary<int, long> additions)
         {

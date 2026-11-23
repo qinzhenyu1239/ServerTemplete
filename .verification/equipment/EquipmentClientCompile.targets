@@ -1,8 +1,0 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'HotUpdate'">
-    <Compile Include="D:\apk\TowerDefence\Assets\Rogue\Scripts\HotUpdate\Game\Equipment\Events\EquipmentEvents.cs" />
-    <Compile Include="D:\apk\TowerDefence\Assets\Rogue\Scripts\HotUpdate\Game\Equipment\Manager\EquipmentSlotManager.cs" />
-    <Compile Include="D:\apk\TowerDefence\Assets\Rogue\Scripts\HotUpdate\Game\Equipment\Models\EquipmentSnapshotModel.cs" />
-    <Compile Include="D:\apk\TowerDefence\Assets\Rogue\Scripts\HotUpdate\Game\Equipment\Network\EquipmentNetwork.cs" />
-  </ItemGroup>
-</Project>

@@ -43,6 +43,7 @@
         public EquipmentComponent uEquipment;
         public RedDotComponent uRedDot;
         public MailComponent uMail;
+        public ShopComponent uShop;
 
     }
 

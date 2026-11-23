@@ -17,6 +17,14 @@ description: Build or refactor TowerDefence client network features using MiaoWu
 先读取目标项目当前调用链与协议。喵呜参考 Assets/Scripts/HotUpdate/UI/Gacha/UIGacha.cs，以及 Game/Gacha 下 Manager/GachaManager.cs、Network/GachaNetwork.cs、Events；路径失效时用 rg 定位，不能照抄旧路径。
 TowerDefence 现有基础设施在 Assets/Rogue/Scripts/HotUpdate：Game/Shared/Network/SessionNetwork.cs、UI/UIMgr.cs、UI/IUIPanel.cs。完整本项目示例为 Game/PlayerBasicInfo 与 UI/Panel/PlayerBasicInfo。
 
+## Unity 资源必须直接生成
+
+- 禁止新增、修改或临时创建 `Editor` 目录下的 C# 文件、`MenuItem`、Prefab Builder、场景 Builder、资源生成器及其他 Unity Editor 执行脚本。
+- Prefab、Scene、`.meta` 和序列化引用必须直接生成或直接修改目标文件；优先复制项目中结构相近的现有资源并保留其 YAML 结构，再按实际组件、fileID、GUID 和引用关系修改。
+- 新资源的 GUID 必须一次生成并写入对应 `.meta`，所有引用方使用同一 GUID。修改前先读取相关脚本 `.meta`、资源 `.meta` 和相近 Prefab/Scene，确认脚本 GUID、组件结构及序列化字段。
+- 不得为了生成资源而启动 Unity 批处理模式或让 Unity 执行生成菜单。Unity 只用于导入、编译和验证已经直接写好的资源。
+- 如果目标资源无法安全地直接生成，停止资源写入并说明缺少的 GUID、序列化结构或参考资源；不能用 Editor 脚本绕过该限制。
+
 ## 职责和生命周期
 
 - UI 在 Awake 绑定按钮、OnDestroy 解绑，OnEnable 订阅、OnDisable 退订；OnSHow 初始化并发布首个查询事件。UI 仅保存展示和请求匹配所需的短期状态。
@@ -28,4 +36,4 @@ TowerDefence 现有基础设施在 Assets/Rogue/Scripts/HotUpdate：Game/Shared/
 
 ## 验证
 
-核对协议号、字段类型、服务端语义；编译实际 TowerDefence 项目及相关测试，不编译 MiaoWu 作为替代。验证重复点击、关闭、超时、注销、断线、重连及过期响应；确保没有重复订阅、悬空监听或 UI 直接调用 Manager 业务方法。按 show-code-diffs 要求保留已有改动，提供完整实际差异及验证限制。
+核对协议号、字段类型、服务端语义；编译实际 TowerDefence 项目及相关测试，不编译 MiaoWu 作为替代。验证重复点击、关闭、超时、注销、断线、重连及过期响应；确保没有重复订阅、悬空监听或 UI 直接调用 Manager 业务方法。检查本次差异中没有新增或修改任何 Editor 脚本，Prefab、Scene、`.meta` 与序列化引用均为直接写入。按 show-code-diffs 要求保留已有改动，提供完整实际差异及验证限制。

@@ -21,6 +21,7 @@ Before designing or editing, read [references/architecture.md](references/archit
 4. Register protocol metadata, HTTP routes, configuration preload, and Module/Manager initialization in the correct server role.
 5. Preserve command numbers, request IDs, route tags, response formats, and client compatibility unless explicitly changed.
 6. Build with `.NET 8`, start the affected server role, and exercise the changed endpoint or protocol.
+7. For every Manager query/read path, also apply the `csharp-manager-cache-first` skill before implementation and during review.
 
 ## Non-negotiable boundaries
 
@@ -33,6 +34,9 @@ Before designing or editing, read [references/architecture.md](references/archit
 - Keep `Game/Core/Caches` empty. Do not create Cache, Repository, DAO, Storage, or persistence-gateway layers.
 - Do not reintroduce `BaseCacheSerivce`.
 - Put account-stage memory in `GM_AccountEntity`; put online gameplay memory in `GM_PlayerEntity` components.
+- Manager reads are cache-first by default: while holding the owning player-operation lock, read online state from the appropriate `GM_PlayerEntity` component. If that component is not loaded, only its owning Manager may load it once from MySQL and populate the component.
+- Offline reads may fall back to MySQL. Cross-domain reads must call the owning `GM_*Mgr`; never duplicate another domain's SQL merely to fill a response.
+- Database row locks, uniqueness constraints, and conditional updates remain authoritative for writes. Synchronize or invalidate affected components only after commit; on rollback, invalidate any cache whose consistency is uncertain.
 - Keep history/log/stream data in the database unless bounded online state is explicitly required.
 - Use one `SqlSugarClient` and one transaction for an atomic workflow; check affected-row counts and update components only after commit.
 - Put process-local and database concurrency guards in the owning `GM_*Mgr`; database uniqueness/conditional updates remain the cross-process authority.
@@ -48,6 +52,7 @@ Do not report completion until:
 - Managers contain domain state, concurrency, persistence, transactions, and external side effects.
 - Manager public business methods accept domain inputs and return entities, scalars, or domain results rather than protocol messages or bundles of `out` parameters.
 - Entity/component synchronization occurs after successful persistence.
+- Every Manager query has been checked against `csharp-manager-cache-first`: repeated online reads do not repeat SQL, invalidated components load once, offline reads fall back correctly, and cross-domain data comes from the owning Manager.
 - No legacy bypass path reaches the same feature outside the new chain.
 - `dotnet build GameServer/GameServer.csproj --no-restore` succeeds.
 - The affected role starts and the changed route/protocol is exercised.

@@ -232,6 +232,10 @@ namespace Game{
         eGetEquipmentSlotsRes = 135,
         eSetEquipmentReq = 136,
         eSetEquipmentRes = 137,
+        eGetShopListReq = 138,
+        eGetShopListRes = 139,
+        ePurchaseShopProductReq = 140,
+        ePurchaseShopProductRes = 141,
         
     }
 
@@ -306,6 +310,14 @@ namespace Game{
         EquipmentItemNotOwned = -162,
         EquipmentTypeMismatch = -163,
         EquipmentUpdateFailed = -164,
+        ShopProductNotFound = -165,
+        ShopUnavailable = -166,
+        ShopLocked = -167,
+        ShopLimitReached = -168,
+        ShopPaymentUnsupported = -169,
+        ShopCurrencyNotEnough = -170,
+        ShopConfigError = -171,
+        ShopPurchaseFailed = -172,
         // ...
     }
 
