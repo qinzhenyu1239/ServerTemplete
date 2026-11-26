@@ -6,7 +6,6 @@ using Game.Datas.Messages;
 using Game.Core.GM_Bonues;
 using Game.Core.EntityMgr;
 using Game.Datas.GMEntities;
-using Game.Core.GM_Task;
 using System.Collections.Generic;
 using Game.Core.GM_MailMessage;
 using Game.Core.GM_Rank;
@@ -417,45 +416,6 @@ namespace Game.Entries.Modules
             return new ResRecvBonues { status = (int)(playerId <= 0 ? Respones.AccountIsNotLogin : Respones.InvalidOpt) };
         }
 
-        public ResPullingTaskList HandlerReqPullingTaskList(IdSession s, ReqPullingTaskList req, long playerId) {
-            ResPullingTaskList res = new ResPullingTaskList();
-            // ��֤accountId, playerID�˺�;
-            if (playerId <= 0)
-            {
-                res.status = (int)Respones.AccountIsNotLogin;
-                return res;
-            }
-
-            int typeId = req.typeId;
-
-            GM_PlayerEntity player = GM_EntityMgr.Instance.Get(playerId);
-            if (player == null) {
-                res.status = (int)Respones.InvalidOpt;
-                return res;
-            }
-
-            List<GM_Task> tasks = GM_TaskMgr.Instance.PullingTaskList(player, typeId);
-
-            if (tasks != null && tasks.Count > 0)
-            {
-                res.tasks = new TaskItem[tasks.Count];
-                for (int i = 0; i < tasks.Count; i++)
-                {
-                    /*if (datas[i].status != 0) { // ��������������
-                        continue;
-                    }*/
-                    res.tasks[i] = new TaskItem();
-                    res.tasks[i].taskDesic = tasks[i].taskDesic;
-                    res.tasks[i].status = tasks[i].dbTaskInst.status;
-                    res.tasks[i].typeId = tasks[i].dbTaskInst.tid;
-                }
-            }
-
-
-            res.status = (int)Respones.OK;
-            return res;
-        }
-
         public ResUpdateMailMsg HandlerReqUpdateMailMsg(IdSession s, ReqUpdateMailMsg req, long playerId) {
             return MailModule.Instance.HandlerReqUpdateMailMsg(s, req, playerId);
         }
@@ -603,40 +563,6 @@ namespace Game.Entries.Modules
             }
 
             GM_BackpackMgr.Instance.UpdateGoodsWithTid(player, req.typeId, req.num);
-
-            res.status = (int)Respones.OK;
-            return res;
-        }
-        public ResTestGetGoods HandlerReqTestGetGoods(IdSession s, ReqTestGetGoods req, long playerId) {
-            ResTestGetGoods res = new ResTestGetGoods();
-            // ��֤accountId, playerID�˺�;
-            if (playerId <= 0)
-            {
-                res.status = (int)Respones.AccountIsNotLogin;
-                return res;
-            }
-
-            GM_PlayerEntity player = GM_EntityMgr.Instance.Get(playerId);
-            if (player == null) {
-                res.status = (int)Respones.InvalidOpt;
-                return res;
-            }
-
-            // ���Դ���
-            if (req.typeId == 1) {  // ��ʯ
-                // ����������ϵ����ԣ������������;
-                GM_Task collectTask = GM_TaskMgr.Instance.GetCurrectTaskData(player, 100000);
-                if (collectTask != null) {
-                    GM_TaskMgr.Instance.UpdateTaskProgress(player, collectTask, "damond", req.num);
-                }
-            }
-            else if (req.typeId == 2) {  // ����
-                GM_Task collectTask = GM_TaskMgr.Instance.GetCurrectTaskData(player, 100000);
-                if (collectTask != null) {
-                    GM_TaskMgr.Instance.UpdateTaskProgress(player, collectTask, "book", req.num);
-                }
-            }
-            // end
 
             res.status = (int)Respones.OK;
             return res;

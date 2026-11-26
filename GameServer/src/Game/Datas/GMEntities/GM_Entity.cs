@@ -27,8 +27,6 @@
 
         public PlayerComponent uPlayer;
 
-        public TaskComponent uTask; 
-
         public BackpackComponent uBackpack;
 
         public ItemComponent uItem;
@@ -41,6 +39,7 @@
 
         public FormationComponent uFormation;
         public EquipmentComponent uEquipment;
+        public GemComponent uGem;
         public RedDotComponent uRedDot;
         public MailComponent uMail;
         public ShopComponent uShop;

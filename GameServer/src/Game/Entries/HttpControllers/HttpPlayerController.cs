@@ -220,57 +220,6 @@ namespace Game.Entries.HttpControllers
             return null;
         }
 
-        [HttpRequestMapping("/ReqPullingTaskList")]
-        public object DoReqPullingTaskList(IFullHttpRequest request)
-        {
-            if (request.Content.ReadableBytes == 0)
-            {
-                return null;
-            }
-
-            byte[] data = new byte[request.Content.ReadableBytes];
-            request.Content.ReadBytes(data);
-
-            long openId = 0;
-            Message msg = this.DecodeMessage(data, ref openId);
-            if (!this.openIdToPlayerId.ContainsKey(openId))
-            {
-                return null;
-            }
-
-            if (msg is ReqPullingTaskList) {
-                return PlayerModule.Instance.HandlerReqPullingTaskList(null, (ReqPullingTaskList)msg, this.openIdToPlayerId[openId]);
-            }
-
-            return null;
-        }
-
-        [HttpRequestMapping("/ReqTestGetGoods")]
-        public object DoReqTestGetBonuesGoods(IFullHttpRequest request)
-        {
-            if (request.Content.ReadableBytes == 0)
-            {
-                return null;
-            }
-
-            byte[] data = new byte[request.Content.ReadableBytes];
-            request.Content.ReadBytes(data);
-
-            long openId = 0;
-            Message msg = this.DecodeMessage(data, ref openId);
-            if (!this.openIdToPlayerId.ContainsKey(openId))
-            {
-                return null;
-            }
-
-            if (msg is ReqTestGetGoods)
-            {
-                return PlayerModule.Instance.HandlerReqTestGetGoods(null, (ReqTestGetGoods)msg, this.openIdToPlayerId[openId]);
-            }
-
-            return null;
-        }
-
         [HttpRequestMapping("/ReqTestUpdateGooods")]
         public object DoReqTestUpdateGoods(IFullHttpRequest request)
         {

@@ -16,7 +16,10 @@ namespace Game.Datas.Excels {
 		public string Icon;
 		public string Name;
 		public string Predabs;
+		public string Vit_Predabs;
 		public string StageColl;
+		public string Physical_ObstacleData;
+		public string Vit_ObstacleData;
 		public string unlocked;
 		public string unNightmarelocked;
 		public string NightmareUnlock;

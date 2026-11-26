@@ -50,17 +50,6 @@ namespace Game.Entries.Controllers
 
 
         [RequestMapping]
-        public object DoReqPullingTaskList(IdSession s, ReqPullingTaskList req, long playerId)
-        {
-            return PlayerModule.Instance.HandlerReqPullingTaskList(s, req, playerId);
-        }
-
-        [RequestMapping]
-        public object DoReqTestGetBonuesGoods(IdSession s, ReqTestGetGoods req, long playerId) {
-            return PlayerModule.Instance.HandlerReqTestGetGoods(s, req, playerId);
-        }
-
-        [RequestMapping]
         public object DoReqTestUpdateGoods(IdSession s, ReqTestUpdateGooods req, long playerId)
         {
             return PlayerModule.Instance.HandlerReqTestUpdatesGoods(s, req, playerId);

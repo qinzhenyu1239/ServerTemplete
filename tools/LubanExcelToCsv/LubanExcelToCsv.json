@@ -14,6 +14,13 @@
     },
     {
       "enabled": true,
+      "name": "GemID",
+      "workbook": "GemID.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "GemID.csv"
+    },
+    {
+      "enabled": true,
       "name": "Dropgroup",
       "workbook": "Dropgroup.xlsx",
       "worksheet": "Sheet1",

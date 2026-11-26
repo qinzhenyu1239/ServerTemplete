@@ -35,6 +35,12 @@ namespace Game.Datas.DBEntities
            public int item_id {get;set;}
 
            /// <summary>
+           /// Desc:宝石词缀配置ID（GemID.ID），非宝石为空
+           /// Nullable:True
+           /// </summary>
+           public int? affix_id {get;set;}
+
+           /// <summary>
            /// Desc:拥有数量
            /// Default:0
            /// Nullable:False

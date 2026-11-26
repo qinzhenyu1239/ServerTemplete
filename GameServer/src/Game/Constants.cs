@@ -71,10 +71,6 @@ namespace Game{
         eSelectPlayerReq = 17,
         eSelectPlayerRes = 18,
 
-        // 拉取玩家的任务数据
-        ePullingTaskListReq = 19,
-        ePullingTaskListRes = 20,
-
         // 拉取玩家的邮件消息
         ePullingMailMsgReq = 21,
         ePullingMailMsgRes = 22,
@@ -158,10 +154,6 @@ namespace Game{
         eSyncCharactorRes = 67,
         eLostHpRes = 68,
 
-        // 测试正式项目不要直接开放出来
-        eTestGetGoodReq = 69,
-        eTestGetGoodRes = 70,
-
         // 测试更新背包物品,正式项目不要直接开放出来
         eTestUpdateGoodsReq = 71,
         eTestUpdateGoddsRes = 72,
@@ -236,6 +228,14 @@ namespace Game{
         eGetShopListRes = 139,
         ePurchaseShopProductReq = 140,
         ePurchaseShopProductRes = 141,
+        eGetGemStateReq = 142,
+        eGetGemStateRes = 143,
+        eSynthesizeGemReq = 144,
+        eSynthesizeGemRes = 145,
+        eSetGemSlotReq = 146,
+        eSetGemSlotRes = 147,
+        eDecomposeEquipmentReq = 148,
+        eDecomposeEquipmentRes = 149,
         
     }
 
@@ -318,6 +318,17 @@ namespace Game{
         ShopCurrencyNotEnough = -170,
         ShopConfigError = -171,
         ShopPurchaseFailed = -172,
+        GemNotOwned = -173,
+        GemInUse = -174,
+        GemRuleMismatch = -175,
+        GemMaxRarity = -176,
+        GemDuplicateEffect = -177,
+        GemConfigError = -179,
+        GemOperationFailed = -180,
+        EquipmentDecomposeNotAllowed = -181,
+        EquipmentDecomposeNotEnough = -182,
+        EquipmentDecomposeConfigError = -183,
+        EquipmentDecomposeFailed = -184,
         // ...
     }
 

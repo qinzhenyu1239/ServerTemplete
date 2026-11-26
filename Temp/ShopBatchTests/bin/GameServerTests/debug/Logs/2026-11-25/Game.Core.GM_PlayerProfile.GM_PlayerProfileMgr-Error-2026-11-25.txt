@@ -1,0 +1,6 @@
+[2026-11-25 15:53:33.3527] Failed to load player basic info. Object reference not set to an instance of an object. 
+ PlayerBasicInfoTests.MissingDatabaseReturnsFailureInsteadOfCreatingPlayer => GM_PlayerProfileMgr.GetBasicInfo => GM_PlayerProfileMgr.GetBasicInfoLocked 
+
+[2026-11-25 15:58:45.7536] Failed to load player basic info. Object reference not set to an instance of an object. 
+ PlayerBasicInfoTests.MissingDatabaseReturnsFailureInsteadOfCreatingPlayer => GM_PlayerProfileMgr.GetBasicInfo => GM_PlayerProfileMgr.GetBasicInfoLocked 
+

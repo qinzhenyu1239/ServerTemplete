@@ -3,6 +3,11 @@ using System.Collections.Generic;
 
 namespace Game.Core.GM_Shop
 {
+    public static class ShopPurchaseRules
+    {
+        public const int MaxPurchaseCount = 99;
+    }
+
     public enum ShopStatus { Success, ProductNotFound, Unavailable, Locked, LimitReached, PaymentUnsupported, CurrencyNotEnough, ConfigError, Conflict, Failed }
     public enum ShopAvailability { Available, NotOpen, Locked, SoldOut, PaymentUnsupported }
 

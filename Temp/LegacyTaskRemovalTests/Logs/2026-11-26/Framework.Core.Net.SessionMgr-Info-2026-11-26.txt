@@ -1,0 +1,1 @@
+[2026-11-26 10:06:36.1280] Closing idle TCP session: account[200] player[0] idleSeconds[61.0] 

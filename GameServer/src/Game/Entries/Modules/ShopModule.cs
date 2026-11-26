@@ -72,7 +72,7 @@ namespace Game.Entries.Modules
         {
             if (playerId <= 0 || GM_AccountEntityMgr.Instance.GetPlayerById(playerId) == null)
                 return PurchaseError(Respones.AccountIsNotLogin, "Player is not logged in.", request?.operationId);
-            if (request == null || request.productId <= 0 || request.purchaseCount != 1 ||
+            if (request == null || request.productId <= 0 || !IsValidPurchaseCount(request.purchaseCount) ||
                 !OperationIdValidator.IsValid(request.operationId))
                 return PurchaseError(Respones.InvalidParams, "Invalid shop purchase request.", request?.operationId);
             if (!purchaseLimiter.TryAcquire(playerId))
@@ -130,6 +130,9 @@ namespace Game.Entries.Modules
                 : 0;
             if (row.PayType is 3 or 4 && actual <= 0)
                 throw new InvalidOperationException($"Shop product {row.ID} has a zero payment price.");
+            if (actual > long.MaxValue / ShopPurchaseRules.MaxPurchaseCount ||
+                rewards.Any(reward => reward.Quantity > long.MaxValue / ShopPurchaseRules.MaxPurchaseCount))
+                throw new InvalidOperationException($"Shop product {row.ID} exceeds the batch purchase limit.");
             return new ShopProductDefinition
             {
                 ProductId = row.ID, ShopType = row.ShopType, ShowCurrencyItemId = row.show_currency_id,
@@ -174,7 +177,7 @@ namespace Game.Entries.Modules
                 ShopPeriodCalculator.ChinaTimeZone);
         }
 
-        private static ShopProductMessage MapProduct(ShopProductSnapshot snapshot) => new()
+        internal static ShopProductMessage MapProduct(ShopProductSnapshot snapshot) => new()
         {
             productId = snapshot.Definition.ProductId, shopType = snapshot.Definition.ShopType,
             productName = snapshot.Definition.Name, productPicture = snapshot.Definition.Picture,
@@ -187,10 +190,13 @@ namespace Game.Entries.Modules
             remainingCount = snapshot.RemainingCount,
             availableAtUnix = ToUnix(snapshot.Definition.OpenUtc),
             nextRefreshUnix = snapshot.NextRefreshUtc.HasValue ? ToUnix(snapshot.NextRefreshUtc.Value) : 0,
+            refreshType = snapshot.Definition.RefreshType,
             rewards = snapshot.Definition.Rewards.Select(r => new ShopRewardMessage { itemId = r.ItemId, quantity = r.Quantity }).ToList()
         };
 
         private static long ToUnix(DateTime utc) => new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeSeconds();
+        internal static bool IsValidPurchaseCount(int purchaseCount) =>
+            purchaseCount >= 1 && purchaseCount <= ShopPurchaseRules.MaxPurchaseCount;
         private static long Balance(IReadOnlyDictionary<int, long> balances, int itemId) => itemId > 0 && balances.TryGetValue(itemId, out long value) ? value : 0;
         private static ResGetShopList ListError(Respones status, string message) => new() { status = (int)status, errorMessage = message };
         private static ResPurchaseShopProduct PurchaseError(Respones status, string message, string operationId) =>

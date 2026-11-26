@@ -4,29 +4,18 @@ using Game.Datas.Messages;
 using Google.Protobuf;
 using System;
 using System.IO;
-using System.Collections.Generic;
 
 namespace Framework.Core.Serializer
 {
     public static class GoogleProtocolCodec
     {
-        private static void WriteMessage<T>(CodedOutputStream output, int field, T value, Action<CodedOutputStream, T> writer)
-        {
-            using var stream = new MemoryStream();
-            using (var nested = new CodedOutputStream(stream, leaveOpen: true)) { writer(nested, value); nested.Flush(); }
-            output.WriteTag(field, WireFormat.WireType.LengthDelimited);
-            output.WriteBytes(ByteString.CopyFrom(stream.ToArray()));
-        }
         public static bool TrySerialize(Message source, Stream stream, out string error)
         {
             error = null;
             try
             {
                 var output = new CodedOutputStream(stream, leaveOpen: true);
-                if (source is ReqUseItem itemUse0) { WriteReqUseItem(output, itemUse0); }
-                else if (source is ResUseItem itemUse1) { WriteResUseItem(output, itemUse1); }
-                else if (source is ReqUpdatePlayerBasicInfo updatedReqUpdatePlayerBasicInfo) { WriteReqUpdatePlayerBasicInfo(output, updatedReqUpdatePlayerBasicInfo); }
-                else if (source is ReqGuestLogin value0)
+                if (source is ReqGuestLogin value0)
                 {
                     WriteReqGuestLogin(output, value0);
                 }
@@ -86,389 +75,485 @@ namespace Framework.Core.Serializer
                 {
                     WriteResUserLogout(output, value14);
                 }
-                else if (source is ReqGetCharacterInfo value15)
+                else if (source is ReqGetChapterProgress value15)
                 {
-                    WriteReqGetCharacterInfo(output, value15);
+                    WriteReqGetChapterProgress(output, value15);
                 }
-                else if (source is ResGetCharacterInfo value16)
+                else if (source is ResGetChapterProgress value16)
                 {
-                    WriteResGetCharacterInfo(output, value16);
+                    WriteResGetChapterProgress(output, value16);
                 }
-                else if (source is ReqCharacterStarUp value17)
+                else if (source is ReqStartStageBattle value17)
                 {
-                    WriteReqCharacterStarUp(output, value17);
+                    WriteReqStartStageBattle(output, value17);
                 }
-                else if (source is ResCharacterStarUp value18)
+                else if (source is ResStartStageBattle value18)
                 {
-                    WriteResCharacterStarUp(output, value18);
+                    WriteResStartStageBattle(output, value18);
                 }
-                else if (source is ReqStartSkill value19)
+                else if (source is ReqSettleStageBattle value19)
                 {
-                    WriteReqStartSkill(output, value19);
+                    WriteReqSettleStageBattle(output, value19);
                 }
-                else if (source is ResStartSkill value20)
+                else if (source is ResSettleStageBattle value20)
                 {
-                    WriteResStartSkill(output, value20);
+                    WriteResSettleStageBattle(output, value20);
                 }
-                else if (source is ReqStartBuff value21)
+                else if (source is ReqSweepChapter value21)
                 {
-                    WriteReqStartBuff(output, value21);
+                    WriteReqSweepChapter(output, value21);
                 }
-                else if (source is ResStartBuff value22)
+                else if (source is ResSweepChapter value22)
                 {
-                    WriteResStartBuff(output, value22);
+                    WriteResSweepChapter(output, value22);
                 }
-                else if (source is ResLostHp value23)
+                else if (source is ReqGetCharacterInfo value23)
                 {
-                    WriteResLostHp(output, value23);
+                    WriteReqGetCharacterInfo(output, value23);
                 }
-                else if (source is ReqGetPlayerFormations value24)
+                else if (source is ResGetCharacterInfo value24)
                 {
-                    WriteReqGetPlayerFormations(output, value24);
+                    WriteResGetCharacterInfo(output, value24);
                 }
-                else if (source is ResGetPlayerFormations value25)
+                else if (source is ReqCharacterStarUp value25)
                 {
-                    WriteResGetPlayerFormations(output, value25);
+                    WriteReqCharacterStarUp(output, value25);
                 }
-                else if (source is ReqSavePlayerFormation value26)
+                else if (source is ResCharacterStarUp value26)
                 {
-                    WriteReqSavePlayerFormation(output, value26);
+                    WriteResCharacterStarUp(output, value26);
                 }
-                else if (source is ResSavePlayerFormation value27)
+                else if (source is ReqGetEquipmentSlots value27)
                 {
-                    WriteResSavePlayerFormation(output, value27);
+                    WriteReqGetEquipmentSlots(output, value27);
                 }
-                else if (source is ReqGetGachaPoolInfo value28)
+                else if (source is ResGetEquipmentSlots value28)
                 {
-                    WriteReqGetGachaPoolInfo(output, value28);
+                    WriteResGetEquipmentSlots(output, value28);
                 }
-                else if (source is ResGetGachaPoolInfo value29)
+                else if (source is ReqSetEquipment value29)
                 {
-                    WriteResGetGachaPoolInfo(output, value29);
+                    WriteReqSetEquipment(output, value29);
                 }
-                else if (source is ReqGachaDraw value30)
+                else if (source is ResSetEquipment value30)
                 {
-                    WriteReqGachaDraw(output, value30);
+                    WriteResSetEquipment(output, value30);
                 }
-                else if (source is ResGachaDraw value31)
+                else if (source is ReqDecomposeEquipment value31)
                 {
-                    WriteResGachaDraw(output, value31);
+                    WriteReqDecomposeEquipment(output, value31);
                 }
-                else if (source is ReqHeartbeat value32)
+                else if (source is ResDecomposeEquipment value32)
                 {
-                    WriteReqHeartbeat(output, value32);
+                    WriteResDecomposeEquipment(output, value32);
                 }
-                else if (source is ResHeartbeat value33)
+                else if (source is ReqStartSkill value33)
                 {
-                    WriteResHeartbeat(output, value33);
+                    WriteReqStartSkill(output, value33);
                 }
-                else if (source is ReqGetPlayerItems value34)
+                else if (source is ResStartSkill value34)
                 {
-                    WriteReqGetPlayerItems(output, value34);
+                    WriteResStartSkill(output, value34);
                 }
-                else if (source is ResGetPlayerItems value35)
+                else if (source is ReqStartBuff value35)
                 {
-                    WriteResGetPlayerItems(output, value35);
+                    WriteReqStartBuff(output, value35);
                 }
-                else if (source is ReqMailSummary value36)
+                else if (source is ResStartBuff value36)
                 {
-                    WriteReqMailSummary(output, value36);
+                    WriteResStartBuff(output, value36);
                 }
-                else if (source is ResMailSummary value37)
+                else if (source is ResLostHp value37)
                 {
-                    WriteResMailSummary(output, value37);
+                    WriteResLostHp(output, value37);
                 }
-                else if (source is ReqMailList value38)
+                else if (source is ReqGetPlayerFormations value38)
                 {
-                    WriteReqMailList(output, value38);
+                    WriteReqGetPlayerFormations(output, value38);
                 }
-                else if (source is ResMailList value39)
+                else if (source is ResGetPlayerFormations value39)
                 {
-                    WriteResMailList(output, value39);
+                    WriteResGetPlayerFormations(output, value39);
                 }
-                else if (source is ReqMailRead value40)
+                else if (source is ReqSavePlayerFormation value40)
                 {
-                    WriteReqMailRead(output, value40);
+                    WriteReqSavePlayerFormation(output, value40);
                 }
-                else if (source is ResMailRead value41)
+                else if (source is ResSavePlayerFormation value41)
                 {
-                    WriteResMailRead(output, value41);
+                    WriteResSavePlayerFormation(output, value41);
                 }
-                else if (source is ReqMailClaim value42)
+                else if (source is ReqGetGachaPoolInfo value42)
                 {
-                    WriteReqMailClaim(output, value42);
+                    WriteReqGetGachaPoolInfo(output, value42);
                 }
-                else if (source is ResMailClaim value43)
+                else if (source is ResGetGachaPoolInfo value43)
                 {
-                    WriteResMailClaim(output, value43);
+                    WriteResGetGachaPoolInfo(output, value43);
                 }
-                else if (source is ReqMailClaimAll value44)
+                else if (source is ReqGachaDraw value44)
                 {
-                    WriteReqMailClaimAll(output, value44);
+                    WriteReqGachaDraw(output, value44);
                 }
-                else if (source is ResMailClaimAll value45)
+                else if (source is ResGachaDraw value45)
                 {
-                    WriteResMailClaimAll(output, value45);
+                    WriteResGachaDraw(output, value45);
                 }
-                else if (source is ReqMailDelete value46)
+                else if (source is ReqGetGemState value46)
                 {
-                    WriteReqMailDelete(output, value46);
+                    WriteReqGetGemState(output, value46);
                 }
-                else if (source is ResMailDelete value47)
+                else if (source is ResGetGemState value47)
                 {
-                    WriteResMailDelete(output, value47);
+                    WriteResGetGemState(output, value47);
                 }
-                else if (source is ReqMailDeleteRead value48)
+                else if (source is ReqSynthesizeGem value48)
                 {
-                    WriteReqMailDeleteRead(output, value48);
+                    WriteReqSynthesizeGem(output, value48);
                 }
-                else if (source is ResMailDeleteRead value49)
+                else if (source is ResSynthesizeGem value49)
                 {
-                    WriteResMailDeleteRead(output, value49);
+                    WriteResSynthesizeGem(output, value49);
                 }
-                else if (source is ReqGetPlayerBasicInfo value51)
+                else if (source is ReqSetGemSlot value50)
                 {
-                    WriteReqGetPlayerBasicInfo(output, value51);
+                    WriteReqSetGemSlot(output, value50);
                 }
-                else if (source is ResGetPlayerBasicInfo value52)
+                else if (source is ResSetGemSlot value51)
                 {
-                    WriteResGetPlayerBasicInfo(output, value52);
+                    WriteResSetGemSlot(output, value51);
                 }
-                else if (source is ResUpdatePlayerBasicInfo value53)
+                else if (source is ReqHeartbeat value52)
                 {
-                    WriteResUpdatePlayerBasicInfo(output, value53);
+                    WriteReqHeartbeat(output, value52);
                 }
-                else if (source is ReqEnterLogicServer value54)
+                else if (source is ResHeartbeat value53)
                 {
-                    WriteReqEnterLogicServer(output, value54);
+                    WriteResHeartbeat(output, value53);
                 }
-                else if (source is ReqExchangeProduct value55)
+                else if (source is ReqUseItem value54)
                 {
-                    WriteReqExchangeProduct(output, value55);
+                    WriteReqUseItem(output, value54);
                 }
-                else if (source is ReqPullingBonuesList value56)
+                else if (source is ResUseItem value55)
                 {
-                    WriteReqPullingBonuesList(output, value56);
+                    WriteResUseItem(output, value55);
                 }
-                else if (source is ReqPullingMailMsg value57)
+                else if (source is ReqGetPlayerItems value56)
                 {
-                    WriteReqPullingMailMsg(output, value57);
+                    WriteReqGetPlayerItems(output, value56);
                 }
-                else if (source is ReqPullingPackData value58)
+                else if (source is ResGetPlayerItems value57)
                 {
-                    WriteReqPullingPackData(output, value58);
+                    WriteResGetPlayerItems(output, value57);
                 }
-                else if (source is ReqPullingPlayerData value59)
+                else if (source is ReqMailSummary value58)
                 {
-                    WriteReqPullingPlayerData(output, value59);
+                    WriteReqMailSummary(output, value58);
                 }
-                else if (source is ReqPullingRank value60)
+                else if (source is ResMailSummary value59)
                 {
-                    WriteReqPullingRank(output, value60);
+                    WriteResMailSummary(output, value59);
                 }
-                else if (source is ReqPullingTaskList value61)
+                else if (source is ReqMailList value60)
                 {
-                    WriteReqPullingTaskList(output, value61);
+                    WriteReqMailList(output, value60);
                 }
-                else if (source is ReqRecvBonues value62)
+                else if (source is ResMailList value61)
                 {
-                    WriteReqRecvBonues(output, value62);
+                    WriteResMailList(output, value61);
                 }
-                else if (source is ReqRecvLoginBonues value63)
+                else if (source is ReqMailRead value62)
                 {
-                    WriteReqRecvLoginBonues(output, value63);
+                    WriteReqMailRead(output, value62);
                 }
-                else if (source is ReqSelectPlayer value64)
+                else if (source is ResMailRead value63)
                 {
-                    WriteReqSelectPlayer(output, value64);
+                    WriteResMailRead(output, value63);
                 }
-                else if (source is ReqUpdateMailMsg value65)
+                else if (source is ReqMailClaim value64)
                 {
-                    WriteReqUpdateMailMsg(output, value65);
+                    WriteReqMailClaim(output, value64);
                 }
-                else if (source is ResEnterLogicServer value66)
+                else if (source is ResMailClaim value65)
                 {
-                    WriteResEnterLogicServer(output, value66);
+                    WriteResMailClaim(output, value65);
                 }
-                else if (source is ResExchangeProduct value67)
+                else if (source is ReqMailClaimAll value66)
                 {
-                    WriteResExchangeProduct(output, value67);
+                    WriteReqMailClaimAll(output, value66);
                 }
-                else if (source is ResPullingMailMsg value68)
+                else if (source is ResMailClaimAll value67)
                 {
-                    WriteResPullingMailMsg(output, value68);
+                    WriteResMailClaimAll(output, value67);
                 }
-                else if (source is ResPullingPlayerData value69)
+                else if (source is ReqMailDelete value68)
                 {
-                    WriteResPullingPlayerData(output, value69);
+                    WriteReqMailDelete(output, value68);
+                }
+                else if (source is ResMailDelete value69)
+                {
+                    WriteResMailDelete(output, value69);
+                }
+                else if (source is ReqMailDeleteRead value70)
+                {
+                    WriteReqMailDeleteRead(output, value70);
+                }
+                else if (source is ResMailDeleteRead value71)
+                {
+                    WriteResMailDeleteRead(output, value71);
+                }
+                else if (source is ReqGetPlayerBasicInfo value72)
+                {
+                    WriteReqGetPlayerBasicInfo(output, value72);
+                }
+                else if (source is ResGetPlayerBasicInfo value73)
+                {
+                    WriteResGetPlayerBasicInfo(output, value73);
+                }
+                else if (source is ReqUpdatePlayerBasicInfo updatePlayerBasicInfo)
+                {
+                    WriteReqUpdatePlayerBasicInfo(output, updatePlayerBasicInfo);
+                }
+                else if (source is ResUpdatePlayerBasicInfo value74)
+                {
+                    WriteResUpdatePlayerBasicInfo(output, value74);
+                }
+                else if (source is ReqEnterLogicServer value75)
+                {
+                    WriteReqEnterLogicServer(output, value75);
+                }
+                else if (source is ReqExchangeProduct value76)
+                {
+                    WriteReqExchangeProduct(output, value76);
+                }
+                else if (source is ReqPullingBonuesList value77)
+                {
+                    WriteReqPullingBonuesList(output, value77);
+                }
+                else if (source is ReqPullingMailMsg value78)
+                {
+                    WriteReqPullingMailMsg(output, value78);
+                }
+                else if (source is ReqPullingPackData value79)
+                {
+                    WriteReqPullingPackData(output, value79);
+                }
+                else if (source is ReqPullingPlayerData value80)
+                {
+                    WriteReqPullingPlayerData(output, value80);
+                }
+                else if (source is ReqRecvBonues value82)
+                {
+                    WriteReqRecvBonues(output, value82);
+                }
+                else if (source is ReqRecvLoginBonues value83)
+                {
+                    WriteReqRecvLoginBonues(output, value83);
+                }
+                else if (source is ReqSelectPlayer value84)
+                {
+                    WriteReqSelectPlayer(output, value84);
+                }
+                else if (source is ReqUpdateMailMsg value85)
+                {
+                    WriteReqUpdateMailMsg(output, value85);
+                }
+                else if (source is ResEnterLogicServer value86)
+                {
+                    WriteResEnterLogicServer(output, value86);
+                }
+                else if (source is ResExchangeProduct value87)
+                {
+                    WriteResExchangeProduct(output, value87);
+                }
+                else if (source is ResPullingMailMsg value88)
+                {
+                    WriteResPullingMailMsg(output, value88);
+                }
+                else if (source is ResPullingPlayerData value89)
+                {
+                    WriteResPullingPlayerData(output, value89);
                 }
                 else if (source is ResPullingRank rankResponse)
                 {
                     WriteResPullingRank(output, rankResponse);
                 }
-                else if (source is ResRecvBonues value70)
+                else if (source is ResRecvBonues value90)
                 {
-                    WriteResRecvBonues(output, value70);
+                    WriteResRecvBonues(output, value90);
                 }
-                else if (source is ResRecvLoginBonues value71)
+                else if (source is ResRecvLoginBonues value91)
                 {
-                    WriteResRecvLoginBonues(output, value71);
+                    WriteResRecvLoginBonues(output, value91);
                 }
-                else if (source is ResSelectPlayer value72)
+                else if (source is ResSelectPlayer value92)
                 {
-                    WriteResSelectPlayer(output, value72);
+                    WriteResSelectPlayer(output, value92);
                 }
-                else if (source is ResUpdateMailMsg value73)
+                else if (source is ResUpdateMailMsg value93)
                 {
-                    WriteResUpdateMailMsg(output, value73);
+                    WriteResUpdateMailMsg(output, value93);
                 }
-                else if (source is ReqRedDotInit value74)
+                else if (source is ReqPullingRank value94)
                 {
-                    WriteReqRedDotInit(output, value74);
+                    WriteReqPullingRank(output, value94);
                 }
-                else if (source is ResRedDotInit value75)
+                else if (source is ReqRedDotInit value95)
                 {
-                    WriteResRedDotInit(output, value75);
+                    WriteReqRedDotInit(output, value95);
                 }
-                else if (source is ReqRedDotView value76)
+                else if (source is ResRedDotInit value96)
                 {
-                    WriteReqRedDotView(output, value76);
+                    WriteResRedDotInit(output, value96);
                 }
-                else if (source is ResRedDotView value77)
+                else if (source is ReqRedDotView value97)
                 {
-                    WriteResRedDotView(output, value77);
+                    WriteReqRedDotView(output, value97);
                 }
-                else if (source is ResRedDotChanged value78)
+                else if (source is ResRedDotView value98)
                 {
-                    WriteResRedDotChanged(output, value78);
+                    WriteResRedDotView(output, value98);
                 }
-                else if (source is ReqSitdown value79)
+                else if (source is ResRedDotChanged value99)
                 {
-                    WriteReqSitdown(output, value79);
+                    WriteResRedDotChanged(output, value99);
                 }
-                else if (source is ResSitdown value80)
+                else if (source is ReqSitdown value100)
                 {
-                    WriteResSitdown(output, value80);
+                    WriteReqSitdown(output, value100);
                 }
-                else if (source is ReqStandup value81)
+                else if (source is ResSitdown value101)
                 {
-                    WriteReqStandup(output, value81);
+                    WriteResSitdown(output, value101);
                 }
-                else if (source is ResStandup value82)
+                else if (source is ReqStandup value102)
                 {
-                    WriteResStandup(output, value82);
+                    WriteReqStandup(output, value102);
                 }
-                else if (source is ReqTalkMsg value83)
+                else if (source is ResStandup value103)
                 {
-                    WriteReqTalkMsg(output, value83);
+                    WriteResStandup(output, value103);
                 }
-                else if (source is ResTalkMsg value84)
+                else if (source is ReqTalkMsg value104)
                 {
-                    WriteResTalkMsg(output, value84);
+                    WriteReqTalkMsg(output, value104);
                 }
-                else if (source is ReqPlayerIsReady value85)
+                else if (source is ResTalkMsg value105)
                 {
-                    WriteReqPlayerIsReady(output, value85);
+                    WriteResTalkMsg(output, value105);
                 }
-                else if (source is ResPlayerIsReady value86)
+                else if (source is ReqPlayerIsReady value106)
                 {
-                    WriteResPlayerIsReady(output, value86);
+                    WriteReqPlayerIsReady(output, value106);
                 }
-                else if (source is ResEnterRoom value87)
+                else if (source is ResPlayerIsReady value107)
                 {
-                    WriteResEnterRoom(output, value87);
+                    WriteResPlayerIsReady(output, value107);
                 }
-                else if (source is ResUserArrivedSeat value88)
+                else if (source is ResEnterRoom value108)
                 {
-                    WriteResUserArrivedSeat(output, value88);
+                    WriteResEnterRoom(output, value108);
                 }
-                else if (source is ResUserExitSeat value89)
+                else if (source is ResUserArrivedSeat value109)
                 {
-                    WriteResUserExitSeat(output, value89);
+                    WriteResUserArrivedSeat(output, value109);
                 }
-                else if (source is ResRoundReady value90)
+                else if (source is ResUserExitSeat value110)
                 {
-                    WriteResRoundReady(output, value90);
+                    WriteResUserExitSeat(output, value110);
                 }
-                else if (source is ResRoundStarted value91)
+                else if (source is ResRoundReady value111)
                 {
-                    WriteResRoundStarted(output, value91);
+                    WriteResRoundReady(output, value111);
                 }
-                else if (source is ResRoundCheckOut value92)
+                else if (source is ResRoundStarted value112)
                 {
-                    WriteResRoundCheckOut(output, value92);
+                    WriteResRoundStarted(output, value112);
                 }
-                else if (source is ResRoundClear value93)
+                else if (source is ResRoundCheckOut value113)
                 {
-                    WriteResRoundClear(output, value93);
+                    WriteResRoundCheckOut(output, value113);
                 }
-                else if (source is ResPlayerEscape value94)
+                else if (source is ResRoundClear value114)
                 {
-                    WriteResPlayerEscape(output, value94);
+                    WriteResRoundClear(output, value114);
                 }
-                else if (source is ReqPlayerOpt value95)
+                else if (source is ResPlayerEscape value115)
                 {
-                    WriteReqPlayerOpt(output, value95);
+                    WriteResPlayerEscape(output, value115);
                 }
-                else if (source is ResPlayerOpt value96)
+                else if (source is ReqPlayerOpt value116)
                 {
-                    WriteResPlayerOpt(output, value96);
+                    WriteReqPlayerOpt(output, value116);
                 }
-                else if (source is ReqExitLogicServer value97)
+                else if (source is ResPlayerOpt value117)
                 {
-                    WriteReqExitLogicServer(output, value97);
+                    WriteResPlayerOpt(output, value117);
                 }
-                else if (source is ResExitLogicServer value98)
+                else if (source is ReqExitLogicServer value118)
                 {
-                    WriteResExitLogicServer(output, value98);
+                    WriteReqExitLogicServer(output, value118);
                 }
-                else if (source is ReqTestGetGoods value99)
+                else if (source is ResExitLogicServer value119)
                 {
-                    WriteReqTestGetGoods(output, value99);
+                    WriteResExitLogicServer(output, value119);
                 }
-                else if (source is ReqTestUpdateGooods value100)
+                else if (source is ReqGetShopList value120)
                 {
-                    WriteReqTestUpdateGooods(output, value100);
+                    WriteReqGetShopList(output, value120);
                 }
-                else if (source is ReqTestLogicCmdEcho value101)
+                else if (source is ResGetShopList value121)
                 {
-                    WriteReqTestLogicCmdEcho(output, value101);
+                    WriteResGetShopList(output, value121);
                 }
-                else if (source is ResTestGetGoods value102)
+                else if (source is ReqPurchaseShopProduct value122)
                 {
-                    WriteResTestGetGoods(output, value102);
+                    WriteReqPurchaseShopProduct(output, value122);
                 }
-                else if (source is ResTestUpdateGoods value103)
+                else if (source is ResPurchaseShopProduct value123)
                 {
-                    WriteResTestUpdateGoods(output, value103);
+                    WriteResPurchaseShopProduct(output, value123);
                 }
-                else if (source is ResTestLogicCmdEcho value104)
+                else if (source is ReqTestUpdateGooods value125)
                 {
-                    WriteResTestLogicCmdEcho(output, value104);
+                    WriteReqTestUpdateGooods(output, value125);
                 }
-                else if (source is ReqPlayerSpawn value105)
+                else if (source is ReqTestLogicCmdEcho value126)
                 {
-                    WriteReqPlayerSpawn(output, value105);
+                    WriteReqTestLogicCmdEcho(output, value126);
                 }
-                else if (source is ResPlayerSpawn value106)
+                else if (source is ResTestUpdateGoods value128)
                 {
-                    WriteResPlayerSpawn(output, value106);
+                    WriteResTestUpdateGoods(output, value128);
                 }
-                else if (source is ReqNavToDst value107)
+                else if (source is ResTestLogicCmdEcho value129)
                 {
-                    WriteReqNavToDst(output, value107);
+                    WriteResTestLogicCmdEcho(output, value129);
                 }
-                else if (source is ResNavToDst value108)
+                else if (source is ReqPlayerSpawn value130)
                 {
-                    WriteResNavToDst(output, value108);
+                    WriteReqPlayerSpawn(output, value130);
                 }
-                else if (source is ReqNavInDir value109)
+                else if (source is ResPlayerSpawn value131)
                 {
-                    WriteReqNavInDir(output, value109);
+                    WriteResPlayerSpawn(output, value131);
                 }
-                else if (source is ResNavInDir value110)
+                else if (source is ReqNavToDst value132)
                 {
-                    WriteResNavInDir(output, value110);
+                    WriteReqNavToDst(output, value132);
+                }
+                else if (source is ResNavToDst value133)
+                {
+                    WriteResNavToDst(output, value133);
+                }
+                else if (source is ReqNavInDir value134)
+                {
+                    WriteReqNavInDir(output, value134);
+                }
+                else if (source is ResNavInDir value135)
+                {
+                    WriteResNavInDir(output, value135);
                 }
                 else return false;
                 output.Flush();
@@ -488,10 +573,7 @@ namespace Framework.Core.Serializer
             try
             {
                 var input = new CodedInputStream(stream, leaveOpen: true);
-                if (messageType == typeof(ReqUseItem)) message = ReadReqUseItem(input);
-                else if (messageType == typeof(ResUseItem)) message = ReadResUseItem(input);
-                else if (messageType == typeof(ReqUpdatePlayerBasicInfo)) message = ReadReqUpdatePlayerBasicInfo(input);
-                else if (messageType == typeof(ReqGuestLogin)) message = ReadReqGuestLogin(input);
+                if (messageType == typeof(ReqGuestLogin)) message = ReadReqGuestLogin(input);
                 else if (messageType == typeof(ReqGuestUpgrade)) message = ReadReqGuestUpgrade(input);
                 else if (messageType == typeof(ReqRegisterUser)) message = ReadReqRegisterUser(input);
                 else if (messageType == typeof(ResGuestLogin)) message = ReadResGuestLogin(input);
@@ -506,10 +588,24 @@ namespace Framework.Core.Serializer
                 else if (messageType == typeof(ReqInvalidateAccountSession)) message = ReadReqInvalidateAccountSession(input);
                 else if (messageType == typeof(ReqUserLogout)) message = ReadReqUserLogout(input);
                 else if (messageType == typeof(ResUserLogout)) message = ReadResUserLogout(input);
+                else if (messageType == typeof(ReqGetChapterProgress)) message = ReadReqGetChapterProgress(input);
+                else if (messageType == typeof(ResGetChapterProgress)) message = ReadResGetChapterProgress(input);
+                else if (messageType == typeof(ReqStartStageBattle)) message = ReadReqStartStageBattle(input);
+                else if (messageType == typeof(ResStartStageBattle)) message = ReadResStartStageBattle(input);
+                else if (messageType == typeof(ReqSettleStageBattle)) message = ReadReqSettleStageBattle(input);
+                else if (messageType == typeof(ResSettleStageBattle)) message = ReadResSettleStageBattle(input);
+                else if (messageType == typeof(ReqSweepChapter)) message = ReadReqSweepChapter(input);
+                else if (messageType == typeof(ResSweepChapter)) message = ReadResSweepChapter(input);
                 else if (messageType == typeof(ReqGetCharacterInfo)) message = ReadReqGetCharacterInfo(input);
                 else if (messageType == typeof(ResGetCharacterInfo)) message = ReadResGetCharacterInfo(input);
                 else if (messageType == typeof(ReqCharacterStarUp)) message = ReadReqCharacterStarUp(input);
                 else if (messageType == typeof(ResCharacterStarUp)) message = ReadResCharacterStarUp(input);
+                else if (messageType == typeof(ReqGetEquipmentSlots)) message = ReadReqGetEquipmentSlots(input);
+                else if (messageType == typeof(ResGetEquipmentSlots)) message = ReadResGetEquipmentSlots(input);
+                else if (messageType == typeof(ReqSetEquipment)) message = ReadReqSetEquipment(input);
+                else if (messageType == typeof(ResSetEquipment)) message = ReadResSetEquipment(input);
+                else if (messageType == typeof(ReqDecomposeEquipment)) message = ReadReqDecomposeEquipment(input);
+                else if (messageType == typeof(ResDecomposeEquipment)) message = ReadResDecomposeEquipment(input);
                 else if (messageType == typeof(ReqStartSkill)) message = ReadReqStartSkill(input);
                 else if (messageType == typeof(ResStartSkill)) message = ReadResStartSkill(input);
                 else if (messageType == typeof(ReqStartBuff)) message = ReadReqStartBuff(input);
@@ -523,8 +619,16 @@ namespace Framework.Core.Serializer
                 else if (messageType == typeof(ResGetGachaPoolInfo)) message = ReadResGetGachaPoolInfo(input);
                 else if (messageType == typeof(ReqGachaDraw)) message = ReadReqGachaDraw(input);
                 else if (messageType == typeof(ResGachaDraw)) message = ReadResGachaDraw(input);
+                else if (messageType == typeof(ReqGetGemState)) message = ReadReqGetGemState(input);
+                else if (messageType == typeof(ResGetGemState)) message = ReadResGetGemState(input);
+                else if (messageType == typeof(ReqSynthesizeGem)) message = ReadReqSynthesizeGem(input);
+                else if (messageType == typeof(ResSynthesizeGem)) message = ReadResSynthesizeGem(input);
+                else if (messageType == typeof(ReqSetGemSlot)) message = ReadReqSetGemSlot(input);
+                else if (messageType == typeof(ResSetGemSlot)) message = ReadResSetGemSlot(input);
                 else if (messageType == typeof(ReqHeartbeat)) message = ReadReqHeartbeat(input);
                 else if (messageType == typeof(ResHeartbeat)) message = ReadResHeartbeat(input);
+                else if (messageType == typeof(ReqUseItem)) message = ReadReqUseItem(input);
+                else if (messageType == typeof(ResUseItem)) message = ReadResUseItem(input);
                 else if (messageType == typeof(ReqGetPlayerItems)) message = ReadReqGetPlayerItems(input);
                 else if (messageType == typeof(ResGetPlayerItems)) message = ReadResGetPlayerItems(input);
                 else if (messageType == typeof(ReqMailSummary)) message = ReadReqMailSummary(input);
@@ -543,6 +647,7 @@ namespace Framework.Core.Serializer
                 else if (messageType == typeof(ResMailDeleteRead)) message = ReadResMailDeleteRead(input);
                 else if (messageType == typeof(ReqGetPlayerBasicInfo)) message = ReadReqGetPlayerBasicInfo(input);
                 else if (messageType == typeof(ResGetPlayerBasicInfo)) message = ReadResGetPlayerBasicInfo(input);
+                else if (messageType == typeof(ReqUpdatePlayerBasicInfo)) message = ReadReqUpdatePlayerBasicInfo(input);
                 else if (messageType == typeof(ResUpdatePlayerBasicInfo)) message = ReadResUpdatePlayerBasicInfo(input);
                 else if (messageType == typeof(ReqEnterLogicServer)) message = ReadReqEnterLogicServer(input);
                 else if (messageType == typeof(ReqExchangeProduct)) message = ReadReqExchangeProduct(input);
@@ -550,8 +655,6 @@ namespace Framework.Core.Serializer
                 else if (messageType == typeof(ReqPullingMailMsg)) message = ReadReqPullingMailMsg(input);
                 else if (messageType == typeof(ReqPullingPackData)) message = ReadReqPullingPackData(input);
                 else if (messageType == typeof(ReqPullingPlayerData)) message = ReadReqPullingPlayerData(input);
-                else if (messageType == typeof(ReqPullingRank)) message = ReadReqPullingRank(input);
-                else if (messageType == typeof(ReqPullingTaskList)) message = ReadReqPullingTaskList(input);
                 else if (messageType == typeof(ReqRecvBonues)) message = ReadReqRecvBonues(input);
                 else if (messageType == typeof(ReqRecvLoginBonues)) message = ReadReqRecvLoginBonues(input);
                 else if (messageType == typeof(ReqSelectPlayer)) message = ReadReqSelectPlayer(input);
@@ -565,6 +668,7 @@ namespace Framework.Core.Serializer
                 else if (messageType == typeof(ResRecvLoginBonues)) message = ReadResRecvLoginBonues(input);
                 else if (messageType == typeof(ResSelectPlayer)) message = ReadResSelectPlayer(input);
                 else if (messageType == typeof(ResUpdateMailMsg)) message = ReadResUpdateMailMsg(input);
+                else if (messageType == typeof(ReqPullingRank)) message = ReadReqPullingRank(input);
                 else if (messageType == typeof(ReqRedDotInit)) message = ReadReqRedDotInit(input);
                 else if (messageType == typeof(ResRedDotInit)) message = ReadResRedDotInit(input);
                 else if (messageType == typeof(ReqRedDotView)) message = ReadReqRedDotView(input);
@@ -590,10 +694,12 @@ namespace Framework.Core.Serializer
                 else if (messageType == typeof(ResPlayerOpt)) message = ReadResPlayerOpt(input);
                 else if (messageType == typeof(ReqExitLogicServer)) message = ReadReqExitLogicServer(input);
                 else if (messageType == typeof(ResExitLogicServer)) message = ReadResExitLogicServer(input);
-                else if (messageType == typeof(ReqTestGetGoods)) message = ReadReqTestGetGoods(input);
+                else if (messageType == typeof(ReqGetShopList)) message = ReadReqGetShopList(input);
+                else if (messageType == typeof(ResGetShopList)) message = ReadResGetShopList(input);
+                else if (messageType == typeof(ReqPurchaseShopProduct)) message = ReadReqPurchaseShopProduct(input);
+                else if (messageType == typeof(ResPurchaseShopProduct)) message = ReadResPurchaseShopProduct(input);
                 else if (messageType == typeof(ReqTestUpdateGooods)) message = ReadReqTestUpdateGooods(input);
                 else if (messageType == typeof(ReqTestLogicCmdEcho)) message = ReadReqTestLogicCmdEcho(input);
-                else if (messageType == typeof(ResTestGetGoods)) message = ReadResTestGetGoods(input);
                 else if (messageType == typeof(ResTestUpdateGoods)) message = ReadResTestUpdateGoods(input);
                 else if (messageType == typeof(ResTestLogicCmdEcho)) message = ReadResTestLogicCmdEcho(input);
                 else if (messageType == typeof(ReqPlayerSpawn)) message = ReadReqPlayerSpawn(input);
@@ -1518,6 +1624,670 @@ namespace Framework.Core.Serializer
             return size;
         }
 
+        private static void WriteChapterProgressMessage(CodedOutputStream output, ChapterProgressMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.stageId);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.highestWave);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteBool(message.isCleared);
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt64(message.clearedAtUnix);
+        }
+
+        private static ChapterProgressMessage ReadChapterProgressMessage(CodedInputStream input)
+        {
+            var message = new ChapterProgressMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.stageId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.highestWave = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.isCleared = input.ReadBool();
+                        break;
+                    case 4:
+                        message.clearedAtUnix = input.ReadInt64();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeChapterProgressMessage(ChapterProgressMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.stageId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.highestWave);
+            size += CodedOutputStream.ComputeTagSize(3) + 1;
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt64Size(message.clearedAtUnix);
+            return size;
+        }
+
+        private static void WriteReqGetChapterProgress(CodedOutputStream output, ReqGetChapterProgress message)
+        {
+        }
+
+        private static ReqGetChapterProgress ReadReqGetChapterProgress(CodedInputStream input)
+        {
+            var message = new ReqGetChapterProgress();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqGetChapterProgress(ReqGetChapterProgress message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            return size;
+        }
+
+        private static void WriteResGetChapterProgress(CodedOutputStream output, ResGetChapterProgress message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt32(message.mainStage);
+            if (message.progress != null)
+            {
+                for (int index = 0; index < message.progress.Count; index++)
+                {
+                    WriteMessage(output, 4, message.progress[index], WriteChapterProgressMessage, ComputeSizeChapterProgressMessage);
+                }
+            }
+            if (message.unlockedStageIds != null)
+            {
+                for (int index = 0; index < message.unlockedStageIds.Count; index++)
+                {
+                    output.WriteTag(5, WireFormat.WireType.Varint);
+                    output.WriteInt32(message.unlockedStageIds[index]);
+                }
+            }
+        }
+
+        private static ResGetChapterProgress ReadResGetChapterProgress(CodedInputStream input)
+        {
+            var message = new ResGetChapterProgress();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.mainStage = input.ReadInt32();
+                        break;
+                    case 4:
+                        message.progress.Add(ReadMessage(input, ReadChapterProgressMessage));
+                        break;
+                    case 5:
+                        if (WireFormat.GetTagWireType(tag) == WireFormat.WireType.LengthDelimited)
+                        {
+                            var packedInput = new CodedInputStream(input.ReadBytes().ToByteArray());
+                            while (!packedInput.IsAtEnd)
+                                message.unlockedStageIds.Add(packedInput.ReadInt32());
+                        }
+                        else
+                        {
+                            message.unlockedStageIds.Add(input.ReadInt32());
+                        }
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResGetChapterProgress(ResGetChapterProgress message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt32Size(message.mainStage);
+            if (message.progress != null)
+            {
+                for (int index = 0; index < message.progress.Count; index++)
+                {
+                    int childSize = ComputeSizeChapterProgressMessage(message.progress[index]);
+                    size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            if (message.unlockedStageIds != null)
+            {
+                for (int index = 0; index < message.unlockedStageIds.Count; index++)
+                {
+                    size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt32Size(message.unlockedStageIds[index]);
+                }
+            }
+            return size;
+        }
+
+        private static void WriteReqStartStageBattle(CodedOutputStream output, ReqStartStageBattle message)
+        {
+            if (message.operationId != null)
+            {
+                output.WriteTag(1, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.stageId);
+        }
+
+        private static ReqStartStageBattle ReadReqStartStageBattle(CodedInputStream input)
+        {
+            var message = new ReqStartStageBattle();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 2:
+                        message.stageId = input.ReadInt32();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqStartStageBattle(ReqStartStageBattle message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeStringSize(message.operationId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.stageId);
+            return size;
+        }
+
+        private static void WriteResStartStageBattle(CodedOutputStream output, ResStartStageBattle message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt64(message.battleId);
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt32(message.stageId);
+            output.WriteTag(6, WireFormat.WireType.Varint);
+            output.WriteInt32(message.staminaItemId);
+            output.WriteTag(7, WireFormat.WireType.Varint);
+            output.WriteInt32(message.staminaCost);
+            output.WriteTag(8, WireFormat.WireType.Varint);
+            output.WriteInt64(message.remainingStamina);
+            output.WriteTag(9, WireFormat.WireType.Varint);
+            output.WriteInt64(message.expiresAtUnix);
+        }
+
+        private static ResStartStageBattle ReadResStartStageBattle(CodedInputStream input)
+        {
+            var message = new ResStartStageBattle();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.battleId = input.ReadInt64();
+                        break;
+                    case 5:
+                        message.stageId = input.ReadInt32();
+                        break;
+                    case 6:
+                        message.staminaItemId = input.ReadInt32();
+                        break;
+                    case 7:
+                        message.staminaCost = input.ReadInt32();
+                        break;
+                    case 8:
+                        message.remainingStamina = input.ReadInt64();
+                        break;
+                    case 9:
+                        message.expiresAtUnix = input.ReadInt64();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResStartStageBattle(ResStartStageBattle message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt64Size(message.battleId);
+            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt32Size(message.stageId);
+            size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeInt32Size(message.staminaItemId);
+            size += CodedOutputStream.ComputeTagSize(7) + CodedOutputStream.ComputeInt32Size(message.staminaCost);
+            size += CodedOutputStream.ComputeTagSize(8) + CodedOutputStream.ComputeInt64Size(message.remainingStamina);
+            size += CodedOutputStream.ComputeTagSize(9) + CodedOutputStream.ComputeInt64Size(message.expiresAtUnix);
+            return size;
+        }
+
+        private static void WriteReqSettleStageBattle(CodedOutputStream output, ReqSettleStageBattle message)
+        {
+            if (message.operationId != null)
+            {
+                output.WriteTag(1, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt64(message.battleId);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt32(message.battleResult);
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt32(message.highestWave);
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt32(message.elapsedSeconds);
+        }
+
+        private static ReqSettleStageBattle ReadReqSettleStageBattle(CodedInputStream input)
+        {
+            var message = new ReqSettleStageBattle();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 2:
+                        message.battleId = input.ReadInt64();
+                        break;
+                    case 3:
+                        message.battleResult = input.ReadInt32();
+                        break;
+                    case 4:
+                        message.highestWave = input.ReadInt32();
+                        break;
+                    case 5:
+                        message.elapsedSeconds = input.ReadInt32();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqSettleStageBattle(ReqSettleStageBattle message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeStringSize(message.operationId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt64Size(message.battleId);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt32Size(message.battleResult);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt32Size(message.highestWave);
+            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt32Size(message.elapsedSeconds);
+            return size;
+        }
+
+        private static void WriteResSettleStageBattle(CodedOutputStream output, ResSettleStageBattle message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt64(message.battleId);
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt32(message.battleResult);
+            output.WriteTag(6, WireFormat.WireType.Varint);
+            output.WriteInt32(message.highestWave);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    WriteMessage(output, 7, message.rewards[index], WriteItemRewardMessage, ComputeSizeItemRewardMessage);
+                }
+            }
+            if (message.inventoryChanges != null)
+            {
+                for (int index = 0; index < message.inventoryChanges.Count; index++)
+                {
+                    WriteMessage(output, 8, message.inventoryChanges[index], WritePlayerItemMessage, ComputeSizePlayerItemMessage);
+                }
+            }
+            WriteMessage(output, 9, message.progress, WriteChapterProgressMessage, ComputeSizeChapterProgressMessage);
+            if (message.unlockedStageIds != null)
+            {
+                for (int index = 0; index < message.unlockedStageIds.Count; index++)
+                {
+                    output.WriteTag(10, WireFormat.WireType.Varint);
+                    output.WriteInt32(message.unlockedStageIds[index]);
+                }
+            }
+            output.WriteTag(11, WireFormat.WireType.Varint);
+            output.WriteInt32(message.mainStage);
+        }
+
+        private static ResSettleStageBattle ReadResSettleStageBattle(CodedInputStream input)
+        {
+            var message = new ResSettleStageBattle();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.battleId = input.ReadInt64();
+                        break;
+                    case 5:
+                        message.battleResult = input.ReadInt32();
+                        break;
+                    case 6:
+                        message.highestWave = input.ReadInt32();
+                        break;
+                    case 7:
+                        message.rewards.Add(ReadMessage(input, ReadItemRewardMessage));
+                        break;
+                    case 8:
+                        message.inventoryChanges.Add(ReadMessage(input, ReadPlayerItemMessage));
+                        break;
+                    case 9:
+                        message.progress = ReadMessage(input, ReadChapterProgressMessage);
+                        break;
+                    case 10:
+                        if (WireFormat.GetTagWireType(tag) == WireFormat.WireType.LengthDelimited)
+                        {
+                            var packedInput = new CodedInputStream(input.ReadBytes().ToByteArray());
+                            while (!packedInput.IsAtEnd)
+                                message.unlockedStageIds.Add(packedInput.ReadInt32());
+                        }
+                        else
+                        {
+                            message.unlockedStageIds.Add(input.ReadInt32());
+                        }
+                        break;
+                    case 11:
+                        message.mainStage = input.ReadInt32();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResSettleStageBattle(ResSettleStageBattle message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt64Size(message.battleId);
+            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt32Size(message.battleResult);
+            size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeInt32Size(message.highestWave);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    int childSize = ComputeSizeItemRewardMessage(message.rewards[index]);
+                    size += CodedOutputStream.ComputeTagSize(7) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            if (message.inventoryChanges != null)
+            {
+                for (int index = 0; index < message.inventoryChanges.Count; index++)
+                {
+                    int childSize = ComputeSizePlayerItemMessage(message.inventoryChanges[index]);
+                    size += CodedOutputStream.ComputeTagSize(8) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            if (message.progress != null)
+            {
+                int childSize = ComputeSizeChapterProgressMessage(message.progress);
+                size += CodedOutputStream.ComputeTagSize(9) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            if (message.unlockedStageIds != null)
+            {
+                for (int index = 0; index < message.unlockedStageIds.Count; index++)
+                {
+                    size += CodedOutputStream.ComputeTagSize(10) + CodedOutputStream.ComputeInt32Size(message.unlockedStageIds[index]);
+                }
+            }
+            size += CodedOutputStream.ComputeTagSize(11) + CodedOutputStream.ComputeInt32Size(message.mainStage);
+            return size;
+        }
+
+        private static void WriteReqSweepChapter(CodedOutputStream output, ReqSweepChapter message)
+        {
+            if (message.operationId != null)
+            {
+                output.WriteTag(1, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.stageId);
+        }
+
+        private static ReqSweepChapter ReadReqSweepChapter(CodedInputStream input)
+        {
+            var message = new ReqSweepChapter();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 2:
+                        message.stageId = input.ReadInt32();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqSweepChapter(ReqSweepChapter message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeStringSize(message.operationId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.stageId);
+            return size;
+        }
+
+        private static void WriteResSweepChapter(CodedOutputStream output, ResSweepChapter message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt32(message.stageId);
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt32(message.ticketItemId);
+            output.WriteTag(6, WireFormat.WireType.Varint);
+            output.WriteInt64(message.remainingTickets);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    WriteMessage(output, 7, message.rewards[index], WriteItemRewardMessage, ComputeSizeItemRewardMessage);
+                }
+            }
+            if (message.inventoryChanges != null)
+            {
+                for (int index = 0; index < message.inventoryChanges.Count; index++)
+                {
+                    WriteMessage(output, 8, message.inventoryChanges[index], WritePlayerItemMessage, ComputeSizePlayerItemMessage);
+                }
+            }
+        }
+
+        private static ResSweepChapter ReadResSweepChapter(CodedInputStream input)
+        {
+            var message = new ResSweepChapter();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.stageId = input.ReadInt32();
+                        break;
+                    case 5:
+                        message.ticketItemId = input.ReadInt32();
+                        break;
+                    case 6:
+                        message.remainingTickets = input.ReadInt64();
+                        break;
+                    case 7:
+                        message.rewards.Add(ReadMessage(input, ReadItemRewardMessage));
+                        break;
+                    case 8:
+                        message.inventoryChanges.Add(ReadMessage(input, ReadPlayerItemMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResSweepChapter(ResSweepChapter message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt32Size(message.stageId);
+            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt32Size(message.ticketItemId);
+            size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeInt64Size(message.remainingTickets);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    int childSize = ComputeSizeItemRewardMessage(message.rewards[index]);
+                    size += CodedOutputStream.ComputeTagSize(7) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            if (message.inventoryChanges != null)
+            {
+                for (int index = 0; index < message.inventoryChanges.Count; index++)
+                {
+                    int childSize = ComputeSizePlayerItemMessage(message.inventoryChanges[index]);
+                    size += CodedOutputStream.ComputeTagSize(8) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            return size;
+        }
+
         private static void WriteReqGetCharacterInfo(CodedOutputStream output, ReqGetCharacterInfo message)
         {
             output.WriteTag(1, WireFormat.WireType.Varint);
@@ -1801,6 +2571,413 @@ namespace Framework.Core.Serializer
             size += CodedOutputStream.ComputeTagSize(13) + CodedOutputStream.ComputeInt32Size(message.nextPieceCount);
             if (message.operationId != null)
                 size += CodedOutputStream.ComputeTagSize(14) + CodedOutputStream.ComputeStringSize(message.operationId);
+            return size;
+        }
+
+        private static void WriteEquipmentSlotMessage(CodedOutputStream output, EquipmentSlotMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.slotType);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.slotLevel);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt32(message.equippedItemId);
+        }
+
+        private static EquipmentSlotMessage ReadEquipmentSlotMessage(CodedInputStream input)
+        {
+            var message = new EquipmentSlotMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.slotType = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.slotLevel = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.equippedItemId = input.ReadInt32();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeEquipmentSlotMessage(EquipmentSlotMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.slotType);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.slotLevel);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt32Size(message.equippedItemId);
+            return size;
+        }
+
+        private static void WriteReqGetEquipmentSlots(CodedOutputStream output, ReqGetEquipmentSlots message)
+        {
+        }
+
+        private static ReqGetEquipmentSlots ReadReqGetEquipmentSlots(CodedInputStream input)
+        {
+            var message = new ReqGetEquipmentSlots();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqGetEquipmentSlots(ReqGetEquipmentSlots message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            return size;
+        }
+
+        private static void WriteResGetEquipmentSlots(CodedOutputStream output, ResGetEquipmentSlots message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.slots != null)
+            {
+                for (int index = 0; index < message.slots.Count; index++)
+                {
+                    WriteMessage(output, 3, message.slots[index], WriteEquipmentSlotMessage, ComputeSizeEquipmentSlotMessage);
+                }
+            }
+        }
+
+        private static ResGetEquipmentSlots ReadResGetEquipmentSlots(CodedInputStream input)
+        {
+            var message = new ResGetEquipmentSlots();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.slots.Add(ReadMessage(input, ReadEquipmentSlotMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResGetEquipmentSlots(ResGetEquipmentSlots message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.slots != null)
+            {
+                for (int index = 0; index < message.slots.Count; index++)
+                {
+                    int childSize = ComputeSizeEquipmentSlotMessage(message.slots[index]);
+                    size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            return size;
+        }
+
+        private static void WriteReqSetEquipment(CodedOutputStream output, ReqSetEquipment message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.slotType);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.itemId);
+        }
+
+        private static ReqSetEquipment ReadReqSetEquipment(CodedInputStream input)
+        {
+            var message = new ReqSetEquipment();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.slotType = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqSetEquipment(ReqSetEquipment message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.slotType);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            return size;
+        }
+
+        private static void WriteResSetEquipment(CodedOutputStream output, ResSetEquipment message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.slots != null)
+            {
+                for (int index = 0; index < message.slots.Count; index++)
+                {
+                    WriteMessage(output, 3, message.slots[index], WriteEquipmentSlotMessage, ComputeSizeEquipmentSlotMessage);
+                }
+            }
+            WriteMessage(output, 4, message.inventory, WriteResGetPlayerItems, ComputeSizeResGetPlayerItems);
+        }
+
+        private static ResSetEquipment ReadResSetEquipment(CodedInputStream input)
+        {
+            var message = new ResSetEquipment();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.slots.Add(ReadMessage(input, ReadEquipmentSlotMessage));
+                        break;
+                    case 4:
+                        message.inventory = ReadMessage(input, ReadResGetPlayerItems);
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResSetEquipment(ResSetEquipment message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.slots != null)
+            {
+                for (int index = 0; index < message.slots.Count; index++)
+                {
+                    int childSize = ComputeSizeEquipmentSlotMessage(message.slots[index]);
+                    size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            if (message.inventory != null)
+            {
+                int childSize = ComputeSizeResGetPlayerItems(message.inventory);
+                size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            return size;
+        }
+
+        private static void WriteEquipmentDecomposeResultMessage(CodedOutputStream output, EquipmentDecomposeResultMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt32(message.itemId);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    WriteMessage(output, 5, message.rewards[index], WriteItemRewardMessage, ComputeSizeItemRewardMessage);
+                }
+            }
+        }
+
+        private static EquipmentDecomposeResultMessage ReadEquipmentDecomposeResultMessage(CodedInputStream input)
+        {
+            var message = new EquipmentDecomposeResultMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 5:
+                        message.rewards.Add(ReadMessage(input, ReadItemRewardMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeEquipmentDecomposeResultMessage(EquipmentDecomposeResultMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    int childSize = ComputeSizeItemRewardMessage(message.rewards[index]);
+                    size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            return size;
+        }
+
+        private static void WriteReqDecomposeEquipment(CodedOutputStream output, ReqDecomposeEquipment message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.itemId);
+            if (message.operationId != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+        }
+
+        private static ReqDecomposeEquipment ReadReqDecomposeEquipment(CodedInputStream input)
+        {
+            var message = new ReqDecomposeEquipment();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.operationId = input.ReadString();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqDecomposeEquipment(ReqDecomposeEquipment message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.operationId);
+            return size;
+        }
+
+        private static void WriteResDecomposeEquipment(CodedOutputStream output, ResDecomposeEquipment message)
+        {
+            WriteMessage(output, 1, message.result, WriteEquipmentDecomposeResultMessage, ComputeSizeEquipmentDecomposeResultMessage);
+            WriteMessage(output, 2, message.inventory, WriteResGetPlayerItems, ComputeSizeResGetPlayerItems);
+        }
+
+        private static ResDecomposeEquipment ReadResDecomposeEquipment(CodedInputStream input)
+        {
+            var message = new ResDecomposeEquipment();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.result = ReadMessage(input, ReadEquipmentDecomposeResultMessage);
+                        break;
+                    case 2:
+                        message.inventory = ReadMessage(input, ReadResGetPlayerItems);
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResDecomposeEquipment(ResDecomposeEquipment message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            if (message.result != null)
+            {
+                int childSize = ComputeSizeEquipmentDecomposeResultMessage(message.result);
+                size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            if (message.inventory != null)
+            {
+                int childSize = ComputeSizeResGetPlayerItems(message.inventory);
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
             return size;
         }
 
@@ -2818,6 +3995,472 @@ namespace Framework.Core.Serializer
             return size;
         }
 
+        private static void WriteGemInstanceMessage(CodedOutputStream output, GemInstanceMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt64(message.instanceUid);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.itemId);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt32(message.affixId);
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt32(message.equipType);
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt32(message.rarity);
+            output.WriteTag(6, WireFormat.WireType.Varint);
+            output.WriteBool(message.isOnUse);
+        }
+
+        private static GemInstanceMessage ReadGemInstanceMessage(CodedInputStream input)
+        {
+            var message = new GemInstanceMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.instanceUid = input.ReadInt64();
+                        break;
+                    case 2:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.affixId = input.ReadInt32();
+                        break;
+                    case 4:
+                        message.equipType = input.ReadInt32();
+                        break;
+                    case 5:
+                        message.rarity = input.ReadInt32();
+                        break;
+                    case 6:
+                        message.isOnUse = input.ReadBool();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeGemInstanceMessage(GemInstanceMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt64Size(message.instanceUid);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt32Size(message.affixId);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt32Size(message.equipType);
+            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt32Size(message.rarity);
+            size += CodedOutputStream.ComputeTagSize(6) + 1;
+            return size;
+        }
+
+        private static void WriteGemSlotMessage(CodedOutputStream output, GemSlotMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.equipType);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.slotIndex);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt64(message.instanceUid);
+        }
+
+        private static GemSlotMessage ReadGemSlotMessage(CodedInputStream input)
+        {
+            var message = new GemSlotMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.equipType = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.slotIndex = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.instanceUid = input.ReadInt64();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeGemSlotMessage(GemSlotMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.equipType);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.slotIndex);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt64Size(message.instanceUid);
+            return size;
+        }
+
+        private static void WriteReqGetGemState(CodedOutputStream output, ReqGetGemState message)
+        {
+        }
+
+        private static ReqGetGemState ReadReqGetGemState(CodedInputStream input)
+        {
+            var message = new ReqGetGemState();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqGetGemState(ReqGetGemState message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            return size;
+        }
+
+        private static void WriteResGetGemState(CodedOutputStream output, ResGetGemState message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.gems != null)
+            {
+                for (int index = 0; index < message.gems.Count; index++)
+                {
+                    WriteMessage(output, 3, message.gems[index], WriteGemInstanceMessage, ComputeSizeGemInstanceMessage);
+                }
+            }
+            if (message.slots != null)
+            {
+                for (int index = 0; index < message.slots.Count; index++)
+                {
+                    WriteMessage(output, 4, message.slots[index], WriteGemSlotMessage, ComputeSizeGemSlotMessage);
+                }
+            }
+        }
+
+        private static ResGetGemState ReadResGetGemState(CodedInputStream input)
+        {
+            var message = new ResGetGemState();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.gems.Add(ReadMessage(input, ReadGemInstanceMessage));
+                        break;
+                    case 4:
+                        message.slots.Add(ReadMessage(input, ReadGemSlotMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResGetGemState(ResGetGemState message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.gems != null)
+            {
+                for (int index = 0; index < message.gems.Count; index++)
+                {
+                    int childSize = ComputeSizeGemInstanceMessage(message.gems[index]);
+                    size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            if (message.slots != null)
+            {
+                for (int index = 0; index < message.slots.Count; index++)
+                {
+                    int childSize = ComputeSizeGemSlotMessage(message.slots[index]);
+                    size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            return size;
+        }
+
+        private static void WriteReqSynthesizeGem(CodedOutputStream output, ReqSynthesizeGem message)
+        {
+            if (message.instanceUids != null)
+            {
+                for (int index = 0; index < message.instanceUids.Count; index++)
+                {
+                    output.WriteTag(1, WireFormat.WireType.Varint);
+                    output.WriteInt64(message.instanceUids[index]);
+                }
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+        }
+
+        private static ReqSynthesizeGem ReadReqSynthesizeGem(CodedInputStream input)
+        {
+            var message = new ReqSynthesizeGem();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        if (WireFormat.GetTagWireType(tag) == WireFormat.WireType.LengthDelimited)
+                        {
+                            var packedInput = new CodedInputStream(input.ReadBytes().ToByteArray());
+                            while (!packedInput.IsAtEnd)
+                                message.instanceUids.Add(packedInput.ReadInt64());
+                        }
+                        else
+                        {
+                            message.instanceUids.Add(input.ReadInt64());
+                        }
+                        break;
+                    case 2:
+                        message.operationId = input.ReadString();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqSynthesizeGem(ReqSynthesizeGem message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            if (message.instanceUids != null)
+            {
+                for (int index = 0; index < message.instanceUids.Count; index++)
+                {
+                    size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt64Size(message.instanceUids[index]);
+                }
+            }
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.operationId);
+            return size;
+        }
+
+        private static void WriteResSynthesizeGem(CodedOutputStream output, ResSynthesizeGem message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            WriteMessage(output, 4, message.resultGem, WriteGemInstanceMessage, ComputeSizeGemInstanceMessage);
+            WriteMessage(output, 5, message.state, WriteResGetGemState, ComputeSizeResGetGemState);
+        }
+
+        private static ResSynthesizeGem ReadResSynthesizeGem(CodedInputStream input)
+        {
+            var message = new ResSynthesizeGem();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.resultGem = ReadMessage(input, ReadGemInstanceMessage);
+                        break;
+                    case 5:
+                        message.state = ReadMessage(input, ReadResGetGemState);
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResSynthesizeGem(ResSynthesizeGem message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            if (message.resultGem != null)
+            {
+                int childSize = ComputeSizeGemInstanceMessage(message.resultGem);
+                size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            if (message.state != null)
+            {
+                int childSize = ComputeSizeResGetGemState(message.state);
+                size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            return size;
+        }
+
+        private static void WriteReqSetGemSlot(CodedOutputStream output, ReqSetGemSlot message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.equipType);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.slotIndex);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt64(message.instanceUid);
+            if (message.operationId != null)
+            {
+                output.WriteTag(4, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+        }
+
+        private static ReqSetGemSlot ReadReqSetGemSlot(CodedInputStream input)
+        {
+            var message = new ReqSetGemSlot();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.equipType = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.slotIndex = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.instanceUid = input.ReadInt64();
+                        break;
+                    case 4:
+                        message.operationId = input.ReadString();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqSetGemSlot(ReqSetGemSlot message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.equipType);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.slotIndex);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt64Size(message.instanceUid);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeStringSize(message.operationId);
+            return size;
+        }
+
+        private static void WriteResSetGemSlot(CodedOutputStream output, ResSetGemSlot message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            WriteMessage(output, 4, message.state, WriteResGetGemState, ComputeSizeResGetGemState);
+        }
+
+        private static ResSetGemSlot ReadResSetGemSlot(CodedInputStream input)
+        {
+            var message = new ResSetGemSlot();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.state = ReadMessage(input, ReadResGetGemState);
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResSetGemSlot(ResSetGemSlot message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            if (message.state != null)
+            {
+                int childSize = ComputeSizeResGetGemState(message.state);
+                size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            return size;
+        }
+
         private static void WriteReqHeartbeat(CodedOutputStream output, ReqHeartbeat message)
         {
             output.WriteTag(1, WireFormat.WireType.Varint);
@@ -2896,6 +4539,210 @@ namespace Framework.Core.Serializer
             return size;
         }
 
+        private static void WriteItemRewardMessage(CodedOutputStream output, ItemRewardMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.itemId);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt64(message.quantity);
+        }
+
+        private static ItemRewardMessage ReadItemRewardMessage(CodedInputStream input)
+        {
+            var message = new ItemRewardMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.quantity = input.ReadInt64();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeItemRewardMessage(ItemRewardMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt64Size(message.quantity);
+            return size;
+        }
+
+        private static void WriteItemUseResultMessage(CodedOutputStream output, ItemUseResultMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt32(message.itemId);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    WriteMessage(output, 5, message.rewards[index], WriteItemRewardMessage, ComputeSizeItemRewardMessage);
+                }
+            }
+        }
+
+        private static ItemUseResultMessage ReadItemUseResultMessage(CodedInputStream input)
+        {
+            var message = new ItemUseResultMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 5:
+                        message.rewards.Add(ReadMessage(input, ReadItemRewardMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeItemUseResultMessage(ItemUseResultMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    int childSize = ComputeSizeItemRewardMessage(message.rewards[index]);
+                    size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            return size;
+        }
+
+        private static void WriteReqUseItem(CodedOutputStream output, ReqUseItem message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.itemId);
+            if (message.operationId != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+        }
+
+        private static ReqUseItem ReadReqUseItem(CodedInputStream input)
+        {
+            var message = new ReqUseItem();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.operationId = input.ReadString();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqUseItem(ReqUseItem message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.operationId);
+            return size;
+        }
+
+        private static void WriteResUseItem(CodedOutputStream output, ResUseItem message)
+        {
+            WriteMessage(output, 1, message.result, WriteItemUseResultMessage, ComputeSizeItemUseResultMessage);
+            WriteMessage(output, 2, message.inventory, WriteResGetPlayerItems, ComputeSizeResGetPlayerItems);
+        }
+
+        private static ResUseItem ReadResUseItem(CodedInputStream input)
+        {
+            var message = new ResUseItem();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.result = ReadMessage(input, ReadItemUseResultMessage);
+                        break;
+                    case 2:
+                        message.inventory = ReadMessage(input, ReadResGetPlayerItems);
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResUseItem(ResUseItem message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            if (message.result != null)
+            {
+                int childSize = ComputeSizeItemUseResultMessage(message.result);
+                size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            if (message.inventory != null)
+            {
+                int childSize = ComputeSizeResGetPlayerItems(message.inventory);
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            return size;
+        }
+
         private static void WritePlayerItemMessage(CodedOutputStream output, PlayerItemMessage message)
         {
             output.WriteTag(1, WireFormat.WireType.Varint);
@@ -2904,6 +4751,10 @@ namespace Framework.Core.Serializer
             output.WriteInt64(message.quantity);
             output.WriteTag(3, WireFormat.WireType.Varint);
             output.WriteBool(message.isOnUse);
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt64(message.instanceUid);
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt32(message.affixId);
         }
 
         private static PlayerItemMessage ReadPlayerItemMessage(CodedInputStream input)
@@ -2923,6 +4774,12 @@ namespace Framework.Core.Serializer
                     case 3:
                         message.isOnUse = input.ReadBool();
                         break;
+                    case 4:
+                        message.instanceUid = input.ReadInt64();
+                        break;
+                    case 5:
+                        message.affixId = input.ReadInt32();
+                        break;
                     default:
                         input.SkipLastField();
                         break;
@@ -2938,6 +4795,8 @@ namespace Framework.Core.Serializer
             size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.itemId);
             size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt64Size(message.quantity);
             size += CodedOutputStream.ComputeTagSize(3) + 1;
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt64Size(message.instanceUid);
+            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt32Size(message.affixId);
             return size;
         }
 
@@ -4346,9 +6205,6 @@ namespace Framework.Core.Serializer
             return size;
         }
 
-
-
-
         private static void WriteReqGetPlayerBasicInfo(CodedOutputStream output, ReqGetPlayerBasicInfo message)
         {
         }
@@ -4378,54 +6234,54 @@ namespace Framework.Core.Serializer
 
         private static void WriteResGetPlayerBasicInfo(CodedOutputStream output, ResGetPlayerBasicInfo message)
         {
-            output.WriteTag(1, (WireFormat.WireType)0);
+            output.WriteTag(1, WireFormat.WireType.Varint);
             output.WriteInt32(message.status);
             if (message.errorMessage != null)
             {
-                output.WriteTag(2, (WireFormat.WireType)2);
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.errorMessage);
             }
-            output.WriteTag(3, (WireFormat.WireType)0);
+            output.WriteTag(3, WireFormat.WireType.Varint);
             output.WriteInt64(message.playerId);
-            output.WriteTag(4, (WireFormat.WireType)0);
+            output.WriteTag(4, WireFormat.WireType.Varint);
             output.WriteInt32(message.avatarId);
             if (message.name != null)
             {
-                output.WriteTag(5, (WireFormat.WireType)2);
+                output.WriteTag(5, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.name);
             }
-            output.WriteTag(6, (WireFormat.WireType)0);
+            output.WriteTag(6, WireFormat.WireType.Varint);
             output.WriteInt64(message.guildId);
-            output.WriteTag(7, (WireFormat.WireType)0);
+            output.WriteTag(7, WireFormat.WireType.Varint);
             output.WriteInt64(message.createTime);
-            output.WriteTag(8, (WireFormat.WireType)0);
+            output.WriteTag(8, WireFormat.WireType.Varint);
             output.WriteInt32(message.titleId);
             if (message.signature != null)
             {
-                output.WriteTag(9, (WireFormat.WireType)2);
+                output.WriteTag(9, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.signature);
             }
-            output.WriteTag(10, (WireFormat.WireType)0);
+            output.WriteTag(10, WireFormat.WireType.Varint);
             output.WriteInt32(message.avatarFrameId);
-            output.WriteTag(11, (WireFormat.WireType)0);
+            output.WriteTag(11, WireFormat.WireType.Varint);
             output.WriteInt32(message.backgroundId);
             if (message.displayAchievementIds != null)
             {
-                output.WriteTag(12, (WireFormat.WireType)2);
+                output.WriteTag(12, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.displayAchievementIds);
             }
             if (message.displayCharacterIds != null)
             {
-                output.WriteTag(13, (WireFormat.WireType)2);
+                output.WriteTag(13, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.displayCharacterIds);
             }
-            output.WriteTag(14, (WireFormat.WireType)0);
+            output.WriteTag(14, WireFormat.WireType.Varint);
             output.WriteInt32(message.baseLevel);
-            output.WriteTag(15, (WireFormat.WireType)0);
+            output.WriteTag(15, WireFormat.WireType.Varint);
             output.WriteInt32(message.mainStage);
-            output.WriteTag(16, (WireFormat.WireType)0);
+            output.WriteTag(16, WireFormat.WireType.Varint);
             output.WriteInt32(message.resonanceLevel);
-            output.WriteTag(17, (WireFormat.WireType)0);
+            output.WriteTag(17, WireFormat.WireType.Varint);
             output.WriteInt32(message.towerStage);
         }
 
@@ -4435,60 +6291,62 @@ namespace Framework.Core.Serializer
             uint tag;
             while ((tag = input.ReadTag()) != 0)
             {
-                switch (tag)
+                switch (WireFormat.GetTagFieldNumber(tag))
                 {
-                    case 8:
+                    case 1:
                         message.status = input.ReadInt32();
                         break;
-                    case 18:
+                    case 2:
                         message.errorMessage = input.ReadString();
                         break;
-                    case 24:
+                    case 3:
                         message.playerId = input.ReadInt64();
                         break;
-                    case 32:
+                    case 4:
                         message.avatarId = input.ReadInt32();
                         break;
-                    case 42:
+                    case 5:
                         message.name = input.ReadString();
                         break;
-                    case 48:
+                    case 6:
                         message.guildId = input.ReadInt64();
                         break;
-                    case 56:
+                    case 7:
                         message.createTime = input.ReadInt64();
                         break;
-                    case 64:
+                    case 8:
                         message.titleId = input.ReadInt32();
                         break;
-                    case 74:
+                    case 9:
                         message.signature = input.ReadString();
                         break;
-                    case 80:
+                    case 10:
                         message.avatarFrameId = input.ReadInt32();
                         break;
-                    case 88:
+                    case 11:
                         message.backgroundId = input.ReadInt32();
                         break;
-                    case 98:
+                    case 12:
                         message.displayAchievementIds = input.ReadString();
                         break;
-                    case 106:
+                    case 13:
                         message.displayCharacterIds = input.ReadString();
                         break;
-                    case 112:
+                    case 14:
                         message.baseLevel = input.ReadInt32();
                         break;
-                    case 120:
+                    case 15:
                         message.mainStage = input.ReadInt32();
                         break;
-                    case 128:
+                    case 16:
                         message.resonanceLevel = input.ReadInt32();
                         break;
-                    case 136:
+                    case 17:
                         message.towerStage = input.ReadInt32();
                         break;
-                    default: input.SkipLastField(); break;
+                    default:
+                        input.SkipLastField();
+                        break;
                 }
             }
             return message;
@@ -4516,59 +6374,142 @@ namespace Framework.Core.Serializer
                 size += CodedOutputStream.ComputeTagSize(12) + CodedOutputStream.ComputeStringSize(message.displayAchievementIds);
             if (message.displayCharacterIds != null)
                 size += CodedOutputStream.ComputeTagSize(13) + CodedOutputStream.ComputeStringSize(message.displayCharacterIds);
+            size += CodedOutputStream.ComputeTagSize(14) + CodedOutputStream.ComputeInt32Size(message.baseLevel);
+            size += CodedOutputStream.ComputeTagSize(15) + CodedOutputStream.ComputeInt32Size(message.mainStage);
+            size += CodedOutputStream.ComputeTagSize(16) + CodedOutputStream.ComputeInt32Size(message.resonanceLevel);
+            size += CodedOutputStream.ComputeTagSize(17) + CodedOutputStream.ComputeInt32Size(message.towerStage);
             return size;
         }
 
-        private static void WriteResUpdatePlayerBasicInfo(CodedOutputStream output, ResUpdatePlayerBasicInfo message)
+        private static void WriteReqUpdatePlayerBasicInfo(
+            CodedOutputStream output, ReqUpdatePlayerBasicInfo message)
         {
-            output.WriteTag(1, (WireFormat.WireType)0);
-            output.WriteInt32(message.status);
-            if (message.errorMessage != null)
+            if (message.updateFields != null)
             {
-                output.WriteTag(2, (WireFormat.WireType)2);
-                output.WriteString(message.errorMessage);
+                foreach (PlayerProfileField field in message.updateFields)
+                {
+                    output.WriteTag(1, WireFormat.WireType.Varint);
+                    output.WriteEnum((int)field);
+                }
             }
-            output.WriteTag(3, (WireFormat.WireType)0);
-            output.WriteInt64(message.playerId);
-            output.WriteTag(4, (WireFormat.WireType)0);
-            output.WriteInt32(message.avatarId);
-            if (message.name != null)
+            if (message.avatarId.HasValue)
             {
-                output.WriteTag(5, (WireFormat.WireType)2);
-                output.WriteString(message.name);
+                output.WriteTag(2, WireFormat.WireType.Varint);
+                output.WriteInt32(message.avatarId.Value);
             }
-            output.WriteTag(6, (WireFormat.WireType)0);
-            output.WriteInt64(message.guildId);
-            output.WriteTag(7, (WireFormat.WireType)0);
-            output.WriteInt64(message.createTime);
-            output.WriteTag(8, (WireFormat.WireType)0);
-            output.WriteInt32(message.titleId);
-            if (message.signature != null)
+            if (message.avatarFrameId.HasValue)
             {
-                output.WriteTag(9, (WireFormat.WireType)2);
-                output.WriteString(message.signature);
+                output.WriteTag(3, WireFormat.WireType.Varint);
+                output.WriteInt32(message.avatarFrameId.Value);
             }
-            output.WriteTag(10, (WireFormat.WireType)0);
-            output.WriteInt32(message.avatarFrameId);
-            output.WriteTag(11, (WireFormat.WireType)0);
-            output.WriteInt32(message.backgroundId);
+            if (message.titleId.HasValue)
+            {
+                output.WriteTag(4, WireFormat.WireType.Varint);
+                output.WriteInt32(message.titleId.Value);
+            }
+            if (message.backgroundId.HasValue)
+            {
+                output.WriteTag(5, WireFormat.WireType.Varint);
+                output.WriteInt32(message.backgroundId.Value);
+            }
             if (message.displayAchievementIds != null)
             {
-                output.WriteTag(12, (WireFormat.WireType)2);
+                output.WriteTag(6, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.displayAchievementIds);
             }
             if (message.displayCharacterIds != null)
             {
-                output.WriteTag(13, (WireFormat.WireType)2);
+                output.WriteTag(7, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.displayCharacterIds);
             }
-            output.WriteTag(14, (WireFormat.WireType)0);
+            if (message.signature != null)
+            {
+                output.WriteTag(8, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.signature);
+            }
+        }
+
+        private static ReqUpdatePlayerBasicInfo ReadReqUpdatePlayerBasicInfo(CodedInputStream input)
+        {
+            var message = new ReqUpdatePlayerBasicInfo();
+            var updateFields = new System.Collections.Generic.List<PlayerProfileField>();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (tag)
+                {
+                    case 8:
+                        updateFields.Add((PlayerProfileField)input.ReadEnum());
+                        break;
+                    case 10:
+                        using (var packed = new CodedInputStream(input.ReadBytes().ToByteArray()))
+                            while (!packed.IsAtEnd)
+                                updateFields.Add((PlayerProfileField)packed.ReadEnum());
+                        break;
+                    case 16: message.avatarId = input.ReadInt32(); break;
+                    case 24: message.avatarFrameId = input.ReadInt32(); break;
+                    case 32: message.titleId = input.ReadInt32(); break;
+                    case 40: message.backgroundId = input.ReadInt32(); break;
+                    case 50: message.displayAchievementIds = input.ReadString(); break;
+                    case 58: message.displayCharacterIds = input.ReadString(); break;
+                    case 66: message.signature = input.ReadString(); break;
+                    default: input.SkipLastField(); break;
+                }
+            }
+            if (updateFields.Count > 0) message.updateFields = updateFields.ToArray();
+            return message;
+        }
+
+        private static void WriteResUpdatePlayerBasicInfo(CodedOutputStream output, ResUpdatePlayerBasicInfo message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt64(message.playerId);
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt32(message.avatarId);
+            if (message.name != null)
+            {
+                output.WriteTag(5, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.name);
+            }
+            output.WriteTag(6, WireFormat.WireType.Varint);
+            output.WriteInt64(message.guildId);
+            output.WriteTag(7, WireFormat.WireType.Varint);
+            output.WriteInt64(message.createTime);
+            output.WriteTag(8, WireFormat.WireType.Varint);
+            output.WriteInt32(message.titleId);
+            if (message.signature != null)
+            {
+                output.WriteTag(9, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.signature);
+            }
+            output.WriteTag(10, WireFormat.WireType.Varint);
+            output.WriteInt32(message.avatarFrameId);
+            output.WriteTag(11, WireFormat.WireType.Varint);
+            output.WriteInt32(message.backgroundId);
+            if (message.displayAchievementIds != null)
+            {
+                output.WriteTag(12, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.displayAchievementIds);
+            }
+            if (message.displayCharacterIds != null)
+            {
+                output.WriteTag(13, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.displayCharacterIds);
+            }
+            output.WriteTag(14, WireFormat.WireType.Varint);
             output.WriteInt32(message.baseLevel);
-            output.WriteTag(15, (WireFormat.WireType)0);
+            output.WriteTag(15, WireFormat.WireType.Varint);
             output.WriteInt32(message.mainStage);
-            output.WriteTag(16, (WireFormat.WireType)0);
+            output.WriteTag(16, WireFormat.WireType.Varint);
             output.WriteInt32(message.resonanceLevel);
-            output.WriteTag(17, (WireFormat.WireType)0);
+            output.WriteTag(17, WireFormat.WireType.Varint);
             output.WriteInt32(message.towerStage);
         }
 
@@ -4578,60 +6519,62 @@ namespace Framework.Core.Serializer
             uint tag;
             while ((tag = input.ReadTag()) != 0)
             {
-                switch (tag)
+                switch (WireFormat.GetTagFieldNumber(tag))
                 {
-                    case 8:
+                    case 1:
                         message.status = input.ReadInt32();
                         break;
-                    case 18:
+                    case 2:
                         message.errorMessage = input.ReadString();
                         break;
-                    case 24:
+                    case 3:
                         message.playerId = input.ReadInt64();
                         break;
-                    case 32:
+                    case 4:
                         message.avatarId = input.ReadInt32();
                         break;
-                    case 42:
+                    case 5:
                         message.name = input.ReadString();
                         break;
-                    case 48:
+                    case 6:
                         message.guildId = input.ReadInt64();
                         break;
-                    case 56:
+                    case 7:
                         message.createTime = input.ReadInt64();
                         break;
-                    case 64:
+                    case 8:
                         message.titleId = input.ReadInt32();
                         break;
-                    case 74:
+                    case 9:
                         message.signature = input.ReadString();
                         break;
-                    case 80:
+                    case 10:
                         message.avatarFrameId = input.ReadInt32();
                         break;
-                    case 88:
+                    case 11:
                         message.backgroundId = input.ReadInt32();
                         break;
-                    case 98:
+                    case 12:
                         message.displayAchievementIds = input.ReadString();
                         break;
-                    case 106:
+                    case 13:
                         message.displayCharacterIds = input.ReadString();
                         break;
-                    case 112:
+                    case 14:
                         message.baseLevel = input.ReadInt32();
                         break;
-                    case 120:
+                    case 15:
                         message.mainStage = input.ReadInt32();
                         break;
-                    case 128:
+                    case 16:
                         message.resonanceLevel = input.ReadInt32();
                         break;
-                    case 136:
+                    case 17:
                         message.towerStage = input.ReadInt32();
                         break;
-                    default: input.SkipLastField(); break;
+                    default:
+                        input.SkipLastField();
+                        break;
                 }
             }
             return message;
@@ -4659,6 +6602,10 @@ namespace Framework.Core.Serializer
                 size += CodedOutputStream.ComputeTagSize(12) + CodedOutputStream.ComputeStringSize(message.displayAchievementIds);
             if (message.displayCharacterIds != null)
                 size += CodedOutputStream.ComputeTagSize(13) + CodedOutputStream.ComputeStringSize(message.displayCharacterIds);
+            size += CodedOutputStream.ComputeTagSize(14) + CodedOutputStream.ComputeInt32Size(message.baseLevel);
+            size += CodedOutputStream.ComputeTagSize(15) + CodedOutputStream.ComputeInt32Size(message.mainStage);
+            size += CodedOutputStream.ComputeTagSize(16) + CodedOutputStream.ComputeInt32Size(message.resonanceLevel);
+            size += CodedOutputStream.ComputeTagSize(17) + CodedOutputStream.ComputeInt32Size(message.towerStage);
             return size;
         }
 
@@ -4881,72 +6828,6 @@ namespace Framework.Core.Serializer
             int size = 0;
             size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.job);
             size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt64Size(message.openId);
-            return size;
-        }
-
-        private static void WriteReqPullingRank(CodedOutputStream output, ReqPullingRank message)
-        {
-            output.WriteTag(1, WireFormat.WireType.Varint);
-            output.WriteInt32(message.typeId);
-        }
-
-        private static ReqPullingRank ReadReqPullingRank(CodedInputStream input)
-        {
-            var message = new ReqPullingRank();
-            uint tag;
-            while ((tag = input.ReadTag()) != 0)
-            {
-                switch (WireFormat.GetTagFieldNumber(tag))
-                {
-                    case 1:
-                        message.typeId = input.ReadInt32();
-                        break;
-                    default:
-                        input.SkipLastField();
-                        break;
-                }
-            }
-            return message;
-        }
-
-        private static int ComputeSizeReqPullingRank(ReqPullingRank message)
-        {
-            if (message == null) return 0;
-            int size = 0;
-            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.typeId);
-            return size;
-        }
-
-        private static void WriteReqPullingTaskList(CodedOutputStream output, ReqPullingTaskList message)
-        {
-            output.WriteTag(1, WireFormat.WireType.Varint);
-            output.WriteInt32(message.typeId);
-        }
-
-        private static ReqPullingTaskList ReadReqPullingTaskList(CodedInputStream input)
-        {
-            var message = new ReqPullingTaskList();
-            uint tag;
-            while ((tag = input.ReadTag()) != 0)
-            {
-                switch (WireFormat.GetTagFieldNumber(tag))
-                {
-                    case 1:
-                        message.typeId = input.ReadInt32();
-                        break;
-                    default:
-                        input.SkipLastField();
-                        break;
-                }
-            }
-            return message;
-        }
-
-        private static int ComputeSizeReqPullingTaskList(ReqPullingTaskList message)
-        {
-            if (message == null) return 0;
-            int size = 0;
-            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.typeId);
             return size;
         }
 
@@ -5463,122 +7344,6 @@ namespace Framework.Core.Serializer
             return size;
         }
 
-        private static void WriteRankItem(CodedOutputStream output, RankItem message)
-        {
-            if (message.unick != null)
-            {
-                output.WriteTag(1, WireFormat.WireType.LengthDelimited);
-                output.WriteString(message.unick);
-            }
-            output.WriteTag(2, WireFormat.WireType.Varint);
-            output.WriteInt32(message.value);
-            output.WriteTag(3, WireFormat.WireType.Varint);
-            output.WriteInt32(message.uface);
-            output.WriteTag(4, WireFormat.WireType.Varint);
-            output.WriteInt64(message.playerId);
-            output.WriteTag(5, WireFormat.WireType.Varint);
-            output.WriteInt64(message.createTime);
-            output.WriteTag(6, WireFormat.WireType.Varint);
-            output.WriteInt32(message.rankNo);
-        }
-
-        private static RankItem ReadRankItem(CodedInputStream input)
-        {
-            var message = new RankItem();
-            uint tag;
-            while ((tag = input.ReadTag()) != 0)
-            {
-                switch (WireFormat.GetTagFieldNumber(tag))
-                {
-                    case 1:
-                        message.unick = input.ReadString();
-                        break;
-                    case 2:
-                        message.value = input.ReadInt32();
-                        break;
-                    case 3:
-                        message.uface = input.ReadInt32();
-                        break;
-                    case 4:
-                        message.playerId = input.ReadInt64();
-                        break;
-                    case 5:
-                        message.createTime = input.ReadInt64();
-                        break;
-                    case 6:
-                        message.rankNo = input.ReadInt32();
-                        break;
-                    default:
-                        input.SkipLastField();
-                        break;
-                }
-            }
-            return message;
-        }
-
-        private static int ComputeSizeRankItem(RankItem message)
-        {
-            if (message == null) return 0;
-            int size = 0;
-            if (message.unick != null)
-                size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeStringSize(message.unick);
-            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.value);
-            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt32Size(message.uface);
-            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt64Size(message.playerId);
-            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt64Size(message.createTime);
-            size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeInt32Size(message.rankNo);
-            return size;
-        }
-
-        private static void WriteTaskItem(CodedOutputStream output, TaskItem message)
-        {
-            output.WriteTag(1, WireFormat.WireType.Varint);
-            output.WriteInt32(message.status);
-            if (message.taskDesic != null)
-            {
-                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
-                output.WriteString(message.taskDesic);
-            }
-            output.WriteTag(3, WireFormat.WireType.Varint);
-            output.WriteInt32(message.typeId);
-        }
-
-        private static TaskItem ReadTaskItem(CodedInputStream input)
-        {
-            var message = new TaskItem();
-            uint tag;
-            while ((tag = input.ReadTag()) != 0)
-            {
-                switch (WireFormat.GetTagFieldNumber(tag))
-                {
-                    case 1:
-                        message.status = input.ReadInt32();
-                        break;
-                    case 2:
-                        message.taskDesic = input.ReadString();
-                        break;
-                    case 3:
-                        message.typeId = input.ReadInt32();
-                        break;
-                    default:
-                        input.SkipLastField();
-                        break;
-                }
-            }
-            return message;
-        }
-
-        private static int ComputeSizeTaskItem(TaskItem message)
-        {
-            if (message == null) return 0;
-            int size = 0;
-            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
-            if (message.taskDesic != null)
-                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.taskDesic);
-            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt32Size(message.typeId);
-            return size;
-        }
-
         private static void WriteResRecvBonues(CodedOutputStream output, ResRecvBonues message)
         {
             output.WriteTag(1, WireFormat.WireType.Varint);
@@ -5771,6 +7536,106 @@ namespace Framework.Core.Serializer
             if (message == null) return 0;
             int size = 0;
             size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            return size;
+        }
+
+        private static void WriteReqPullingRank(CodedOutputStream output, ReqPullingRank message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.typeId);
+        }
+
+        private static ReqPullingRank ReadReqPullingRank(CodedInputStream input)
+        {
+            var message = new ReqPullingRank();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.typeId = input.ReadInt32();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqPullingRank(ReqPullingRank message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.typeId);
+            return size;
+        }
+
+        private static void WriteRankItem(CodedOutputStream output, RankItem message)
+        {
+            if (message.unick != null)
+            {
+                output.WriteTag(1, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.unick);
+            }
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.value);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt32(message.uface);
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt64(message.playerId);
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt64(message.createTime);
+            output.WriteTag(6, WireFormat.WireType.Varint);
+            output.WriteInt32(message.rankNo);
+        }
+
+        private static RankItem ReadRankItem(CodedInputStream input)
+        {
+            var message = new RankItem();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.unick = input.ReadString();
+                        break;
+                    case 2:
+                        message.value = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.uface = input.ReadInt32();
+                        break;
+                    case 4:
+                        message.playerId = input.ReadInt64();
+                        break;
+                    case 5:
+                        message.createTime = input.ReadInt64();
+                        break;
+                    case 6:
+                        message.rankNo = input.ReadInt32();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeRankItem(RankItem message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            if (message.unick != null)
+                size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeStringSize(message.unick);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.value);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt32Size(message.uface);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt64Size(message.playerId);
+            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt64Size(message.createTime);
+            size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeInt32Size(message.rankNo);
             return size;
         }
 
@@ -6996,27 +8861,27 @@ namespace Framework.Core.Serializer
             return size;
         }
 
-        private static void WriteReqTestGetGoods(CodedOutputStream output, ReqTestGetGoods message)
+        private static void WriteShopRewardMessage(CodedOutputStream output, ShopRewardMessage message)
         {
             output.WriteTag(1, WireFormat.WireType.Varint);
-            output.WriteInt32(message.typeId);
+            output.WriteInt32(message.itemId);
             output.WriteTag(2, WireFormat.WireType.Varint);
-            output.WriteInt32(message.num);
+            output.WriteInt64(message.quantity);
         }
 
-        private static ReqTestGetGoods ReadReqTestGetGoods(CodedInputStream input)
+        private static ShopRewardMessage ReadShopRewardMessage(CodedInputStream input)
         {
-            var message = new ReqTestGetGoods();
+            var message = new ShopRewardMessage();
             uint tag;
             while ((tag = input.ReadTag()) != 0)
             {
                 switch (WireFormat.GetTagFieldNumber(tag))
                 {
                     case 1:
-                        message.typeId = input.ReadInt32();
+                        message.itemId = input.ReadInt32();
                         break;
                     case 2:
-                        message.num = input.ReadInt32();
+                        message.quantity = input.ReadInt64();
                         break;
                     default:
                         input.SkipLastField();
@@ -7026,12 +8891,548 @@ namespace Framework.Core.Serializer
             return message;
         }
 
-        private static int ComputeSizeReqTestGetGoods(ReqTestGetGoods message)
+        private static int ComputeSizeShopRewardMessage(ShopRewardMessage message)
         {
             if (message == null) return 0;
             int size = 0;
-            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.typeId);
-            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.num);
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt64Size(message.quantity);
+            return size;
+        }
+
+        private static void WriteShopItemBalanceMessage(CodedOutputStream output, ShopItemBalanceMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.itemId);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt64(message.quantity);
+        }
+
+        private static ShopItemBalanceMessage ReadShopItemBalanceMessage(CodedInputStream input)
+        {
+            var message = new ShopItemBalanceMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.quantity = input.ReadInt64();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeShopItemBalanceMessage(ShopItemBalanceMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt64Size(message.quantity);
+            return size;
+        }
+
+        private static void WriteShopProductMessage(CodedOutputStream output, ShopProductMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.productId);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.shopType);
+            if (message.productName != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.productName);
+            }
+            if (message.productPicture != null)
+            {
+                output.WriteTag(4, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.productPicture);
+            }
+            if (message.productDesc != null)
+            {
+                output.WriteTag(5, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.productDesc);
+            }
+            output.WriteTag(6, WireFormat.WireType.Varint);
+            output.WriteInt32(message.payType);
+            output.WriteTag(7, WireFormat.WireType.Varint);
+            output.WriteInt32(message.costItemId);
+            output.WriteTag(8, WireFormat.WireType.Varint);
+            output.WriteInt64(message.originalCost);
+            output.WriteTag(9, WireFormat.WireType.Varint);
+            output.WriteInt64(message.actualCost);
+            output.WriteTag(10, WireFormat.WireType.Varint);
+            output.WriteInt32(message.discountBasisPoints);
+            output.WriteTag(11, WireFormat.WireType.Varint);
+            output.WriteInt32(message.availability);
+            if (message.availabilityText != null)
+            {
+                output.WriteTag(12, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.availabilityText);
+            }
+            output.WriteTag(13, WireFormat.WireType.Varint);
+            output.WriteInt32(message.periodLimit);
+            output.WriteTag(14, WireFormat.WireType.Varint);
+            output.WriteInt64(message.periodPurchased);
+            output.WriteTag(15, WireFormat.WireType.Varint);
+            output.WriteInt32(message.lifetimeLimit);
+            output.WriteTag(16, WireFormat.WireType.Varint);
+            output.WriteInt64(message.lifetimePurchased);
+            output.WriteTag(17, WireFormat.WireType.Varint);
+            output.WriteInt64(message.remainingCount);
+            output.WriteTag(18, WireFormat.WireType.Varint);
+            output.WriteInt64(message.availableAtUnix);
+            output.WriteTag(19, WireFormat.WireType.Varint);
+            output.WriteInt64(message.nextRefreshUnix);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    WriteMessage(output, 20, message.rewards[index], WriteShopRewardMessage, ComputeSizeShopRewardMessage);
+                }
+            }
+            output.WriteTag(21, WireFormat.WireType.Varint);
+            output.WriteInt32(message.refreshType);
+        }
+
+        private static ShopProductMessage ReadShopProductMessage(CodedInputStream input)
+        {
+            var message = new ShopProductMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.productId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.shopType = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.productName = input.ReadString();
+                        break;
+                    case 4:
+                        message.productPicture = input.ReadString();
+                        break;
+                    case 5:
+                        message.productDesc = input.ReadString();
+                        break;
+                    case 6:
+                        message.payType = input.ReadInt32();
+                        break;
+                    case 7:
+                        message.costItemId = input.ReadInt32();
+                        break;
+                    case 8:
+                        message.originalCost = input.ReadInt64();
+                        break;
+                    case 9:
+                        message.actualCost = input.ReadInt64();
+                        break;
+                    case 10:
+                        message.discountBasisPoints = input.ReadInt32();
+                        break;
+                    case 11:
+                        message.availability = input.ReadInt32();
+                        break;
+                    case 12:
+                        message.availabilityText = input.ReadString();
+                        break;
+                    case 13:
+                        message.periodLimit = input.ReadInt32();
+                        break;
+                    case 14:
+                        message.periodPurchased = input.ReadInt64();
+                        break;
+                    case 15:
+                        message.lifetimeLimit = input.ReadInt32();
+                        break;
+                    case 16:
+                        message.lifetimePurchased = input.ReadInt64();
+                        break;
+                    case 17:
+                        message.remainingCount = input.ReadInt64();
+                        break;
+                    case 18:
+                        message.availableAtUnix = input.ReadInt64();
+                        break;
+                    case 19:
+                        message.nextRefreshUnix = input.ReadInt64();
+                        break;
+                    case 20:
+                        message.rewards.Add(ReadMessage(input, ReadShopRewardMessage));
+                        break;
+                    case 21:
+                        message.refreshType = input.ReadInt32();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeShopProductMessage(ShopProductMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.productId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.shopType);
+            if (message.productName != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.productName);
+            if (message.productPicture != null)
+                size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeStringSize(message.productPicture);
+            if (message.productDesc != null)
+                size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeStringSize(message.productDesc);
+            size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeInt32Size(message.payType);
+            size += CodedOutputStream.ComputeTagSize(7) + CodedOutputStream.ComputeInt32Size(message.costItemId);
+            size += CodedOutputStream.ComputeTagSize(8) + CodedOutputStream.ComputeInt64Size(message.originalCost);
+            size += CodedOutputStream.ComputeTagSize(9) + CodedOutputStream.ComputeInt64Size(message.actualCost);
+            size += CodedOutputStream.ComputeTagSize(10) + CodedOutputStream.ComputeInt32Size(message.discountBasisPoints);
+            size += CodedOutputStream.ComputeTagSize(11) + CodedOutputStream.ComputeInt32Size(message.availability);
+            if (message.availabilityText != null)
+                size += CodedOutputStream.ComputeTagSize(12) + CodedOutputStream.ComputeStringSize(message.availabilityText);
+            size += CodedOutputStream.ComputeTagSize(13) + CodedOutputStream.ComputeInt32Size(message.periodLimit);
+            size += CodedOutputStream.ComputeTagSize(14) + CodedOutputStream.ComputeInt64Size(message.periodPurchased);
+            size += CodedOutputStream.ComputeTagSize(15) + CodedOutputStream.ComputeInt32Size(message.lifetimeLimit);
+            size += CodedOutputStream.ComputeTagSize(16) + CodedOutputStream.ComputeInt64Size(message.lifetimePurchased);
+            size += CodedOutputStream.ComputeTagSize(17) + CodedOutputStream.ComputeInt64Size(message.remainingCount);
+            size += CodedOutputStream.ComputeTagSize(18) + CodedOutputStream.ComputeInt64Size(message.availableAtUnix);
+            size += CodedOutputStream.ComputeTagSize(19) + CodedOutputStream.ComputeInt64Size(message.nextRefreshUnix);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    int childSize = ComputeSizeShopRewardMessage(message.rewards[index]);
+                    size += CodedOutputStream.ComputeTagSize(20) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            size += CodedOutputStream.ComputeTagSize(21) + CodedOutputStream.ComputeInt32Size(message.refreshType);
+            return size;
+        }
+
+        private static void WriteShopSectionMessage(CodedOutputStream output, ShopSectionMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.shopType);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.showCurrencyItemId);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt64(message.currencyQuantity);
+            if (message.products != null)
+            {
+                for (int index = 0; index < message.products.Count; index++)
+                {
+                    WriteMessage(output, 4, message.products[index], WriteShopProductMessage, ComputeSizeShopProductMessage);
+                }
+            }
+        }
+
+        private static ShopSectionMessage ReadShopSectionMessage(CodedInputStream input)
+        {
+            var message = new ShopSectionMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.shopType = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.showCurrencyItemId = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.currencyQuantity = input.ReadInt64();
+                        break;
+                    case 4:
+                        message.products.Add(ReadMessage(input, ReadShopProductMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeShopSectionMessage(ShopSectionMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.shopType);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.showCurrencyItemId);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt64Size(message.currencyQuantity);
+            if (message.products != null)
+            {
+                for (int index = 0; index < message.products.Count; index++)
+                {
+                    int childSize = ComputeSizeShopProductMessage(message.products[index]);
+                    size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            return size;
+        }
+
+        private static void WriteReqGetShopList(CodedOutputStream output, ReqGetShopList message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.shopType);
+        }
+
+        private static ReqGetShopList ReadReqGetShopList(CodedInputStream input)
+        {
+            var message = new ReqGetShopList();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.shopType = input.ReadInt32();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqGetShopList(ReqGetShopList message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.shopType);
+            return size;
+        }
+
+        private static void WriteResGetShopList(CodedOutputStream output, ResGetShopList message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt64(message.serverTimeUnix);
+            if (message.shops != null)
+            {
+                for (int index = 0; index < message.shops.Count; index++)
+                {
+                    WriteMessage(output, 4, message.shops[index], WriteShopSectionMessage, ComputeSizeShopSectionMessage);
+                }
+            }
+        }
+
+        private static ResGetShopList ReadResGetShopList(CodedInputStream input)
+        {
+            var message = new ResGetShopList();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.serverTimeUnix = input.ReadInt64();
+                        break;
+                    case 4:
+                        message.shops.Add(ReadMessage(input, ReadShopSectionMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResGetShopList(ResGetShopList message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt64Size(message.serverTimeUnix);
+            if (message.shops != null)
+            {
+                for (int index = 0; index < message.shops.Count; index++)
+                {
+                    int childSize = ComputeSizeShopSectionMessage(message.shops[index]);
+                    size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            return size;
+        }
+
+        private static void WriteReqPurchaseShopProduct(CodedOutputStream output, ReqPurchaseShopProduct message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.productId);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.purchaseCount);
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+        }
+
+        private static ReqPurchaseShopProduct ReadReqPurchaseShopProduct(CodedInputStream input)
+        {
+            var message = new ReqPurchaseShopProduct();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.productId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.purchaseCount = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqPurchaseShopProduct(ReqPurchaseShopProduct message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.productId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.purchaseCount);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            return size;
+        }
+
+        private static void WriteResPurchaseShopProduct(CodedOutputStream output, ResPurchaseShopProduct message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt64(message.purchaseId);
+            WriteMessage(output, 5, message.product, WriteShopProductMessage, ComputeSizeShopProductMessage);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    WriteMessage(output, 6, message.rewards[index], WriteShopRewardMessage, ComputeSizeShopRewardMessage);
+                }
+            }
+            if (message.itemBalances != null)
+            {
+                for (int index = 0; index < message.itemBalances.Count; index++)
+                {
+                    WriteMessage(output, 7, message.itemBalances[index], WriteShopItemBalanceMessage, ComputeSizeShopItemBalanceMessage);
+                }
+            }
+        }
+
+        private static ResPurchaseShopProduct ReadResPurchaseShopProduct(CodedInputStream input)
+        {
+            var message = new ResPurchaseShopProduct();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.purchaseId = input.ReadInt64();
+                        break;
+                    case 5:
+                        message.product = ReadMessage(input, ReadShopProductMessage);
+                        break;
+                    case 6:
+                        message.rewards.Add(ReadMessage(input, ReadShopRewardMessage));
+                        break;
+                    case 7:
+                        message.itemBalances.Add(ReadMessage(input, ReadShopItemBalanceMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeResPurchaseShopProduct(ResPurchaseShopProduct message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt64Size(message.purchaseId);
+            if (message.product != null)
+            {
+                int childSize = ComputeSizeShopProductMessage(message.product);
+                size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                {
+                    int childSize = ComputeSizeShopRewardMessage(message.rewards[index]);
+                    size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            if (message.itemBalances != null)
+            {
+                for (int index = 0; index < message.itemBalances.Count; index++)
+                {
+                    int childSize = ComputeSizeShopItemBalanceMessage(message.itemBalances[index]);
+                    size += CodedOutputStream.ComputeTagSize(7) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
             return size;
         }
 
@@ -7108,39 +9509,6 @@ namespace Framework.Core.Serializer
             int size = 0;
             if (message.content != null)
                 size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeStringSize(message.content);
-            return size;
-        }
-
-        private static void WriteResTestGetGoods(CodedOutputStream output, ResTestGetGoods message)
-        {
-            output.WriteTag(1, WireFormat.WireType.Varint);
-            output.WriteInt32(message.status);
-        }
-
-        private static ResTestGetGoods ReadResTestGetGoods(CodedInputStream input)
-        {
-            var message = new ResTestGetGoods();
-            uint tag;
-            while ((tag = input.ReadTag()) != 0)
-            {
-                switch (WireFormat.GetTagFieldNumber(tag))
-                {
-                    case 1:
-                        message.status = input.ReadInt32();
-                        break;
-                    default:
-                        input.SkipLastField();
-                        break;
-                }
-            }
-            return message;
-        }
-
-        private static int ComputeSizeResTestGetGoods(ResTestGetGoods message)
-        {
-            if (message == null) return 0;
-            int size = 0;
-            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
             return size;
         }
 
@@ -7580,236 +9948,5 @@ namespace Framework.Core.Serializer
             T value = reader(nestedInput);
             return value;
         }
-        private static void WriteReqUpdatePlayerBasicInfo(CodedOutputStream output, ReqUpdatePlayerBasicInfo message)
-        {
-            if (message.updateFields != null)
-                foreach (var item in message.updateFields)
-                {
-                    output.WriteTag(1, (WireFormat.WireType)0);
-                    output.WriteEnum((int)item);
-                }
-            if (message.avatarId.HasValue)
-            {
-                output.WriteTag(2, (WireFormat.WireType)0);
-                output.WriteInt32(message.avatarId.Value);
-            }
-            if (message.avatarFrameId.HasValue)
-            {
-                output.WriteTag(3, (WireFormat.WireType)0);
-                output.WriteInt32(message.avatarFrameId.Value);
-            }
-            if (message.titleId.HasValue)
-            {
-                output.WriteTag(4, (WireFormat.WireType)0);
-                output.WriteInt32(message.titleId.Value);
-            }
-            if (message.backgroundId.HasValue)
-            {
-                output.WriteTag(5, (WireFormat.WireType)0);
-                output.WriteInt32(message.backgroundId.Value);
-            }
-            if (message.displayAchievementIds != null)
-            {
-                output.WriteTag(6, (WireFormat.WireType)2);
-                output.WriteString(message.displayAchievementIds);
-            }
-            if (message.displayCharacterIds != null)
-            {
-                output.WriteTag(7, (WireFormat.WireType)2);
-                output.WriteString(message.displayCharacterIds);
-            }
-            if (message.signature != null)
-            {
-                output.WriteTag(8, (WireFormat.WireType)2);
-                output.WriteString(message.signature);
-            }
-        }
-
-        private static ReqUpdatePlayerBasicInfo ReadReqUpdatePlayerBasicInfo(CodedInputStream input)
-        {
-            var message = new ReqUpdatePlayerBasicInfo();
-            var items_updateFields = new List<PlayerProfileField>();
-            uint tag;
-            while ((tag = input.ReadTag()) != 0)
-            {
-                switch (tag)
-                {
-                    case 8:
-                        items_updateFields.Add((PlayerProfileField)input.ReadEnum());
-                        break;
-                    case 10:
-                        using (var packed = new CodedInputStream(input.ReadBytes().ToByteArray()))
-                            while (!packed.IsAtEnd)
-                                items_updateFields.Add((PlayerProfileField)packed.ReadEnum());
-                        break;
-                    case 16:
-                        message.avatarId = input.ReadInt32();
-                        break;
-                    case 24:
-                        message.avatarFrameId = input.ReadInt32();
-                        break;
-                    case 32:
-                        message.titleId = input.ReadInt32();
-                        break;
-                    case 40:
-                        message.backgroundId = input.ReadInt32();
-                        break;
-                    case 50:
-                        message.displayAchievementIds = input.ReadString();
-                        break;
-                    case 58:
-                        message.displayCharacterIds = input.ReadString();
-                        break;
-                    case 66:
-                        message.signature = input.ReadString();
-                        break;
-                    default: input.SkipLastField(); break;
-                }
-            }
-            if (items_updateFields.Count > 0) message.updateFields = items_updateFields.ToArray();
-            return message;
-        }
-        private static void WriteItemRewardMessage(CodedOutputStream output, ItemRewardMessage message)
-        {
-            output.WriteTag(1, (WireFormat.WireType)0);
-            output.WriteInt32(message.itemId);
-            output.WriteTag(2, (WireFormat.WireType)0);
-            output.WriteInt64(message.quantity);
-        }
-
-        private static ItemRewardMessage ReadItemRewardMessage(CodedInputStream input)
-        {
-            var message = new ItemRewardMessage();
-            uint tag;
-            while ((tag = input.ReadTag()) != 0)
-            {
-                switch (tag)
-                {
-                    case 8:
-                        message.itemId = input.ReadInt32();
-                        break;
-                    case 16:
-                        message.quantity = input.ReadInt64();
-                        break;
-                    default: input.SkipLastField(); break;
-                }
-            }
-            return message;
-        }
-
-        private static void WriteItemUseResultMessage(CodedOutputStream output, ItemUseResultMessage message)
-        {
-            output.WriteTag(1, (WireFormat.WireType)0);
-            output.WriteInt32(message.status);
-            if (message.errorMessage != null)
-            {
-                output.WriteTag(2, (WireFormat.WireType)2);
-                output.WriteString(message.errorMessage);
-            }
-            if (message.operationId != null)
-            {
-                output.WriteTag(3, (WireFormat.WireType)2);
-                output.WriteString(message.operationId);
-            }
-            output.WriteTag(4, (WireFormat.WireType)0);
-            output.WriteInt32(message.itemId);
-            if (message.rewards != null)
-                foreach (var item in message.rewards)
-                {
-                    WriteMessage(output, 5, item, WriteItemRewardMessage);
-                }
-        }
-
-        private static ItemUseResultMessage ReadItemUseResultMessage(CodedInputStream input)
-        {
-            var message = new ItemUseResultMessage();
-            uint tag;
-            while ((tag = input.ReadTag()) != 0)
-            {
-                switch (tag)
-                {
-                    case 8:
-                        message.status = input.ReadInt32();
-                        break;
-                    case 18:
-                        message.errorMessage = input.ReadString();
-                        break;
-                    case 26:
-                        message.operationId = input.ReadString();
-                        break;
-                    case 32:
-                        message.itemId = input.ReadInt32();
-                        break;
-                    case 42:
-                        if (message.rewards == null) message.rewards = new List<ItemRewardMessage>();
-                        message.rewards.Add(ReadMessage(input, ReadItemRewardMessage));
-                        break;
-                    default: input.SkipLastField(); break;
-                }
-            }
-            return message;
-        }
-
-        private static void WriteReqUseItem(CodedOutputStream output, ReqUseItem message)
-        {
-            output.WriteTag(1, (WireFormat.WireType)0);
-            output.WriteInt32(message.itemId);
-            if (message.operationId != null)
-            {
-                output.WriteTag(2, (WireFormat.WireType)2);
-                output.WriteString(message.operationId);
-            }
-        }
-
-        private static ReqUseItem ReadReqUseItem(CodedInputStream input)
-        {
-            var message = new ReqUseItem();
-            uint tag;
-            while ((tag = input.ReadTag()) != 0)
-            {
-                switch (tag)
-                {
-                    case 8:
-                        message.itemId = input.ReadInt32();
-                        break;
-                    case 18:
-                        message.operationId = input.ReadString();
-                        break;
-                    default: input.SkipLastField(); break;
-                }
-            }
-            return message;
-        }
-
-        private static void WriteResUseItem(CodedOutputStream output, ResUseItem message)
-        {
-            if (message.result != null)
-            {
-                WriteMessage(output, 1, message.result, WriteItemUseResultMessage);
-            }
-            if (message.inventory != null)
-                WriteMessage(output, 2, message.inventory, WriteResGetPlayerItems, ComputeSizeResGetPlayerItems);
-        }
-
-        private static ResUseItem ReadResUseItem(CodedInputStream input)
-        {
-            var message = new ResUseItem();
-            uint tag;
-            while ((tag = input.ReadTag()) != 0)
-            {
-                switch (tag)
-                {
-                    case 10:
-                        message.result = ReadMessage(input, ReadItemUseResultMessage);
-                        break;
-                    case 18:
-                        message.inventory = ReadMessage(input, ReadResGetPlayerItems);
-                        break;
-                    default: input.SkipLastField(); break;
-                }
-            }
-            return message;
-        }
-
     }
 }

@@ -74,6 +74,28 @@ public sealed class ShopMySqlIntegrationTests
             Assert.Equal(1, await Scalar(db, $"SELECT COUNT(*) FROM player_shop_purchase_record WHERE player_id={playerId}"));
             Assert.Equal(15, online.uItem.quantities[10001]);
 
+            ShopProductDefinition batch = Product(6, 3, 10001, 2, 10);
+            string batchId = Guid.NewGuid().ToString("N");
+            ShopPurchaseResult batchResult = GM_ShopMgr.Instance.Purchase(
+                Command(playerId, batch, batchId, 3));
+            Assert.Equal(ShopStatus.Success, batchResult.Status);
+            Assert.Equal(6, batchResult.Rewards[10002]);
+            Assert.Equal(9, await Scalar(db,
+                $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10001"));
+            Assert.Equal(8, await Scalar(db,
+                $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10002"));
+            Assert.Equal(3, await Scalar(db,
+                $"SELECT period_purchase_count FROM player_shop_product_state WHERE player_id={playerId} AND product_id=6"));
+            Assert.Equal(3, await Scalar(db,
+                $"SELECT purchase_count FROM player_shop_purchase_record WHERE player_id={playerId} AND operation_id='{batchId}'"));
+            Assert.Equal(6, await Scalar(db,
+                $"SELECT cost_quantity FROM player_shop_purchase_record WHERE player_id={playerId} AND operation_id='{batchId}'"));
+            ShopPurchaseResult batchReplay = GM_ShopMgr.Instance.Purchase(
+                Command(playerId, batch, batchId, 3));
+            Assert.Equal(batchResult.PurchaseId, batchReplay.PurchaseId);
+            Assert.Equal(ShopStatus.Conflict,
+                GM_ShopMgr.Instance.Purchase(Command(playerId, batch, batchId, 2)).Status);
+
             ShopPurchaseResult conflict = GM_ShopMgr.Instance.Purchase(Command(playerId, Product(2, 1, 0, 0, 0), operationId));
             Assert.Equal(ShopStatus.Conflict, conflict.Status);
 
@@ -86,20 +108,26 @@ public sealed class ShopMySqlIntegrationTests
             ShopProductDefinition expensive = Product(3, 3, 10001, 50, 0);
             string insufficientId = Guid.NewGuid().ToString("N");
             Assert.Equal(ShopStatus.CurrencyNotEnough,
-                GM_ShopMgr.Instance.Purchase(Command(playerId, expensive, insufficientId)).Status);
+                GM_ShopMgr.Instance.Purchase(Command(playerId, expensive, insufficientId, 2)).Status);
             Assert.Equal(ShopStatus.CurrencyNotEnough,
-                GM_ShopMgr.Instance.Purchase(Command(playerId, expensive, insufficientId)).Status);
+                GM_ShopMgr.Instance.Purchase(Command(playerId, expensive, insufficientId, 2)).Status);
+
+            ShopProductDefinition batchLimited = Product(7, 3, 10001, 1, 2);
+            Assert.Equal(ShopStatus.LimitReached, GM_ShopMgr.Instance.Purchase(
+                Command(playerId, batchLimited, Guid.NewGuid().ToString("N"), 3)).Status);
 
             ShopProductDefinition broken = Product(4, 3, 10001, 1, 0, 999999);
             string brokenId = Guid.NewGuid().ToString("N");
             Assert.Equal(ShopStatus.Failed, GM_ShopMgr.Instance.Purchase(Command(playerId, broken, brokenId)).Status);
-            Assert.Equal(15, await Scalar(db, $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10001"));
+            Assert.Equal(9, await Scalar(db, $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10001"));
             Assert.Equal(0, await Scalar(db,
                 $"SELECT COUNT(*) FROM player_shop_purchase_operation WHERE player_id={playerId} AND operation_id='{brokenId}'"));
 
             ShopProductDefinition free = Product(5, 1, 0, 0, 0);
-            Assert.Equal(ShopStatus.Success,
-                GM_ShopMgr.Instance.Purchase(Command(playerId, free, Guid.NewGuid().ToString("N"))).Status);
+            ShopPurchaseResult freeBatch = GM_ShopMgr.Instance.Purchase(
+                Command(playerId, free, Guid.NewGuid().ToString("N"), 99));
+            Assert.Equal(ShopStatus.Success, freeBatch.Status);
+            Assert.Equal(198, freeBatch.Rewards[10002]);
         }
         finally
         {
@@ -123,8 +151,9 @@ public sealed class ShopMySqlIntegrationTests
         return entity;
     }
 
-    private static ShopPurchaseCommand Command(long playerId, ShopProductDefinition product, string operationId) => new()
-    { PlayerId = playerId, Product = product, PurchaseCount = 1, OperationId = operationId };
+    private static ShopPurchaseCommand Command(
+        long playerId, ShopProductDefinition product, string operationId, int purchaseCount = 1) => new()
+    { PlayerId = playerId, Product = product, PurchaseCount = purchaseCount, OperationId = operationId };
 
     private static ShopProductDefinition Product(int id, int payType, int costItemId, long cost, int periodLimit, int rewardItemId = 10002) => new()
     {

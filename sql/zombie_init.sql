@@ -69,18 +69,6 @@ CREATE TABLE IF NOT EXISTS `gamegoods` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='玩家当前的任务实例列表';
 
--- 导出  表 zombie_game.gametask 结构
-CREATE TABLE IF NOT EXISTS `gametask` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '任务实例ID号',
-  `uid` bigint(20) NOT NULL COMMENT '用户的UID',
-  `tid` int(11) NOT NULL DEFAULT '0' COMMENT '任务类型ID号',
-  `status` int(11) NOT NULL DEFAULT '0' COMMENT '当前任务的状态,0未开启,1进行中，2任务完成,3任务取消等',
-  `startTime` int(11) NOT NULL DEFAULT '0' COMMENT '开始任务的时间戳',
-  `endTime` int(11) NOT NULL DEFAULT '0' COMMENT '任务结束的时间戳，-1长期有效',
-  `TaskData` varbinary(64) NOT NULL DEFAULT '0' COMMENT '保存当前任务的数据进度，Protobuf编码',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='玩家当前的任务实例列表';
-
 -- 导出  表 zombie_game.loginbonues 结构
 CREATE TABLE IF NOT EXISTS `loginbonues` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '领取奖励的唯一ID号',

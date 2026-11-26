@@ -17,5 +17,10 @@ namespace Game.Entries.Controllers
         public object DoSetEquipment(
             IdSession session, ReqSetEquipment request, long playerId) =>
             EquipmentModule.Instance.HandlerSet(session, request, playerId);
+
+        [RequestMapping]
+        public object DoDecomposeEquipment(
+            IdSession session, ReqDecomposeEquipment request, long playerId) =>
+            EquipmentModule.Instance.HandlerDecompose(session, request, playerId);
     }
 }

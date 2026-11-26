@@ -21,7 +21,6 @@ namespace Game.Core.Configs
 
             // 提前加载读出来所有的Excel表;
             ExcelUtils.ReadConfigData<BonuesRuleA>();
-            ExcelUtils.ReadConfigData<CollectTask>();
             ExcelUtils.ReadConfigData<ExchangeTrading>();
             ExcelUtils.ReadConfigData<OrderTrading>();
             ExcelUtils.ReadConfigData<LogicServerInst>();
@@ -34,6 +33,7 @@ namespace Game.Core.Configs
             ExcelUtils.ReadConfigData<GachaPoolConfig>();
             ExcelUtils.ReadConfigData<GachaPoolRewardConfig>();
             ExcelUtils.ReadConfigData<Item>();
+            ExcelUtils.ReadConfigData<GemID>();
             ExcelUtils.ReadConfigData<Shop>();
             ExcelUtils.ReadConfigData<ChapterOverall>();
             ExcelUtils.ReadConfigData<Stagedrop>();

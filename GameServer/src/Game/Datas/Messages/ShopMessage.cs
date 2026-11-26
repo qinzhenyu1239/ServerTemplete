@@ -43,6 +43,7 @@ namespace Game.Datas.Messages
         [ProtoMember(18)] public long availableAtUnix;
         [ProtoMember(19)] public long nextRefreshUnix;
         [ProtoMember(20)] public List<ShopRewardMessage> rewards = new();
+        [ProtoMember(21)] public int refreshType;
     }
 
     [ProtoContract]

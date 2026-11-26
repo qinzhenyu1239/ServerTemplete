@@ -81,6 +81,9 @@ namespace Game.Core.GM_Shop
 
         public ShopPurchaseResult Purchase(ShopPurchaseCommand command)
         {
+            if (command == null || command.PlayerId <= 0 || command.Product == null ||
+                command.PurchaseCount < 1 || command.PurchaseCount > ShopPurchaseRules.MaxPurchaseCount)
+                return Failure(ShopStatus.Unavailable, command?.OperationId);
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(command.PlayerId);
             lock (lease.SyncRoot) return PurchaseLocked(command);
         }
@@ -102,7 +105,6 @@ namespace Game.Core.GM_Shop
 
                 DateTime now = db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single();
                 ShopProductDefinition product = command.Product;
-                if (command.PurchaseCount != 1) return CompleteFailure(ShopStatus.Unavailable);
                 if (now < product.OpenUtc || product.CloseUtc.HasValue && now >= product.CloseUtc.Value)
                     return CompleteFailure(ShopStatus.Unavailable);
                 if (product.TaskType == 1 && player.towerStage < product.TaskValue)
@@ -120,26 +122,30 @@ namespace Game.Core.GM_Shop
                 ShopPeriod period = ShopPeriodCalculator.GetPeriod(product, now);
                 long periodCount = state.period_start_utc.HasValue && state.period_start_utc.Value == period.StartUtc
                     ? state.period_purchase_count : 0;
-                if (product.PeriodLimit > 0 && periodCount >= product.PeriodLimit ||
-                    product.LifetimeLimit > 0 && state.lifetime_purchase_count >= product.LifetimeLimit)
+                if (product.PeriodLimit > 0 && command.PurchaseCount > product.PeriodLimit - periodCount ||
+                    product.LifetimeLimit > 0 && command.PurchaseCount > product.LifetimeLimit - state.lifetime_purchase_count)
                     return CompleteFailure(ShopStatus.LimitReached);
 
                 var balances = new Dictionary<int, long>();
+                long totalCost = 0;
                 if (product.PayType == 3 || product.PayType == 4)
                 {
+                    totalCost = checked(product.ActualCost * command.PurchaseCount);
                     long quantity = GM_ItemMgr.Instance.DeductItemLocked(
-                        db, command.PlayerId, product.CostItemId, product.ActualCost);
+                        db, command.PlayerId, product.CostItemId, totalCost);
                     if (quantity < 0) return CompleteFailure(ShopStatus.CurrencyNotEnough);
                     balances[product.CostItemId] = quantity;
                 }
 
-                Dictionary<int, long> configuredRewards = product.Rewards.ToDictionary(r => r.ItemId, r => r.Quantity);
+                Dictionary<int, long> configuredRewards = product.Rewards.ToDictionary(
+                    reward => reward.ItemId,
+                    reward => checked(reward.Quantity * command.PurchaseCount));
                 ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, command.PlayerId, configuredRewards);
                 foreach (var pair in grant.Quantities) balances[pair.Key] = pair.Value;
 
                 state.period_start_utc = period.StartUtc;
-                state.period_purchase_count = checked((int)(periodCount + 1));
-                state.lifetime_purchase_count = checked(state.lifetime_purchase_count + 1);
+                state.period_purchase_count = checked((int)(periodCount + command.PurchaseCount));
+                state.lifetime_purchase_count = checked(state.lifetime_purchase_count + (long)command.PurchaseCount);
                 state.last_purchase_at = now;
                 state.updated_at = now;
                 int updated = db.Ado.ExecuteCommand(
@@ -155,12 +161,13 @@ namespace Game.Core.GM_Shop
                 db.Ado.ExecuteCommand(
                     "INSERT INTO player_shop_purchase_record(id,player_id,operation_id,product_id,purchase_count,shop_type,pay_type," +
                     "cost_item_id,cost_quantity,payment_order_id,reward_json,purchased_at) " +
-                    "VALUES(@id,@playerId,@operationId,@productId,1,@shopType,@payType,@costItemId,@cost,0,@rewards,@now)",
+                    "VALUES(@id,@playerId,@operationId,@productId,@purchaseCount,@shopType,@payType,@costItemId,@cost,0,@rewards,@now)",
                     new SugarParameter("@id", purchaseId), new SugarParameter("@playerId", command.PlayerId),
                     new SugarParameter("@operationId", command.OperationId), new SugarParameter("@productId", product.ProductId),
+                    new SugarParameter("@purchaseCount", command.PurchaseCount),
                     new SugarParameter("@shopType", product.ShopType), new SugarParameter("@payType", product.PayType),
                     new SugarParameter("@costItemId", product.PayType is 3 or 4 ? product.CostItemId : 0),
-                    new SugarParameter("@cost", product.PayType is 3 or 4 ? product.ActualCost : 0),
+                    new SugarParameter("@cost", totalCost),
                     new SugarParameter("@rewards", EconomicOperationPersistence.Serialize(grant.Rewards)),
                     new SugarParameter("@now", now));
 

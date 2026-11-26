@@ -78,14 +78,6 @@ namespace Game.Datas.Messages {
     }
 
     [ProtoContract]
-    [MessageMeta((short)Module.PLAYER, (short)Cmd.ePullingTaskListReq)]
-    public class ReqPullingTaskList : Message
-    {
-        [ProtoMember(1, IsRequired = true)]
-        public int typeId; // 拉取的任务类型，-1所有任务，默认-1;
-    }
-
-    [ProtoContract]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eRecvBonuesReq)]
     public class ReqRecvBonues : Message
     {
@@ -268,34 +260,6 @@ namespace Game.Datas.Messages {
 
         [ProtoMember(4)]
         public long playerId; // 网关模式需要playerId
-    }
-
-    [ProtoContract]
-    public class TaskItem
-    {
-        [ProtoMember(1, IsRequired = true)]
-        public int status;
-
-        [ProtoMember(2, IsRequired = true)]
-        public string taskDesic;
-
-        [ProtoMember(3)]
-        public int typeId;
-
-        // 其它的，你可以自己再添加，比如需要开始时间与结束时间
-    }
-
-
-    [ProtoContract]
-    [MessageMeta((short)Module.PLAYER, (short)Cmd.ePullingTaskListRes)]
-    public class ResPullingTaskList : Message
-    {
-        [ProtoMember(1, IsRequired = true)]
-        public int status;
-
-
-        [ProtoMember(2)]
-        public TaskItem[] tasks = null;
     }
 
     [ProtoContract]

@@ -1,0 +1,41 @@
+[2026-11-26 11:59:15.304] 服务器:[DevServer] 开始启动... 
+[2026-11-26 11:59:17.068] Registration rank initialized: 11 players. 
+[2026-11-26 11:59:17.077] 
+逻辑服实例1:标准房间模板创建出来了 
+[2026-11-26 11:59:17.077] 
+逻辑服实例7:帧同步房间实例，分区地图10004创建出来了 
+[2026-11-26 11:59:17.077] 
+逻辑服实例11:游戏回城地图，可领取任务创建出来了 
+[2026-11-26 11:59:17.077] 
+逻辑服实例15:游戏2D野外战斗地图创建出来了 
+[2026-11-26 11:59:17.139] 
+逻辑服实例19:游戏2D野外战斗地图(地图副本####)创建出来了 
+[2026-11-26 11:59:17.139] 
+逻辑服实例20:RVO+3D地图+房间战斗副本实例创建出来了 
+[2026-11-26 11:59:17.139] 
+逻辑服实例21:RVO开放世界3D地图服务实例创建出来了 
+[2026-11-26 11:59:17.184] 
+[ServerRole = Game, GatewayMode = False] 
+[2026-11-26 11:59:17.186] netty TcpSocket服务已启动，正在监听用户的请求@port:7080...... 
+[2026-11-26 11:59:17.307] netty WebSocket 服务已启动，正在监听用户的请求@port:7082...... 
+[2026-11-26 11:59:17.307] netty HttpServer 服务已启动，正在监听用户的请求@port:6090...... 
+[2026-11-26 11:59:17.310] 
+服务器启动完成,耗时[2071]毫秒 
+[2026-11-26 12:01:15.832] On Client Enter[(TcpSocket)]: [::ffff:192.168.1.5]:64793 
+[2026-11-26 12:01:15.868] [MESSAGE] [RECV] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=101 cmd=1005 routeTag=0 requestId=40 logicServerId=0 bytes=271 
+[2026-11-26 12:01:15.941] [MESSAGE] [SEND] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=101 cmd=1006 routeTag=0 requestId=40 logicServerId=0 bytes=34 
+[2026-11-26 12:01:15.959] [MESSAGE] [RECV] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=91 routeTag=0 requestId=41 logicServerId=0 bytes=22 
+[2026-11-26 12:01:15.968] [MESSAGE] [SEND] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=92 routeTag=0 requestId=41 logicServerId=0 bytes=121 
+[2026-11-26 12:01:15.968] [MESSAGE] [RECV] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=89 routeTag=0 requestId=42 logicServerId=0 bytes=22 
+[2026-11-26 12:01:16.014] [MESSAGE] [SEND] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=90 routeTag=0 requestId=42 logicServerId=0 bytes=906 
+[2026-11-26 12:01:16.014] [MESSAGE] [RECV] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=142 routeTag=0 requestId=43 logicServerId=0 bytes=22 
+[2026-11-26 12:01:16.014] [MESSAGE] [SEND] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=143 routeTag=0 requestId=43 logicServerId=0 bytes=941 
+[2026-11-26 12:01:16.033] [MESSAGE] [RECV] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=110 routeTag=0 requestId=44 logicServerId=0 bytes=22 
+[2026-11-26 12:01:16.043] [MESSAGE] [SEND] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=111 routeTag=0 requestId=44 logicServerId=0 bytes=53 
+[2026-11-26 12:01:16.043] [MESSAGE] [RECV] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=25 routeTag=0 requestId=45 logicServerId=0 bytes=26 
+[2026-11-26 12:01:16.094] [MESSAGE] [SEND] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=26 routeTag=0 requestId=45 logicServerId=0 bytes=634 
+[2026-11-26 12:01:16.094] [MESSAGE] [RECV] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=138 routeTag=0 requestId=46 logicServerId=0 bytes=24 
+[2026-11-26 12:01:16.116] [MESSAGE] [SEND] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=139 routeTag=0 requestId=46 logicServerId=0 bytes=497 
+[2026-11-26 12:01:16.807] [MESSAGE] [RECV] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=128 routeTag=0 requestId=47 logicServerId=0 bytes=58 
+[2026-11-26 12:01:16.859] [MESSAGE] [SEND] transport=TCP remote=[::ffff:192.168.1.5]:64793 module=102 cmd=129 routeTag=0 requestId=47 logicServerId=0 bytes=83 
+[2026-11-26 12:01:22.665] On Client Exit: [::ffff:192.168.1.5]:64793 

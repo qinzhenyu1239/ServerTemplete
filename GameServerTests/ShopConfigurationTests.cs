@@ -1,4 +1,6 @@
+using Framework.Core.Serializer;
 using Game.Core.GM_Shop;
+using Game.Datas.Messages;
 using Game.Datas.Excels;
 using Game.Entries.Modules;
 
@@ -28,6 +30,32 @@ public sealed class ShopConfigurationTests
 
         Assert.Equal(DateTime.Parse("2026-11-07T02:30:00Z").ToUniversalTime(), period.StartUtc);
         Assert.Equal(DateTime.Parse("2026-11-10T02:30:00Z").ToUniversalTime(), period.NextUtc);
+    }
+
+    [Fact]
+    public void ProductResponse_PreservesRefreshTypeThroughGoogleCodec()
+    {
+        ShopProductMessage product = ShopModule.MapProduct(new ShopProductSnapshot
+        {
+            Definition = Product(2, DateTime.Parse("2026-01-01T00:00:00Z")),
+            NextRefreshUtc = DateTime.Parse("2026-11-29T16:00:00Z")
+        });
+        Assert.Equal(2, product.refreshType);
+
+        var response = new ResGetShopList
+        {
+            shops = new List<ShopSectionMessage>
+            {
+                new() { shopType = 1, products = new List<ShopProductMessage> { product } }
+            }
+        };
+        using var stream = new MemoryStream();
+        Assert.True(GoogleProtocolCodec.TrySerialize(response, stream, out string error), error);
+        stream.Position = 0;
+        Assert.True(GoogleProtocolCodec.TryDeserialize(
+            typeof(ResGetShopList), stream, out var decoded, out error), error);
+        Assert.Equal(2, Assert.Single(Assert.Single(
+            Assert.IsType<ResGetShopList>(decoded).shops).products).refreshType);
     }
 
     [Theory]
@@ -71,6 +99,23 @@ public sealed class ShopConfigurationTests
     {
         Shop row = ValidRow();
         row.RefreshTime = 2;
+
+        Assert.Throws<InvalidOperationException>(() => ShopModule.BuildDefinition(row, ItemIds));
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(99, true)]
+    [InlineData(100, false)]
+    public void PurchaseCount_UsesBatchBoundaries(int purchaseCount, bool expected) =>
+        Assert.Equal(expected, ShopModule.IsValidPurchaseCount(purchaseCount));
+
+    [Fact]
+    public void BuildDefinition_RejectsRewardThatCannotBePurchasedInMaximumBatch()
+    {
+        Shop row = ValidRow();
+        row.Item = $"1002,{long.MaxValue / ShopPurchaseRules.MaxPurchaseCount + 1}";
 
         Assert.Throws<InvalidOperationException>(() => ShopModule.BuildDefinition(row, ItemIds));
     }

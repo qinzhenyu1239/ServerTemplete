@@ -68,18 +68,6 @@ CREATE TABLE IF NOT EXISTS `gamegoods` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='玩家当前的任务实例列表';
 
--- 导出  表 zombie_game.gametask 结构
-CREATE TABLE IF NOT EXISTS `gametask` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '任务实例ID号',
-  `uid` bigint(20) NOT NULL COMMENT '用户的UID',
-  `tid` int(11) NOT NULL DEFAULT '0' COMMENT '任务类型ID号',
-  `status` int(11) NOT NULL DEFAULT '0' COMMENT '当前任务的状态,0未开启,1进行中，2任务完成,3任务取消等',
-  `startTime` int(11) NOT NULL DEFAULT '0' COMMENT '开始任务的时间戳',
-  `endTime` int(11) NOT NULL DEFAULT '0' COMMENT '任务结束的时间戳，-1长期有效',
-  `TaskData` varbinary(64) NOT NULL DEFAULT '0' COMMENT '保存当前任务的数据进度，Protobuf编码',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='玩家当前的任务实例列表';
-
 -- 导出  表 zombie_game.loginbonues 结构
 CREATE TABLE IF NOT EXISTS `loginbonues` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '领取奖励的唯一ID号',
@@ -207,9 +195,47 @@ CREATE TABLE IF NOT EXISTS `player_item` (
   `quantity` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '拥有数量',
   `is_on_use` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否正在使用：0否，1装备穿戴或皮肤启用',
   `stamina_settled_at` datetime(6) NULL COMMENT '上次体力恢复结算时间（UTC），仅恢复类物品使用',
+  `aggregate_item_id` int(11) GENERATED ALWAYS AS (CASE WHEN `affix_id` IS NULL THEN `item_id` ELSE NULL END) STORED COMMENT '普通物品聚合唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_player_item` (`player_id`,`item_id`)
+  UNIQUE KEY `uk_player_item_aggregate` (`player_id`,`aggregate_item_id`),
+  UNIQUE KEY `uk_player_item_owner_id` (`player_id`,`id`),
+  KEY `idx_player_item_item` (`player_id`,`item_id`),
+  KEY `idx_player_item_affix` (`player_id`,`affix_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家道具背包';
+
+-- 已有数据库升级：普通物品继续按item_id聚合，宝石允许同item_id多实例。
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='affix_id'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `affix_id` int(11) NULL COMMENT ''宝石词缀配置ID（GemID.ID），非宝石为NULL'' AFTER `item_id`');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='player_equipment_slot' AND CONSTRAINT_NAME='fk_player_equipment_slot_item'),'ALTER TABLE `player_equipment_slot` DROP FOREIGN KEY `fk_player_equipment_slot_item`','SELECT 1');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND INDEX_NAME='uk_player_item'),'ALTER TABLE `player_item` DROP INDEX `uk_player_item`','SELECT 1');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='aggregate_item_id'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `aggregate_item_id` int(11) GENERATED ALWAYS AS (CASE WHEN `affix_id` IS NULL THEN `item_id` ELSE NULL END) STORED COMMENT ''普通物品聚合唯一键'' AFTER `stamina_settled_at`');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND INDEX_NAME='uk_player_item_aggregate'),'SELECT 1','ALTER TABLE `player_item` ADD UNIQUE KEY `uk_player_item_aggregate` (`player_id`,`aggregate_item_id`)');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND INDEX_NAME='uk_player_item_owner_id'),'SELECT 1','ALTER TABLE `player_item` ADD UNIQUE KEY `uk_player_item_owner_id` (`player_id`,`id`)');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND INDEX_NAME='idx_player_item_item'),'SELECT 1','ALTER TABLE `player_item` ADD KEY `idx_player_item_item` (`player_id`,`item_id`)');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND INDEX_NAME='idx_player_item_affix'),'SELECT 1','ALTER TABLE `player_item` ADD KEY `idx_player_item_affix` (`player_id`,`affix_id`)');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
 
 -- 玩家装备槽：每个玩家固定拥有1~6类型各一个槽位。
 -- slot_level 初始为1，最高100；equipped_item_id 为空表示未穿戴装备。
@@ -223,10 +249,54 @@ CREATE TABLE IF NOT EXISTS `player_equipment_slot` (
   PRIMARY KEY (`player_id`,`slot_type`),
   UNIQUE KEY `uk_player_equipment_item` (`player_id`,`equipped_item_id`),
   CONSTRAINT `fk_player_equipment_slot_player` FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_player_equipment_slot_item` FOREIGN KEY (`player_id`,`equipped_item_id`) REFERENCES `player_item` (`player_id`,`item_id`),
   CONSTRAINT `chk_player_equipment_slot_type` CHECK (`slot_type` BETWEEN 1 AND 6),
   CONSTRAINT `chk_player_equipment_slot_level` CHECK (`slot_level` BETWEEN 1 AND 100)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家六类装备槽及槽位等级';
+
+CREATE TABLE IF NOT EXISTS `player_equipment_decompose_operation` (
+  `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
+  `operation_id` varchar(64) NOT NULL COMMENT '客户端幂等操作ID',
+  `item_id` int(11) NOT NULL COMMENT '分解的Item配置表ID',
+  `result_status` int(11) NOT NULL DEFAULT '-1' COMMENT '-1处理中，其他为领域结果',
+  `response_json` text NOT NULL COMMENT '幂等响应快照',
+  `created_at` datetime(6) NOT NULL,
+  `completed_at` datetime(6) NULL,
+  `expires_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`player_id`,`operation_id`),
+  KEY `idx_player_equipment_decompose_expiry` (`expires_at`),
+  CONSTRAINT `fk_player_equipment_decompose_player`
+    FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='装备分解幂等操作';
+
+CREATE TABLE IF NOT EXISTS `player_gem_slot` (
+  `player_id` bigint(20) NOT NULL,
+  `equip_type` tinyint(3) unsigned NOT NULL,
+  `slot_index` tinyint(3) unsigned NOT NULL,
+  `gem_item_id` bigint(20) unsigned NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`player_id`,`equip_type`,`slot_index`),
+  UNIQUE KEY `uk_player_gem_slot_instance` (`player_id`,`gem_item_id`),
+  CONSTRAINT `fk_player_gem_slot_player` FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_player_gem_slot_item` FOREIGN KEY (`player_id`,`gem_item_id`) REFERENCES `player_item` (`player_id`,`id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_player_gem_slot_equip_type` CHECK (`equip_type` BETWEEN 1 AND 6),
+  CONSTRAINT `chk_player_gem_slot_index` CHECK (`slot_index` BETWEEN 0 AND 4)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家宝石镶嵌槽';
+
+CREATE TABLE IF NOT EXISTS `player_gem_operation` (
+  `player_id` bigint(20) NOT NULL,
+  `operation_id` char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `operation_type` tinyint(3) unsigned NOT NULL,
+  `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `result_status` int(11) NOT NULL DEFAULT -1,
+  `response_json` longtext NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `completed_at` datetime(6) NULL,
+  `expires_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`player_id`,`operation_id`),
+  KEY `idx_player_gem_operation_expiry` (`expires_at`),
+  CONSTRAINT `fk_player_gem_operation_player` FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='宝石经济操作幂等记录';
 
 -- MySQL 5.7会忽略CHECK约束，使用触发器确保槽位类型和等级边界真实生效。
 DROP TRIGGER IF EXISTS `trg_player_equipment_slot_bi`;
@@ -275,10 +345,6 @@ CROSS JOIN (
 ) slot_types;
 
 -- 已有数据库升级：重复执行不会重置物品数量或使用状态。
-SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='affix_id'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `affix_id` int(11) NULL COMMENT ''宝石词缀配置ID（GemID.ID），非宝石为NULL'' AFTER `item_id`');
-PREPARE item_stmt FROM @item_ddl;
-EXECUTE item_stmt;
-DEALLOCATE PREPARE item_stmt;
 SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='is_on_use'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `is_on_use` tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否正在使用：0否，1装备穿戴或皮肤启用'' AFTER `quantity`');
 PREPARE item_stmt FROM @item_ddl;
 EXECUTE item_stmt;

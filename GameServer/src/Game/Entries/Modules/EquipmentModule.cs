@@ -1,5 +1,6 @@
 using Framework.Core.Net;
 using Framework.Core.Utils;
+using Framework.Core.Idempotency;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Equipment;
 using Game.Core.GM_Item;
@@ -14,7 +15,15 @@ namespace Game.Entries.Modules
     public sealed class EquipmentModule
     {
         public static readonly EquipmentModule Instance = new EquipmentModule();
+        private IReadOnlyDictionary<int, EquipmentDecomposeDefinition> decomposeDefinitions =
+            new Dictionary<int, EquipmentDecomposeDefinition>();
         private EquipmentModule() { }
+
+        public void Init()
+        {
+            decomposeDefinitions = BuildDecomposeDefinitions(
+                ExcelUtils.GetConfigDatas<Item>(nameof(Item)));
+        }
 
         public ResGetEquipmentSlots HandlerGet(
             IdSession session, ReqGetEquipmentSlots request, long playerId)
@@ -80,18 +89,125 @@ namespace Game.Entries.Modules
             {
                 status = (int)Respones.OK,
                 slots = MapSlots(result.Slots),
-                inventory = new ResGetPlayerItems
-                {
-                    status = (int)Respones.OK,
-                    items = inventory.Items.Select(item => new PlayerItemMessage
-                    {
-                        itemId = item.ItemId,
-                        quantity = item.Quantity,
-                        isOnUse = item.IsOnUse
-                    }).ToList()
-                }
+                inventory = ItemModule.MapInventoryResponse(inventory)
             };
         }
+
+        public ResDecomposeEquipment HandlerDecompose(
+            IdSession session, ReqDecomposeEquipment request, long playerId)
+        {
+            if (!CanMutate(session, playerId))
+                return DecomposeError(Respones.AccountIsNotLogin,
+                    "游戏会话尚未认证。", request?.operationId, request?.itemId ?? 0);
+            if (request == null || request.itemId <= 0 ||
+                !OperationIdValidator.IsValid(request.operationId))
+                return DecomposeError(Respones.InvalidParams,
+                    "装备分解参数无效。", request?.operationId, request?.itemId ?? 0);
+            if (!decomposeDefinitions.TryGetValue(
+                    request.itemId, out EquipmentDecomposeDefinition definition))
+                return DecomposeError(Respones.EquipmentDecomposeNotAllowed,
+                    "该物品不是可分解装备。", request.operationId, request.itemId);
+
+            EquipmentDecomposeResult result = GM_EquipmentMgr.Instance.Decompose(
+                new EquipmentDecomposeCommand
+                {
+                    PlayerId = playerId,
+                    ItemId = request.itemId,
+                    OperationId = request.operationId,
+                    Definition = definition
+                });
+            EquipmentDecomposeResultMessage message = MapDecomposeResult(result);
+            return new ResDecomposeEquipment
+            {
+                result = message,
+                inventory = message.status == (int)Respones.OK
+                    ? ItemModule.MapInventoryResponse(GM_ItemMgr.Instance.GetAllItems(playerId))
+                    : null
+            };
+        }
+
+        internal static IReadOnlyDictionary<int, EquipmentDecomposeDefinition>
+            BuildDecomposeDefinitions(IReadOnlyCollection<Item> rows)
+        {
+            if (rows == null) throw new ArgumentNullException(nameof(rows));
+            Dictionary<int, Item> items = rows.ToDictionary(row => row.id);
+            var result = new Dictionary<int, EquipmentDecomposeDefinition>();
+            foreach (Item equipment in rows.Where(row => row.type == 6))
+            {
+                if (string.IsNullOrWhiteSpace(equipment.Decompose)) continue;
+                var rewards = new Dictionary<int, long>();
+                foreach (string token in equipment.Decompose.Split('|'))
+                {
+                    string[] parts = token.Split(',');
+                    if (parts.Length != 2 ||
+                        !int.TryParse(parts[0].Trim(), out int itemId) ||
+                        !long.TryParse(parts[1].Trim(), out long quantity) ||
+                        itemId <= 0 || quantity <= 0 || !items.ContainsKey(itemId))
+                        throw new InvalidOperationException(
+                            $"Item {equipment.id} has invalid Decompose token '{token}'.");
+                    rewards.TryGetValue(itemId, out long current);
+                    rewards[itemId] = checked(current + quantity);
+                }
+                if (rewards.Count == 0)
+                    throw new InvalidOperationException(
+                        $"Item {equipment.id} has an empty Decompose definition.");
+                result.Add(equipment.id, new EquipmentDecomposeDefinition
+                {
+                    ItemId = equipment.id,
+                    Rewards = rewards
+                });
+            }
+            return result;
+        }
+
+        private static EquipmentDecomposeResultMessage MapDecomposeResult(
+            EquipmentDecomposeResult result)
+        {
+            Respones response = result.Status switch
+            {
+                EquipmentDecomposeStatus.Success => Respones.OK,
+                EquipmentDecomposeStatus.Invalid => Respones.InvalidParams,
+                EquipmentDecomposeStatus.NotAllowed => Respones.EquipmentDecomposeNotAllowed,
+                EquipmentDecomposeStatus.NotEnough => Respones.EquipmentDecomposeNotEnough,
+                EquipmentDecomposeStatus.Conflict => Respones.EconomicOperationConflict,
+                EquipmentDecomposeStatus.ConfigError => Respones.EquipmentDecomposeConfigError,
+                _ => Respones.EquipmentDecomposeFailed
+            };
+            string error = result.Status switch
+            {
+                EquipmentDecomposeStatus.NotAllowed => "该物品不是可分解装备。",
+                EquipmentDecomposeStatus.NotEnough => "没有可分解的未穿戴装备。",
+                EquipmentDecomposeStatus.Conflict => "操作标识与之前的请求不一致。",
+                EquipmentDecomposeStatus.ConfigError => "装备分解配置错误。",
+                EquipmentDecomposeStatus.Success => null,
+                EquipmentDecomposeStatus.Invalid => "装备分解参数无效。",
+                _ => "装备分解未完成，请刷新背包核对结果。"
+            };
+            return new EquipmentDecomposeResultMessage
+            {
+                status = (int)response,
+                errorMessage = error,
+                operationId = result.OperationId,
+                itemId = result.ItemId,
+                rewards = result.Rewards.Select(reward => new ItemRewardMessage
+                {
+                    itemId = reward.ItemId,
+                    quantity = reward.Quantity
+                }).ToList()
+            };
+        }
+
+        private static ResDecomposeEquipment DecomposeError(
+            Respones status, string message, string operationId, int itemId) => new()
+        {
+            result = new EquipmentDecomposeResultMessage
+            {
+                status = (int)status,
+                errorMessage = message,
+                operationId = operationId,
+                itemId = itemId
+            }
+        };
 
         private static List<EquipmentSlotMessage> MapSlots(
             IReadOnlyList<EquipmentSlotSnapshot> slots) => slots.Select(slot =>

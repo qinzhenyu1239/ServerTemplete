@@ -6,6 +6,7 @@ using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
+using Game.Core.GM_Gem;
 using SqlSugar;
 using System;
 using System.Collections.Generic;
@@ -45,7 +46,7 @@ namespace Game.Core.GM_Item
         {
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             var rows = db.Queryable<Player_item>()
-                .Where(item => item.player_id == entity.uPlayer.playerInfo.id)
+                .Where(item => item.player_id == entity.uPlayer.playerInfo.id && item.affix_id == null)
                 .ToList();
             entity.uItem.quantities = rows.ToDictionary(item => item.item_id, item => item.quantity);
             entity.uItem.usedItemIds = rows.Where(item => item.quantity > 0 && item.is_on_use)
@@ -65,7 +66,7 @@ namespace Game.Core.GM_Item
 
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             Dictionary<int, long> stored = db.Queryable<Player_item>()
-                .Where(item => item.player_id == playerId && itemIds.Contains(item.item_id))
+                .Where(item => item.player_id == playerId && item.affix_id == null && itemIds.Contains(item.item_id))
                 .ToList()
                 .ToDictionary(item => item.item_id, item => item.quantity);
             return itemIds.ToDictionary(
@@ -98,7 +99,7 @@ namespace Game.Core.GM_Item
                 {
                     Status = ItemInventoryStatus.Success,
                     Items = ReadAllItems(playerId).Where(item => item.Quantity > 0)
-                        .OrderBy(item => item.ItemId).ToList()
+                        .OrderBy(item => item.ItemId).ThenBy(item => item.InstanceUid).ToList()
                 };
             }
             catch (Exception exception)
@@ -115,21 +116,42 @@ namespace Game.Core.GM_Item
             if (entity != null)
             {
                 EnsureLoaded(entity);
-                return entity.uItem.quantities.Select(item => new PlayerItemSnapshot
+                List<PlayerItemSnapshot> items = entity.uItem.quantities.Select(item => new PlayerItemSnapshot
                 {
                     ItemId = item.Key, Quantity = item.Value,
                     IsOnUse = entity.uItem.usedItemIds.Contains(item.Key)
                 }).ToList();
+                items.AddRange(GM_GemMgr.Instance.GetInstancesForInventory(playerId).Select(gem =>
+                    new PlayerItemSnapshot
+                    {
+                        InstanceUid = gem.InstanceUid,
+                        ItemId = gem.ItemId,
+                        AffixId = gem.AffixId,
+                        Quantity = 1,
+                        IsOnUse = gem.IsOnUse
+                    }));
+                return items;
             }
 
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            return db.Queryable<Player_item>()
+            List<PlayerItemSnapshot> normalItems = db.Queryable<Player_item>()
                 .Where(item => item.player_id == playerId)
                 .ToList()
+                .Where(item => item.affix_id == null)
                 .Select(item => new PlayerItemSnapshot
                 {
                     ItemId = item.item_id, Quantity = item.quantity, IsOnUse = item.is_on_use
                 }).ToList();
+            normalItems.AddRange(GM_GemMgr.Instance.GetInstancesForInventory(playerId).Select(gem =>
+                new PlayerItemSnapshot
+                {
+                    InstanceUid = gem.InstanceUid,
+                    ItemId = gem.ItemId,
+                    AffixId = gem.AffixId,
+                    Quantity = 1,
+                    IsOnUse = gem.IsOnUse
+                }));
+            return normalItems;
         }
 
         private static void InvalidateItemComponent(long playerId)
@@ -278,6 +300,15 @@ namespace Game.Core.GM_Item
                 var item = ExcelUtils.GetConfigData<Item>(id.ToString()) as Item ??
                     throw new ItemRewardConfigurationException($"Unknown item {id}.");
                 if (item.ItemMAX < 0) throw new ItemRewardConfigurationException($"Invalid ItemMAX for {id}.");
+                if (item.type == 7)
+                {
+                    IReadOnlyList<GemInstanceSnapshot> gems =
+                        GM_GemMgr.Instance.CreateRandomGemsLocked(db, playerId, item, amount);
+                    result.Gems.AddRange(gems);
+                    result.Rewards.TryGetValue(id, out long grantedGems);
+                    result.Rewards[id] = checked(grantedGems + gems.Count);
+                    return;
+                }
                 if (!result.Quantities.TryGetValue(id, out long current))
                 {
                     current = staminaConfigurations.TryGetValue(
@@ -377,6 +408,7 @@ namespace Game.Core.GM_Item
 
         public void SyncCommittedQuantities(long playerId, IReadOnlyDictionary<int, long> quantities)
         {
+            GM_GemMgr.Instance.InvalidateComponent(playerId);
             var entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity?.uItem.quantities == null) return;
             foreach (var pair in quantities)

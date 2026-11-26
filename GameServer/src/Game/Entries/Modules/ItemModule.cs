@@ -118,7 +118,7 @@ namespace Game.Entries.Modules
             return MapUseResponse(playerId, result);
         }
 
-        private static ResGetPlayerItems MapInventoryResponse(ItemInventoryResult result)
+        internal static ResGetPlayerItems MapInventoryResponse(ItemInventoryResult result)
         {
             if (result.Status != ItemInventoryStatus.Success)
                 return ErrorInventory(
@@ -131,7 +131,9 @@ namespace Game.Entries.Modules
                 {
                     itemId = item.ItemId,
                     quantity = item.Quantity,
-                    isOnUse = item.IsOnUse
+                    isOnUse = item.IsOnUse,
+                    instanceUid = item.InstanceUid,
+                    affixId = item.AffixId
                 }).ToList()
             };
         }

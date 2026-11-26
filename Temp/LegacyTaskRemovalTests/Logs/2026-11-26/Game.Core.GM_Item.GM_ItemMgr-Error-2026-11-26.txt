@@ -1,0 +1,9 @@
+[2026-11-26 10:06:39.8138] Failed to load inventory for player -992101. Object reference not set to an instance of an object. 
+ ItemSnapshotTests.OnlineSnapshotPreservesUseFlagsAndQuantityOnlyUpdates => GM_ItemMgr.GetAllItems => GM_ItemMgr.GetAllItemsLocked 
+
+[2026-11-26 10:06:40.0254] Failed to load inventory for player -992001. Object reference not set to an instance of an object. 
+ ItemInventoryTests.GetAllItems_UsesOnlineComponentFiltersNonPositiveAndSorts => GM_ItemMgr.GetAllItems => GM_ItemMgr.GetAllItemsLocked 
+
+[2026-11-26 10:06:40.0254] Failed to load inventory for player -992002. Object reference not set to an instance of an object. 
+ ItemInventoryTests.GetAllItems_ReturnsFailedWhenOfflineDatabaseReadFails => GM_ItemMgr.GetAllItems => GM_ItemMgr.GetAllItemsLocked 
+

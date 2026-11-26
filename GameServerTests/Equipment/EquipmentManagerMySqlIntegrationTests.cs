@@ -10,6 +10,66 @@ public sealed class EquipmentManagerMySqlIntegrationTests
 {
     [DatabaseFact]
     [Trait("Category", "Database")]
+    public async Task Decompose_UsesItemIdPreservesEquippedCopyAndIsIdempotent()
+    {
+        const long playerId = 9000000000402;
+        const int equipmentItemId = 2001;
+        const int rewardItemId = 10010;
+        string connectionString = GachaMySqlTestEnvironment.ReadConnectionString();
+        await using MySqlConnection connection =
+            await GachaMySqlTestEnvironment.OpenConnectionAsync(connectionString);
+        await Cleanup(connection, playerId);
+        try
+        {
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
+                $"INSERT INTO player(id,accountId,name) VALUES({playerId},0,'equipment-decompose-test');" +
+                $"INSERT INTO player_item(player_id,item_id,quantity,is_on_use) " +
+                $"VALUES({playerId},{equipmentItemId},2,1);" +
+                $"UPDATE player_equipment_slot SET equipped_item_id={equipmentItemId} " +
+                $"WHERE player_id={playerId} AND slot_type=1;");
+            GachaMySqlTestEnvironment.InitializeServerServices(connectionString);
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(
+                playerId, new Dictionary<int, long> { [equipmentItemId] = 2 });
+            online.uPlayer.playerInfo = new Player { id = playerId };
+            online.uItem.usedItemIds = new HashSet<int> { equipmentItemId };
+
+            EquipmentDecomposeResult first = GM_EquipmentMgr.Instance.Decompose(
+                DecomposeCommand(playerId, equipmentItemId, "11111111111111111111111111111111", rewardItemId));
+            Assert.Equal(EquipmentDecomposeStatus.Success, first.Status);
+            Assert.Equal(1, await ItemQuantity(connection, playerId, equipmentItemId));
+            Assert.Equal(1, await ItemQuantity(connection, playerId, rewardItemId));
+
+            EquipmentDecomposeResult duplicate = GM_EquipmentMgr.Instance.Decompose(
+                DecomposeCommand(playerId, equipmentItemId, "11111111111111111111111111111111", rewardItemId));
+            Assert.Equal(EquipmentDecomposeStatus.Success, duplicate.Status);
+            Assert.Equal(1, await ItemQuantity(connection, playerId, equipmentItemId));
+            Assert.Equal(1, await ItemQuantity(connection, playerId, rewardItemId));
+
+            EquipmentDecomposeResult reserved = GM_EquipmentMgr.Instance.Decompose(
+                DecomposeCommand(playerId, equipmentItemId, "22222222222222222222222222222222", rewardItemId));
+            Assert.Equal(EquipmentDecomposeStatus.NotEnough, reserved.Status);
+
+            Assert.Equal(EquipmentStatus.Success,
+                GM_EquipmentMgr.Instance.SetEquipment(playerId, 1, null).Status);
+            EquipmentDecomposeResult last = GM_EquipmentMgr.Instance.Decompose(
+                DecomposeCommand(playerId, equipmentItemId, "33333333333333333333333333333333", rewardItemId));
+            Assert.Equal(EquipmentDecomposeStatus.Success, last.Status);
+            Assert.Equal(0, await ItemQuantity(connection, playerId, equipmentItemId));
+            Assert.Equal(2, await ItemQuantity(connection, playerId, rewardItemId));
+
+            EquipmentDecomposeResult conflict = GM_EquipmentMgr.Instance.Decompose(
+                DecomposeCommand(playerId, 2002, "11111111111111111111111111111111", rewardItemId));
+            Assert.Equal(EquipmentDecomposeStatus.Conflict, conflict.Status);
+        }
+        finally
+        {
+            GM_EntityMgr.Instance.RemovePlayer(playerId);
+            await Cleanup(connection, playerId);
+        }
+    }
+
+    [DatabaseFact]
+    [Trait("Category", "Database")]
     public async Task GetEquipReplaceAndUnequip_KeepSlotsAndItemFlagsConsistent()
     {
         const long playerId = 9000000000401;
@@ -80,6 +140,30 @@ public sealed class EquipmentManagerMySqlIntegrationTests
         SlotType = slotType
     };
 
+    private static EquipmentDecomposeCommand DecomposeCommand(
+        long playerId, int itemId, string operationId, int rewardItemId) => new()
+    {
+        PlayerId = playerId,
+        ItemId = itemId,
+        OperationId = operationId,
+        Definition = new EquipmentDecomposeDefinition
+        {
+            ItemId = itemId,
+            Rewards = new Dictionary<int, long> { [rewardItemId] = 1 }
+        }
+    };
+
+    private static async Task<long> ItemQuantity(
+        MySqlConnection connection, long playerId, int itemId)
+    {
+        await using var command = new MySqlCommand(
+            "SELECT COALESCE(MAX(quantity),0) FROM player_item " +
+            "WHERE player_id=@playerId AND item_id=@itemId", connection);
+        command.Parameters.AddWithValue("@playerId", playerId);
+        command.Parameters.AddWithValue("@itemId", itemId);
+        return Convert.ToInt64(await command.ExecuteScalarAsync());
+    }
+
     private static async Task<long> Scalar(MySqlConnection connection, string sql)
     {
         await using var command = new MySqlCommand(sql, connection);
@@ -88,6 +172,7 @@ public sealed class EquipmentManagerMySqlIntegrationTests
 
     private static Task Cleanup(MySqlConnection connection, long playerId) =>
         GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
+            $"DELETE FROM player_equipment_decompose_operation WHERE player_id={playerId};" +
             $"DELETE FROM player_equipment_slot WHERE player_id={playerId};" +
             $"DELETE FROM player_item WHERE player_id={playerId};" +
             $"DELETE FROM player WHERE id={playerId};");

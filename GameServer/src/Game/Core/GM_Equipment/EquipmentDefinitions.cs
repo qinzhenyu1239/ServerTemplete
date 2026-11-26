@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Core.GM_Item;
 
 namespace Game.Core.GM_Equipment
 {
@@ -12,10 +13,45 @@ namespace Game.Core.GM_Equipment
         Failed
     }
 
+    public enum EquipmentDecomposeStatus
+    {
+        Success,
+        Invalid,
+        NotAllowed,
+        NotEnough,
+        Conflict,
+        ConfigError,
+        Failed
+    }
+
     public sealed class EquipmentDefinition
     {
         public int ItemId { get; init; }
         public int SlotType { get; init; }
+    }
+
+    public sealed class EquipmentDecomposeDefinition
+    {
+        public int ItemId { get; init; }
+        public IReadOnlyDictionary<int, long> Rewards { get; init; } =
+            new Dictionary<int, long>();
+    }
+
+    public sealed class EquipmentDecomposeCommand
+    {
+        public long PlayerId { get; init; }
+        public int ItemId { get; init; }
+        public string OperationId { get; init; }
+        public EquipmentDecomposeDefinition Definition { get; init; }
+    }
+
+    public sealed class EquipmentDecomposeResult
+    {
+        public EquipmentDecomposeStatus Status { get; init; }
+        public string OperationId { get; init; }
+        public int ItemId { get; init; }
+        public IReadOnlyList<ItemReward> Rewards { get; init; } =
+            Array.Empty<ItemReward>();
     }
 
     public sealed class EquipmentSlotSnapshot

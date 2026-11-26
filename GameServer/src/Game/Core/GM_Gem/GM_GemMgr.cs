@@ -1,0 +1,446 @@
+using Framework.Core.Concurrency;
+using Framework.Core.Idempotency;
+using Framework.Core.Utils;
+using Game.Core.Db;
+using Game.Core.EntityMgr;
+using Game.Datas.DBEntities;
+using Game.Datas.Excels;
+using Game.Datas.GMEntities;
+using SqlSugar;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+
+namespace Game.Core.GM_Gem
+{
+    public sealed class GM_GemMgr
+    {
+        public static readonly GM_GemMgr Instance = new();
+        private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
+        private IReadOnlyDictionary<int, GemAffixDefinition> affixes =
+            new Dictionary<int, GemAffixDefinition>();
+        private IReadOnlyDictionary<(int EquipType, int Rarity), GemAffixDefinition[]> affixPools =
+            new Dictionary<(int, int), GemAffixDefinition[]>();
+        private IReadOnlyDictionary<(int EquipType, int Rarity), Item> gemItems =
+            new Dictionary<(int, int), Item>();
+
+        private GM_GemMgr() { }
+
+        public void Configure(IEnumerable<Item> itemRows, IEnumerable<GemID> affixRows)
+        {
+            Item[] items = itemRows.Where(item => item.type == 7).ToArray();
+            GemAffixDefinition[] definitions = affixRows.Select(row =>
+            {
+                if (row.ID <= 0 || row.Rarity <= 0 ||
+                    !int.TryParse(row.Desc, out int equipType) || equipType < 1 || equipType > 6 ||
+                    string.IsNullOrWhiteSpace(row.Type) || string.IsNullOrWhiteSpace(row.RateValue))
+                    throw new GemConfigurationException($"Invalid GemID row {row.ID}.");
+                return new GemAffixDefinition
+                {
+                    AffixId = row.ID,
+                    EquipType = equipType,
+                    Rarity = row.Rarity,
+                    Description = row.Description,
+                    Type = row.Type,
+                    RateValue = row.RateValue,
+                    EffectKey = GetEffectKey(row.RateValue)
+                };
+            }).ToArray();
+            if (definitions.Select(row => row.AffixId).Distinct().Count() != definitions.Length)
+                throw new GemConfigurationException("GemID contains duplicate IDs.");
+            if (items.Any(item => item.EquipTypeNum < 1 || item.EquipTypeNum > 6 || item.rarity <= 0) ||
+                items.GroupBy(item => (item.EquipTypeNum, item.rarity)).Any(group => group.Count() != 1))
+                throw new GemConfigurationException("Item contains invalid or duplicate gem templates.");
+
+            Dictionary<(int, int), GemAffixDefinition[]> pools = definitions
+                .GroupBy(row => (row.EquipType, row.Rarity))
+                .ToDictionary(group => group.Key, group => group.OrderBy(row => row.AffixId).ToArray());
+            foreach (Item item in items)
+                if (!pools.ContainsKey((item.EquipTypeNum, item.rarity)))
+                    throw new GemConfigurationException($"Gem item {item.id} has no affix candidates.");
+
+            affixes = definitions.ToDictionary(row => row.AffixId);
+            affixPools = pools;
+            gemItems = items.ToDictionary(item => (item.EquipTypeNum, item.rarity));
+        }
+
+        public GemStateResult GetState(long playerId)
+        {
+            using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
+            lock (playerLock.SyncRoot)
+                return GetStateLocked(playerId);
+        }
+
+        private GemStateResult GetStateLocked(long playerId)
+        {
+            try
+            {
+                (IReadOnlyList<GemInstanceSnapshot> instances,
+                    IReadOnlyList<GemSlotSnapshot> slots) = ReadState(playerId);
+                return new GemStateResult
+                {
+                    Status = GemStatus.Success,
+                    Instances = instances,
+                    Slots = slots
+                };
+            }
+            catch (Exception exception)
+            {
+                InvalidateComponent(playerId);
+                logger.Error(exception, $"Failed to load gems for player {playerId}.");
+                return new GemStateResult { Status = GemStatus.Failed };
+            }
+        }
+
+        private (IReadOnlyList<GemInstanceSnapshot>, IReadOnlyList<GemSlotSnapshot>) ReadState(long playerId)
+        {
+            GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity != null)
+            {
+                GemComponent.EnsureLoaded(entity);
+                return (entity.uGem.instances.Values.OrderBy(gem => gem.InstanceUid).ToArray(),
+                    entity.uGem.slots.Values.OrderBy(slot => slot.EquipType)
+                        .ThenBy(slot => slot.SlotIndex).ToArray());
+            }
+
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            return LoadState(db, playerId);
+        }
+
+        public IReadOnlyList<GemInstanceSnapshot> GetInstancesForInventory(long playerId) =>
+            ReadState(playerId).Item1;
+
+        public void ReloadGemComponent(GM_PlayerEntity entity)
+        {
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            (IReadOnlyList<GemInstanceSnapshot> instances,
+                IReadOnlyList<GemSlotSnapshot> slots) = LoadState(db, entity.uPlayer.playerInfo.id);
+            entity.uGem.instances = instances.ToDictionary(gem => gem.InstanceUid);
+            entity.uGem.slots = slots.ToDictionary(slot => SlotKey(slot.EquipType, slot.SlotIndex));
+            entity.uGem.isLoaded = true;
+        }
+
+        private (IReadOnlyList<GemInstanceSnapshot>, IReadOnlyList<GemSlotSnapshot>) LoadState(
+            SqlSugarClient db, long playerId)
+        {
+            List<Player_item> rows = db.Queryable<Player_item>()
+                .Where(row => row.player_id == playerId && row.affix_id != null && row.quantity > 0)
+                .ToList();
+            List<Player_gem_slot> slotRows = db.Queryable<Player_gem_slot>()
+                .Where(row => row.player_id == playerId).ToList();
+            HashSet<long> equipped = slotRows.Select(row => row.gem_item_id).ToHashSet();
+            GemInstanceSnapshot[] instances = rows.Select(row => CreateSnapshot(row, equipped.Contains(row.id))).ToArray();
+            GemSlotSnapshot[] slots = slotRows.Select(row => new GemSlotSnapshot
+            {
+                EquipType = row.equip_type,
+                SlotIndex = row.slot_index,
+                InstanceUid = row.gem_item_id
+            }).ToArray();
+            return (instances, slots);
+        }
+
+        public IReadOnlyList<GemInstanceSnapshot> CreateRandomGemsLocked(
+            SqlSugarClient db, long playerId, Item item, long amount)
+        {
+            if (item == null || item.type != 7 || amount <= 0 || amount > 10000 ||
+                !affixPools.TryGetValue((item.EquipTypeNum, item.rarity), out GemAffixDefinition[] pool))
+                throw new GemConfigurationException("Invalid gem reward configuration.");
+            var result = new List<GemInstanceSnapshot>((int)amount);
+            for (long index = 0; index < amount; index++)
+            {
+                GemAffixDefinition affix = pool[RandomNumberGenerator.GetInt32(pool.Length)];
+                db.Ado.ExecuteCommand(
+                    "INSERT INTO player_item(player_id,item_id,affix_id,quantity,is_on_use) VALUES(@playerId,@itemId,@affixId,1,0)",
+                    new { playerId, itemId = item.id, affixId = affix.AffixId });
+                long instanceUid = db.Ado.SqlQuery<long>("SELECT LAST_INSERT_ID()").Single();
+                result.Add(new GemInstanceSnapshot
+                {
+                    InstanceUid = instanceUid,
+                    ItemId = item.id,
+                    AffixId = affix.AffixId,
+                    EquipType = item.EquipTypeNum,
+                    Rarity = item.rarity
+                });
+            }
+            return result;
+        }
+
+        public GemOperationResult Synthesize(GemSynthesisCommand command)
+        {
+            using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(command.PlayerId);
+            lock (playerLock.SyncRoot)
+                return SynthesizeLocked(command);
+        }
+
+        private GemOperationResult SynthesizeLocked(GemSynthesisCommand command)
+        {
+            long[] ids = command.InstanceUids?.Distinct().OrderBy(id => id).ToArray();
+            if (command.PlayerId <= 0 || ids == null || ids.Length != 3 || ids.Any(id => id <= 0))
+                return Failure(GemStatus.Invalid, command.OperationId);
+            string hash = OperationRequestHasher.Compute(ids[0], ids[1], ids[2]);
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            try
+            {
+                db.Ado.BeginTran();
+                LockPlayer(db, command.PlayerId);
+                GemOperationResult previous = GemOperationRepository.Instance.TryBegin(
+                    db, command.PlayerId, command.OperationId, GemOperationType.Synthesize, hash);
+                if (previous != null)
+                {
+                    db.Ado.CommitTran();
+                    InvalidateComponent(command.PlayerId);
+                    return previous;
+                }
+
+                List<Player_item> rows = LockGems(db, command.PlayerId, ids);
+                GemOperationResult result;
+                if (rows.Count != 3 || rows.Any(row => row.quantity != 1 || row.affix_id == null))
+                    result = Failure(GemStatus.NotOwned, command.OperationId);
+                else if (CountEquipped(db, command.PlayerId, ids) != 0)
+                    result = Failure(GemStatus.InUse, command.OperationId);
+                else
+                {
+                    GemInstanceSnapshot[] materials = rows.Select(row => CreateSnapshot(row, false)).ToArray();
+                    if (materials.Select(gem => gem.Rarity).Distinct().Count() != 1 ||
+                        materials.Select(gem => gem.EquipType).Distinct().Count() != 1)
+                        result = Failure(GemStatus.RuleMismatch, command.OperationId);
+                    else
+                        result = CompleteSynthesis(db, command, rows, materials);
+                }
+                GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result);
+                db.Ado.CommitTran();
+                InvalidateComponent(command.PlayerId);
+                return result;
+            }
+            catch (IdempotentOperationConflictException)
+            {
+                TryRollback(db);
+                return Failure(GemStatus.Conflict, command.OperationId);
+            }
+            catch (Exception exception)
+            {
+                TryRollback(db);
+                InvalidateComponent(command.PlayerId);
+                logger.Error(exception, "Gem synthesis failed.");
+                return Failure(exception is GemConfigurationException ? GemStatus.ConfigError : GemStatus.Failed,
+                    command.OperationId);
+            }
+        }
+
+        private GemOperationResult CompleteSynthesis(SqlSugarClient db, GemSynthesisCommand command,
+            IReadOnlyList<Player_item> rows, IReadOnlyList<GemInstanceSnapshot> materials)
+        {
+            int equipType = materials[0].EquipType;
+            int targetRarity = materials[0].Rarity + 1;
+            if (!gemItems.TryGetValue((equipType, targetRarity), out Item targetItem) ||
+                !affixPools.TryGetValue((equipType, targetRarity), out GemAffixDefinition[] candidates))
+                return Failure(GemStatus.MaxRarity, command.OperationId);
+
+            GemAffixDefinition[] sourceAffixes = rows.Select(row => RequireAffix(row.affix_id.Value)).ToArray();
+            if (sourceAffixes.Select(affix => affix.RateValue).Distinct(StringComparer.Ordinal).Count() == 1)
+            {
+                string sourceType = sourceAffixes[0].Type;
+                candidates = candidates.Where(affix => string.Equals(affix.Type, sourceType, StringComparison.Ordinal)).ToArray();
+            }
+            if (candidates.Length == 0)
+                throw new GemConfigurationException("No synthesis affix candidate exists.");
+            GemAffixDefinition selected = candidates[RandomNumberGenerator.GetInt32(candidates.Length)];
+            db.Ado.ExecuteCommand(
+                "INSERT INTO player_item(player_id,item_id,affix_id,quantity,is_on_use) VALUES(@playerId,@itemId,@affixId,1,0)",
+                new { playerId = command.PlayerId, itemId = targetItem.id, affixId = selected.AffixId });
+            long resultUid = db.Ado.SqlQuery<long>("SELECT LAST_INSERT_ID()").Single();
+            string idList = string.Join(",", materials.Select(gem => gem.InstanceUid));
+            if (db.Ado.ExecuteCommand(
+                $"DELETE FROM player_item WHERE player_id=@playerId AND id IN ({idList})",
+                new { playerId = command.PlayerId }) != 3)
+                throw new InvalidOperationException("Failed to consume synthesis materials.");
+            return new GemOperationResult
+            {
+                Status = GemStatus.Success,
+                OperationId = command.OperationId,
+                ResultGem = new GemInstanceSnapshot
+                {
+                    InstanceUid = resultUid,
+                    ItemId = targetItem.id,
+                    AffixId = selected.AffixId,
+                    EquipType = equipType,
+                    Rarity = targetRarity
+                }
+            };
+        }
+
+        public GemOperationResult SetSlot(GemSlotCommand command)
+        {
+            using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(command.PlayerId);
+            lock (playerLock.SyncRoot)
+                return SetSlotLocked(command);
+        }
+
+        private GemOperationResult SetSlotLocked(GemSlotCommand command)
+        {
+            if (command.PlayerId <= 0 || command.EquipType < 1 || command.EquipType > 6 ||
+                command.SlotIndex < 0 || command.SlotIndex > 4 || command.InstanceUid < 0)
+                return Failure(GemStatus.Invalid, command.OperationId);
+            string hash = OperationRequestHasher.Compute(command.EquipType, command.SlotIndex, command.InstanceUid);
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            try
+            {
+                db.Ado.BeginTran();
+                LockPlayer(db, command.PlayerId);
+                GemOperationResult previous = GemOperationRepository.Instance.TryBegin(
+                    db, command.PlayerId, command.OperationId, GemOperationType.SetSlot, hash);
+                if (previous != null)
+                {
+                    db.Ado.CommitTran();
+                    InvalidateComponent(command.PlayerId);
+                    return previous;
+                }
+
+                db.Ado.SqlQuery<Player_gem_slot>(
+                    "SELECT * FROM player_gem_slot WHERE player_id=@playerId AND equip_type=@equipType FOR UPDATE",
+                    new { playerId = command.PlayerId, equipType = command.EquipType });
+                GemOperationResult result = command.InstanceUid == 0
+                    ? RemoveSlot(db, command)
+                    : PutSlot(db, command);
+                GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result);
+                db.Ado.CommitTran();
+                InvalidateComponent(command.PlayerId);
+                return result;
+            }
+            catch (IdempotentOperationConflictException)
+            {
+                TryRollback(db);
+                return Failure(GemStatus.Conflict, command.OperationId);
+            }
+            catch (Exception exception)
+            {
+                TryRollback(db);
+                InvalidateComponent(command.PlayerId);
+                logger.Error(exception, "Gem slot update failed.");
+                return Failure(exception is GemConfigurationException ? GemStatus.ConfigError : GemStatus.Failed,
+                    command.OperationId);
+            }
+        }
+
+        private static GemOperationResult RemoveSlot(SqlSugarClient db, GemSlotCommand command)
+        {
+            db.Ado.ExecuteCommand(
+                "DELETE FROM player_gem_slot WHERE player_id=@playerId AND equip_type=@equipType AND slot_index=@slotIndex",
+                new { playerId = command.PlayerId, equipType = command.EquipType, slotIndex = command.SlotIndex });
+            return new GemOperationResult { Status = GemStatus.Success, OperationId = command.OperationId };
+        }
+
+        private GemOperationResult PutSlot(SqlSugarClient db, GemSlotCommand command)
+        {
+            List<Player_item> rows = LockGems(db, command.PlayerId, new[] { command.InstanceUid });
+            if (rows.Count != 1 || rows[0].quantity != 1 || rows[0].affix_id == null)
+                return Failure(GemStatus.NotOwned, command.OperationId);
+            GemInstanceSnapshot gem = CreateSnapshot(rows[0], false);
+            if (gem.EquipType != command.EquipType)
+                return Failure(GemStatus.RuleMismatch, command.OperationId);
+            if (db.Ado.SqlQuery<long>(
+                "SELECT gem_item_id FROM player_gem_slot WHERE player_id=@playerId AND gem_item_id=@instanceUid " +
+                "AND NOT(equip_type=@equipType AND slot_index=@slotIndex) FOR UPDATE",
+                new { playerId = command.PlayerId, instanceUid = command.InstanceUid,
+                    equipType = command.EquipType, slotIndex = command.SlotIndex }).Count != 0)
+                return Failure(GemStatus.InUse, command.OperationId);
+
+            GemAffixDefinition incoming = RequireAffix(gem.AffixId);
+            List<long> equippedIds = db.Ado.SqlQuery<long>(
+                "SELECT gem_item_id FROM player_gem_slot WHERE player_id=@playerId AND equip_type=@equipType " +
+                "AND slot_index<>@slotIndex FOR UPDATE",
+                new { playerId = command.PlayerId, equipType = command.EquipType, slotIndex = command.SlotIndex });
+            if (equippedIds.Count > 0)
+            {
+                List<Player_item> equippedRows = LockGems(db, command.PlayerId, equippedIds);
+                if (equippedRows.Select(row => RequireAffix(row.affix_id.Value).EffectKey)
+                    .Contains(incoming.EffectKey, StringComparer.Ordinal))
+                    return Failure(GemStatus.DuplicateEffect, command.OperationId);
+            }
+            db.Ado.ExecuteCommand(
+                "INSERT INTO player_gem_slot(player_id,equip_type,slot_index,gem_item_id) " +
+                "VALUES(@playerId,@equipType,@slotIndex,@instanceUid) " +
+                "ON DUPLICATE KEY UPDATE gem_item_id=VALUES(gem_item_id),updated_at=UTC_TIMESTAMP(6)",
+                new { playerId = command.PlayerId, equipType = command.EquipType,
+                    slotIndex = command.SlotIndex, instanceUid = command.InstanceUid });
+            return new GemOperationResult { Status = GemStatus.Success, OperationId = command.OperationId };
+        }
+
+        private GemInstanceSnapshot CreateSnapshot(Player_item row, bool isOnUse)
+        {
+            if (row.affix_id == null || !affixes.TryGetValue(row.affix_id.Value, out GemAffixDefinition affix) ||
+                !gemItems.TryGetValue((affix.EquipType, affix.Rarity), out Item item) || item.id != row.item_id)
+                throw new GemConfigurationException($"Stored gem {row.id} does not match configuration.");
+            return new GemInstanceSnapshot
+            {
+                InstanceUid = row.id,
+                ItemId = row.item_id,
+                AffixId = row.affix_id.Value,
+                EquipType = affix.EquipType,
+                Rarity = affix.Rarity,
+                IsOnUse = isOnUse
+            };
+        }
+
+        private GemAffixDefinition RequireAffix(int affixId) =>
+            affixes.TryGetValue(affixId, out GemAffixDefinition affix)
+                ? affix
+                : throw new GemConfigurationException($"Unknown gem affix {affixId}.");
+
+        private static string GetEffectKey(string rateValue)
+        {
+            string[] parts = rateValue.Split(',');
+            if (parts.Length == 0 || string.IsNullOrWhiteSpace(parts[0]))
+                throw new GemConfigurationException("Gem RateValue is empty.");
+            if (parts[0] == "21")
+            {
+                if (parts.Length < 2 || string.IsNullOrWhiteSpace(parts[1]))
+                    throw new GemConfigurationException("Gem effect 21 requires a skill parameter.");
+                return parts[0] + ":" + parts[1];
+            }
+            return parts[0];
+        }
+
+        private static List<Player_item> LockGems(SqlSugarClient db, long playerId,
+            IEnumerable<long> instanceUids)
+        {
+            string ids = string.Join(",", instanceUids.Distinct().OrderBy(id => id));
+            if (string.IsNullOrEmpty(ids)) return new List<Player_item>();
+            return db.Ado.SqlQuery<Player_item>(
+                $"SELECT * FROM player_item WHERE player_id=@playerId AND id IN ({ids}) ORDER BY id FOR UPDATE",
+                new { playerId });
+        }
+
+        private static int CountEquipped(SqlSugarClient db, long playerId, IEnumerable<long> instanceUids)
+        {
+            string ids = string.Join(",", instanceUids.Distinct().OrderBy(id => id));
+            if (string.IsNullOrEmpty(ids)) return 0;
+            return db.Ado.SqlQuery<long>(
+                $"SELECT gem_item_id FROM player_gem_slot WHERE player_id=@playerId AND gem_item_id IN ({ids}) FOR UPDATE",
+                new { playerId }).Count;
+        }
+
+        private static void LockPlayer(SqlSugarClient db, long playerId)
+        {
+            if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE",
+                new { playerId }).Count != 1)
+                throw new InvalidOperationException("Player not found.");
+        }
+
+        public void InvalidateComponent(long playerId)
+        {
+            GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity != null) GemComponent.Invalidate(entity);
+        }
+
+        private static int SlotKey(int equipType, int slotIndex) => equipType * 10 + slotIndex;
+        private static GemOperationResult Failure(GemStatus status, string operationId) =>
+            new() { Status = status, OperationId = operationId };
+        private static void TryRollback(SqlSugarClient db)
+        {
+            try { db.Ado.RollbackTran(); }
+            catch { }
+        }
+    }
+}

@@ -1,0 +1,3 @@
+[2026-11-26 10:06:39.9099] Message handler exception:, forced, GameServerTests,    at GameServerTests.Concurrency.TaskWorkerPoolTests.<>c.<Worker_ContinuesAfterAHandlerThrows>b__1_0() in D:\BaiduNetdiskDownload\CSharpGame_js\CSharpGameServer\GameServerTests\Concurrency\TaskWorkerPoolTests.cs:line 50
+   at GameServerTests.Concurrency.TaskWorkerPoolTests.ActionTask.DoAction() in D:\BaiduNetdiskDownload\CSharpGame_js\CSharpGameServer\GameServerTests\Concurrency\TaskWorkerPoolTests.cs:line 72
+   at Framework.Core.task.TaskWorkerPool.ExecuteTask(AbstractDistributeTask task) in D:\BaiduNetdiskDownload\CSharpGame_js\CSharpGameServer\GameServer\src\Framework\Core\task\TaskWorkerPool.cs:line 77 

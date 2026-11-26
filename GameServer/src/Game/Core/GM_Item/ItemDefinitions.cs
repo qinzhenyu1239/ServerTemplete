@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Core.GM_Gem;
 
 namespace Game.Core.GM_Item
 {
@@ -21,7 +22,9 @@ namespace Game.Core.GM_Item
 
     public sealed class PlayerItemSnapshot
     {
+        public long InstanceUid { get; init; }
         public int ItemId { get; init; }
+        public int AffixId { get; init; }
         public long Quantity { get; init; }
         public bool IsOnUse { get; init; }
     }
@@ -52,6 +55,7 @@ namespace Game.Core.GM_Item
     {
         public Dictionary<int, long> Quantities { get; } = new();
         public Dictionary<int, long> Rewards { get; } = new();
+        public List<GemInstanceSnapshot> Gems { get; } = new();
     }
 
     public sealed class ItemDropEntry
