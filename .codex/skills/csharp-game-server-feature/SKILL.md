@@ -9,6 +9,17 @@ Use `D:\BaiduNetdiskDownload\CSharpGame\CSharpGameServer` unless the user overri
 
 Before designing or editing, read [references/architecture.md](references/architecture.md) completely.
 
+## Database schema change rule
+
+For every persisted database schema change—including adding, removing, renaming, or changing a column, table, index, or constraint—**edit `sql/zombie_game.sql` first**. Treat it as the canonical complete schema, and update its `CREATE TABLE` definition before changing entity classes, migrations, or other SQL files.
+
+After updating the canonical schema:
+
+1. Add an idempotent, forward-only migration under `sql/migrations/` for databases that already exist. Target the selected database safely (prefer `DATABASE()`); do not reset player data or run migrations against a live database unless explicitly asked.
+2. Update the matching `Game/Datas/DbEntities` model and any code that reads or writes the field.
+3. If another bootstrap SQL file is used for fresh installs, synchronize it after `zombie_game.sql`; it does not replace the canonical schema update.
+4. Verify the entity, canonical schema, and migration agree on the column name, SQL type, nullability, default, and ordering where relevant.
+
 ## Mandatory workflow
 
 1. Trace one analogous feature from message/HTTP route through Controller, Module, `GM_*Mgr`, Entity/Component, persistence/configuration, initialization, and tests.
@@ -47,6 +58,7 @@ Before designing or editing, read [references/architecture.md](references/archit
 
 Do not report completion until:
 
+- Every database schema change was made in `sql/zombie_game.sql` first, with existing-install migrations and matching entity definitions kept in sync.
 - Controllers only decode and route.
 - Modules contain request-facing validation and response assembly, but no SQL or raw-wire parsing.
 - Managers contain domain state, concurrency, persistence, transactions, and external side effects.

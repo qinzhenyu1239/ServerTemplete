@@ -1,8 +1,8 @@
 {
   "paths": {
-    "sourceExcelDirectory": "D:\\apk\\TowerDefence\\Assets\\Luban\\Template\\Datas",
-    "excelCopyDirectory": "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\Excels",
-    "csvOutputDirectory": "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\GameServer\\Configs\\Csvs"
+    "sourceExcelDirectory": "D:\\Zombie_Client\\TowerDefence\\Assets\\Luban\\Template\\Datas",
+    "excelCopyDirectory": "D:\\CSharpGameServer\\Excels",
+    "csvOutputDirectory": "D:\\CSharpGameServer\\GameServer\\Configs\\Csvs"
   },
   "tables": [
     {
@@ -74,6 +74,20 @@
       "workbook": "Shop.xlsx",
       "worksheet": "Sheet1",
       "outputCsv": "Shop.csv"
+    },
+    {
+      "enabled": true,
+      "name": "TotalSignIn",
+      "workbook": "TotalSignIn.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "TotalSignIn.csv"
+    },
+    {
+      "enabled": true,
+      "name": "SignReward",
+      "workbook": "SignReward.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "SignReward.csv"
     }
   ]
 }

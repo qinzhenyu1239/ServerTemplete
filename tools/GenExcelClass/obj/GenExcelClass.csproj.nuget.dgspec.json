@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\tools\\GenExcelClass\\GenExcelClass.csproj": {}
+    "D:\\CSharpGameServer\\tools\\GenExcelClass\\GenExcelClass.csproj": {}
   },
   "projects": {
-    "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\tools\\GenExcelClass\\GenExcelClass.csproj": {
+    "D:\\CSharpGameServer\\tools\\GenExcelClass\\GenExcelClass.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\tools\\GenExcelClass\\GenExcelClass.csproj",
+        "projectUniqueName": "D:\\CSharpGameServer\\tools\\GenExcelClass\\GenExcelClass.csproj",
         "projectName": "GenExcelClass",
-        "projectPath": "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\tools\\GenExcelClass\\GenExcelClass.csproj",
-        "packagesPath": "C:\\Users\\Windows\\.nuget\\packages\\",
-        "outputPath": "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\tools\\GenExcelClass\\obj\\",
+        "projectPath": "D:\\CSharpGameServer\\tools\\GenExcelClass\\GenExcelClass.csproj",
+        "packagesPath": "C:\\Users\\24595\\.nuget\\packages\\",
+        "outputPath": "D:\\CSharpGameServer\\tools\\GenExcelClass\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Windows\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\24595\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
@@ -60,7 +60,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.424/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Users\\24595\\.dotnet\\sdk\\8.0.428/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

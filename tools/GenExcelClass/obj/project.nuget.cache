@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "zUYHMKBeQvU=",
+  "dgSpecHash": "q4XtafCAK/M=",
   "success": true,
-  "projectFilePath": "D:\\BaiduNetdiskDownload\\CSharpGame_js\\CSharpGameServer\\tools\\GenExcelClass\\GenExcelClass.csproj",
+  "projectFilePath": "D:\\CSharpGameServer\\tools\\GenExcelClass\\GenExcelClass.csproj",
   "expectedPackageFiles": [],
   "logs": []
 }
