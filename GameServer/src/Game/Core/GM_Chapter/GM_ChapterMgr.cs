@@ -3,6 +3,7 @@ using Framework.Core.Idempotency;
 using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
+using Game.Core.GM_Battle;
 using Game.Core.GM_Item;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
@@ -78,8 +79,8 @@ namespace Game.Core.GM_Chapter
             {
                 db.Ado.BeginTran();
                 string hash = OperationRequestHasher.Compute("stage-start", stageId);
-                StageStartResult stored = StageBattleOperationRepository.Instance.TryBegin<StageStartResult>(
-                    db, playerId, operationId, 1, 0, hash);
+                StageStartResult stored = GM_BattleMgr.Instance.TryBegin<StageStartResult>(
+                    db, playerId, operationId, GM_BattleMgr.StartOperation, 0, hash);
                 if (stored != null) { db.Ado.CommitTran(); return stored; }
 
                 Player player = db.Ado.SqlQuery<Player>(
@@ -113,10 +114,12 @@ namespace Game.Core.GM_Chapter
                             long battleId = IdGenerator.GetNextId();
                             DateTime now = DateTime.UtcNow;
                             DateTime expires = now.Add(BattleLifetime);
-                            if (db.Insertable(new Player_stage_battle
+                            if (db.Insertable(new Player_battle
                             {
                                 battle_id = battleId,
                                 player_id = playerId,
+                                battle_type = 1,
+                                season_id = 0,
                                 stage_id = stageId,
                                 status = 0,
                                 battle_result = 0,
@@ -144,7 +147,7 @@ namespace Game.Core.GM_Chapter
                     }
                 }
 
-                StageBattleOperationRepository.Instance.Complete(
+                GM_BattleMgr.Instance.Complete(
                     db, playerId, operationId, result.BattleId, result.Status, result);
                 db.Ado.CommitTran();
                 if (committedStamina != null)
@@ -184,12 +187,12 @@ namespace Game.Core.GM_Chapter
                 db.Ado.BeginTran();
                 string hash = OperationRequestHasher.Compute(
                     "stage-settle", battleId, battleResult, highestWave, elapsedSeconds);
-                StageSettleResult stored = StageBattleOperationRepository.Instance.TryBegin<StageSettleResult>(
-                    db, playerId, operationId, 2, battleId, hash);
+                StageSettleResult stored = GM_BattleMgr.Instance.TryBegin<StageSettleResult>(
+                    db, playerId, operationId, GM_BattleMgr.SettleOperation, battleId, hash);
                 if (stored != null) { db.Ado.CommitTran(); return stored; }
 
-                Player_stage_battle battle = db.Ado.SqlQuery<Player_stage_battle>(
-                    "SELECT * FROM player_stage_battle WHERE battle_id=@battleId FOR UPDATE", new { battleId })
+                Player_battle battle = db.Ado.SqlQuery<Player_battle>(
+                    "SELECT * FROM player_battle WHERE battle_id=@battleId AND battle_type=1 FOR UPDATE", new { battleId })
                     .SingleOrDefault();
                 StageSettleResult result;
                 if (battle == null || battle.player_id != playerId)
@@ -202,7 +205,7 @@ namespace Game.Core.GM_Chapter
                 else if (battle.status != 0 || battle.expires_at <= DateTime.UtcNow)
                 {
                     if (battle.status == 0)
-                        db.Ado.ExecuteCommand("UPDATE player_stage_battle SET status=2 WHERE battle_id=@battleId", new { battleId });
+                        db.Ado.ExecuteCommand("UPDATE player_battle SET status=2 WHERE battle_id=@battleId AND battle_type=1", new { battleId });
                     result = SettleError(Respones.StageBattleExpired, operationId, battleId);
                 }
                 else if (!configuration.Stages.TryGetValue(battle.stage_id, out ChapterStageDefinition stage))
@@ -266,8 +269,8 @@ namespace Game.Core.GM_Chapter
                     };
                     string snapshot = EconomicOperationPersistence.Serialize(result);
                     if (db.Ado.ExecuteCommand(
-                        "UPDATE player_stage_battle SET status=1,battle_result=@battleResult,highest_wave=@wave,reward_json=@snapshot,settled_at=@now " +
-                        "WHERE battle_id=@battleId AND status=0",
+                        "UPDATE player_battle SET status=1,battle_result=@battleResult,highest_wave=@wave,reward_json=@snapshot,settled_at=@now " +
+                        "WHERE battle_id=@battleId AND battle_type=1 AND status=0",
                         new SugarParameter("@battleResult", battleResult),
                         new SugarParameter("@wave", highestWave),
                         new SugarParameter("@snapshot", snapshot),
@@ -276,7 +279,7 @@ namespace Game.Core.GM_Chapter
                         throw new InvalidOperationException("Failed to settle stage battle.");
                 }
 
-                StageBattleOperationRepository.Instance.Complete(
+                GM_BattleMgr.Instance.Complete(
                     db, playerId, operationId, battleId, result.Status, result);
                 db.Ado.CommitTran();
                 if (result.Status == (int)Respones.OK)

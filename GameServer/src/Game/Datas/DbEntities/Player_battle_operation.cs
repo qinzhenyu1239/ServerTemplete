@@ -5,11 +5,11 @@ using System.Text;
 namespace Game.Datas.DBEntities
 {
     ///<summary>
-    ///关卡战斗请求幂等操作
+    ///通用战斗请求幂等操作
     ///</summary>
-    public partial class Player_stage_battle_operation
+    public partial class Player_battle_operation
     {
-           public Player_stage_battle_operation(){
+           public Player_battle_operation(){
 
 
            }

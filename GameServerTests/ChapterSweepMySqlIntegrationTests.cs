@@ -51,6 +51,8 @@ public sealed class ChapterSweepMySqlIntegrationTests
             string root = FindRoot();
             await Execute(db, await File.ReadAllTextAsync(Path.Combine(
                 root, "sql", "migrations", "20261119_001_stage_battle.sql")));
+            await Execute(db, await File.ReadAllTextAsync(Path.Combine(
+                root, "sql", "migrations", "20261130_001_shared_battle_and_tower_progress.sql")));
             string sweepMigration = await File.ReadAllTextAsync(Path.Combine(
                 root, "sql", "migrations", "20261120_001_chapter_sweep.sql"));
             await Execute(db, sweepMigration);

@@ -76,12 +76,5 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public int resonanceLevel {get;set;}
 
-           /// <summary>
-           /// Desc:爬塔关卡
-           /// Default:0
-           /// Nullable:False
-           /// </summary>           
-           public int towerStage {get;set;}
-
     }
 }

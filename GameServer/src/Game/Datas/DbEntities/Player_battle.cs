@@ -5,11 +5,11 @@ using System.Text;
 namespace Game.Datas.DBEntities
 {
     ///<summary>
-    ///玩家关卡战斗记录
+    ///玩家通用战斗记录
     ///</summary>
-    public partial class Player_stage_battle
+    public partial class Player_battle
     {
-           public Player_stage_battle(){
+           public Player_battle(){
 
 
            }
@@ -28,7 +28,21 @@ namespace Game.Datas.DBEntities
            public long player_id {get;set;}
 
            /// <summary>
-           /// Desc:普通或噩梦章节配置ID
+           /// Desc:战斗类型：1章节，2爬塔
+           /// Default:1
+           /// Nullable:False
+           /// </summary>           
+           public short battle_type {get;set;}
+
+           /// <summary>
+           /// Desc:赛季ID；非赛季玩法固定为0
+           /// Default:0
+           /// Nullable:False
+           /// </summary>           
+           public int season_id {get;set;}
+
+           /// <summary>
+           /// Desc:关卡配置ID
            /// Default:
            /// Nullable:False
            /// </summary>           

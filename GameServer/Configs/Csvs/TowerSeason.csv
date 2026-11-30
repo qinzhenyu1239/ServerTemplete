@@ -1,0 +1,7 @@
+不重复ID,第X赛季,赛季名称,图标资源名称,预制体,"开放类型
+可配置为0，填0为无
+具体值：开服后X小时开放",活动开放等级,开启时间（年，月，日）,结束时间（年，月，日）,排序权重（1-9，1为最大）
+string,string,string,string,string,string,string,string,string,string
+ID,SeasonID,SeasonName,Icon,ResourcesName,Activity_OpenSever,Activity_OpenLevel,Start_Time,End_Time,Sort_Order
+1,1,陷阱赛季,icon_SevenDays,SevenDaysActivityUI,0,1,2026.11.1,2026.11.30,1
+2,2,技能赛季,icon_SevenDays,SevenDaysActivityUI,0,1,2026.12.1,2077.7.7,2

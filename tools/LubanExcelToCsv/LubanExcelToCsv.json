@@ -88,6 +88,13 @@
       "workbook": "SignReward.xlsx",
       "worksheet": "Sheet1",
       "outputCsv": "SignReward.csv"
+    },
+    {
+      "enabled": true,
+      "name": "TowerSeason",
+      "workbook": "TowerSeason.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "TowerSeason.csv"
     }
   ]
 }

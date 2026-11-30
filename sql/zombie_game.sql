@@ -176,7 +176,6 @@ CREATE TABLE IF NOT EXISTS `player` (
   `baseLevel` int(11) NOT NULL DEFAULT '1' COMMENT '基地等级',
   `mainStage` int(11) NOT NULL DEFAULT '1' COMMENT '主线关卡章节编号',
   `resonanceLevel` int(11) NOT NULL DEFAULT '0' COMMENT '共鸣等级',
-  `towerStage` int(11) NOT NULL DEFAULT '0' COMMENT '爬塔关卡',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
 
@@ -622,10 +621,12 @@ CREATE TABLE IF NOT EXISTS `player_chapter_progress` (
   PRIMARY KEY (`player_id`,`stage_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家章节进度';
 
-CREATE TABLE IF NOT EXISTS `player_stage_battle` (
+CREATE TABLE IF NOT EXISTS `player_battle` (
   `battle_id` bigint NOT NULL COMMENT '服务端生成的战斗唯一ID',
   `player_id` bigint NOT NULL COMMENT '玩家ID',
-  `stage_id` int NOT NULL COMMENT '普通或噩梦章节配置ID',
+  `battle_type` tinyint unsigned NOT NULL COMMENT '战斗类型：1章节，2爬塔',
+  `season_id` int NOT NULL DEFAULT 0 COMMENT '赛季ID；非赛季玩法固定为0',
+  `stage_id` int NOT NULL COMMENT '关卡配置ID',
   `status` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '0进行中，1已结算，2已过期，3已取消',
   `battle_result` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '0未结算，1通关，2失败',
   `highest_wave` smallint unsigned NOT NULL DEFAULT 0 COMMENT '本次战斗到达的最高波次',
@@ -636,11 +637,12 @@ CREATE TABLE IF NOT EXISTS `player_stage_battle` (
   `settled_at` datetime(6) NULL COMMENT '结算完成时间',
   `expires_at` datetime(6) NOT NULL COMMENT '未结算战斗的过期时间',
   PRIMARY KEY (`battle_id`),
-  KEY `idx_stage_battle_player` (`player_id`,`started_at`),
-  KEY `idx_stage_battle_expire` (`status`,`expires_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家关卡战斗记录';
+  KEY `idx_battle_player` (`player_id`,`battle_type`,`started_at`),
+  KEY `idx_battle_expire` (`status`,`expires_at`),
+  KEY `idx_battle_season` (`battle_type`,`season_id`,`player_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家通用战斗记录';
 
-CREATE TABLE IF NOT EXISTS `player_stage_battle_operation` (
+CREATE TABLE IF NOT EXISTS `player_battle_operation` (
   `id` bigint NOT NULL COMMENT '操作记录ID',
   `player_id` bigint NOT NULL COMMENT '玩家ID',
   `operation_id` char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '客户端请求幂等ID',
@@ -653,10 +655,23 @@ CREATE TABLE IF NOT EXISTS `player_stage_battle_operation` (
   `completed_at` datetime(6) NOT NULL COMMENT '操作完成时间',
   `expires_at` datetime(6) NOT NULL COMMENT '幂等记录过期时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_stage_battle_operation` (`player_id`,`operation_id`),
-  KEY `idx_stage_battle_operation_battle` (`battle_id`),
-  KEY `idx_stage_battle_operation_expire` (`expires_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='关卡战斗请求幂等操作';
+  UNIQUE KEY `uk_battle_operation` (`player_id`,`operation_id`),
+  KEY `idx_battle_operation_battle` (`battle_id`),
+  KEY `idx_battle_operation_expire` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通用战斗请求幂等操作';
+
+CREATE TABLE IF NOT EXISTS `player_tower_progress` (
+  `player_id` bigint NOT NULL COMMENT '玩家ID',
+  `season_id` int NOT NULL COMMENT '爬塔赛季ID',
+  `highest_floor` int NOT NULL DEFAULT 0 COMMENT '已通关的最高层，0表示尚未通关',
+  `highest_floor_reached_at` datetime(6) NULL COMMENT '首次达到当前最高层的时间',
+  `version` int NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '记录创建时间',
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+      ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '最近进度更新时间',
+  PRIMARY KEY (`player_id`,`season_id`),
+  KEY `idx_tower_season_rank` (`season_id`,`highest_floor`,`highest_floor_reached_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家线性爬塔赛季进度';
 
 CREATE TABLE IF NOT EXISTS `player_chapter_sweep_operation` (
   `id` bigint NOT NULL,
