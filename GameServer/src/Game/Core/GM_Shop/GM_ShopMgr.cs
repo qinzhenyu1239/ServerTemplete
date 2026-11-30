@@ -121,9 +121,10 @@ namespace Game.Core.GM_Shop
                     new SugarParameter("@playerId", command.PlayerId), new SugarParameter("@productId", product.ProductId)).Single();
                 ShopPeriod period = ShopPeriodCalculator.GetPeriod(product, now);
                 long periodCount = state.period_start_utc.HasValue && state.period_start_utc.Value == period.StartUtc
-                    ? state.period_purchase_count : 0;
+                    ? checked((long)state.period_purchase_count) : 0;
+                long lifetimeCount = checked((long)state.lifetime_purchase_count);
                 if (product.PeriodLimit > 0 && command.PurchaseCount > product.PeriodLimit - periodCount ||
-                    product.LifetimeLimit > 0 && command.PurchaseCount > product.LifetimeLimit - state.lifetime_purchase_count)
+                    product.LifetimeLimit > 0 && command.PurchaseCount > product.LifetimeLimit - lifetimeCount)
                     return CompleteFailure(ShopStatus.LimitReached);
 
                 var balances = new Dictionary<int, long>();
@@ -144,8 +145,8 @@ namespace Game.Core.GM_Shop
                 foreach (var pair in grant.Quantities) balances[pair.Key] = pair.Value;
 
                 state.period_start_utc = period.StartUtc;
-                state.period_purchase_count = checked((int)(periodCount + command.PurchaseCount));
-                state.lifetime_purchase_count = checked(state.lifetime_purchase_count + (long)command.PurchaseCount);
+                state.period_purchase_count = checked((uint)(periodCount + command.PurchaseCount));
+                state.lifetime_purchase_count = checked((ulong)(lifetimeCount + command.PurchaseCount));
                 state.last_purchase_at = now;
                 state.updated_at = now;
                 int updated = db.Ado.ExecuteCommand(
@@ -222,8 +223,9 @@ namespace Game.Core.GM_Shop
             ShopProductDefinition product, Player_shop_product_state state, int towerStage, DateTime now)
         {
             ShopPeriod period = ShopPeriodCalculator.GetPeriod(product, now);
-            long periodCount = state?.period_start_utc == period.StartUtc ? state.period_purchase_count : 0;
-            long lifetimeCount = state?.lifetime_purchase_count ?? 0;
+            long periodCount = state?.period_start_utc == period.StartUtc
+                ? checked((long)state.period_purchase_count) : 0;
+            long lifetimeCount = state == null ? 0 : checked((long)state.lifetime_purchase_count);
             ShopAvailability availability;
             string text;
             if (now < product.OpenUtc) { availability = ShopAvailability.NotOpen; text = "尚未开放"; }

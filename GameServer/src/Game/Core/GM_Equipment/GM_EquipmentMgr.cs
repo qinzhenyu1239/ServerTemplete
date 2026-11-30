@@ -217,9 +217,10 @@ namespace Game.Core.GM_Equipment
                     new { playerId = command.PlayerId, itemId = command.ItemId })
                     .SingleOrDefault();
                 long reserved = owned?.is_on_use == true ? 1L : 0L;
+                long ownedQuantity = owned == null ? 0 : checked((long)owned.quantity);
                 EquipmentDecomposeResult result;
                 Dictionary<int, long> committedQuantities = null;
-                if (owned == null || owned.quantity <= reserved)
+                if (owned == null || ownedQuantity <= reserved)
                 {
                     result = DecomposeFailure(EquipmentDecomposeStatus.NotEnough,
                         command.OperationId, command.ItemId);
@@ -243,7 +244,7 @@ namespace Game.Core.GM_Equipment
                     ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(
                         db, command.PlayerId, command.Definition.Rewards);
                     committedQuantities = new Dictionary<int, long>(grant.Quantities);
-                    committedQuantities.TryAdd(command.ItemId, owned.quantity - 1);
+                    committedQuantities.TryAdd(command.ItemId, ownedQuantity - 1);
                     result = new EquipmentDecomposeResult
                     {
                         Status = EquipmentDecomposeStatus.Success,

@@ -3110,3 +3110,5 @@ D:\CSharpGameServer\GameServer\obj\Debug\net8.0\refint\GameServer.dll
 D:\CSharpGameServer\GameServer\obj\Debug\net8.0\GameServer.pdb
 D:\CSharpGameServer\GameServer\obj\Debug\net8.0\GameServer.genruntimeconfig.cache
 D:\CSharpGameServer\GameServer\obj\Debug\net8.0\ref\GameServer.dll
+D:\CSharpGameServer\GameServer\bin\Debug\net8.0\Configs\Csvs\SignReward.csv
+D:\CSharpGameServer\GameServer\bin\Debug\net8.0\Configs\Csvs\TotalSignIn.csv

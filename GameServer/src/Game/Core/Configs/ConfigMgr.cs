@@ -50,6 +50,8 @@ namespace Game.Core.Configs
             ExcelUtils.ReadConfigData<WearGoods>();
             ExcelUtils.ReadConfigData<ZoneConfig>();
             ExcelUtils.ReadConfigData<RedDotConfig>();
+            ExcelUtils.ReadConfigData<SignReward>();
+            ExcelUtils.ReadConfigData<TotalSignIn>();
 
         }
     }

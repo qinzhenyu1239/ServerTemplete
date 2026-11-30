@@ -18,7 +18,7 @@ namespace Game.Datas.DBEntities
            /// Default:
            /// Nullable:False
            /// </summary>           
-           public long id {get;set;}
+           public ulong id {get;set;}
 
            /// <summary>
            /// Desc:玩家ID
@@ -35,9 +35,10 @@ namespace Game.Datas.DBEntities
            public int item_id {get;set;}
 
            /// <summary>
-           /// Desc:宝石词缀配置ID（GemID.ID），非宝石为空
+           /// Desc:宝石词缀配置ID（GemID.ID），非宝石为NULL
+           /// Default:
            /// Nullable:True
-           /// </summary>
+           /// </summary>           
            public int? affix_id {get;set;}
 
            /// <summary>
@@ -45,7 +46,7 @@ namespace Game.Datas.DBEntities
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public long quantity {get;set;}
+           public ulong quantity {get;set;}
 
            /// <summary>
            /// Desc:是否正在使用：0否，1装备穿戴或皮肤启用
@@ -67,6 +68,13 @@ namespace Game.Datas.DBEntities
            /// Nullable:True
            /// </summary>           
            public DateTime? stamina_settled_at {get;set;}
+
+           /// <summary>
+           /// Desc:普通物品聚合唯一键
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public int? aggregate_item_id {get;set;}
 
     }
 }

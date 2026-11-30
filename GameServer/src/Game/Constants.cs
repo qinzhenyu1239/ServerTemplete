@@ -236,6 +236,14 @@ namespace Game{
         eSetGemSlotRes = 147,
         eDecomposeEquipmentReq = 148,
         eDecomposeEquipmentRes = 149,
+
+        // 月度签到
+        eGetSignInStateReq = 150,
+        eGetSignInStateRes = 151,
+        eMakeUpSignInReq = 152,
+        eMakeUpSignInRes = 153,
+        eClaimTotalSignInReq = 154,
+        eClaimTotalSignInRes = 155,
         
     }
 
@@ -329,6 +337,13 @@ namespace Game{
         EquipmentDecomposeNotEnough = -182,
         EquipmentDecomposeConfigError = -183,
         EquipmentDecomposeFailed = -184,
+        SignInDateNotEligible = -185,
+        SignInAlreadyCompleted = -186,
+        SignInCostNotEnough = -187,
+        SignInMilestoneLocked = -188,
+        SignInMilestoneClaimed = -189,
+        SignInConfigError = -190,
+        SignInOperationFailed = -191,
         // ...
     }
 

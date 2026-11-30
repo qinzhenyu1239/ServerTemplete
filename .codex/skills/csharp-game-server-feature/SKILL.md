@@ -1,11 +1,11 @@
 ---
 name: csharp-game-server-feature
-description: Implement or refactor CSharpGameServer backend features with the mandatory Controller → Module → GM Manager → Entity/Component or database flow. Use for any new server protocol, HTTP/TCP endpoint, gameplay feature, authentication flow, SqlSugar/MySQL operation, configuration table, reward, inventory, gacha, account, player, or server-discovery change in D:\BaiduNetdiskDownload\CSharpGame\CSharpGameServer.
+description: Implement or refactor CSharpGameServer backend features with the mandatory Controller → Module → GM Manager → Entity/Component or database flow. Use for new server protocols, HTTP/TCP endpoints, gameplay features, authentication flows, SqlSugar/MySQL operations, configuration tables, rewards, inventory, account, player, or server-discovery changes in D:\CSharpGameServer.
 ---
 
 # CSharpGameServer Feature Development
 
-Use `D:\BaiduNetdiskDownload\CSharpGame\CSharpGameServer` unless the user overrides it.
+Use `D:\CSharpGameServer` unless the user overrides it.
 
 Before designing or editing, read [references/architecture.md](references/architecture.md) completely.
 
@@ -31,8 +31,10 @@ After updating the canonical schema:
 3. Implement the complete call chain. Do not skip a layer by putting its work in another layer.
 4. Register protocol metadata, HTTP routes, configuration preload, and Module/Manager initialization in the correct server role.
 5. Preserve command numbers, request IDs, route tags, response formats, and client compatibility unless explicitly changed.
-6. Build with `.NET 8`, start the affected server role, and exercise the changed endpoint or protocol.
-7. For every Manager query/read path, also apply the `csharp-manager-cache-first` skill before implementation and during review.
+6. For authentication-triggered business operations, run them only after authentication succeeds. Keep the mutation transactional and idempotent, and return an explicit response field that distinguishes "changed now" from "already complete" so the client does not infer it from a later query.
+7. For retryable writes, persist the operation ID with the result. Replaying the same ID and payload must return the stored result; reusing it for another payload must fail as a conflict. Do not rely on process memory for reconnect recovery.
+8. Build with `.NET 8`, start the affected server role, and exercise the changed endpoint or protocol.
+9. For every Manager query/read path, also apply the `csharp-manager-cache-first` skill before implementation and during review.
 
 ## Non-negotiable boundaries
 
@@ -69,4 +71,4 @@ Do not report completion until:
 - `dotnet build GameServer/GameServer.csproj --no-restore` succeeds.
 - The affected role starts and the changed route/protocol is exercised.
 
-If client work is required, also use `miaowu-client` and treat `D:\iaowu\MiaoWu` as authoritative.
+If client work is required, use the TowerDefence client at `D:\Zombie_Client\TowerDefence` as the authoritative implementation and follow its local UI/network conventions.

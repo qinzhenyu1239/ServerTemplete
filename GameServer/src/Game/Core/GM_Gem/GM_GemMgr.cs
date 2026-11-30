@@ -129,13 +129,13 @@ namespace Game.Core.GM_Gem
                 .ToList();
             List<Player_gem_slot> slotRows = db.Queryable<Player_gem_slot>()
                 .Where(row => row.player_id == playerId).ToList();
-            HashSet<long> equipped = slotRows.Select(row => row.gem_item_id).ToHashSet();
+            HashSet<ulong> equipped = slotRows.Select(row => row.gem_item_id).ToHashSet();
             GemInstanceSnapshot[] instances = rows.Select(row => CreateSnapshot(row, equipped.Contains(row.id))).ToArray();
             GemSlotSnapshot[] slots = slotRows.Select(row => new GemSlotSnapshot
             {
                 EquipType = row.equip_type,
                 SlotIndex = row.slot_index,
-                InstanceUid = row.gem_item_id
+                InstanceUid = checked((long)row.gem_item_id)
             }).ToArray();
             return (instances, slots);
         }
@@ -374,7 +374,7 @@ namespace Game.Core.GM_Gem
                 throw new GemConfigurationException($"Stored gem {row.id} does not match configuration.");
             return new GemInstanceSnapshot
             {
-                InstanceUid = row.id,
+                InstanceUid = checked((long)row.id),
                 ItemId = row.item_id,
                 AffixId = row.affix_id.Value,
                 EquipType = affix.EquipType,

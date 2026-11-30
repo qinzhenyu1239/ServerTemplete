@@ -137,6 +137,7 @@ namespace Game
             RedDotModule.Instance.Init();
             MailModule.Instance.Init();
             ShopModule.Instance.Init();
+            SignInModule.Instance.Init();
             // CharacterStarUpModule.Instance.Init(); // Temporarily disabled: this server does not use character star-up.
             // GachaModule.Instance.Init(); // Temporarily disabled: this server does not use gacha.
             ServerZoneModule.Instance.Init();

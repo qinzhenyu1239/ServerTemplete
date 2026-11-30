@@ -1,11 +1,11 @@
 ---
 name: zombie-ui-network-template
-description: Build or refactor TowerDefence client network features using MiaoWu-style UI, Manager, Network layers and bidirectional UniFramework events. Use for zombie project protocol-driven UI and MainInterface feature panels.
+description: Build or refactor protocol-driven UI and network features in the TowerDefence client using its UI, Manager, Network layers and bidirectional UniFramework events. Use for gameplay panels and MainInterface features in D:\Zombie_Client\TowerDefence.
 ---
 
 # 僵尸项目客户端事件模板
 
-客户端为 D:/apk/TowerDefence，服务端为本技能所在仓库。MiaoWu（D:/iaowu/MiaoWu）仅作只读参考，不修改其代码或技能。
+客户端为 `D:/Zombie_Client/TowerDefence`，服务端为本技能所在仓库。TowerDefence 当前代码、资源和场景结构是唯一实现依据。
 
 ## 两项必需模式
 
@@ -14,8 +14,9 @@ description: Build or refactor TowerDefence client network features using MiaoWu
 
 ## 实施基准
 
-先读取目标项目当前调用链与协议。喵呜参考 Assets/Scripts/HotUpdate/UI/Gacha/UIGacha.cs，以及 Game/Gacha 下 Manager/GachaManager.cs、Network/GachaNetwork.cs、Events；路径失效时用 rg 定位，不能照抄旧路径。
-TowerDefence 现有基础设施在 Assets/Rogue/Scripts/HotUpdate：Game/Shared/Network/SessionNetwork.cs、UI/UIMgr.cs、UI/IUIPanel.cs。完整本项目示例为 Game/PlayerBasicInfo 与 UI/Panel/PlayerBasicInfo。
+先读取目标项目当前调用链与协议；路径失效时用 `rg` 定位，不沿用其他客户端的旧路径。TowerDefence 现有基础设施在 `Assets/Rogue/Scripts/HotUpdate`：`Game/Shared/Network/SessionNetwork.cs`、`UI/UIMgr.cs`、`UI/IUIPanel.cs`。完整本项目示例为 `Game/PlayerBasicInfo` 与 `UI/Panel/PlayerBasicInfo`。
+
+`Start` 场景的主界面功能直接挂在序列化层级 `Start/Canvas/MainInterface ` 下；`MainInterface ` 名称末尾有空格，查找和修改 YAML 时必须保留。功能入口按钮、红点和面板应按现有层级直接写入 `Assets/Scenes/Start.unity`，并由 `MainInterface.cs` 持有序列化引用和接线。
 
 ## Unity 资源必须直接生成
 
@@ -33,6 +34,9 @@ TowerDefence 现有基础设施在 Assets/Rogue/Scripts/HotUpdate：Game/Shared/
 - Network 只构造协议、调用 SessionNetwork、接收响应并设置超时与取消，不保存 UI 或全局业务状态。
 - 关联面板、账号、连接和功能生命周期取消令牌。隐藏面板取消自己的读请求；注销、断线、切换连接清空快照。检查账号及连接代次，旧响应不得写入新会话。
 - 加载期间禁用相关按钮，Manager 拒绝重复请求；错误必须通过结果事件恢复 UI。写请求的取消及重试规则以服务端幂等契约为准，不能机械套用读请求。
+- 需要重连恢复的写请求必须在发送前把操作类型、参数和 UUID 持久化到 `UniversalStorage`。成功收到匹配 UUID 的响应后才能删除；断线、进程退出或超时不得生成新 UUID 覆盖它。
+- 重连认证成功后的恢复顺序固定为：用原 UUID 重放待完成写请求，查询最新状态，完成恢复，再广播认证完成事件。恢复期间不允许 UI 发起同类写请求，旧连接响应不得清除新会话的待处理操作。
+- 服务端在认证响应中提供自动业务的 `changed now` 字段时，客户端只依据该字段决定是否自动打开面板；查询到今天已完成不等同于本次刚完成。面板真正激活后再确认已消费自动打开信号。
 
 ## 验证
 

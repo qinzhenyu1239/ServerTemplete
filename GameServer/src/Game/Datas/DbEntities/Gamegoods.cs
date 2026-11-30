@@ -43,7 +43,7 @@ namespace Game.Datas.DBEntities
 
            /// <summary>
            /// Desc:可选，不同游戏，可能不一样,保存当前装备的强化数据,可以考虑使用protobuf序列化
-           /// Default:0
+           /// Default:0x30
            /// Nullable:True
            /// </summary>           
            public byte[] strengData {get;set;}

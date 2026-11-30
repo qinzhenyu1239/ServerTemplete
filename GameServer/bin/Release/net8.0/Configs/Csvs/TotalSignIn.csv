@@ -1,0 +1,6 @@
+数据不能重复,累计天数,奖励,永久签到系统ID,背景图
+string,string,string,string,string
+ID,TotalDay,Reward,PermanentId,BgImage
+1,7,"10092,10",1,bg_sign_7
+2,15,"10092,10",1,bg_sign_15
+3,25,"10092,10",1,bg_sign_25

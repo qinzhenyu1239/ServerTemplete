@@ -39,7 +39,7 @@ namespace Game.Datas.DBEntities
            /// Default:
            /// Nullable:False
            /// </summary>           
-           public byte operation_type {get;set;}
+           public short operation_type {get;set;}
 
            /// <summary>
            /// Desc:关联的战斗ID，开始操作完成前为0

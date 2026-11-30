@@ -25,21 +25,21 @@ namespace Game.Datas.DBEntities
            /// Default:
            /// Nullable:False
            /// </summary>           
-           public byte module_id {get;set;}
+           public short module_id {get;set;}
 
            /// <summary>
            /// Desc:编队ID：0-4
            /// Default:
            /// Nullable:False
            /// </summary>           
-           public byte formation_id {get;set;}
+           public short formation_id {get;set;}
 
            /// <summary>
            /// Desc:乐观锁版本
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public long version {get;set;}
+           public ulong version {get;set;}
 
            /// <summary>
            /// Desc:

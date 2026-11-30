@@ -1,0 +1,6 @@
+[2026-11-30 11:22:18.4048] Automatic sign-in failed for player 119648336641802240. Unknown column 'signed_at' in 'field list' 
+ GameAuthModule.HandlerReqGameAuthenticate => GM_SignInMgr.AutoSignIn => GM_SignInMgr.AutoSignInLocked 
+
+[2026-11-30 11:25:04.0902] Automatic sign-in failed for player 119648336641802240. Unknown column 'signed_at' in 'field list' 
+ GameAuthModule.HandlerReqGameAuthenticate => GM_SignInMgr.AutoSignIn => GM_SignInMgr.AutoSignInLocked 
+

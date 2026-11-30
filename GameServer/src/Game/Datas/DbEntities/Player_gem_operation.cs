@@ -1,17 +1,80 @@
-using System;
+﻿using System;
+using System.Linq;
+using System.Text;
 
 namespace Game.Datas.DBEntities
 {
-    public sealed class Player_gem_operation
+    ///<summary>
+    ///宝石经济操作幂等记录
+    ///</summary>
+    public partial class Player_gem_operation
     {
-        public long player_id { get; set; }
-        public string operation_id { get; set; }
-        public byte operation_type { get; set; }
-        public string request_hash { get; set; }
-        public int result_status { get; set; }
-        public string response_json { get; set; }
-        public DateTime created_at { get; set; }
-        public DateTime? completed_at { get; set; }
-        public DateTime expires_at { get; set; }
+           public Player_gem_operation(){
+
+
+           }
+           /// <summary>
+           /// Desc:
+           /// Default:
+           /// Nullable:False
+           /// </summary>           
+           public long player_id {get;set;}
+
+           /// <summary>
+           /// Desc:
+           /// Default:
+           /// Nullable:False
+           /// </summary>           
+           public string operation_id {get;set;}
+
+           /// <summary>
+           /// Desc:
+           /// Default:
+           /// Nullable:False
+           /// </summary>           
+           public short operation_type {get;set;}
+
+           /// <summary>
+           /// Desc:
+           /// Default:
+           /// Nullable:False
+           /// </summary>           
+           public string request_hash {get;set;}
+
+           /// <summary>
+           /// Desc:
+           /// Default:-1
+           /// Nullable:False
+           /// </summary>           
+           public int result_status {get;set;}
+
+           /// <summary>
+           /// Desc:
+           /// Default:
+           /// Nullable:False
+           /// </summary>           
+           public string response_json {get;set;}
+
+           /// <summary>
+           /// Desc:
+           /// Default:
+           /// Nullable:False
+           /// </summary>           
+           public DateTime created_at {get;set;}
+
+           /// <summary>
+           /// Desc:
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public DateTime? completed_at {get;set;}
+
+           /// <summary>
+           /// Desc:
+           /// Default:
+           /// Nullable:False
+           /// </summary>           
+           public DateTime expires_at {get;set;}
+
     }
 }

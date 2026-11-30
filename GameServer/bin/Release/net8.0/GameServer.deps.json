@@ -16,6 +16,7 @@
           "DotNetty.Handlers": "0.7.6",
           "DotNetty.Transport": "0.7.6",
           "EnyimMemcachedCore": "3.2.3",
+          "Google.Protobuf": "3.25.8",
           "LogicLooper": "1.6.0",
           "Microsoft.Extensions.Configuration": "8.0.0",
           "NLog": "5.3.3",
@@ -131,6 +132,14 @@
           "lib/net8.0/EnyimMemcachedCore.dll": {
             "assemblyVersion": "3.2.3.0",
             "fileVersion": "3.2.3.0"
+          }
+        }
+      },
+      "Google.Protobuf/3.25.8": {
+        "runtime": {
+          "lib/net5.0/Google.Protobuf.dll": {
+            "assemblyVersion": "3.25.8.0",
+            "fileVersion": "3.25.8.0"
           }
         }
       },
@@ -1020,6 +1029,13 @@
       "sha512": "sha512-VqYVr0aVKUMNDdSSXDDlbq3SaBFXkQJXLbNA8gQjjuJER6vVahpjoczfBh8ZLtJV1d2nYS0Z1kLg3gPBpLBIkQ==",
       "path": "enyimmemcachedcore/3.2.3",
       "hashPath": "enyimmemcachedcore.3.2.3.nupkg.sha512"
+    },
+    "Google.Protobuf/3.25.8": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-6UAqSO8J9u7S2gSd2euf2sAREmmwN67RbmOeQEj1i+puU+SujFdAXYeYVeap3VESUoqumkRaibls0nt7Nb1zRA==",
+      "path": "google.protobuf/3.25.8",
+      "hashPath": "google.protobuf.3.25.8.nupkg.sha512"
     },
     "LogicLooper/1.6.0": {
       "type": "package",

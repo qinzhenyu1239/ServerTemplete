@@ -32,7 +32,7 @@ namespace Game.Datas.DBEntities
            /// Default:1
            /// Nullable:False
            /// </summary>           
-           public byte draw_index {get;set;}
+           public short draw_index {get;set;}
 
            /// <summary>
            /// Desc:
@@ -60,7 +60,7 @@ namespace Game.Datas.DBEntities
            /// Default:1
            /// Nullable:False
            /// </summary>           
-           public byte rarity {get;set;}
+           public short rarity {get;set;}
 
            /// <summary>
            /// Desc:
@@ -81,21 +81,21 @@ namespace Game.Datas.DBEntities
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public int fragment_num {get;set;}
+           public uint fragment_num {get;set;}
 
            /// <summary>
            /// Desc:
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public int small_pity_count {get;set;}
+           public uint small_pity_count {get;set;}
 
            /// <summary>
            /// Desc:
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public int big_pity_count {get;set;}
+           public uint big_pity_count {get;set;}
 
            /// <summary>
            /// Desc:

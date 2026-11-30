@@ -39,21 +39,21 @@ namespace Game.Datas.DBEntities
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public byte status {get;set;}
+           public short status {get;set;}
 
            /// <summary>
            /// Desc:0未结算，1通关，2失败
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public byte battle_result {get;set;}
+           public short battle_result {get;set;}
 
            /// <summary>
            /// Desc:本次战斗到达的最高波次
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public short highest_wave {get;set;}
+           public ushort highest_wave {get;set;}
 
            /// <summary>
            /// Desc:体力道具ID
@@ -67,7 +67,7 @@ namespace Game.Datas.DBEntities
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public int stamina_cost {get;set;}
+           public uint stamina_cost {get;set;}
 
            /// <summary>
            /// Desc:服务端实际发放的奖励快照

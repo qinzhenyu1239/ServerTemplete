@@ -77,7 +77,7 @@ namespace Game.Core.GM_Formation
                 .Select(row => row.character_id)
                 .ToHashSet();
             entity.uCharacter.characterStars = characters
-                .ToDictionary(row => row.character_id, row => row.star);
+                .ToDictionary(row => row.character_id, row => checked((byte)row.star));
         }
 
         private static List<OwnedCharacterBrief> LoadOwnedCharacters(
@@ -89,7 +89,7 @@ namespace Game.Core.GM_Formation
                 .Select(row => new OwnedCharacterBrief
                 {
                     CharacterId = row.character_id,
-                    Star = row.star
+                    Star = checked((byte)row.star)
                 }).ToList();
 
         private static List<PlayerFormationSnapshot> GetFormations(long playerId)

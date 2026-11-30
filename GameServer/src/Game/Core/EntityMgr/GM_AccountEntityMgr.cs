@@ -456,13 +456,14 @@ namespace Game.Core.EntityMgr
 
         private GM_AccountEntity AttachAccount(Account account)
         {
-            GM_AccountEntity entity = GetOrAddEntity(account.uid);
+            long accountId = checked((long)account.uid);
+            GM_AccountEntity entity = GetOrAddEntity(accountId);
             lock (entity.syncRoot)
             {
-                entity.uAccount.accountId = account.uid;
+                entity.uAccount.accountId = accountId;
                 entity.uAccount.accountInfo = account;
-                if (!string.IsNullOrEmpty(account.uname)) accountIdsByUsername[account.uname] = account.uid;
-                if (!string.IsNullOrEmpty(account.guest_key)) accountIdsByGuestKey[account.guest_key] = account.uid;
+                if (!string.IsNullOrEmpty(account.uname)) accountIdsByUsername[account.uname] = accountId;
+                if (!string.IsNullOrEmpty(account.guest_key)) accountIdsByGuestKey[account.guest_key] = accountId;
             }
             return entity;
         }
@@ -501,7 +502,7 @@ namespace Game.Core.EntityMgr
             int face = GameUtils.Random(0, 6);
             return new Account
             {
-                uid = IdGenerator.GetNextId(),
+                uid = checked((ulong)IdGenerator.GetNextId()),
                 guest_key = guestKey,
                 is_guest = 1,
                 uchannel = channel,
@@ -517,7 +518,7 @@ namespace Game.Core.EntityMgr
             int face = GameUtils.Random(0, 6);
             return new Account
             {
-                uid = IdGenerator.GetNextId(),
+                uid = checked((ulong)IdGenerator.GetNextId()),
                 guest_key = string.Empty,
                 is_guest = 0,
                 uchannel = command.Channel,
@@ -576,9 +577,12 @@ namespace Game.Core.EntityMgr
             }
         }
 
-        private static Account LoadAccountById(long accountId) =>
-            DBService.Instance.GetAuthInstance().Queryable<Account>()
-                .First(it => it.uid == accountId);
+        private static Account LoadAccountById(long accountId)
+        {
+            ulong uid = checked((ulong)accountId);
+            return DBService.Instance.GetAuthInstance().Queryable<Account>()
+                .First(it => it.uid == uid);
+        }
 
         private static Account LoadAccountByUsername(string username) =>
             DBService.Instance.GetAuthInstance().Queryable<Account>()
@@ -602,8 +606,10 @@ namespace Game.Core.EntityMgr
             long accountId,
             string username,
             string passwordHash,
-            string nickname) =>
-            DBService.Instance.GetAuthInstance().Updateable<Account>()
+            string nickname)
+        {
+            ulong uid = checked((ulong)accountId);
+            return DBService.Instance.GetAuthInstance().Updateable<Account>()
                 .SetColumns(it => new Account
                 {
                     is_guest = 0,
@@ -612,8 +618,9 @@ namespace Game.Core.EntityMgr
                     upwd = passwordHash,
                     unick = nickname
                 })
-                .Where(it => it.uid == accountId && it.is_guest == 1)
+                .Where(it => it.uid == uid && it.is_guest == 1)
                 .ExecuteCommand();
+        }
 
         private static Player LoadPlayerById(long playerId) =>
             DBService.Instance.GetGameInstance().Queryable<Player>()

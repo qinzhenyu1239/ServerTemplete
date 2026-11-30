@@ -1,6 +1,7 @@
 using Framework.Core.Net;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Auth;
+using Game.Core.GM_SignIn;
 using Game.Datas.DBEntities;
 using Game.Datas.Messages;
 using System;
@@ -95,8 +96,19 @@ namespace Game.Entries.Modules
                 return response;
             }
 
+            AutoSignInResult signIn = GM_SignInMgr.Instance.AutoSignIn(player.id);
+            if (signIn.Status != SignInStatus.Success)
+            {
+                response.status = (int)Respones.SystemErr;
+                response.errorMessage = "Automatic sign-in failed.";
+                SessionMgr.Instance.CloseAfterNextResponse(session);
+                return response;
+            }
+
             response.status = (int)Respones.OK;
             response.accountId = result.AccountId;
+            response.autoSignedNow = signIn.Created;
+            response.signInBusinessDate = signIn.BusinessDate.ToString("yyyy-MM-dd");
             return response;
         }
 

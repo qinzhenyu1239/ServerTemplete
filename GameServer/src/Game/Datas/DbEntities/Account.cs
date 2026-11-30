@@ -18,7 +18,7 @@ namespace Game.Datas.DBEntities
            /// Default:
            /// Nullable:False
            /// </summary>           
-           public long uid {get;set;}
+           public ulong uid {get;set;}
 
            /// <summary>
            /// Desc:玩家的昵称
@@ -102,7 +102,7 @@ namespace Game.Datas.DBEntities
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public int is_guest {get;set;}
+           public uint is_guest {get;set;}
 
            /// <summary>
            /// Desc:0正常，其他的根据需求来定

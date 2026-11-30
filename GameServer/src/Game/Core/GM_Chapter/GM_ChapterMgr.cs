@@ -122,7 +122,7 @@ namespace Game.Core.GM_Chapter
                                 battle_result = 0,
                                 highest_wave = 0,
                                 stamina_item_id = stage.StaminaItemId,
-                                stamina_cost = checked((int)stage.StaminaCost),
+                                stamina_cost = checked((uint)stage.StaminaCost),
                                 reward_json = null,
                                 started_at = now,
                                 settled_at = null,
@@ -361,7 +361,7 @@ namespace Game.Core.GM_Chapter
                             ItemGrantResult grant =
                                 GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
                             var inventory = new Dictionary<int, long>(grant.Quantities);
-                            long remainingTickets = ticket.quantity - 1;
+                            long remainingTickets = checked((long)ticket.quantity) - 1;
                             if (inventory.TryGetValue(SweepTicketItemId, out long grantedTickets))
                                 remainingTickets = grantedTickets;
                             inventory[SweepTicketItemId] = remainingTickets;

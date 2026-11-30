@@ -48,7 +48,8 @@ namespace Game.Core.GM_Item
             var rows = db.Queryable<Player_item>()
                 .Where(item => item.player_id == entity.uPlayer.playerInfo.id && item.affix_id == null)
                 .ToList();
-            entity.uItem.quantities = rows.ToDictionary(item => item.item_id, item => item.quantity);
+            entity.uItem.quantities = rows.ToDictionary(
+                item => item.item_id, item => checked((long)item.quantity));
             entity.uItem.usedItemIds = rows.Where(item => item.quantity > 0 && item.is_on_use)
                 .Select(item => item.item_id).ToHashSet();
         }
@@ -68,7 +69,7 @@ namespace Game.Core.GM_Item
             Dictionary<int, long> stored = db.Queryable<Player_item>()
                 .Where(item => item.player_id == playerId && item.affix_id == null && itemIds.Contains(item.item_id))
                 .ToList()
-                .ToDictionary(item => item.item_id, item => item.quantity);
+                .ToDictionary(item => item.item_id, item => checked((long)item.quantity));
             return itemIds.ToDictionary(
                 itemId => itemId,
                 itemId => stored.TryGetValue(itemId, out long value) ? value : 0);
@@ -140,7 +141,9 @@ namespace Game.Core.GM_Item
                 .Where(item => item.affix_id == null)
                 .Select(item => new PlayerItemSnapshot
                 {
-                    ItemId = item.item_id, Quantity = item.quantity, IsOnUse = item.is_on_use
+                    ItemId = item.item_id,
+                    Quantity = checked((long)item.quantity),
+                    IsOnUse = item.is_on_use
                 }).ToList();
             normalItems.AddRange(GM_GemMgr.Instance.GetInstancesForInventory(playerId).Select(gem =>
                 new PlayerItemSnapshot
@@ -230,7 +233,7 @@ namespace Game.Core.GM_Item
                 configuration,
                 new StaminaSettlementState
                 {
-                    Quantity = row.quantity,
+                    Quantity = checked((long)row.quantity),
                     SettledAtUtc = row.stamina_settled_at
                 },
                 nowUtc);

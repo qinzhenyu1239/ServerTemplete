@@ -25,21 +25,21 @@ namespace Game.Datas.DBEntities
            /// Default:
            /// Nullable:False
            /// </summary>           
-           public byte module_id {get;set;}
+           public short module_id {get;set;}
 
            /// <summary>
            /// Desc:编队ID：0-4
            /// Default:
            /// Nullable:False
            /// </summary>           
-           public byte formation_id {get;set;}
+           public short formation_id {get;set;}
 
            /// <summary>
            /// Desc:零基槽位序号
            /// Default:
            /// Nullable:False
            /// </summary>           
-           public byte slot_index {get;set;}
+           public short slot_index {get;set;}
 
            /// <summary>
            /// Desc:Character配置ID

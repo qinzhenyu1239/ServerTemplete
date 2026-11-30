@@ -39,7 +39,7 @@ namespace Game.Datas.DBEntities
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public byte star {get;set;}
+           public short star {get;set;}
 
     }
 }

@@ -30,8 +30,8 @@ public sealed class GachaSelectionTests
         GachaPoolDefinition pool = GachaTestData.CreatePool();
         var state = new Player_gacha_state
         {
-            small_pity_count = pool.SmallPityCount,
-            big_pity_count = pool.BigPityCount - 1
+            small_pity_count = checked((uint)pool.SmallPityCount),
+            big_pity_count = checked((uint)(pool.BigPityCount - 1))
         };
 
         int rarity = GM_GachaMgr.SelectRarityAtRoll(pool, state, 0);
@@ -45,8 +45,8 @@ public sealed class GachaSelectionTests
         GachaPoolDefinition pool = GachaTestData.CreatePool();
         var state = new Player_gacha_state
         {
-            small_pity_count = pool.SmallPityCount,
-            big_pity_count = pool.BigPityCount
+            small_pity_count = checked((uint)pool.SmallPityCount),
+            big_pity_count = checked((uint)pool.BigPityCount)
         };
 
         int rarity = GM_GachaMgr.SelectRarityAtRoll(pool, state, 0);
@@ -60,8 +60,8 @@ public sealed class GachaSelectionTests
         GachaPoolDefinition pool = GachaTestData.CreatePool();
         var state = new Player_gacha_state
         {
-            small_pity_count = pool.SmallPityCount - 1,
-            big_pity_count = pool.BigPityCount - 1
+            small_pity_count = checked((uint)(pool.SmallPityCount - 1)),
+            big_pity_count = checked((uint)(pool.BigPityCount - 1))
         };
 
         int rarity = GM_GachaMgr.SelectRarityAtRoll(pool, state, 0);

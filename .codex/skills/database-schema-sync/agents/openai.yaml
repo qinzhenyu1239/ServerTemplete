@@ -1,0 +1,4 @@
+interface:
+  display_name: "Database Schema Sync"
+  short_description: "Regenerate DB entities and align server/client logic"
+  default_prompt: "Use $database-schema-sync to apply this database change and update the server and Unity client safely."

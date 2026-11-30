@@ -213,7 +213,7 @@ public sealed class GachaManagerMySqlIntegrationTests
             Assert.Equal(100, entity.uItem.quantities[pool.DiamondItemId]);
             Assert.Contains(reward.CharacterId, entity.uCharacter.characterIds);
             Assert.Equal(0, entity.uCharacter.characterStars[reward.CharacterId]);
-            Assert.Equal(1, entity.uGacha.poolStates[pool.PoolId].total_draw_count);
+            Assert.Equal(1UL, entity.uGacha.poolStates[pool.PoolId].total_draw_count);
         }
         finally
         {

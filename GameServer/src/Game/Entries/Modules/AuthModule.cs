@@ -58,7 +58,7 @@ namespace Game.Entries.Modules
         {
             accountInfo.uface = account.uface;
             accountInfo.unick = account.unick;
-            accountInfo.isGuest = account.is_guest;
+            accountInfo.isGuest = checked((int)account.is_guest);
             accountInfo.uvip = account.uvip;
         }
 
@@ -90,10 +90,11 @@ namespace Game.Entries.Modules
             }
 
             response.status = (int)Respones.OK;
-            response.accountIdOrOpenId = account.uid;
+            long accountId = checked((long)account.uid);
+            response.accountIdOrOpenId = accountId;
             response.uinfo = new AccountInfo();
             CopyAccountInfo(account, response.uinfo);
-            response.accessToken = GM_AuthSessionMgr.Instance.CreateLoginSession(account.uid);
+            response.accessToken = GM_AuthSessionMgr.Instance.CreateLoginSession(accountId);
             return response;
         }
 
@@ -127,10 +128,11 @@ namespace Game.Entries.Modules
             }
 
             response.status = (int)Respones.OK;
-            response.accountIdOrOpenId = account.uid;
+            long accountId = checked((long)account.uid);
+            response.accountIdOrOpenId = accountId;
             response.uinfo = new AccountInfo();
             CopyAccountInfo(account, response.uinfo);
-            response.accessToken = GM_AuthSessionMgr.Instance.CreateLoginSession(account.uid);
+            response.accessToken = GM_AuthSessionMgr.Instance.CreateLoginSession(accountId);
             return response;
         }
 

@@ -32,7 +32,7 @@ namespace Game.Datas.DBEntities
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public short highest_wave {get;set;}
+           public ushort highest_wave {get;set;}
 
            /// <summary>
            /// Desc:首次通关时间，NULL表示尚未通关

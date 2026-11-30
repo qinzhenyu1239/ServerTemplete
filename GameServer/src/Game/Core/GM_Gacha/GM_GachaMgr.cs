@@ -71,11 +71,11 @@ namespace Game.Core.GM_Gacha
                 {
                     Status = GachaOperationStatus.Success,
                     PoolId = pool.PoolId,
-                    SmallPityCount = state.small_pity_count,
+                    SmallPityCount = checked((int)state.small_pity_count),
                     SmallPityMax = pool.SmallPityCount,
-                    BigPityCount = state.big_pity_count,
+                    BigPityCount = checked((int)state.big_pity_count),
                     BigPityMax = pool.BigPityCount,
-                    TotalDrawCount = state.total_draw_count,
+                    TotalDrawCount = checked((long)state.total_draw_count),
                     TicketItemId = pool.TicketItemId,
                     TicketQuantity = ticketQuantity,
                     DiamondItemId = pool.DiamondItemId,
@@ -201,7 +201,7 @@ namespace Game.Core.GM_Gacha
                         rarity = checked((byte)rarity),
                         is_new_character = isNewCharacter,
                         fragment_item_id = fragmentItemId,
-                        fragment_num = fragmentNum,
+                        fragment_num = checked((uint)fragmentNum),
                         small_pity_count = state.small_pity_count,
                         big_pity_count = state.big_pity_count,
                         created_at = DateTime.UtcNow
@@ -220,9 +220,9 @@ namespace Game.Core.GM_Gacha
                     UsedDiamondCount = usedDiamonds,
                     TicketQuantity = remainingTickets,
                     DiamondQuantity = remainingDiamonds,
-                    SmallPityCount = state.small_pity_count,
-                    BigPityCount = state.big_pity_count,
-                    TotalDrawCount = state.total_draw_count,
+                    SmallPityCount = checked((int)state.small_pity_count),
+                    BigPityCount = checked((int)state.big_pity_count),
+                    TotalDrawCount = checked((long)state.total_draw_count),
                     Rewards = results
                 };
                 if (operationId != null)
@@ -393,7 +393,7 @@ namespace Game.Core.GM_Gacha
                     new SugarParameter("@playerId", playerId),
                     new SugarParameter("@ticketItemId", ticketItemId),
                     new SugarParameter("@diamondItemId", diamondItemId))
-                .ToDictionary(item => item.item_id, item => item.quantity);
+                .ToDictionary(item => item.item_id, item => checked((long)item.quantity));
         }
 
         private static void DeductItem(SqlSugarClient db, long playerId, int itemId, long quantity)

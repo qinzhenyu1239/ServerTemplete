@@ -225,6 +225,12 @@ namespace Game.Datas.Messages
 
         [ProtoMember(3)]
         public string errorMessage;
+
+        [ProtoMember(4)]
+        public bool autoSignedNow;
+
+        [ProtoMember(5)]
+        public string signInBusinessDate;
     }
 
     [ProtoContract]

@@ -32,21 +32,21 @@ namespace Game.Datas.DBEntities
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public int small_pity_count {get;set;}
+           public uint small_pity_count {get;set;}
 
            /// <summary>
            /// Desc:
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public int big_pity_count {get;set;}
+           public uint big_pity_count {get;set;}
 
            /// <summary>
            /// Desc:
            /// Default:0
            /// Nullable:False
            /// </summary>           
-           public long total_draw_count {get;set;}
+           public ulong total_draw_count {get;set;}
 
     }
 }

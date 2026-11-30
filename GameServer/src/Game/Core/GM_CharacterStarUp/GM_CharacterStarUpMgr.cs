@@ -146,11 +146,12 @@ namespace Game.Core.GM_CharacterStarUp
                     }
 
                     Player_item item = LockItem(db, playerId, definition.PieceItemId);
-                    if (item.quantity < cost)
+                    long itemQuantity = checked((long)item.quantity);
+                    if (itemQuantity < cost)
                     {
                         CharacterStarUpResult result = CreateStarUpResult(CharacterStarUpStatus.FragmentNotEnough,
                             definition, targetStar, previousStar, previousStar, false, 0,
-                            item.quantity, operationId);
+                            itemQuantity, operationId);
                         FinishBusinessResult(db, playerId, operationId, result, false);
                         return result;
                     }
@@ -176,7 +177,7 @@ namespace Game.Core.GM_CharacterStarUp
                     if (characterAffected != 1)
                         throw new InvalidOperationException("Failed to update character star.");
 
-                    long remaining = item.quantity - cost;
+                    long remaining = itemQuantity - cost;
                     CharacterStarUpResult success = CreateStarUpResult(CharacterStarUpStatus.Success,
                         definition, targetStar, previousStar, targetStar, true, cost, remaining, operationId);
                     FinishBusinessResult(db, playerId, operationId, success, true);
@@ -211,7 +212,8 @@ namespace Game.Core.GM_CharacterStarUp
                 .Where(character => character.player_id == entity.uPlayer.playerInfo.id)
                 .ToList();
             entity.uCharacter.characterIds = characters.Select(row => row.character_id).ToHashSet();
-            entity.uCharacter.characterStars = characters.ToDictionary(row => row.character_id, row => row.star);
+            entity.uCharacter.characterStars = characters.ToDictionary(
+                row => row.character_id, row => checked((byte)row.star));
         }
 
         private CharacterInfoSnapshot GetCharacterState(long playerId, int characterId)
@@ -234,7 +236,7 @@ namespace Game.Core.GM_CharacterStarUp
                 .First();
             return character == null
                 ? null
-                : new CharacterInfoSnapshot { Star = character.star };
+                : new CharacterInfoSnapshot { Star = checked((byte)character.star) };
         }
 
         private static CharacterStarUpInfoResult CreateInfoError(
@@ -335,7 +337,7 @@ namespace Game.Core.GM_CharacterStarUp
             Player_item item = db.Queryable<Player_item>()
                 .Where(item => item.player_id == playerId && item.item_id == itemId)
                 .First();
-            return item?.quantity ?? 0;
+            return item == null ? 0 : checked((long)item.quantity);
         }
 
         private static void SyncCommittedComponents(

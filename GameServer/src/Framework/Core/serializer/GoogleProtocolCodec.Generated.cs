@@ -515,6 +515,30 @@ namespace Framework.Core.Serializer
                 {
                     WriteResPurchaseShopProduct(output, value123);
                 }
+                else if (source is ReqGetSignInState value136)
+                {
+                    WriteReqGetSignInState(output, value136);
+                }
+                else if (source is ResGetSignInState value137)
+                {
+                    WriteResGetSignInState(output, value137);
+                }
+                else if (source is ReqMakeUpSignIn value138)
+                {
+                    WriteReqMakeUpSignIn(output, value138);
+                }
+                else if (source is ResMakeUpSignIn value139)
+                {
+                    WriteResMakeUpSignIn(output, value139);
+                }
+                else if (source is ReqClaimTotalSignIn value140)
+                {
+                    WriteReqClaimTotalSignIn(output, value140);
+                }
+                else if (source is ResClaimTotalSignIn value141)
+                {
+                    WriteResClaimTotalSignIn(output, value141);
+                }
                 else if (source is ReqTestUpdateGooods value125)
                 {
                     WriteReqTestUpdateGooods(output, value125);
@@ -698,6 +722,12 @@ namespace Framework.Core.Serializer
                 else if (messageType == typeof(ResGetShopList)) message = ReadResGetShopList(input);
                 else if (messageType == typeof(ReqPurchaseShopProduct)) message = ReadReqPurchaseShopProduct(input);
                 else if (messageType == typeof(ResPurchaseShopProduct)) message = ReadResPurchaseShopProduct(input);
+                else if (messageType == typeof(ReqGetSignInState)) message = ReadReqGetSignInState(input);
+                else if (messageType == typeof(ResGetSignInState)) message = ReadResGetSignInState(input);
+                else if (messageType == typeof(ReqMakeUpSignIn)) message = ReadReqMakeUpSignIn(input);
+                else if (messageType == typeof(ResMakeUpSignIn)) message = ReadResMakeUpSignIn(input);
+                else if (messageType == typeof(ReqClaimTotalSignIn)) message = ReadReqClaimTotalSignIn(input);
+                else if (messageType == typeof(ResClaimTotalSignIn)) message = ReadResClaimTotalSignIn(input);
                 else if (messageType == typeof(ReqTestUpdateGooods)) message = ReadReqTestUpdateGooods(input);
                 else if (messageType == typeof(ReqTestLogicCmdEcho)) message = ReadReqTestLogicCmdEcho(input);
                 else if (messageType == typeof(ResTestUpdateGoods)) message = ReadResTestUpdateGoods(input);
@@ -1431,6 +1461,13 @@ namespace Framework.Core.Serializer
                 output.WriteTag(3, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.errorMessage);
             }
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteBool(message.autoSignedNow);
+            if (message.signInBusinessDate != null)
+            {
+                output.WriteTag(5, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.signInBusinessDate);
+            }
         }
 
         private static ResGameAuthenticate ReadResGameAuthenticate(CodedInputStream input)
@@ -1450,6 +1487,12 @@ namespace Framework.Core.Serializer
                     case 3:
                         message.errorMessage = input.ReadString();
                         break;
+                    case 4:
+                        message.autoSignedNow = input.ReadBool();
+                        break;
+                    case 5:
+                        message.signInBusinessDate = input.ReadString();
+                        break;
                     default:
                         input.SkipLastField();
                         break;
@@ -1466,6 +1509,9 @@ namespace Framework.Core.Serializer
             size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt64Size(message.accountId);
             if (message.errorMessage != null)
                 size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            size += CodedOutputStream.ComputeTagSize(4) + 1;
+            if (message.signInBusinessDate != null)
+                size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeStringSize(message.signInBusinessDate);
             return size;
         }
 
@@ -9431,6 +9477,579 @@ namespace Framework.Core.Serializer
                 {
                     int childSize = ComputeSizeShopItemBalanceMessage(message.itemBalances[index]);
                     size += CodedOutputStream.ComputeTagSize(7) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            return size;
+        }
+
+        private static void WriteSignInRewardMessage(CodedOutputStream output, SignInRewardMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.itemId);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt64(message.quantity);
+        }
+
+        private static SignInRewardMessage ReadSignInRewardMessage(CodedInputStream input)
+        {
+            var message = new SignInRewardMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.quantity = input.ReadInt64();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeSignInRewardMessage(SignInRewardMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt64Size(message.quantity);
+            return size;
+        }
+
+        private static void WriteSignInItemBalanceMessage(CodedOutputStream output, SignInItemBalanceMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.itemId);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt64(message.quantity);
+        }
+
+        private static SignInItemBalanceMessage ReadSignInItemBalanceMessage(CodedInputStream input)
+        {
+            var message = new SignInItemBalanceMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.itemId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.quantity = input.ReadInt64();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeSignInItemBalanceMessage(SignInItemBalanceMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.itemId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt64Size(message.quantity);
+            return size;
+        }
+
+        private static void WriteSignInMilestoneMessage(CodedOutputStream output, SignInMilestoneMessage message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.configId);
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.totalDays);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt32(message.claimStatus);
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt64(message.unlockedAtUnix);
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt64(message.claimedAtUnix);
+        }
+
+        private static SignInMilestoneMessage ReadSignInMilestoneMessage(CodedInputStream input)
+        {
+            var message = new SignInMilestoneMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.configId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.totalDays = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.claimStatus = input.ReadInt32();
+                        break;
+                    case 4:
+                        message.unlockedAtUnix = input.ReadInt64();
+                        break;
+                    case 5:
+                        message.claimedAtUnix = input.ReadInt64();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeSignInMilestoneMessage(SignInMilestoneMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.configId);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.totalDays);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt32Size(message.claimStatus);
+            size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt64Size(message.unlockedAtUnix);
+            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt64Size(message.claimedAtUnix);
+            return size;
+        }
+
+        private static void WriteSignInStateMessage(CodedOutputStream output, SignInStateMessage message)
+        {
+            if (message.businessDate != null)
+            {
+                output.WriteTag(1, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.businessDate);
+            }
+            output.WriteTag(2, WireFormat.WireType.Varint);
+            output.WriteInt32(message.year);
+            output.WriteTag(3, WireFormat.WireType.Varint);
+            output.WriteInt32(message.month);
+            if (message.signedDays != null)
+            {
+                for (int index = 0; index < message.signedDays.Count; index++)
+                {
+                    output.WriteTag(4, WireFormat.WireType.Varint);
+                    output.WriteInt32(message.signedDays[index]);
+                }
+            }
+            output.WriteTag(5, WireFormat.WireType.Varint);
+            output.WriteInt64(message.lifetimeTotalDays);
+            if (message.milestones != null)
+            {
+                for (int index = 0; index < message.milestones.Count; index++)
+                {
+                    WriteMessage(output, 6, message.milestones[index], WriteSignInMilestoneMessage, ComputeSizeSignInMilestoneMessage);
+                }
+            }
+        }
+
+        private static SignInStateMessage ReadSignInStateMessage(CodedInputStream input)
+        {
+            var message = new SignInStateMessage();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.businessDate = input.ReadString();
+                        break;
+                    case 2:
+                        message.year = input.ReadInt32();
+                        break;
+                    case 3:
+                        message.month = input.ReadInt32();
+                        break;
+                    case 4:
+                        if (WireFormat.GetTagWireType(tag) == WireFormat.WireType.LengthDelimited)
+                        {
+                            var packedInput = new CodedInputStream(input.ReadBytes().ToByteArray());
+                            while (!packedInput.IsAtEnd)
+                                message.signedDays.Add(packedInput.ReadInt32());
+                        }
+                        else
+                        {
+                            message.signedDays.Add(input.ReadInt32());
+                        }
+                        break;
+                    case 5:
+                        message.lifetimeTotalDays = input.ReadInt64();
+                        break;
+                    case 6:
+                        message.milestones.Add(ReadMessage(input, ReadSignInMilestoneMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeSignInStateMessage(SignInStateMessage message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            if (message.businessDate != null)
+                size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeStringSize(message.businessDate);
+            size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeInt32Size(message.year);
+            size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeInt32Size(message.month);
+            if (message.signedDays != null)
+            {
+                for (int index = 0; index < message.signedDays.Count; index++)
+                    size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeInt32Size(message.signedDays[index]);
+            }
+            size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt64Size(message.lifetimeTotalDays);
+            if (message.milestones != null)
+            {
+                for (int index = 0; index < message.milestones.Count; index++)
+                {
+                    int childSize = ComputeSizeSignInMilestoneMessage(message.milestones[index]);
+                    size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            return size;
+        }
+
+        private static void WriteReqGetSignInState(CodedOutputStream output, ReqGetSignInState message)
+        {
+        }
+
+        private static ReqGetSignInState ReadReqGetSignInState(CodedInputStream input)
+        {
+            var message = new ReqGetSignInState();
+            while (input.ReadTag() != 0)
+                input.SkipLastField();
+            return message;
+        }
+
+        private static void WriteResGetSignInState(CodedOutputStream output, ResGetSignInState message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            WriteMessage(output, 3, message.state, WriteSignInStateMessage, ComputeSizeSignInStateMessage);
+        }
+
+        private static ResGetSignInState ReadResGetSignInState(CodedInputStream input)
+        {
+            var message = new ResGetSignInState();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.state = ReadMessage(input, ReadSignInStateMessage);
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static void WriteReqMakeUpSignIn(CodedOutputStream output, ReqMakeUpSignIn message)
+        {
+            if (message.targetDate != null)
+            {
+                output.WriteTag(1, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.targetDate);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+        }
+
+        private static ReqMakeUpSignIn ReadReqMakeUpSignIn(CodedInputStream input)
+        {
+            var message = new ReqMakeUpSignIn();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.targetDate = input.ReadString();
+                        break;
+                    case 2:
+                        message.operationId = input.ReadString();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static void WriteResMakeUpSignIn(CodedOutputStream output, ResMakeUpSignIn message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            WriteMessage(output, 4, message.state, WriteSignInStateMessage, ComputeSizeSignInStateMessage);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                    WriteMessage(output, 5, message.rewards[index], WriteSignInRewardMessage, ComputeSizeSignInRewardMessage);
+            }
+            if (message.itemBalances != null)
+            {
+                for (int index = 0; index < message.itemBalances.Count; index++)
+                    WriteMessage(output, 6, message.itemBalances[index], WriteSignInItemBalanceMessage, ComputeSizeSignInItemBalanceMessage);
+            }
+        }
+
+        private static ResMakeUpSignIn ReadResMakeUpSignIn(CodedInputStream input)
+        {
+            var message = new ResMakeUpSignIn();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.state = ReadMessage(input, ReadSignInStateMessage);
+                        break;
+                    case 5:
+                        message.rewards.Add(ReadMessage(input, ReadSignInRewardMessage));
+                        break;
+                    case 6:
+                        message.itemBalances.Add(ReadMessage(input, ReadSignInItemBalanceMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static void WriteReqClaimTotalSignIn(CodedOutputStream output, ReqClaimTotalSignIn message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.milestoneId);
+            if (message.operationId != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+        }
+
+        private static ReqClaimTotalSignIn ReadReqClaimTotalSignIn(CodedInputStream input)
+        {
+            var message = new ReqClaimTotalSignIn();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.milestoneId = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.operationId = input.ReadString();
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static void WriteResClaimTotalSignIn(CodedOutputStream output, ResClaimTotalSignIn message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            WriteMessage(output, 4, message.state, WriteSignInStateMessage, ComputeSizeSignInStateMessage);
+            if (message.rewards != null)
+            {
+                for (int index = 0; index < message.rewards.Count; index++)
+                    WriteMessage(output, 5, message.rewards[index], WriteSignInRewardMessage, ComputeSizeSignInRewardMessage);
+            }
+            if (message.itemBalances != null)
+            {
+                for (int index = 0; index < message.itemBalances.Count; index++)
+                    WriteMessage(output, 6, message.itemBalances[index], WriteSignInItemBalanceMessage, ComputeSizeSignInItemBalanceMessage);
+            }
+        }
+
+        private static ResClaimTotalSignIn ReadResClaimTotalSignIn(CodedInputStream input)
+        {
+            var message = new ResClaimTotalSignIn();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.state = ReadMessage(input, ReadSignInStateMessage);
+                        break;
+                    case 5:
+                        message.rewards.Add(ReadMessage(input, ReadSignInRewardMessage));
+                        break;
+                    case 6:
+                        message.itemBalances.Add(ReadMessage(input, ReadSignInItemBalanceMessage));
+                        break;
+                    default:
+                        input.SkipLastField();
+                        break;
+                }
+            }
+            return message;
+        }
+
+        private static int ComputeSizeReqGetSignInState(ReqGetSignInState message) => 0;
+
+        private static int ComputeSizeResGetSignInState(ResGetSignInState message)
+        {
+            if (message == null) return 0;
+            int size = CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.state != null)
+            {
+                int childSize = ComputeSizeSignInStateMessage(message.state);
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            return size;
+        }
+
+        private static int ComputeSizeReqMakeUpSignIn(ReqMakeUpSignIn message)
+        {
+            if (message == null) return 0;
+            int size = 0;
+            if (message.targetDate != null)
+                size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeStringSize(message.targetDate);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.operationId);
+            return size;
+        }
+
+        private static int ComputeSizeResMakeUpSignIn(ResMakeUpSignIn message)
+        {
+            if (message == null) return 0;
+            int size = CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            if (message.state != null)
+            {
+                int childSize = ComputeSizeSignInStateMessage(message.state);
+                size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            if (message.rewards != null)
+            {
+                foreach (SignInRewardMessage reward in message.rewards)
+                {
+                    int childSize = ComputeSizeSignInRewardMessage(reward);
+                    size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            if (message.itemBalances != null)
+            {
+                foreach (SignInItemBalanceMessage balance in message.itemBalances)
+                {
+                    int childSize = ComputeSizeSignInItemBalanceMessage(balance);
+                    size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            return size;
+        }
+
+        private static int ComputeSizeReqClaimTotalSignIn(ReqClaimTotalSignIn message)
+        {
+            if (message == null) return 0;
+            int size = CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.milestoneId);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.operationId);
+            return size;
+        }
+
+        private static int ComputeSizeResClaimTotalSignIn(ResClaimTotalSignIn message)
+        {
+            if (message == null) return 0;
+            int size = CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
+            if (message.errorMessage != null)
+                size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.operationId != null)
+                size += CodedOutputStream.ComputeTagSize(3) + CodedOutputStream.ComputeStringSize(message.operationId);
+            if (message.state != null)
+            {
+                int childSize = ComputeSizeSignInStateMessage(message.state);
+                size += CodedOutputStream.ComputeTagSize(4) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            if (message.rewards != null)
+            {
+                foreach (SignInRewardMessage reward in message.rewards)
+                {
+                    int childSize = ComputeSizeSignInRewardMessage(reward);
+                    size += CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+                }
+            }
+            if (message.itemBalances != null)
+            {
+                foreach (SignInItemBalanceMessage balance in message.itemBalances)
+                {
+                    int childSize = ComputeSizeSignInItemBalanceMessage(balance);
+                    size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
                 }
             }
             return size;
