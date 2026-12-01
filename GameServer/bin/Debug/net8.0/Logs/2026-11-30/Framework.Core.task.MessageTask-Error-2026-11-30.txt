@@ -1,0 +1,56 @@
+[2026-11-30 18:19:59.6933] message task execute failed: handler=Game.Entries.Controllers.GameAuthController.DoReqGameAuthenticate, accountId=120831154864537600, playerId=0, requestId=1, routeTag=0
+System.Reflection.TargetInvocationException: Exception has been thrown by the target of an invocation.
+ ---> MySqlConnector.MySqlException (0x80004005): Unknown column 'towerStage' in 'field list'
+   at MySqlConnector.Core.ResultSet.ReadResultSetHeaderAsync(IOBehavior ioBehavior) in /_/src/MySqlConnector/Core/ResultSet.cs:line 43
+   at MySqlConnector.MySqlDataReader.ActivateResultSet(CancellationToken cancellationToken) in /_/src/MySqlConnector/MySqlDataReader.cs:line 130
+   at MySqlConnector.MySqlDataReader.CreateAsync(CommandListPosition commandListPosition, ICommandPayloadCreator payloadCreator, IDictionary`2 cachedProcedures, IMySqlCommand command, CommandBehavior behavior, Activity activity, IOBehavior ioBehavior, CancellationToken cancellationToken) in /_/src/MySqlConnector/MySqlDataReader.cs:line 468
+   at MySqlConnector.Core.CommandExecutor.ExecuteReaderAsync(IReadOnlyList`1 commands, ICommandPayloadCreator payloadCreator, CommandBehavior behavior, Activity activity, IOBehavior ioBehavior, CancellationToken cancellationToken) in /_/src/MySqlConnector/Core/CommandExecutor.cs:line 56
+   at MySqlConnector.MySqlCommand.ExecuteReaderAsync(CommandBehavior behavior, IOBehavior ioBehavior, CancellationToken cancellationToken) in /_/src/MySqlConnector/MySqlCommand.cs:line 344
+   at MySqlConnector.MySqlCommand.ExecuteDbDataReader(CommandBehavior behavior) in /_/src/MySqlConnector/MySqlCommand.cs:line 278
+   at SqlSugar.AdoProvider.GetDataReader(String sql, SugarParameter[] parameters)
+   at SqlSugar.QueryableProvider`1.GetData[TResult](KeyValuePair`2 sqlObj)
+   at SqlSugar.QueryableProvider`1._ToList[TResult]()
+   at SqlSugar.QueryableProvider`1.ToList()
+   at SqlSugar.QueryableProvider`1.First()
+   at SqlSugar.QueryableProvider`1.First(Expression`1 expression)
+   at Game.Core.EntityMgr.GM_AccountEntityMgr.LoadPlayerByAccountId(Int64 accountId) in D:\CSharpGameServer\GameServer\src\Game\Core\EntityMgr\GM_AccountEntityMgr.cs:line 630
+   at Game.Core.EntityMgr.GM_AccountEntityMgr.GetPlayerByAccountId(Int64 accountId, Int32 job) in D:\CSharpGameServer\GameServer\src\Game\Core\EntityMgr\GM_AccountEntityMgr.cs:line 328
+   at Game.Core.EntityMgr.GM_AccountEntityMgr.GetOrCreatePlayer(Int64 accountId, PlayerCreationCommand command) in D:\CSharpGameServer\GameServer\src\Game\Core\EntityMgr\GM_AccountEntityMgr.cs:line 336
+   at Game.Entries.Modules.GameAuthModule.HandlerReqGameAuthenticate(IdSession session, ReqGameAuthenticate request) in D:\CSharpGameServer\GameServer\src\Game\Entries\Modules\GameAuthModule.cs:line 70
+   at Game.Entries.Controllers.GameAuthController.DoReqGameAuthenticate(IdSession session, ReqGameAuthenticate request) in D:\CSharpGameServer\GameServer\src\Game\Entries\Controllers\GameAuthController.cs:line 13
+   at InvokeStub_GameAuthController.DoReqGameAuthenticate(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   --- End of inner exception stack trace ---
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.Reflection.MethodBase.Invoke(Object obj, Object[] parameters)
+   at Framework.Core.task.MessageTask.DoAction() in D:\CSharpGameServer\GameServer\src\Framework\Core\task\MessageTask.cs:line 44 Exception has been thrown by the target of an invocation. 
+ TaskWorkerPool.ThreadRun => TaskWorkerPool.ExecuteTask => MessageTask.DoAction 
+
+[2026-11-30 18:20:10.1267] message task execute failed: handler=Game.Entries.Controllers.GameAuthController.DoReqGameAuthenticate, accountId=120831154864537600, playerId=0, requestId=2, routeTag=0
+System.Reflection.TargetInvocationException: Exception has been thrown by the target of an invocation.
+ ---> MySqlConnector.MySqlException (0x80004005): Unknown column 'towerStage' in 'field list'
+   at MySqlConnector.Core.ResultSet.ReadResultSetHeaderAsync(IOBehavior ioBehavior) in /_/src/MySqlConnector/Core/ResultSet.cs:line 43
+   at MySqlConnector.MySqlDataReader.ActivateResultSet(CancellationToken cancellationToken) in /_/src/MySqlConnector/MySqlDataReader.cs:line 130
+   at MySqlConnector.MySqlDataReader.CreateAsync(CommandListPosition commandListPosition, ICommandPayloadCreator payloadCreator, IDictionary`2 cachedProcedures, IMySqlCommand command, CommandBehavior behavior, Activity activity, IOBehavior ioBehavior, CancellationToken cancellationToken) in /_/src/MySqlConnector/MySqlDataReader.cs:line 468
+   at MySqlConnector.Core.CommandExecutor.ExecuteReaderAsync(IReadOnlyList`1 commands, ICommandPayloadCreator payloadCreator, CommandBehavior behavior, Activity activity, IOBehavior ioBehavior, CancellationToken cancellationToken) in /_/src/MySqlConnector/Core/CommandExecutor.cs:line 56
+   at MySqlConnector.MySqlCommand.ExecuteReaderAsync(CommandBehavior behavior, IOBehavior ioBehavior, CancellationToken cancellationToken) in /_/src/MySqlConnector/MySqlCommand.cs:line 344
+   at MySqlConnector.MySqlCommand.ExecuteDbDataReader(CommandBehavior behavior) in /_/src/MySqlConnector/MySqlCommand.cs:line 278
+   at SqlSugar.AdoProvider.GetDataReader(String sql, SugarParameter[] parameters)
+   at SqlSugar.QueryableProvider`1.GetData[TResult](KeyValuePair`2 sqlObj)
+   at SqlSugar.QueryableProvider`1._ToList[TResult]()
+   at SqlSugar.QueryableProvider`1.ToList()
+   at SqlSugar.QueryableProvider`1.First()
+   at SqlSugar.QueryableProvider`1.First(Expression`1 expression)
+   at Game.Core.EntityMgr.GM_AccountEntityMgr.LoadPlayerByAccountId(Int64 accountId) in D:\CSharpGameServer\GameServer\src\Game\Core\EntityMgr\GM_AccountEntityMgr.cs:line 630
+   at Game.Core.EntityMgr.GM_AccountEntityMgr.GetPlayerByAccountId(Int64 accountId, Int32 job) in D:\CSharpGameServer\GameServer\src\Game\Core\EntityMgr\GM_AccountEntityMgr.cs:line 328
+   at Game.Core.EntityMgr.GM_AccountEntityMgr.GetOrCreatePlayer(Int64 accountId, PlayerCreationCommand command) in D:\CSharpGameServer\GameServer\src\Game\Core\EntityMgr\GM_AccountEntityMgr.cs:line 336
+   at Game.Entries.Modules.GameAuthModule.HandlerReqGameAuthenticate(IdSession session, ReqGameAuthenticate request) in D:\CSharpGameServer\GameServer\src\Game\Entries\Modules\GameAuthModule.cs:line 70
+   at Game.Entries.Controllers.GameAuthController.DoReqGameAuthenticate(IdSession session, ReqGameAuthenticate request) in D:\CSharpGameServer\GameServer\src\Game\Entries\Controllers\GameAuthController.cs:line 13
+   at InvokeStub_GameAuthController.DoReqGameAuthenticate(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   --- End of inner exception stack trace ---
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.Reflection.MethodBase.Invoke(Object obj, Object[] parameters)
+   at Framework.Core.task.MessageTask.DoAction() in D:\CSharpGameServer\GameServer\src\Framework\Core\task\MessageTask.cs:line 44 Exception has been thrown by the target of an invocation. 
+ TaskWorkerPool.ThreadRun => TaskWorkerPool.ExecuteTask => MessageTask.DoAction 
+

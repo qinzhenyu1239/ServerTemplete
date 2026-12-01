@@ -3,6 +3,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
+    <!-- Legacy third-party pathfinding/litjson sources intentionally contain dead compatibility code. -->
+    <NoWarn>$(NoWarn);CS3021;CS0162;CS0168;CS0414</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

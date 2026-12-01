@@ -24,11 +24,14 @@ D:\Publish\GameServer-win-x64\Configs\Csvs\PhysicalPower.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\RedDotConfig.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\ServerDirectConnConfig.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\Shop.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\SignReward.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\SkillAConfig.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\SkillBConfig.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\Stagedrop.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\StarLevel.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\Sweepdrop.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\TotalSignIn.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\TowerSeason.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\Trap.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\WeaponGoods.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\WearGoods.csv

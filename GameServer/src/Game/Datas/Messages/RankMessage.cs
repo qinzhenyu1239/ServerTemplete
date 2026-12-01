@@ -19,7 +19,7 @@ namespace Game.Datas.Messages
         public string unick;
 
         [ProtoMember(2, IsRequired = true)]
-        public int value;
+        public int highestFloor;
 
         [ProtoMember(3)]
         public int uface;
@@ -28,10 +28,13 @@ namespace Game.Datas.Messages
         public long playerId;
 
         [ProtoMember(5)]
-        public long createTime;
+        public long reachedAtUnix;
 
         [ProtoMember(6)]
         public int rankNo;
+
+        [ProtoIgnore] public int value { get => highestFloor; set => highestFloor = value; }
+        [ProtoIgnore] public long createTime { get => reachedAtUnix; set => reachedAtUnix = value; }
     }
 
     [ProtoContract]
@@ -55,5 +58,20 @@ namespace Game.Datas.Messages
 
         [ProtoMember(6)]
         public string errorMessage;
+
+        [ProtoMember(7)]
+        public RankItem self;
+
+        [ProtoMember(8)]
+        public int seasonId;
+
+        [ProtoMember(9)]
+        public string seasonName;
+
+        [ProtoMember(10)]
+        public long seasonEndAtUnix;
+
+        [ProtoMember(11)]
+        public long seasonRemainingSeconds;
     }
 }

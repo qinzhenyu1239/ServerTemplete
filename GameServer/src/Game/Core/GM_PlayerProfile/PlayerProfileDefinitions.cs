@@ -11,7 +11,8 @@ namespace Game.Core.GM_PlayerProfile
         public int BaseLevel { get; init; }
         public int MainStage { get; init; }
         public int ResonanceLevel { get; init; }
-        public int TowerStage { get; init; }
+        public int TowerHighestFloor { get; init; }
+        public int TowerSeasonId { get; init; }
         public long PlayerId { get; init; }
         public int AvatarId { get; init; }
         public string Name { get; init; }

@@ -5,6 +5,7 @@ using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
 using Game.Core.GM_PlayerProfile;
+using Game.Core.GM_Tower;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
 using SqlSugar;
@@ -42,19 +43,23 @@ namespace Game.Core.GM_Shop
                 PlayerBasicInfoResult profile = GM_PlayerProfileMgr.Instance.GetBasicInfo(playerId);
                 if (profile.Status != PlayerProfileStatus.Success)
                     return new ShopSnapshotResult { Status = ShopStatus.Failed };
+                DateTime now = DateTime.UtcNow;
+                int? seasonId = GM_TowerMgr.Instance.GetCurrentSeason(now)?.SeasonId;
+                int towerHighestFloor = profile.Info.TowerSeasonId == seasonId ? profile.Info.TowerHighestFloor : 0;
+                var availableProducts = products.Where(p => p.IsInSeason(seasonId) &&
+                    (!p.CloseUtc.HasValue || now < p.CloseUtc.Value)).ToList();
                 IReadOnlyDictionary<int, Player_shop_product_state> states = ReadProductStates(playerId);
-                int[] itemIds = products.SelectMany(p => new[] { p.ShowCurrencyItemId, p.CostItemId })
+                int[] itemIds = availableProducts.SelectMany(p => new[] { p.ShowCurrencyItemId, p.CostItemId })
                     .Where(id => id > 0).Distinct().ToArray();
                 Dictionary<int, long> balances = GM_ItemMgr.Instance.GetQuantities(playerId, itemIds);
-                DateTime now = DateTime.UtcNow;
                 return new ShopSnapshotResult
                 {
                     Status = ShopStatus.Success,
                     ServerUtc = now,
-                    Products = products.Where(p => !p.CloseUtc.HasValue || now < p.CloseUtc.Value)
+                    Products = availableProducts
                         .OrderBy(p => p.ShopType).ThenBy(p => p.Sort).ThenBy(p => p.ProductId)
                         .Select(p => BuildSnapshot(p, states.TryGetValue(p.ProductId, out var state) ? state : null,
-                            profile.Info.TowerStage, now)).ToList(),
+                            towerHighestFloor, now)).ToList(),
                     ItemBalances = balances
                 };
             }
@@ -98,16 +103,20 @@ namespace Game.Core.GM_Shop
                 Player player = db.Ado.SqlQuery<Player>("SELECT * FROM player WHERE id=@id FOR UPDATE",
                     new SugarParameter("@id", command.PlayerId)).SingleOrDefault();
                 if (player == null) return Rollback(ShopStatus.Failed);
-
                 string hash = OperationRequestHasher.Compute(command.Product.ProductId, command.PurchaseCount);
                 ShopPurchaseResult previous = ShopOperationRepository.Instance.TryBegin(db, command, hash);
                 if (previous != null) { db.Ado.CommitTran(); transaction = false; return previous; }
 
                 DateTime now = db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single();
                 ShopProductDefinition product = command.Product;
-                if (now < product.OpenUtc || product.CloseUtc.HasValue && now >= product.CloseUtc.Value)
+                int? seasonId = GM_TowerMgr.Instance.GetCurrentSeason(now)?.SeasonId;
+                if (!product.IsInSeason(seasonId) ||
+                    now < product.OpenUtc || product.CloseUtc.HasValue && now >= product.CloseUtc.Value)
                     return CompleteFailure(ShopStatus.Unavailable);
-                if (product.TaskType == 1 && player.towerStage < product.TaskValue)
+                int towerHighestFloor = product.TaskType == 1
+                    ? GM_TowerMgr.Instance.GetSnapshot(command.PlayerId, now).Progress?.HighestFloor ?? 0
+                    : 0;
+                if (product.TaskType == 1 && towerHighestFloor < product.TaskValue)
                     return CompleteFailure(ShopStatus.Locked);
                 if (product.PayType == 2 || product.PayType == 5)
                     return CompleteFailure(ShopStatus.PaymentUnsupported);
@@ -175,7 +184,7 @@ namespace Game.Core.GM_Shop
                 var result = new ShopPurchaseResult
                 {
                     Status = ShopStatus.Success, OperationId = command.OperationId, PurchaseId = purchaseId,
-                    Product = BuildSnapshot(product, state, player.towerStage, now),
+                    Product = BuildSnapshot(product, state, towerHighestFloor, now),
                     Rewards = new Dictionary<int, long>(grant.Rewards), ItemBalances = balances
                 };
                 ShopOperationRepository.Instance.Complete(db, command, result);
@@ -220,7 +229,7 @@ namespace Game.Core.GM_Shop
         }
 
         private static ShopProductSnapshot BuildSnapshot(
-            ShopProductDefinition product, Player_shop_product_state state, int towerStage, DateTime now)
+            ShopProductDefinition product, Player_shop_product_state state, int towerHighestFloor, DateTime now)
         {
             ShopPeriod period = ShopPeriodCalculator.GetPeriod(product, now);
             long periodCount = state?.period_start_utc == period.StartUtc
@@ -229,7 +238,7 @@ namespace Game.Core.GM_Shop
             ShopAvailability availability;
             string text;
             if (now < product.OpenUtc) { availability = ShopAvailability.NotOpen; text = "尚未开放"; }
-            else if (product.TaskType == 1 && towerStage < product.TaskValue) { availability = ShopAvailability.Locked; text = product.LockText; }
+            else if (product.TaskType == 1 && towerHighestFloor < product.TaskValue) { availability = ShopAvailability.Locked; text = product.LockText; }
             else if (product.PayType is 2 or 5) { availability = ShopAvailability.PaymentUnsupported; text = "暂未开放"; }
             else if (product.PeriodLimit > 0 && periodCount >= product.PeriodLimit || product.LifetimeLimit > 0 && lifetimeCount >= product.LifetimeLimit)
             { availability = ShopAvailability.SoldOut; text = "已售罄"; }

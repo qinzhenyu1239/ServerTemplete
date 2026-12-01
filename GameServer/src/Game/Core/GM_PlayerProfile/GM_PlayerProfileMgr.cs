@@ -2,6 +2,7 @@ using System;
 using Framework.Core.Concurrency;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
+using Game.Core.GM_Tower;
 using Game.Datas.DBEntities;
 using SqlSugar;
 
@@ -52,16 +53,21 @@ namespace Game.Core.GM_PlayerProfile
             }
         }
         private static PlayerBasicInfoResult Result(PlayerProfileStatus status) => new PlayerBasicInfoResult { Status = status };
-        private static PlayerBasicInfoResult Success(Player player) => new PlayerBasicInfoResult
+        private static PlayerBasicInfoResult Success(Player player)
         {
-            Status = PlayerProfileStatus.Success,
-            Info = new PlayerBasicInfoSnapshot
+            TowerProgressSnapshot tower = GM_TowerMgr.Instance.GetSnapshot(player.id).Progress;
+            return new PlayerBasicInfoResult
             {
-                PlayerId = player.id, Name = player.name ?? string.Empty, AvatarId = player.avatarId, CreateTime = player.createTime,
-                BaseLevel = player.baseLevel, MainStage = player.mainStage, ResonanceLevel = player.resonanceLevel, TowerStage = player.towerStage,
-                Signature = string.Empty, DisplayAchievementIds = new int[7], DisplayCharacterIds = new long[6]
-            }
-        };
+                Status = PlayerProfileStatus.Success,
+                Info = new PlayerBasicInfoSnapshot
+                {
+                    PlayerId = player.id, Name = player.name ?? string.Empty, AvatarId = player.avatarId, CreateTime = player.createTime,
+                    BaseLevel = player.baseLevel, MainStage = player.mainStage, ResonanceLevel = player.resonanceLevel,
+                    TowerHighestFloor = tower?.HighestFloor ?? 0, TowerSeasonId = tower?.SeasonId ?? 0,
+                    Signature = string.Empty, DisplayAchievementIds = new int[7], DisplayCharacterIds = new long[6]
+                }
+            };
+        }
         private static Player ReadPlayer(long playerId)
         {
             if (playerId <= 0) return null;

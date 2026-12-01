@@ -37,13 +37,13 @@ public sealed class ShopMySqlIntegrationTests
             await Execute(db,
                 "CREATE TABLE player(id BIGINT PRIMARY KEY,accountId BIGINT NOT NULL DEFAULT 0,name VARCHAR(64) NULL," +
                 "avatarId INT NOT NULL DEFAULT 0,createTime BIGINT NOT NULL DEFAULT 0,status INT NOT NULL DEFAULT 0," +
-                "baseLevel INT NOT NULL DEFAULT 1,mainStage INT NOT NULL DEFAULT 1,resonanceLevel INT NOT NULL DEFAULT 0,towerStage INT NOT NULL DEFAULT 0);" +
+                "baseLevel INT NOT NULL DEFAULT 1,mainStage INT NOT NULL DEFAULT 1,resonanceLevel INT NOT NULL DEFAULT 0);" +
                 "CREATE TABLE player_item(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,player_id BIGINT NOT NULL,item_id INT NOT NULL," +
                 "quantity BIGINT NOT NULL DEFAULT 0,is_on_use BIT NOT NULL DEFAULT 0,UNIQUE KEY uk_player_item(player_id,item_id));");
             string root = FindRoot();
             await Execute(db, await File.ReadAllTextAsync(Path.Combine(root, "sql", "migrations", "20261123_001_shop.sql")));
             await Execute(db,
-                $"INSERT INTO player(id,towerStage) VALUES({playerId},10);" +
+                $"INSERT INTO player(id) VALUES({playerId});" +
                 $"INSERT INTO player_item(player_id,item_id,quantity) VALUES({playerId},10001,20),({playerId},10002,0);" +
                 $"INSERT INTO player_shop_product_state(player_id,product_id,period_start_utc,period_purchase_count,lifetime_purchase_count) " +
                 $"VALUES({playerId},99,CONVERT_TZ(DATE(CONVERT_TZ(UTC_TIMESTAMP(),'+00:00','+08:00')),'+08:00','+00:00'),1,1);");
@@ -146,7 +146,7 @@ public sealed class ShopMySqlIntegrationTests
     {
         GM_PlayerEntity entity = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId,
             new Dictionary<int, long> { [10001] = gold, [10002] = material });
-        entity.uPlayer.playerInfo = new Player { id = playerId, towerStage = 10 };
+        entity.uPlayer.playerInfo = new Player { id = playerId };
         ShopComponent.Invalidate(entity);
         return entity;
     }

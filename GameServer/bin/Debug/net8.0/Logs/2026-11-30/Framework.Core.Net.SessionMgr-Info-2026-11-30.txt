@@ -2,3 +2,6 @@
 [2026-11-30 15:45:31.3704] Closing idle TCP session: account[120761223468826624] player[120761243601485824] idleSeconds[62.0] 
 [2026-11-30 15:52:36.3727] Closing idle TCP session: account[120761223468826624] player[120761243601485824] idleSeconds[62.5] 
 [2026-11-30 16:31:01.3689] Closing idle TCP session: account[120761223468826624] player[120761243601485824] idleSeconds[61.5] 
+[2026-11-30 16:45:31.3700] Closing idle TCP session: account[120707697782833152] player[120707736550785024] idleSeconds[63.7] 
+[2026-11-30 18:01:16.3582] Closing idle TCP session: account[120761223468826624] player[120761243601485824] idleSeconds[63.7] 
+[2026-11-30 18:35:01.3720] Closing idle TCP session: account[120761223468826624] player[120761243601485824] idleSeconds[62.9] 

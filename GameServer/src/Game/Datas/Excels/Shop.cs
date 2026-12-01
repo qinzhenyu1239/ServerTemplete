@@ -10,6 +10,7 @@ namespace Game.Datas.Excels {
 		public int ID;
 		public int ShopType;
 		public string Text_CN;
+		public string Season;
 		public int Task_Type;
 		public int task_value;
 		public int is_show;

@@ -33,7 +33,8 @@ namespace Game.Entries.Modules
                 if (!all.TryAdd(definition.ProductId, definition))
                     throw new InvalidOperationException($"Duplicate shop product ID {definition.ProductId}.");
             }
-            foreach (IGrouping<int, ShopProductDefinition> group in all.Values.Where(p => p.ShowCurrencyItemId > 0).GroupBy(p => p.ShopType))
+            foreach (var group in all.Values.Where(p => p.ShowCurrencyItemId > 0)
+                         .GroupBy(p => (p.ShopType, p.TowerSeasonId)))
                 if (group.Select(p => p.ShowCurrencyItemId).Distinct().Count() != 1)
                     throw new InvalidOperationException($"Shop type {group.Key} has inconsistent display currencies.");
             products = rows.Where(r => r.is_show == 1 && r.Item_status == 1)
@@ -99,6 +100,15 @@ namespace Game.Entries.Modules
         {
             if (row == null || row.ID <= 0 || row.ShopType < 1 || row.ShopType > 4)
                 throw new InvalidOperationException("Invalid shop identity.");
+            int? towerSeasonId = null;
+            if (row.ShopType == ShopPurchaseRules.TowerShopType && !string.IsNullOrWhiteSpace(row.Season))
+            {
+                if (!int.TryParse(row.Season, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seasonId) ||
+                    seasonId <= 0)
+                    throw new InvalidOperationException($"Shop product {row.ID} has an invalid tower season.");
+                towerSeasonId = seasonId;
+            }
+
             if (row.PayType < 1 || row.PayType > 5 || row.Task_Type is < 0 or > 1)
                 throw new InvalidOperationException($"Shop product {row.ID} has an unsupported type.");
             if (row.is_show is < 0 or > 1 || row.Item_status is < 0 or > 1 || row.is_limit is < 0 or > 1)
@@ -135,7 +145,8 @@ namespace Game.Entries.Modules
                 throw new InvalidOperationException($"Shop product {row.ID} exceeds the batch purchase limit.");
             return new ShopProductDefinition
             {
-                ProductId = row.ID, ShopType = row.ShopType, ShowCurrencyItemId = row.show_currency_id,
+                ProductId = row.ID, ShopType = row.ShopType, TowerSeasonId = towerSeasonId,
+                ShowCurrencyItemId = row.show_currency_id,
                 OpenUtc = open, CloseUtc = close, RefreshType = row.SecondShop, RefreshDays = row.RefreshTime,
                 Name = row.Product_name ?? string.Empty, Picture = row.Product_picture ?? string.Empty,
                 Description = row.product_desc ?? string.Empty, PayType = row.PayType, CostItemId = row.cost_item_id,

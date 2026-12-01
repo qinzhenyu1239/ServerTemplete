@@ -8,7 +8,6 @@ using Game.Core.GM_Auth;
 using Game.Core.Maintenance;
 using Game.Core.GM_Backpack;
 using Game.Core.GM_Bonues;
-using Game.Core.GM_Rank;
 using Game.Core.GM_Trading;
 using Game.Entries.Modules;
 using Game.LogicServer;
@@ -134,6 +133,7 @@ namespace Game
             GemModule.Instance.Init();
             EquipmentModule.Instance.Init();
             ChapterModule.Instance.Init();
+            TowerModule.Instance.Init();
             RedDotModule.Instance.Init();
             MailModule.Instance.Init();
             ShopModule.Instance.Init();
@@ -147,7 +147,6 @@ namespace Game
             GM_SkillMgr.Instance.Init();
             GM_BuffMgr.Instance.Init();
             GM_BonuesMgr.Instance.Init();
-            GM_RankMgr.Instance.Init();
             GM_BackpackMgr.Instance.Init();
             GM_TradingMgr.Instance.Init();
             PlayerModule.Instance.Init();

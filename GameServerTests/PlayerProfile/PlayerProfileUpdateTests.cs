@@ -122,7 +122,7 @@ public sealed class PlayerProfileUpdateTests
         try
         {
             await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
-                $"INSERT INTO player(id,accountId,name,avatarId,createTime,status,baseLevel,mainStage,resonanceLevel,towerStage) VALUES({id},{id},'profile-write-test',3,1792000000,0,12,23,34,45)");
+                $"INSERT INTO player(id,accountId,name,avatarId,createTime,status,baseLevel,mainStage,resonanceLevel) VALUES({id},{id},'profile-write-test',3,1792000000,0,12,23,34)");
             Player cached = GM_AccountEntityMgr.Instance.GetPlayerById(id);
             var command = new PlayerProfileUpdate { Fields = new[] { ProfileField.Avatar }, AvatarId = 0 };
             Assert.Equal(PlayerProfileStatus.NotFound, GM_PlayerProfileMgr.Instance.UpdateBasicInfo(id, id + 1, command).Status);
@@ -136,7 +136,7 @@ public sealed class PlayerProfileUpdateTests
             Assert.Equal(12, GM_PlayerProfileMgr.Instance.GetBasicInfo(id).Info.BaseLevel);
             Assert.Equal(23, GM_PlayerProfileMgr.Instance.GetBasicInfo(id).Info.MainStage);
             Assert.Equal(34, GM_PlayerProfileMgr.Instance.GetBasicInfo(id).Info.ResonanceLevel);
-            Assert.Equal(45, GM_PlayerProfileMgr.Instance.GetBasicInfo(id).Info.TowerStage);
+            Assert.Equal(0, GM_PlayerProfileMgr.Instance.GetBasicInfo(id).Info.TowerHighestFloor);
             Assert.Equal(PlayerProfileStatus.InvalidInput, GM_PlayerProfileMgr.Instance.UpdateBasicInfo(id, id,
                 new PlayerProfileUpdate { Fields = new[] { ProfileField.Avatar, ProfileField.Signature }, AvatarId = 99, Signature = "x" }).Status);
             Assert.Equal(0, await GachaMySqlTestEnvironment.ReadScalarAsync(connection, $"SELECT avatarId FROM player WHERE id={id}"));

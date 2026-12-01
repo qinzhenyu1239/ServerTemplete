@@ -14,6 +14,11 @@ namespace Framework.Core.Serializer
             error = null;
             try
             {
+                if (UseRuntimeCodec(source.GetType()))
+                {
+                    ProtoBuf.Serializer.NonGeneric.Serialize(stream, source);
+                    return true;
+                }
                 var output = new CodedOutputStream(stream, leaveOpen: true);
                 if (source is ReqGuestLogin value0)
                 {
@@ -596,6 +601,11 @@ namespace Framework.Core.Serializer
             error = null;
             try
             {
+                if (UseRuntimeCodec(messageType))
+                {
+                    message = (Message)ProtoBuf.Serializer.NonGeneric.Deserialize(messageType, stream);
+                    return true;
+                }
                 var input = new CodedInputStream(stream, leaveOpen: true);
                 if (messageType == typeof(ReqGuestLogin)) message = ReadReqGuestLogin(input);
                 else if (messageType == typeof(ReqGuestUpgrade)) message = ReadReqGuestUpgrade(input);
@@ -7342,6 +7352,18 @@ namespace Framework.Core.Serializer
                 output.WriteTag(6, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.errorMessage);
             }
+            WriteMessage(output, 7, message.self, WriteRankItem, ComputeSizeRankItem);
+            output.WriteTag(8, WireFormat.WireType.Varint);
+            output.WriteInt32(message.seasonId);
+            if (message.seasonName != null)
+            {
+                output.WriteTag(9, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.seasonName);
+            }
+            output.WriteTag(10, WireFormat.WireType.Varint);
+            output.WriteInt64(message.seasonEndAtUnix);
+            output.WriteTag(11, WireFormat.WireType.Varint);
+            output.WriteInt64(message.seasonRemainingSeconds);
         }
 
         private static ResPullingRank ReadResPullingRank(CodedInputStream input)
@@ -7358,6 +7380,11 @@ namespace Framework.Core.Serializer
                     case 4: message.totalCount = input.ReadInt64(); break;
                     case 5: message.selfRank = input.ReadInt64(); break;
                     case 6: message.errorMessage = input.ReadString(); break;
+                    case 7: message.self = ReadMessage(input, ReadRankItem); break;
+                    case 8: message.seasonId = input.ReadInt32(); break;
+                    case 9: message.seasonName = input.ReadString(); break;
+                    case 10: message.seasonEndAtUnix = input.ReadInt64(); break;
+                    case 11: message.seasonRemainingSeconds = input.ReadInt64(); break;
                     default: input.SkipLastField(); break;
                 }
             }
@@ -7381,6 +7408,16 @@ namespace Framework.Core.Serializer
                        CodedOutputStream.ComputeTagSize(5) + CodedOutputStream.ComputeInt64Size(message.selfRank);
             if (message.errorMessage != null)
                 size += CodedOutputStream.ComputeTagSize(6) + CodedOutputStream.ComputeStringSize(message.errorMessage);
+            if (message.self != null)
+            {
+                int childSize = ComputeSizeRankItem(message.self);
+                size += CodedOutputStream.ComputeTagSize(7) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
+            }
+            size += CodedOutputStream.ComputeTagSize(8) + CodedOutputStream.ComputeInt32Size(message.seasonId);
+            if (message.seasonName != null)
+                size += CodedOutputStream.ComputeTagSize(9) + CodedOutputStream.ComputeStringSize(message.seasonName);
+            size += CodedOutputStream.ComputeTagSize(10) + CodedOutputStream.ComputeInt64Size(message.seasonEndAtUnix);
+            size += CodedOutputStream.ComputeTagSize(11) + CodedOutputStream.ComputeInt64Size(message.seasonRemainingSeconds);
             if (message.ranks != null)
                 foreach (RankItem item in message.ranks)
                 {
@@ -10552,6 +10589,13 @@ namespace Framework.Core.Serializer
             size += CodedOutputStream.ComputeTagSize(1) + CodedOutputStream.ComputeInt32Size(message.status);
             return size;
         }
+
+        private static bool UseRuntimeCodec(Type type) =>
+            type == typeof(ReqGetTowerProgress) || type == typeof(ResGetTowerProgress) ||
+            type == typeof(ReqStartTowerBattle) || type == typeof(ResStartTowerBattle) ||
+            type == typeof(ReqSettleTowerBattle) || type == typeof(ResSettleTowerBattle) ||
+            type == typeof(ResPullingRank) || type == typeof(ResGetPlayerBasicInfo) ||
+            type == typeof(ResUpdatePlayerBasicInfo);
 
         private static void WriteMessage<T>(CodedOutputStream output, int fieldNumber, T value, Action<CodedOutputStream, T> writer, Func<T, int> sizeComputer) where T : class
         {

@@ -36,6 +36,7 @@
         public GachaComponent uGacha;
 
         public ChapterComponent uChapter;
+        public TowerComponent uTower;
 
         public FormationComponent uFormation;
         public EquipmentComponent uEquipment;

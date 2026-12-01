@@ -1,7 +1,6 @@
 using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.GM_Auth;
-using Game.Core.GM_Rank;
 using Game.Debug;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
@@ -388,7 +387,6 @@ namespace Game.Core.EntityMgr
             }
 
             // Only this branch created and committed a new character.
-            GM_RankMgr.Instance.RefreshRegistrationRank(player.id, player.createTime);
             MailDebugTool.SendNewPlayerMails(player.id);
             return player;
         }
@@ -535,7 +533,7 @@ namespace Game.Core.EntityMgr
         {
             id = IdGenerator.GetNextId(), accountId = accountId, name = command.Name,
             avatarId = 0, createTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds(), status = 0,
-            baseLevel = 1, mainStage = 1, resonanceLevel = 0, towerStage = 0
+            baseLevel = 1, mainStage = 1, resonanceLevel = 0
         };
 
         private static IReadOnlyList<InitialPlayerItem> LoadInitialPlayerItems()

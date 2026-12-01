@@ -6,6 +6,7 @@ namespace Game.Core.GM_Shop
     public static class ShopPurchaseRules
     {
         public const int MaxPurchaseCount = 99;
+        public const int TowerShopType = 3;
     }
 
     public enum ShopStatus { Success, ProductNotFound, Unavailable, Locked, LimitReached, PaymentUnsupported, CurrencyNotEnough, ConfigError, Conflict, Failed }
@@ -16,6 +17,7 @@ namespace Game.Core.GM_Shop
     {
         public int ProductId { get; init; }
         public int ShopType { get; init; }
+        public int? TowerSeasonId { get; init; }
         public int ShowCurrencyItemId { get; init; }
         public DateTime OpenUtc { get; init; }
         public DateTime? CloseUtc { get; init; }
@@ -36,6 +38,10 @@ namespace Game.Core.GM_Shop
         public int TaskValue { get; init; }
         public string LockText { get; init; }
         public IReadOnlyList<ShopRewardDefinition> Rewards { get; init; } = Array.Empty<ShopRewardDefinition>();
+
+        internal bool IsInSeason(int? currentSeasonId) =>
+            ShopType != ShopPurchaseRules.TowerShopType ||
+            currentSeasonId.HasValue && TowerSeasonId == currentSeasonId;
     }
 
     public sealed class ShopProductSnapshot

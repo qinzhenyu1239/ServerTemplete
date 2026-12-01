@@ -244,6 +244,12 @@ namespace Game{
         eMakeUpSignInRes = 153,
         eClaimTotalSignInReq = 154,
         eClaimTotalSignInRes = 155,
+        eGetTowerProgressReq = 156,
+        eGetTowerProgressRes = 157,
+        eStartTowerBattleReq = 158,
+        eStartTowerBattleRes = 159,
+        eSettleTowerBattleReq = 160,
+        eSettleTowerBattleRes = 161,
         
     }
 
@@ -344,6 +350,12 @@ namespace Game{
         SignInMilestoneClaimed = -189,
         SignInConfigError = -190,
         SignInOperationFailed = -191,
+        TowerSeasonClosed = -192,
+        TowerLevelLocked = -193,
+        TowerFloorNotFound = -194,
+        TowerFloorLocked = -195,
+        TowerConfigError = -196,
+        TowerOperationFailed = -197,
         // ...
     }
 
@@ -360,7 +372,7 @@ namespace Game{
     public enum RankType
     {
         WorldCoin = 100001,
-        RegistrationTime = 100002,
+        TowerSeason = 100003,
 
         // ...
 

@@ -1,5 +1,6 @@
 using Framework.Core.Serializer;
 using Game.Core.GM_Shop;
+using Game.Core.GM_Tower;
 using Game.Datas.Messages;
 using Game.Datas.Excels;
 using Game.Entries.Modules;
@@ -125,6 +126,36 @@ public sealed class ShopConfigurationTests
     {
         ShopModule.Instance.Init();
     }
+
+    [Theory]
+    [InlineData("2026-11-30T20:59:59Z", true, false)]
+    [InlineData("2026-11-30T21:00:00Z", false, true)]
+    [InlineData("2026-12-31T21:00:00Z", false, false)]
+    public void TowerProducts_FollowTheActiveSeason(string utc, bool seasonOne, bool seasonTwo)
+    {
+        var configuration = new TowerConfiguration
+        {
+            Seasons = new[]
+            {
+                new TowerSeasonDefinition { SeasonId = 1, StartUtc = DateTime.UnixEpoch, EndUtc = ParseUtc("2026-11-30T21:00:00Z") },
+                new TowerSeasonDefinition { SeasonId = 2, StartUtc = ParseUtc("2026-11-30T21:00:00Z"), EndUtc = ParseUtc("2026-12-31T21:00:00Z") }
+            }
+        };
+        int? activeSeason = configuration.GetCurrentSeason(ParseUtc(utc))?.SeasonId;
+        Shop row = ValidRow();
+        row.ShopType = 3;
+        row.Season = "1";
+        Assert.Equal(seasonOne, ShopModule.BuildDefinition(row, ItemIds).IsInSeason(activeSeason));
+
+        row.Season = "2";
+        Assert.Equal(seasonTwo, ShopModule.BuildDefinition(row, ItemIds).IsInSeason(activeSeason));
+
+        row.Season = "";
+        Assert.False(ShopModule.BuildDefinition(row, ItemIds).IsInSeason(activeSeason));
+        Assert.True(ShopModule.BuildDefinition(ValidRow(), ItemIds).IsInSeason(activeSeason));
+    }
+
+    private static DateTime ParseUtc(string value) => DateTimeOffset.Parse(value).UtcDateTime;
 
     private static ShopProductDefinition Product(int refreshType, DateTime openUtc, int refreshDays = 1) => new()
     {

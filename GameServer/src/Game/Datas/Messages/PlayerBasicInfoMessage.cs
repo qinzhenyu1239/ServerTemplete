@@ -30,7 +30,9 @@ namespace Game.Datas.Messages
         [ProtoMember(14)] public int baseLevel; // 基地等级
         [ProtoMember(15)] public int mainStage; // 主线关卡章节编号
         [ProtoMember(16)] public int resonanceLevel; // 共鸣等级
-        [ProtoMember(17)] public int towerStage; // 爬塔关卡
+        [ProtoMember(17)] public int towerHighestFloor;
+        [ProtoMember(18)] public int towerSeasonId;
+        [ProtoIgnore] public int towerStage { get => towerHighestFloor; set => towerHighestFloor = value; }
     }
 
     [ProtoContract]
@@ -67,6 +69,8 @@ namespace Game.Datas.Messages
         [ProtoMember(14)] public int baseLevel; // 基地等级
         [ProtoMember(15)] public int mainStage; // 主线关卡章节编号
         [ProtoMember(16)] public int resonanceLevel; // 共鸣等级
-        [ProtoMember(17)] public int towerStage; // 爬塔关卡
+        [ProtoMember(17)] public int towerHighestFloor;
+        [ProtoMember(18)] public int towerSeasonId;
+        [ProtoIgnore] public int towerStage { get => towerHighestFloor; set => towerHighestFloor = value; }
     }
 }

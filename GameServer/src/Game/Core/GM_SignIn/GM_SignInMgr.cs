@@ -25,15 +25,18 @@ namespace Game.Core.GM_SignIn
             new Dictionary<int, IReadOnlyDictionary<int, DailySignInDefinition>>();
         private IReadOnlyDictionary<int, TotalSignInDefinition> milestones =
             new Dictionary<int, TotalSignInDefinition>();
+        private bool usesLegacyTemplates;
 
         private GM_SignInMgr() { }
 
         public void Configure(
             IReadOnlyDictionary<int, IReadOnlyDictionary<int, DailySignInDefinition>> dailyDefinitions,
-            IReadOnlyDictionary<int, TotalSignInDefinition> milestoneDefinitions)
+            IReadOnlyDictionary<int, TotalSignInDefinition> milestoneDefinitions,
+            bool useLegacyTemplates = true)
         {
             dailyByTemplate = dailyDefinitions ?? throw new ArgumentNullException(nameof(dailyDefinitions));
             milestones = milestoneDefinitions ?? throw new ArgumentNullException(nameof(milestoneDefinitions));
+            usesLegacyTemplates = useLegacyTemplates;
         }
 
         public void ReloadSignInComponent(GM_PlayerEntity entity)
@@ -366,7 +369,9 @@ namespace Game.Core.GM_SignIn
 
         private DailySignInDefinition GetDailyDefinition(DateTime businessDate)
         {
-            int template = GetTemplateMonth(businessDate.Year, businessDate.Month);
+            int template = usesLegacyTemplates
+                ? GetTemplateMonth(businessDate.Year, businessDate.Month)
+                : businessDate.Month;
             if (!dailyByTemplate.TryGetValue(template, out IReadOnlyDictionary<int, DailySignInDefinition> days) ||
                 !days.TryGetValue(businessDate.Day, out DailySignInDefinition definition))
                 throw new InvalidOperationException($"No sign-in reward for template {template}, day {businessDate.Day}.");

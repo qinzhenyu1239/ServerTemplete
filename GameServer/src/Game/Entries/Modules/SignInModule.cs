@@ -47,8 +47,11 @@ namespace Game.Entries.Modules
                 if (!days.TryAdd(day, definition))
                     throw new InvalidOperationException($"Duplicate SignReward template {template}, day {day}.");
             }
-            int[] expectedDays = { 0, 31, 28, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-            for (int template = 1; template <= 13; template++)
+            bool usesLegacyTemplates = daily.ContainsKey(13);
+            int[] expectedDays = usesLegacyTemplates
+                ? new[] { 0, 31, 28, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }
+                : new[] { 0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+            for (int template = 1; template < expectedDays.Length; template++)
             {
                 if (!daily.TryGetValue(template, out Dictionary<int, DailySignInDefinition> days) ||
                     days.Count != expectedDays[template] ||
@@ -78,7 +81,7 @@ namespace Game.Entries.Modules
             GM_SignInMgr.Instance.Configure(
                 daily.ToDictionary(pair => pair.Key,
                     pair => (IReadOnlyDictionary<int, DailySignInDefinition>)pair.Value),
-                milestones);
+                milestones, usesLegacyTemplates);
         }
 
         public ResGetSignInState HandlerGetState(

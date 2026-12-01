@@ -21,7 +21,7 @@ public sealed class PlayerBasicInfoTests
     private static Player Player(long id) => new()
     {
         id = id, accountId = id + 1, avatarId = 4, name = "测试玩家", createTime = 1_792_000_000,
-        baseLevel = 12, mainStage = 23, resonanceLevel = 34, towerStage = 45
+        baseLevel = 12, mainStage = 23, resonanceLevel = 34
     };
 
     private static GM_PlayerEntity Online(Player player)
@@ -70,7 +70,8 @@ public sealed class PlayerBasicInfoTests
             Assert.Equal(player.baseLevel, response.baseLevel);
             Assert.Equal(player.mainStage, response.mainStage);
             Assert.Equal(player.resonanceLevel, response.resonanceLevel);
-            Assert.Equal(player.towerStage, response.towerStage);
+            Assert.Equal(0, response.towerHighestFloor);
+            Assert.Equal(0, response.towerSeasonId);
             Assert.Equal(0, response.titleId);
             Assert.Equal(player.createTime, response.createTime);
             Assert.Equal("", response.signature);
@@ -124,7 +125,7 @@ public sealed class PlayerBasicInfoTests
         var response = new ResGetPlayerBasicInfo
         {
             status = 1, playerId = 9_000_000_001, avatarId = 4, name = "测试玩家",
-            guildId = 8_000_000_001, createTime = 3_000_000_000, titleId = 7, signature = "你好 🌟", baseLevel = 12, mainStage = 23, resonanceLevel = 34, towerStage = 45
+            guildId = 8_000_000_001, createTime = 3_000_000_000, titleId = 7, signature = "你好 🌟", baseLevel = 12, mainStage = 23, resonanceLevel = 34, towerHighestFloor = 45, towerSeasonId = 2
         };
         byte[] packet = MessagePusher.PackMessage(response, 0, requestId: 9_000_000_002);
         Assert.Equal(9_000_000_002, UtilsHelper.ReadLongLE(packet, ProtocolPacketLayout.RequestIdOffset));
@@ -145,7 +146,8 @@ public sealed class PlayerBasicInfoTests
         Assert.Equal(response.baseLevel, actual.baseLevel);
         Assert.Equal(response.mainStage, actual.mainStage);
         Assert.Equal(response.resonanceLevel, actual.resonanceLevel);
-        Assert.Equal(response.towerStage, actual.towerStage);
+        Assert.Equal(response.towerHighestFloor, actual.towerHighestFloor);
+        Assert.Equal(response.towerSeasonId, actual.towerSeasonId);
         Assert.Equal(response.signature, actual.signature);
         using var empty = new MemoryStream();
         Assert.True(GoogleProtocolCodec.TrySerialize(new ReqGetPlayerBasicInfo(), empty, out error), error);
@@ -172,7 +174,7 @@ public sealed class PlayerBasicInfoTests
             Assert.Equal(0, result.Info.GuildId);
             Assert.Equal("", result.Info.Signature);
             Assert.Equal(1, result.Info.BaseLevel); Assert.Equal(1, result.Info.MainStage);
-            Assert.Equal(0, result.Info.ResonanceLevel); Assert.Equal(0, result.Info.TowerStage);
+            Assert.Equal(0, result.Info.ResonanceLevel); Assert.Equal(0, result.Info.TowerHighestFloor);
             await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection, $"DELETE FROM player WHERE id={playerId}");
             Assert.Equal(PlayerProfileStatus.Success, GM_PlayerProfileMgr.Instance.GetBasicInfo(playerId).Status);
             GM_AccountEntityMgr.Instance.Init();

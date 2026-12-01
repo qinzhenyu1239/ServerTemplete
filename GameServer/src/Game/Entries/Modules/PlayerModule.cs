@@ -8,7 +8,6 @@ using Game.Core.EntityMgr;
 using Game.Datas.GMEntities;
 using System.Collections.Generic;
 using Game.Core.GM_MailMessage;
-using Game.Core.GM_Rank;
 using Game.Core.GM_Backpack;
 using Game.Core.GM_Trading;
 using Game.Core.GM_Auth;
@@ -53,7 +52,8 @@ namespace Game.Entries.Modules
                 titleId = info.TitleId, signature = info.Signature,
                 avatarFrameId = info.AvatarFrameId, backgroundId = info.BackgroundId,
                 displayAchievementIds = JsonSerializer.Serialize(info.DisplayAchievementIds), displayCharacterIds = JsonSerializer.Serialize(info.DisplayCharacterIds),
-                baseLevel = info.BaseLevel, mainStage = info.MainStage, resonanceLevel = info.ResonanceLevel, towerStage = info.TowerStage
+                baseLevel = info.BaseLevel, mainStage = info.MainStage, resonanceLevel = info.ResonanceLevel,
+                towerHighestFloor = info.TowerHighestFloor, towerSeasonId = info.TowerSeasonId
             };
         }
 
@@ -97,7 +97,8 @@ namespace Game.Entries.Modules
                 guildId = info.GuildId, createTime = info.CreateTime, titleId = info.TitleId, signature = info.Signature,
                 avatarFrameId = info.AvatarFrameId, backgroundId = info.BackgroundId,
                 displayAchievementIds = JsonSerializer.Serialize(info.DisplayAchievementIds), displayCharacterIds = JsonSerializer.Serialize(info.DisplayCharacterIds),
-                baseLevel = info.BaseLevel, mainStage = info.MainStage, resonanceLevel = info.ResonanceLevel, towerStage = info.TowerStage
+                baseLevel = info.BaseLevel, mainStage = info.MainStage, resonanceLevel = info.ResonanceLevel,
+                towerHighestFloor = info.TowerHighestFloor, towerSeasonId = info.TowerSeasonId
             };
         }
 
