@@ -1,0 +1,354 @@
+using Framework.Core.Concurrency;
+using Framework.Core.Idempotency;
+using Game.Core.Db;
+using Game.Core.EntityMgr;
+using Game.Core.GM_Item;
+using Game.Datas.GMEntities;
+using SqlSugar;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Core.GM_Talent
+{
+    public sealed class GM_TalentMgr
+    {
+        private sealed class NodeRow
+        {
+            public int tree_type { get; set; }
+            public int tree_id { get; set; }
+            public int talent_id { get; set; }
+            public ushort level { get; set; }
+            public ulong revision { get; set; }
+        }
+
+        public static readonly GM_TalentMgr Instance = new();
+        private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
+        private TalentConfiguration configuration;
+        private Func<DateTime, int?> currentSeason;
+        private GM_TalentMgr() { }
+
+        public void Configure(TalentConfiguration value, Func<DateTime, int?> seasonProvider)
+        {
+            configuration = value ?? throw new ArgumentNullException(nameof(value));
+            currentSeason = seasonProvider ?? throw new ArgumentNullException(nameof(seasonProvider));
+        }
+
+        public TalentQueryResult GetState(long playerId)
+        {
+            using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
+            lock (playerLock.SyncRoot)
+            {
+                try
+                {
+                    int? seasonId = currentSeason?.Invoke(DateTime.UtcNow);
+                    if (!seasonId.HasValue)
+                        return QueryFailure(TalentStatus.SeasonClosed);
+                    if (!Configured(seasonId.Value))
+                        return QueryFailure(TalentStatus.ConfigError);
+                    using SqlSugarClient db = DBService.Instance.GetGameInstance();
+                    return new TalentQueryResult
+                    {
+                        Status = TalentStatus.Success,
+                        Snapshot = ReadSnapshot(db, playerId, seasonId.Value, false)
+                    };
+                }
+                catch (Exception exception)
+                {
+                    logger.Error(exception, $"Failed to query talents for player {playerId}.");
+                    return QueryFailure(TalentStatus.Failed);
+                }
+            }
+        }
+
+        public TalentSaveResult Save(TalentSaveCommand command)
+        {
+            if (command == null || command.PlayerId <= 0 || command.ExpectedRevision < 0 ||
+                command.SeasonId <= 0 || command.Nodes == null)
+                return Failure(TalentStatus.Invalid, command?.OperationId);
+            if (command.Nodes.Any(node => node == null))
+                return Failure(TalentStatus.RuleMismatch, command.OperationId);
+            TalentNodeSnapshot[] requested = command.Nodes.OrderBy(node => node.TreeType)
+                .ThenBy(node => node.TreeId).ThenBy(node => node.TalentId).ToArray();
+            if (requested.Any(node => node == null) ||
+                requested.Select(node => node.TalentId).Distinct().Count() != requested.Length)
+                return Failure(TalentStatus.Invalid, command.OperationId);
+
+            string canonical = string.Join(",", requested.Select(node =>
+                $"{node.TreeType}:{node.TreeId}:{node.TalentId}:{node.Level}"));
+            string requestHash = OperationRequestHasher.Compute(
+                command.SeasonId, command.ExpectedRevision, canonical);
+            using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(command.PlayerId);
+            lock (playerLock.SyncRoot)
+                return SaveLocked(command, requested, requestHash);
+        }
+
+        public int CleanupExpiredOperations(int batchSize = 10000)
+        {
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            return db.Ado.ExecuteCommand(
+                $"DELETE FROM player_talent_operation WHERE expires_at < UTC_TIMESTAMP(6) LIMIT {Math.Max(1, batchSize)}");
+        }
+
+        private TalentSaveResult SaveLocked(
+            TalentSaveCommand command,
+            TalentNodeSnapshot[] requested,
+            string requestHash)
+        {
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            try
+            {
+                db.Ado.BeginTran();
+                LockPlayer(db, command.PlayerId);
+                TalentSaveResult previous = TalentOperationRepository.Instance.TryBegin(db, command, requestHash);
+                if (previous != null)
+                {
+                    db.Ado.CommitTran();
+                    InvalidateItems(command.PlayerId);
+                    return previous;
+                }
+
+                int? activeSeason = currentSeason?.Invoke(DateTime.UtcNow);
+                if (!activeSeason.HasValue || activeSeason.Value != command.SeasonId)
+                    return CompleteFailure(db, command, TalentStatus.SeasonClosed);
+                IReadOnlyDictionary<int, TalentNodeDefinition> definitions =
+                    configuration?.GetSeason(command.SeasonId);
+                int pointItemId = configuration?.GetPointItemId(command.SeasonId) ?? 0;
+                long pointItemMaximum = configuration?.GetPointItemMaximum(command.SeasonId) ?? 0L;
+                if (definitions == null || pointItemId <= 0)
+                    return CompleteFailure(db, command, TalentStatus.ConfigError);
+
+                List<NodeRow> existing = ReadRows(db, command.PlayerId, command.SeasonId, true);
+                long currentRevision = GetRevision(existing);
+                if (currentRevision != command.ExpectedRevision)
+                    return CompleteFailure(db, command, TalentStatus.VersionConflict,
+                        ReadSnapshot(db, command.PlayerId, command.SeasonId, false));
+                if (!ValidateRequested(requested, definitions))
+                    return CompleteFailure(db, command, TalentStatus.RuleMismatch);
+
+                long oldCost = Cost(existing.Select(row => new TalentNodeSnapshot
+                    { TalentId = row.talent_id, Level = row.level }), definitions);
+                long newCost = Cost(requested, definitions);
+                long balance = GM_ItemMgr.Instance.LockRewardQuantities(
+                    db, command.PlayerId, new[] { pointItemId })[pointItemId];
+                long difference = checked(newCost - oldCost);
+                if (difference > 0)
+                {
+                    long remaining = GM_ItemMgr.Instance.DeductItemLocked(
+                        db, command.PlayerId, pointItemId, difference);
+                    if (remaining < 0)
+                        return CompleteFailure(db, command, TalentStatus.PointNotEnough);
+                    balance = remaining;
+                }
+                else if (difference < 0)
+                {
+                    long refund = checked(-difference);
+                    if (pointItemMaximum > 0 && balance > pointItemMaximum - refund)
+                        return CompleteFailure(db, command, TalentStatus.ConfigError);
+                    if (db.Ado.ExecuteCommand(
+                        "UPDATE player_item SET quantity=quantity+@refund WHERE player_id=@playerId " +
+                        "AND item_id=@itemId AND affix_id IS NULL",
+                        new { refund, playerId = command.PlayerId, itemId = pointItemId }) != 1)
+                        throw new InvalidOperationException("Failed to refund talent points.");
+                    balance = checked(balance + refund);
+                }
+
+                long nextRevision = checked(currentRevision + 1);
+                db.Ado.ExecuteCommand(
+                    "DELETE FROM player_talent_node WHERE player_id=@playerId AND season_id=@seasonId",
+                    new { playerId = command.PlayerId, seasonId = command.SeasonId });
+                foreach (TalentNodeSnapshot node in requested)
+                {
+                    db.Ado.ExecuteCommand(
+                        "INSERT INTO player_talent_node " +
+                        "(player_id,season_id,tree_type,tree_id,talent_id,level,revision,created_at,updated_at) " +
+                        "VALUES(@playerId,@seasonId,@treeType,@treeId,@talentId,@level,@revision," +
+                        "UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
+                        new
+                        {
+                            playerId = command.PlayerId,
+                            seasonId = command.SeasonId,
+                            treeType = node.TreeType,
+                            treeId = node.TreeId,
+                            talentId = node.TalentId,
+                            level = node.Level,
+                            revision = nextRevision
+                        });
+                }
+
+                var result = new TalentSaveResult
+                {
+                    Status = TalentStatus.Success,
+                    OperationId = command.OperationId,
+                    Snapshot = Snapshot(command.SeasonId, nextRevision, balance, pointItemId, requested)
+                };
+                TalentOperationRepository.Instance.Complete(
+                    db, command.PlayerId, command.OperationId, result);
+                db.Ado.CommitTran();
+                InvalidateItems(command.PlayerId);
+                return result;
+            }
+            catch (IdempotentOperationConflictException)
+            {
+                TryRollback(db);
+                return Failure(TalentStatus.Conflict, command.OperationId);
+            }
+            catch (Exception exception)
+            {
+                TryRollback(db);
+                InvalidateItems(command.PlayerId);
+                logger.Error(exception, $"Talent save failed for player {command.PlayerId}.");
+                return Failure(TalentStatus.Failed, command.OperationId);
+            }
+        }
+
+        private TalentSaveResult CompleteFailure(
+            SqlSugarClient db,
+            TalentSaveCommand command,
+            TalentStatus status,
+            TalentSnapshot snapshot = null)
+        {
+            var result = new TalentSaveResult
+            {
+                Status = status,
+                OperationId = command.OperationId,
+                Snapshot = snapshot
+            };
+            TalentOperationRepository.Instance.Complete(
+                db, command.PlayerId, command.OperationId, result);
+            db.Ado.CommitTran();
+            return result;
+        }
+
+        private bool Configured(int seasonId) => configuration?.Configured(seasonId) == true;
+
+        private static bool ValidateRequested(
+            IReadOnlyList<TalentNodeSnapshot> nodes,
+            IReadOnlyDictionary<int, TalentNodeDefinition> definitions)
+        {
+            foreach (IGrouping<int, TalentNodeSnapshot> treeType in nodes.GroupBy(node => node.TreeType))
+                if (treeType.Select(node => node.TreeId).Distinct().Count() != 1)
+                    return false;
+
+            foreach (IGrouping<(int TreeType, int TreeId), TalentNodeSnapshot> tree in
+                nodes.GroupBy(node => (node.TreeType, node.TreeId)))
+            {
+                TalentNodeDefinition[] configured = definitions.Values.Where(node =>
+                    node.TreeType == tree.Key.TreeType && node.TreeId == tree.Key.TreeId).ToArray();
+                TalentNodeSnapshot[] submitted = tree.ToArray();
+                if (configured.Length == 0 ||
+                    !configured.Select(node => node.TalentId).OrderBy(id => id).SequenceEqual(
+                        submitted.Select(node => node.TalentId).OrderBy(id => id)))
+                    return false;
+            }
+
+            var levels = nodes.ToDictionary(node => node.TalentId, node => node.Level);
+            foreach (TalentNodeSnapshot node in nodes)
+            {
+                if (!definitions.TryGetValue(node.TalentId, out TalentNodeDefinition definition) ||
+                    definition.TreeType != node.TreeType || definition.TreeId != node.TreeId ||
+                    node.Level < 0 || node.Level > definition.MaxLevel ||
+                    definition.IsMajor && node.Level > 1)
+                    return false;
+                if (node.Level > 0 && definition.Parents.Any(parent =>
+                    !levels.TryGetValue(parent, out int parentLevel) || parentLevel <= 0))
+                    return false;
+                if (!definition.IsMajor && node.Level > 0)
+                {
+                    long lowerFloorCost = nodes.Where(other =>
+                        other.TreeType == node.TreeType && other.TreeId == node.TreeId &&
+                        definitions[other.TalentId].Floor < definition.Floor)
+                        .Sum(other => checked((long)other.Level * definitions[other.TalentId].PointCost));
+                    if (lowerFloorCost < definition.Floor) return false;
+                }
+            }
+            return nodes.Where(node => definitions[node.TalentId].IsMajor && node.Level > 0)
+                .GroupBy(node => node.TreeType).All(group => group.Count() <= 1);
+        }
+
+        private static long Cost(
+            IEnumerable<TalentNodeSnapshot> nodes,
+            IReadOnlyDictionary<int, TalentNodeDefinition> definitions) =>
+            nodes.Sum(node => definitions.TryGetValue(node.TalentId, out TalentNodeDefinition definition)
+                ? checked((long)node.Level * definition.PointCost)
+                : 0L);
+
+        private TalentSnapshot ReadSnapshot(
+            SqlSugarClient db,
+            long playerId,
+            int seasonId,
+            bool forUpdate)
+        {
+            List<NodeRow> rows = ReadRows(db, playerId, seasonId, forUpdate);
+            int pointItemId = configuration?.GetPointItemId(seasonId) ?? 0;
+            long balance = pointItemId <= 0 ? 0 :
+                db.Ado.SqlQuery<long>(
+                    "SELECT quantity FROM player_item WHERE player_id=@playerId AND item_id=@itemId " +
+                    "AND affix_id IS NULL",
+                    new { playerId, itemId = pointItemId }).SingleOrDefault();
+            return Snapshot(seasonId, GetRevision(rows), balance, pointItemId,
+                rows.Select(row => new TalentNodeSnapshot
+                {
+                    TreeType = row.tree_type,
+                    TreeId = row.tree_id,
+                    TalentId = row.talent_id,
+                    Level = row.level
+                }).ToArray());
+        }
+
+        private TalentSnapshot Snapshot(
+            int seasonId,
+            long revision,
+            long balance,
+            int talentPointItemId,
+            IReadOnlyList<TalentNodeSnapshot> nodes) => new()
+        {
+            SeasonId = seasonId,
+            Revision = revision,
+            TalentPointItemId = talentPointItemId,
+            TalentPointBalance = balance,
+            Nodes = nodes.OrderBy(node => node.TreeType).ThenBy(node => node.TreeId)
+                .ThenBy(node => node.TalentId).ToArray()
+        };
+
+        private static List<NodeRow> ReadRows(
+            SqlSugarClient db,
+            long playerId,
+            int seasonId,
+            bool forUpdate) => db.Ado.SqlQuery<NodeRow>(
+                "SELECT tree_type,tree_id,talent_id,level,revision FROM player_talent_node " +
+                "WHERE player_id=@playerId AND season_id=@seasonId ORDER BY tree_type,tree_id,talent_id" +
+                (forUpdate ? " FOR UPDATE" : string.Empty),
+                new { playerId, seasonId });
+
+        private static long GetRevision(IReadOnlyCollection<NodeRow> rows)
+        {
+            if (rows.Count == 0) return 0;
+            ulong[] revisions = rows.Select(row => row.revision).Distinct().ToArray();
+            if (revisions.Length != 1 || revisions[0] > long.MaxValue)
+                throw new InvalidOperationException("Talent nodes contain inconsistent revisions.");
+            return (long)revisions[0];
+        }
+
+        private static void LockPlayer(SqlSugarClient db, long playerId)
+        {
+            if (db.Ado.SqlQuery<long>(
+                "SELECT id FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Count != 1)
+                throw new InvalidOperationException("Player does not exist.");
+        }
+
+        private static void InvalidateItems(long playerId)
+        {
+            GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity != null) ItemComponent.Reset(entity);
+        }
+
+        private static TalentQueryResult QueryFailure(TalentStatus status) => new() { Status = status };
+        private static TalentSaveResult Failure(TalentStatus status, string operationId) => new()
+            { Status = status, OperationId = operationId };
+        private static void TryRollback(SqlSugarClient db)
+        {
+            try { db.Ado.RollbackTran(); } catch { }
+        }
+    }
+}

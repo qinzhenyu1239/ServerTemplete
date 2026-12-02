@@ -14,6 +14,7 @@ namespace Game.Datas.Excels {
 		public string NightmareStageID;
 		public string Vit_Output;
 		public string Icon;
+		public string Vit_Icon;
 		public string Name;
 		public string Predabs;
 		public string Vit_Predabs;

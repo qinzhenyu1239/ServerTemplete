@@ -102,6 +102,13 @@
       "workbook": "RankReward.xlsx",
       "worksheet": "Sheet1",
       "outputCsv": "RankReward.csv"
+    },
+    {
+      "enabled": true,
+      "name": "TalentTree",
+      "workbook": "TalentTree.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "TalentTree.csv"
     }
   ]
 }

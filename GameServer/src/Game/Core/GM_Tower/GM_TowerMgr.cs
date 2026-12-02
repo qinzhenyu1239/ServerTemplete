@@ -36,6 +36,8 @@ namespace Game.Core.GM_Tower
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         private TowerConfiguration configuration;
 
+        public TowerConfiguration Configuration => configuration;
+
         private GM_TowerMgr() { }
 
         public void Configure(TowerConfiguration value)

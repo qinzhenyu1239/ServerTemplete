@@ -10,6 +10,8 @@ namespace Game.Core.GM_Tower
         public int OpenLevel { get; init; }
         public DateTime StartUtc { get; init; }
         public DateTime EndUtc { get; init; }
+        public int PointItemId { get; init; }
+        public long PointItemMaximum { get; init; }
     }
 
     public sealed class TowerStageDefinition

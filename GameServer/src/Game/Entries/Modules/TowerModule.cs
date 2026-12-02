@@ -33,7 +33,8 @@ namespace Game.Entries.Modules
                 GM_ItemMgr.Instance.HasConfiguredDrop,
                 GM_ItemMgr.Instance.GetConfiguredDropItemIds,
                 ExcelUtils.GetConfigDatas<RankReward>(nameof(RankReward)),
-                itemId => ExcelUtils.GetConfigData<Item>(itemId.ToString()) != null);
+                itemId => ExcelUtils.GetConfigData<Item>(itemId.ToString()) != null,
+                ExcelUtils.GetConfigDatas<Item>(nameof(Item)));
             GM_TowerMgr.Instance.Configure(configuration);
         }
 

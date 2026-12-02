@@ -10594,6 +10594,8 @@ namespace Framework.Core.Serializer
             type == typeof(ReqGetTowerProgress) || type == typeof(ResGetTowerProgress) ||
             type == typeof(ReqStartTowerBattle) || type == typeof(ResStartTowerBattle) ||
             type == typeof(ReqSettleTowerBattle) || type == typeof(ResSettleTowerBattle) ||
+            type == typeof(ReqGetTalentState) || type == typeof(ResGetTalentState) ||
+            type == typeof(ReqSaveTalentState) || type == typeof(ResSaveTalentState) ||
             type == typeof(ResPullingRank) || type == typeof(ResGetPlayerBasicInfo) ||
             type == typeof(ResUpdatePlayerBasicInfo);
 

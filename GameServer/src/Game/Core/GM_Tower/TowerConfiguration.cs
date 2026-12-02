@@ -44,12 +44,19 @@ namespace Game.Core.GM_Tower
             Func<int, bool> hasDrop,
             Func<int, IReadOnlyCollection<int>> getDropItemIds = null,
             IReadOnlyCollection<RankReward> rankRewards = null,
-            Func<int, bool> hasItem = null)
+            Func<int, bool> hasItem = null,
+            IReadOnlyCollection<Item> itemRows = null)
         {
             if (seasons == null || chapters == null || drops == null || hasDrop == null)
                 throw new ArgumentNullException();
             getDropItemIds ??= _ => Array.Empty<int>();
-            TowerSeasonDefinition[] parsedSeasons = seasons.Select(ParseSeason)
+            hasItem ??= _ => true;
+            itemRows ??= Array.Empty<Item>();
+            var itemDict = itemRows
+                .Where(row => row.id > 0)
+                .ToDictionary(row => row.id);
+            TowerSeasonDefinition[] parsedSeasons = seasons
+                .Select(row => ParseSeason(row, itemDict, hasItem))
                 .OrderBy(value => value.StartUtc).ToArray();
             if (parsedSeasons.Select(value => value.SeasonId).Distinct().Count() != parsedSeasons.Length)
                 throw new InvalidOperationException("TowerSeason contains duplicate SeasonID values.");
@@ -203,10 +210,18 @@ namespace Game.Core.GM_Tower
             throw new InvalidOperationException($"Invalid {field}: {value}");
         }
 
-        private static TowerSeasonDefinition ParseSeason(TowerSeason row)
+        private static TowerSeasonDefinition ParseSeason(TowerSeason row,
+            IReadOnlyDictionary<int, Item> items, Func<int, bool> hasItem)
         {
             int seasonId = ParseInt(row.SeasonID, "TowerSeason.SeasonID");
             int openLevel = ParseInt(row.Activity_OpenLevel, "TowerSeason.Activity_OpenLevel");
+            int pointItemId = ParsePositiveInt(row.ItemID, $"TowerSeason[{row.ID}].ItemID");
+            if (!hasItem(pointItemId))
+                throw new InvalidOperationException(
+                    $"TowerSeason {seasonId} references unknown talent point item {pointItemId}.");
+            long pointItemMaximum = items.TryGetValue(pointItemId, out Item item) && item != null
+                ? (long)item.ItemMAX
+                : 0L;
             DateTime start = ParseDate(row.Start_Time, false);
             DateTime end = ParseDate(row.End_Time, true);
             if (end <= start) throw new InvalidOperationException($"Tower season {seasonId} has an invalid range.");
@@ -216,7 +231,9 @@ namespace Game.Core.GM_Tower
                 Name = row.SeasonName?.Trim() ?? string.Empty,
                 OpenLevel = Math.Max(1, openLevel),
                 StartUtc = start,
-                EndUtc = end
+                EndUtc = end,
+                PointItemId = pointItemId,
+                PointItemMaximum = pointItemMaximum
             };
         }
 

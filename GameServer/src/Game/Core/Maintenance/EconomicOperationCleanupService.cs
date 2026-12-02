@@ -2,6 +2,7 @@ using Framework.Core.task;
 using Game.Core.GM_CharacterStarUp;
 using Game.Core.GM_Gacha;
 using Game.Core.GM_Shop;
+using Game.Core.GM_Talent;
 using System;
 
 namespace Game.Core.Maintenance
@@ -33,6 +34,7 @@ namespace Game.Core.Maintenance
             GM_GachaMgr.Instance.CleanupExpiredOperations();
             GM_CharacterStarUpMgr.Instance.CleanupExpiredOperations();
             GM_ShopMgr.Instance.CleanupExpiredOperations();
+            GM_TalentMgr.Instance.CleanupExpiredOperations();
         }
     }
 }

@@ -250,6 +250,10 @@ namespace Game{
         eStartTowerBattleRes = 159,
         eSettleTowerBattleReq = 160,
         eSettleTowerBattleRes = 161,
+        eGetTalentStateReq = 162,
+        eGetTalentStateRes = 163,
+        eSaveTalentStateReq = 164,
+        eSaveTalentStateRes = 165,
         
     }
 
@@ -356,6 +360,12 @@ namespace Game{
         TowerFloorLocked = -195,
         TowerConfigError = -196,
         TowerOperationFailed = -197,
+        TalentSeasonClosed = -198,
+        TalentConfigError = -199,
+        TalentPointNotEnough = -200,
+        TalentRuleMismatch = -201,
+        TalentVersionConflict = -202,
+        TalentSaveFailed = -203,
         // ...
     }
 

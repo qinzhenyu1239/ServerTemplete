@@ -220,6 +220,58 @@ CREATE TABLE IF NOT EXISTS `player_item` (
   KEY `idx_player_item_affix` (`player_id`,`affix_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家道具背包';
 
+-- 玩家天赋节点：一行对应 TalentTree 配置中的一个节点。
+-- 仅保存玩家当前选中分支的节点；level=0 表示节点已初始化但尚未加点。
+-- 天赋点作为特殊道具保存于 player_item，本表不重复保存点数余额。
+CREATE TABLE IF NOT EXISTS `player_talent_node` (
+  `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
+  `season_id` int(11) NOT NULL COMMENT 'TalentTree.Season',
+  `tree_type` int(11) NOT NULL COMMENT 'TalentTree.TreeType',
+  `tree_id` int(11) NOT NULL COMMENT 'TalentTree.TreeID',
+  `talent_id` int(11) NOT NULL COMMENT 'TalentTree.TalentID',
+  `level` smallint(5) unsigned NOT NULL DEFAULT '0' COMMENT '节点当前等级，0表示尚未加点',
+  `revision` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '同一玩家同一赛季整套天赋版本',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`player_id`,`season_id`,`talent_id`),
+  KEY `idx_player_talent_tree` (`player_id`,`season_id`,`tree_type`,`tree_id`),
+  CONSTRAINT `fk_player_talent_node_player`
+    FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家天赋节点';
+
+-- 天赋保存会扣除或返还天赋点道具，使用 operation_id 保证客户端重试不会重复结算。
+-- request_hash 用于拒绝同一个 operation_id 携带不同天赋方案的请求。
+CREATE TABLE IF NOT EXISTS `player_talent_operation` (
+  `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
+  `operation_id` char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '客户端幂等操作ID',
+  `season_id` int(11) NOT NULL COMMENT '本次保存的TalentTree.Season',
+  `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '规范化请求内容的SHA-256',
+  `result_status` int(11) NOT NULL DEFAULT '-1' COMMENT '-1处理中，其他为领域结果',
+  `response_json` longtext NOT NULL COMMENT '首次执行的响应快照',
+  `created_at` datetime(6) NOT NULL,
+  `completed_at` datetime(6) NULL,
+  `expires_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`player_id`,`operation_id`),
+  KEY `idx_player_talent_operation_expiry` (`expires_at`),
+  CONSTRAINT `fk_player_talent_operation_player`
+    FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='天赋保存经济操作幂等记录';
+
+-- 已有数据库升级：早期仅创建了 player_talent_node 表但缺少 revision 列，
+-- 这里自动补齐；重复执行主文件不会重复 ADD。
+SET @talent_revision_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'player_talent_node' AND COLUMN_NAME = 'revision'
+);
+SET @talent_revision_sql := IF(
+  @talent_revision_exists = 0,
+  'ALTER TABLE `player_talent_node` ADD COLUMN `revision` bigint(20) unsigned NOT NULL DEFAULT ''0'' COMMENT ''同一玩家同一赛季整套天赋版本'' AFTER `level`',
+  'SELECT 1'
+);
+PREPARE talent_revision_stmt FROM @talent_revision_sql;
+EXECUTE talent_revision_stmt;
+DEALLOCATE PREPARE talent_revision_stmt;
+
 -- 已有数据库升级：普通物品继续按item_id聚合，宝石允许同item_id多实例。
 SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='affix_id'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `affix_id` int(11) NULL COMMENT ''宝石词缀配置ID（GemID.ID），非宝石为NULL'' AFTER `item_id`');
 PREPARE item_stmt FROM @item_ddl;

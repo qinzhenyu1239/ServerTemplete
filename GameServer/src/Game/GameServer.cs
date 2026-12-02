@@ -134,6 +134,7 @@ namespace Game
             EquipmentModule.Instance.Init();
             ChapterModule.Instance.Init();
             TowerModule.Instance.Init();
+            TalentModule.Instance.Init();
             RedDotModule.Instance.Init();
             MailModule.Instance.Init();
             ShopModule.Instance.Init();
