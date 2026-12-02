@@ -18,6 +18,18 @@ namespace Game.Core.GM_Tower
         public IReadOnlyList<int> ClearDropIds { get; init; } = Array.Empty<int>();
     }
 
+    public sealed class TowerRankRewardDefinition
+    {
+        public int SeasonId { get; init; }
+        public int MinRank { get; init; }
+        public int? MaxRankExclusive { get; init; }
+        public IReadOnlyDictionary<int, long> Rewards { get; init; } =
+            new Dictionary<int, long>();
+
+        public bool Contains(long rank) => rank >= MinRank &&
+            (!MaxRankExclusive.HasValue || rank < MaxRankExclusive.Value);
+    }
+
     public sealed class TowerProgressSnapshot
     {
         public int SeasonId { get; init; }

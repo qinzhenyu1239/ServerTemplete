@@ -52,6 +52,7 @@ namespace Game.Core.Configs
             ExcelUtils.ReadConfigData<RedDotConfig>();
             ExcelUtils.ReadConfigData<SignReward>();
             ExcelUtils.ReadConfigData<TotalSignIn>();
+            ExcelUtils.ReadConfigData<RankReward>();
 
         }
     }

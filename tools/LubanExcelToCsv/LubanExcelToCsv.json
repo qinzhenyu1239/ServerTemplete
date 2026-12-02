@@ -95,6 +95,13 @@
       "workbook": "TowerSeason.xlsx",
       "worksheet": "Sheet1",
       "outputCsv": "TowerSeason.csv"
+    },
+    {
+      "enabled": true,
+      "name": "RankReward",
+      "workbook": "RankReward.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "RankReward.csv"
     }
   ]
 }

@@ -368,6 +368,19 @@ namespace Game.Core.GM_Item
         public bool HasConfiguredDrop(int dropId) =>
             useConfiguration?.AllDrops?.ContainsKey(dropId) == true;
 
+        public IReadOnlyCollection<int> GetConfiguredDropItemIds(int dropId)
+        {
+            if (useConfiguration?.AllDrops == null ||
+                !useConfiguration.AllDrops.TryGetValue(dropId, out IReadOnlyList<ItemDropGroup> groups))
+                return Array.Empty<int>();
+            return groups.SelectMany(group => group.Bases)
+                .SelectMany(dropBase => dropBase.Entries)
+                .Select(entry => entry.ItemId)
+                .Distinct()
+                .OrderBy(itemId => itemId)
+                .ToArray();
+        }
+
         private Dictionary<int, long> RollItem(Item item, bool automatic)
         {
             return RollGroups(RequireDrop(item.id), automatic);

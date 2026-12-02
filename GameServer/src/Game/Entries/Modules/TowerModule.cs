@@ -30,7 +30,10 @@ namespace Game.Entries.Modules
                 ExcelUtils.GetConfigDatas<TowerSeason>(nameof(TowerSeason)),
                 ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),
                 ExcelUtils.GetConfigDatas<Stagedrop>(nameof(Stagedrop)),
-                GM_ItemMgr.Instance.HasConfiguredDrop);
+                GM_ItemMgr.Instance.HasConfiguredDrop,
+                GM_ItemMgr.Instance.GetConfiguredDropItemIds,
+                ExcelUtils.GetConfigDatas<RankReward>(nameof(RankReward)),
+                itemId => ExcelUtils.GetConfigData<Item>(itemId.ToString()) != null);
             GM_TowerMgr.Instance.Configure(configuration);
         }
 
@@ -105,7 +108,7 @@ namespace Game.Entries.Modules
                    !string.IsNullOrWhiteSpace(ip) && !ipLimiter.TryAcquire(ip);
         }
 
-        public static TowerProgressMessage MapProgress(TowerProgressSnapshot value) => value == null ? null : new()
+          public static TowerProgressMessage MapProgress(TowerProgressSnapshot value) => value == null ? null : new()
         {
             seasonId = value.SeasonId,
             seasonName = value.SeasonName,

@@ -95,6 +95,14 @@ namespace Game.Core.GM_Shop
 
         private ShopPurchaseResult PurchaseLocked(ShopPurchaseCommand command)
         {
+            TowerProgressSnapshot towerProgress = null;
+            if (command.Product.TaskType == 1)
+            {
+                TowerSnapshotResult towerResult = GM_TowerMgr.Instance.GetSnapshot(command.PlayerId);
+                if (towerResult.Status != (int)Respones.OK || towerResult.Progress == null)
+                    return Failure(ShopStatus.Failed, command.OperationId);
+                towerProgress = towerResult.Progress;
+            }
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             bool transaction = false;
             try
@@ -114,7 +122,7 @@ namespace Game.Core.GM_Shop
                     now < product.OpenUtc || product.CloseUtc.HasValue && now >= product.CloseUtc.Value)
                     return CompleteFailure(ShopStatus.Unavailable);
                 int towerHighestFloor = product.TaskType == 1
-                    ? GM_TowerMgr.Instance.GetSnapshot(command.PlayerId, now).Progress?.HighestFloor ?? 0
+                    ? towerProgress?.SeasonId == seasonId ? towerProgress.HighestFloor : 0
                     : 0;
                 if (product.TaskType == 1 && towerHighestFloor < product.TaskValue)
                     return CompleteFailure(ShopStatus.Locked);

@@ -153,6 +153,7 @@ CREATE TABLE IF NOT EXISTS `rank_settlement` (
   `player_id` bigint(20) NOT NULL COMMENT '玩家ID，对应player.id',
   `rank_no` int(11) NOT NULL COMMENT '最终名次，从1开始',
   `score` bigint(20) NOT NULL DEFAULT '0' COMMENT '结算时最终分数',
+  `reward_snapshot` longtext NULL COMMENT '排行榜奖励JSON快照',
   `reward_status` int(11) NOT NULL DEFAULT '0' COMMENT '0待发放，1发送中，2已发送，3失败',
   `mail_id` bigint(20) NOT NULL DEFAULT '0' COMMENT '奖励邮件ID',
   `settled_time` bigint(20) NOT NULL COMMENT '结算Unix秒',
@@ -163,6 +164,22 @@ CREATE TABLE IF NOT EXISTS `rank_settlement` (
   KEY `idx_rank_settlement_rank` (`activity_id`,`rank_no`),
   KEY `idx_rank_settlement_reward` (`activity_id`,`reward_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='排行榜活动最终结算与奖励发放记录';
+
+-- 允许在已有数据库上重新执行完整 SQL，补齐排行榜奖励快照列（兼容 MySQL 5.7）。
+SET @rank_reward_snapshot_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'rank_settlement'
+    AND COLUMN_NAME = 'reward_snapshot'
+);
+SET @rank_reward_snapshot_sql := IF(
+  @rank_reward_snapshot_exists = 0,
+  'ALTER TABLE `rank_settlement` ADD COLUMN `reward_snapshot` longtext NULL COMMENT ''排行榜奖励JSON快照'' AFTER `score`',
+  'SELECT 1'
+);
+PREPARE rank_reward_snapshot_stmt FROM @rank_reward_snapshot_sql;
+EXECUTE rank_reward_snapshot_stmt;
+DEALLOCATE PREPARE rank_reward_snapshot_stmt;
 
 
 -- 导出  表 zombie_game.player 结构
@@ -672,6 +689,24 @@ CREATE TABLE IF NOT EXISTS `player_tower_progress` (
   PRIMARY KEY (`player_id`,`season_id`),
   KEY `idx_tower_season_rank` (`season_id`,`highest_floor`,`highest_floor_reached_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家线性爬塔赛季进度';
+
+CREATE TABLE IF NOT EXISTS `player_tower_season_transition` (
+  `id` bigint NOT NULL COMMENT '继承记录ID',
+  `player_id` bigint NOT NULL COMMENT '玩家ID',
+  `source_season_id` int NULL COMMENT '来源赛季ID，无上一赛季时为空',
+  `target_season_id` int NOT NULL COMMENT '目标赛季ID',
+  `source_highest_floor` int NOT NULL DEFAULT 0 COMMENT '来源赛季冻结最高层',
+  `inherited_floor` int NOT NULL DEFAULT 0 COMMENT '目标赛季继承层数',
+  `reward_snapshot` longtext NULL COMMENT '按道具ID汇总的继承奖励JSON快照',
+  `mail_status` tinyint NOT NULL DEFAULT 0 COMMENT '0无需邮件，1待发送，2已发送',
+  `mail_id` bigint NULL COMMENT '继承奖励邮件ID',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间',
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+      ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tower_transition_player_season` (`player_id`,`target_season_id`),
+  KEY `idx_tower_transition_mail` (`mail_status`,`updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家爬塔赛季继承与邮件补偿记录';
 
 CREATE TABLE IF NOT EXISTS `player_chapter_sweep_operation` (
   `id` bigint NOT NULL,

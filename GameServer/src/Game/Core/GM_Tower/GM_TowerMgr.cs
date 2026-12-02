@@ -5,6 +5,7 @@ using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Battle;
 using Game.Core.GM_Item;
+using Game.Core.GM_MailMessage;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
 using SqlSugar;
@@ -19,13 +20,29 @@ namespace Game.Core.GM_Tower
         public static GM_TowerMgr Instance { get; } = new();
         private static readonly TimeSpan BattleLifetime = TimeSpan.FromHours(2);
         private const int MinimumSettlementSeconds = 5;
+        private const int InheritanceOffset = 50;
+        private const byte TransitionNoMail = 0;
+        private const byte TransitionPending = 1;
+        private const byte TransitionSent = 2;
+        private const int InheritanceMailSourceType = 100003;
+        private const long InheritanceMailLifetimeSeconds = 30 * 86400L;
+        private const string TowerActivityCode = "tower-season";
+        private const int SeasonActivityType = 3;
+        private const int RankRewardPending = 0;
+        private const int RankRewardSending = 1;
+        private const int RankRewardSent = 2;
+        private const int RankRewardFailed = 3;
+        private const long RankRewardMailLifetimeSeconds = 30 * 86400L;
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         private TowerConfiguration configuration;
 
         private GM_TowerMgr() { }
 
-        public void Configure(TowerConfiguration value) =>
+        public void Configure(TowerConfiguration value)
+        {
             configuration = value ?? throw new ArgumentNullException(nameof(value));
+            EnsureSeasonActivities();
+        }
 
         internal TowerSeasonDefinition GetCurrentSeason(DateTime utcNow) =>
             configuration?.GetCurrentSeason(utcNow);
@@ -51,7 +68,7 @@ namespace Game.Core.GM_Tower
                 return new TowerSnapshotResult
                 {
                     Status = (int)Respones.OK,
-                    Progress = GetProgress(playerId, season, true)
+                    Progress = EnsureCurrentTowerSeasonLocked(playerId, season)
                 };
             }
             catch (Exception error)
@@ -70,10 +87,22 @@ namespace Game.Core.GM_Tower
 
         private TowerStartResult StartLocked(long playerId, int floor, string operationId)
         {
-            TowerSeasonDefinition season = configuration?.GetCurrentSeason(DateTime.UtcNow);
+            DateTime utcNow = DateTime.UtcNow;
+            TowerSeasonDefinition season = configuration?.GetCurrentSeason(utcNow);
             if (season == null) return StartError(Respones.TowerSeasonClosed, operationId, floor);
             if (!configuration.Stages.ContainsKey(floor))
                 return StartError(Respones.TowerFloorNotFound, operationId, floor);
+            Player currentPlayer = GetPlayer(playerId);
+            if (currentPlayer == null) return StartError(Respones.PlayerIsNotExist, operationId, floor);
+            if (currentPlayer.baseLevel < season.OpenLevel)
+                return StartError(Respones.TowerLevelLocked, operationId, floor);
+            try { EnsureCurrentTowerSeasonLocked(playerId, season); }
+            catch (Exception error)
+            {
+                InvalidateComponent(playerId);
+                logger.Error(error, $"Failed to initialize tower season for player {playerId}.");
+                return StartError(Respones.TowerOperationFailed, operationId, floor);
+            }
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             try
             {
@@ -221,19 +250,22 @@ namespace Game.Core.GM_Tower
                         }
                         ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rewards);
                         inventory = new Dictionary<int, long>(grant.Quantities);
-                        int changed = db.Ado.ExecuteCommand(
-                            "UPDATE player_tower_progress SET highest_floor=@floor,highest_floor_reached_at=@now," +
-                            "version=version+1,updated_at=@now WHERE player_id=@playerId AND season_id=@seasonId AND highest_floor=@previous",
-                            new SugarParameter("@floor", battle.stage_id),
-                            new SugarParameter("@now", now),
-                            new SugarParameter("@playerId", playerId),
-                            new SugarParameter("@seasonId", battle.season_id),
-                            new SugarParameter("@previous", battle.stage_id - 1));
-                        if (changed != 1) throw new InvalidOperationException("Tower progress update conflict.");
-                        progress.highest_floor = battle.stage_id;
-                        progress.highest_floor_reached_at = now;
-                        progress.version++;
-                        progress.updated_at = now;
+                        if (now < season.EndUtc)
+                        {
+                            int changed = db.Ado.ExecuteCommand(
+                                "UPDATE player_tower_progress SET highest_floor=@floor,highest_floor_reached_at=@now," +
+                                "version=version+1,updated_at=@now WHERE player_id=@playerId AND season_id=@seasonId AND highest_floor=@previous",
+                                new SugarParameter("@floor", battle.stage_id),
+                                new SugarParameter("@now", now),
+                                new SugarParameter("@playerId", playerId),
+                                new SugarParameter("@seasonId", battle.season_id),
+                                new SugarParameter("@previous", battle.stage_id - 1));
+                            if (changed != 1) throw new InvalidOperationException("Tower progress update conflict.");
+                            progress.highest_floor = battle.stage_id;
+                            progress.highest_floor_reached_at = now;
+                            progress.version++;
+                            progress.updated_at = now;
+                        }
                     }
                     TowerProgressSnapshot snapshot = MapProgress(progress, season);
                     result = new TowerSettleResult
@@ -289,11 +321,13 @@ namespace Game.Core.GM_Tower
 
         public TowerRankResult GetCurrentRank(long playerId, int limit = 10)
         {
-            TowerSeasonDefinition season = configuration?.GetCurrentSeason(DateTime.UtcNow);
+            DateTime utcNow = DateTime.UtcNow;
+            TowerSeasonDefinition season = configuration?.GetCurrentSeason(utcNow);
             if (season == null) return new TowerRankResult { Status = (int)Respones.TowerSeasonClosed };
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
             try
             {
+                EnsureCurrentTowerSeason(playerId, utcNow);
+                using SqlSugarClient db = DBService.Instance.GetGameInstance();
                 TowerRankRow[] topRows = db.Ado.SqlQuery<TowerRankRow>(
                     "SELECT p.id player_id,p.name,p.avatarId avatar_id,t.highest_floor,t.highest_floor_reached_at " +
                     "FROM player_tower_progress t JOIN player p ON p.id=t.player_id " +
@@ -339,24 +373,351 @@ namespace Game.Core.GM_Tower
             }
         }
 
-        private TowerProgressSnapshot GetProgress(long playerId, TowerSeasonDefinition season, bool create)
+        internal TowerProgressSnapshot EnsureCurrentTowerSeason(long playerId, DateTime utcNow)
         {
-            GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
-            if (entity != null && entity.uTower.isLoaded && entity.uTower.seasonId == season.SeasonId)
-                return entity.uTower.progress;
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            if (create) EnsureProgressRow(db, playerId, season.SeasonId);
-            Player_tower_progress row = db.Queryable<Player_tower_progress>()
-                .Where(value => value.player_id == playerId && value.season_id == season.SeasonId)
-                .Single();
-            TowerProgressSnapshot snapshot = MapProgress(row, season);
-            if (entity != null)
+            using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot)
             {
-                entity.uTower.isLoaded = true;
-                entity.uTower.seasonId = season.SeasonId;
-                entity.uTower.progress = snapshot;
+                TowerSeasonDefinition season = configuration?.GetCurrentSeason(utcNow) ??
+                    throw new InvalidOperationException("Tower season is not open.");
+                if (GetPlayer(playerId) == null) throw new InvalidOperationException("Player does not exist.");
+                return EnsureCurrentTowerSeasonLocked(playerId, season);
             }
+        }
+
+        private TowerProgressSnapshot EnsureCurrentTowerSeasonLocked(
+            long playerId, TowerSeasonDefinition season)
+        {
+            Player_tower_season_transition transition;
+            Player_tower_progress progress;
+            List<Rank_settlement> pendingRankRewards;
+            using (SqlSugarClient db = DBService.Instance.GetGameInstance())
+            {
+                try
+                {
+                    db.Ado.BeginTran();
+                    EnsureProgressRow(db, playerId, season.SeasonId);
+                    progress = LockProgress(db, playerId, season.SeasonId);
+                    transition = db.Ado.SqlQuery<Player_tower_season_transition>(
+                        "SELECT * FROM player_tower_season_transition " +
+                        "WHERE player_id=@playerId AND target_season_id=@seasonId FOR UPDATE",
+                        new { playerId, seasonId = season.SeasonId }).SingleOrDefault();
+                    if (transition == null)
+                    {
+                        TowerSeasonDefinition previousSeason = configuration.GetPreviousSeason(season);
+                        Player_tower_progress previousProgress = previousSeason == null ? null :
+                            db.Ado.SqlQuery<Player_tower_progress>(
+                                "SELECT * FROM player_tower_progress " +
+                                "WHERE player_id=@playerId AND season_id=@seasonId FOR UPDATE",
+                                new { playerId, seasonId = previousSeason.SeasonId }).SingleOrDefault();
+                        int sourceHighestFloor = previousProgress?.highest_floor ?? 0;
+                        // A non-zero target-season row predating this feature has already granted
+                        // real clear rewards. Preserve it and avoid retroactive duplicate mail.
+                        bool existingProgress = progress.highest_floor > 0;
+                        int inheritedFloor = existingProgress ? 0 : Math.Min(
+                            configuration.MaxFloor,
+                            Math.Max(0, sourceHighestFloor - InheritanceOffset));
+                        Dictionary<int, long> rewards = inheritedFloor > 0
+                            ? RollInheritanceRewards(inheritedFloor)
+                            : new Dictionary<int, long>();
+                        if (rewards.Count > 256)
+                            throw new InvalidOperationException(
+                                "Tower inheritance reward snapshot exceeds 256 item types.");
+                        DateTime now = DateTime.UtcNow;
+                        if (inheritedFloor > 0)
+                        {
+                            int changed = db.Ado.ExecuteCommand(
+                                "UPDATE player_tower_progress SET highest_floor=@floor," +
+                                "highest_floor_reached_at=@reachedAt,version=version+1,updated_at=@now " +
+                                "WHERE player_id=@playerId AND season_id=@seasonId AND highest_floor=0",
+                                new SugarParameter("@floor", inheritedFloor),
+                                new SugarParameter("@reachedAt", season.StartUtc),
+                                new SugarParameter("@now", now),
+                                new SugarParameter("@playerId", playerId),
+                                new SugarParameter("@seasonId", season.SeasonId));
+                            if (changed != 1)
+                                throw new InvalidOperationException("Tower inheritance progress update conflict.");
+                            progress.highest_floor = inheritedFloor;
+                            progress.highest_floor_reached_at = season.StartUtc;
+                            progress.version++;
+                            progress.updated_at = now;
+                        }
+                        transition = new Player_tower_season_transition
+                        {
+                            id = IdGenerator.GetNextId(),
+                            player_id = playerId,
+                            source_season_id = previousSeason?.SeasonId,
+                            target_season_id = season.SeasonId,
+                            source_highest_floor = sourceHighestFloor,
+                            inherited_floor = inheritedFloor,
+                            reward_snapshot = rewards.Count == 0 ? null :
+                                EconomicOperationPersistence.Serialize(rewards),
+                            mail_status = rewards.Count == 0 ? TransitionNoMail : TransitionPending,
+                            mail_id = null,
+                            created_at = now,
+                            updated_at = now
+                        };
+                        if (db.Insertable(transition).ExecuteCommand() != 1)
+                            throw new InvalidOperationException("Failed to create tower season transition.");
+                    }
+                    pendingRankRewards = EnsureRankSettlementsLocked(db, playerId, season);
+                    db.Ado.CommitTran();
+                }
+                catch
+                {
+                    SafeRollback(db);
+                    throw;
+                }
+            }
+
+            TowerProgressSnapshot snapshot = MapProgress(progress, season);
+            SyncCommittedProgress(playerId, snapshot);
+            foreach (Rank_settlement rankReward in pendingRankRewards)
+                TrySendRankRewardMail(rankReward);
+            if (transition.mail_status == TransitionPending)
+                TrySendInheritanceMail(transition);
             return snapshot;
+        }
+
+        private void EnsureSeasonActivities()
+        {
+            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            DateTime now = DateTime.UtcNow;
+            foreach (TowerSeasonDefinition season in configuration.Seasons)
+            {
+                int status = now < season.StartUtc ? 0 : now < season.EndUtc ? 1 : 2;
+                db.Ado.ExecuteCommand(
+                    "INSERT INTO activity(activity_code,activity_type,rank_type,period_code,name," +
+                    "start_time,end_time,settle_time,status,frozen_time,settled_time,reward_finished_time,version) " +
+                    "VALUES(@code,@activityType,@rankType,@period,@name,@start,@end,@end,@status,0,0,0,0) " +
+                    "ON DUPLICATE KEY UPDATE activity_type=VALUES(activity_type),rank_type=VALUES(rank_type)," +
+                    "name=VALUES(name),start_time=VALUES(start_time),end_time=VALUES(end_time)," +
+                    "settle_time=VALUES(settle_time),status=IF(status>=3,status,VALUES(status))",
+                    new SugarParameter("@code", TowerActivityCode),
+                    new SugarParameter("@activityType", SeasonActivityType),
+                    new SugarParameter("@rankType", (int)RankType.TowerSeason),
+                    new SugarParameter("@period", season.SeasonId.ToString()),
+                    new SugarParameter("@name", season.Name),
+                    new SugarParameter("@start", ToUnix(season.StartUtc)),
+                    new SugarParameter("@end", ToUnix(season.EndUtc)),
+                    new SugarParameter("@status", status));
+            }
+        }
+
+        private List<Rank_settlement> EnsureRankSettlementsLocked(
+            SqlSugarClient db, long playerId, TowerSeasonDefinition currentSeason)
+        {
+            var pending = new List<Rank_settlement>();
+            foreach (TowerSeasonDefinition endedSeason in configuration.Seasons
+                         .Where(value => value.EndUtc <= currentSeason.StartUtc))
+            {
+                Activity activity = db.Ado.SqlQuery<Activity>(
+                    "SELECT * FROM activity WHERE activity_code=@code AND period_code=@period LIMIT 1",
+                    new SugarParameter("@code", TowerActivityCode),
+                    new SugarParameter("@period", endedSeason.SeasonId.ToString())).SingleOrDefault() ??
+                    throw new InvalidOperationException(
+                        $"Tower activity is missing for season {endedSeason.SeasonId}.");
+                Rank_settlement settlement = db.Ado.SqlQuery<Rank_settlement>(
+                    "SELECT * FROM rank_settlement WHERE activity_id=@activityId AND player_id=@playerId FOR UPDATE",
+                    new { activityId = activity.id, playerId }).SingleOrDefault();
+                if (settlement == null)
+                {
+                    Player_tower_progress progress = db.Ado.SqlQuery<Player_tower_progress>(
+                        "SELECT * FROM player_tower_progress WHERE player_id=@playerId AND season_id=@seasonId FOR UPDATE",
+                        new { playerId, seasonId = endedSeason.SeasonId }).SingleOrDefault();
+                    if (progress == null || progress.highest_floor <= 0) continue;
+                    if (!progress.highest_floor_reached_at.HasValue)
+                        throw new InvalidOperationException(
+                            $"Tower season {endedSeason.SeasonId} progress has no reached time for player {playerId}.");
+                    long preceding = db.Ado.SqlQuery<long>(
+                        "SELECT COUNT(*) FROM player_tower_progress WHERE season_id=@seasonId AND highest_floor>0 AND " +
+                        "(highest_floor>@floor OR (highest_floor=@floor AND highest_floor_reached_at<@reached) OR " +
+                        "(highest_floor=@floor AND highest_floor_reached_at=@reached AND player_id<@playerId))",
+                        new SugarParameter("@seasonId", endedSeason.SeasonId),
+                        new SugarParameter("@floor", progress.highest_floor),
+                        new SugarParameter("@reached", progress.highest_floor_reached_at.Value),
+                        new SugarParameter("@playerId", playerId)).Single();
+                    int rank = checked((int)(preceding + 1));
+                    TowerRankRewardDefinition reward = configuration.GetRankReward(endedSeason.SeasonId, rank) ??
+                        throw new InvalidOperationException(
+                            $"Tower season {endedSeason.SeasonId} has no rank reward for rank {rank}.");
+                    settlement = new Rank_settlement
+                    {
+                        activity_id = activity.id,
+                        player_id = playerId,
+                        rank_no = rank,
+                        score = progress.highest_floor,
+                        reward_snapshot = EconomicOperationPersistence.Serialize(reward.Rewards),
+                        reward_status = RankRewardPending,
+                        mail_id = 0,
+                        settled_time = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                        reward_attempts = 0,
+                        reward_error = null
+                    };
+                    settlement.id = db.Insertable(settlement).ExecuteReturnBigIdentity();
+                    if (settlement.id <= 0)
+                        throw new InvalidOperationException("Failed to create tower rank settlement.");
+                }
+                else if (string.IsNullOrWhiteSpace(settlement.reward_snapshot))
+                {
+                    TowerRankRewardDefinition reward =
+                        configuration.GetRankReward(endedSeason.SeasonId, settlement.rank_no) ??
+                        throw new InvalidOperationException(
+                            $"Tower season {endedSeason.SeasonId} has no rank reward for rank {settlement.rank_no}.");
+                    settlement.reward_snapshot = EconomicOperationPersistence.Serialize(reward.Rewards);
+                    if (db.Ado.ExecuteCommand(
+                        "UPDATE rank_settlement SET reward_snapshot=@snapshot WHERE id=@id AND reward_snapshot IS NULL",
+                        new SugarParameter("@snapshot", settlement.reward_snapshot),
+                        new SugarParameter("@id", settlement.id)) != 1)
+                        throw new InvalidOperationException("Failed to backfill tower rank reward snapshot.");
+                }
+                if (settlement.reward_status is RankRewardPending or RankRewardSending)
+                    pending.Add(settlement);
+            }
+            return pending;
+        }
+
+        private void TrySendRankRewardMail(Rank_settlement settlement)
+        {
+            try
+            {
+                using (SqlSugarClient db = DBService.Instance.GetGameInstance())
+                {
+                    int changed = db.Ado.ExecuteCommand(
+                        "UPDATE rank_settlement SET reward_status=@sending,reward_attempts=reward_attempts+1," +
+                        "reward_error=NULL WHERE id=@id AND reward_status IN (@pending,@sending)",
+                        new SugarParameter("@sending", RankRewardSending),
+                        new SugarParameter("@id", settlement.id),
+                        new SugarParameter("@pending", RankRewardPending));
+                    if (changed != 1) return;
+                }
+
+                Dictionary<int, long> rewards =
+                    EconomicOperationPersistence.Deserialize<Dictionary<int, long>>(
+                        settlement.reward_snapshot);
+                if (rewards.Count == 0)
+                    throw new InvalidOperationException("Pending tower rank mail has no rewards.");
+                Activity activity;
+                using (SqlSugarClient db = DBService.Instance.GetGameInstance())
+                    activity = db.Ado.SqlQuery<Activity>(
+                        "SELECT * FROM activity WHERE id=@id", new { id = settlement.activity_id }).SingleOrDefault();
+                if (activity == null)
+                    throw new InvalidOperationException("Tower rank activity does not exist.");
+                MailResult result = GM_MailMsgMgr.Instance.Send(new MailSendCommand
+                {
+                    PlayerId = settlement.player_id,
+                    MailType = 1,
+                    Title = "爬塔赛季排名奖励",
+                    Body = $"你在“{activity.name}”中获得第 {settlement.rank_no} 名，请领取排名奖励。",
+                    LifetimeSeconds = RankRewardMailLifetimeSeconds,
+                    SourceType = (int)RankType.TowerSeason,
+                    SourceKey = $"tower-rank:{activity.period_code}",
+                    Rewards = rewards.OrderBy(pair => pair.Key).Select(pair => new MailReward
+                    {
+                        ItemId = pair.Key,
+                        Quantity = pair.Value
+                    }).ToArray()
+                });
+                bool success = result.Status == MailStatus.Success;
+                bool permanent = result.Status is MailStatus.Invalid or MailStatus.InvalidReward or MailStatus.SourceConflict;
+                using (SqlSugarClient db = DBService.Instance.GetGameInstance())
+                    db.Ado.ExecuteCommand(
+                        "UPDATE rank_settlement SET reward_status=@status,mail_id=@mailId,reward_error=@error " +
+                        "WHERE id=@id AND reward_status=@sending",
+                        new SugarParameter("@status", success ? RankRewardSent :
+                            permanent ? RankRewardFailed : RankRewardPending),
+                        new SugarParameter("@mailId", success ? result.MailId : 0),
+                        new SugarParameter("@error", success ? null : result.Status.ToString()),
+                        new SugarParameter("@id", settlement.id),
+                        new SugarParameter("@sending", RankRewardSending));
+                if (!success)
+                    logger.Error(
+                        $"Tower rank mail failed for player {settlement.player_id}: {result.Status}.");
+            }
+            catch (Exception error)
+            {
+                try
+                {
+                    using SqlSugarClient db = DBService.Instance.GetGameInstance();
+                    db.Ado.ExecuteCommand(
+                            "UPDATE rank_settlement SET reward_status=@pending,reward_error=@error " +
+                            "WHERE id=@id AND reward_status=@sending",
+                            new SugarParameter("@pending", RankRewardPending),
+                            new SugarParameter("@error", Truncate(error.Message, 512)),
+                            new SugarParameter("@id", settlement.id),
+                            new SugarParameter("@sending", RankRewardSending));
+                }
+                catch (Exception updateError)
+                {
+                    logger.Error(updateError,
+                        $"Failed to reset tower rank mail state {settlement.id}.");
+                }
+                logger.Error(error,
+                    $"Failed to deliver tower rank mail for player {settlement.player_id}.");
+            }
+        }
+
+        private Dictionary<int, long> RollInheritanceRewards(int inheritedFloor)
+        {
+            var rewards = new Dictionary<int, long>();
+            for (int floor = 1; floor <= inheritedFloor; floor++)
+            {
+                if (!configuration.Stages.TryGetValue(floor, out TowerStageDefinition stage) ||
+                    stage.ClearDropIds.Count == 0)
+                    throw new InvalidOperationException($"Tower floor {floor} has no clear reward.");
+                foreach (int dropId in stage.ClearDropIds)
+                foreach (KeyValuePair<int, long> reward in GM_ItemMgr.Instance.RollConfiguredDrop(dropId))
+                {
+                    rewards.TryGetValue(reward.Key, out long accumulated);
+                    rewards[reward.Key] = checked(accumulated + reward.Value);
+                }
+            }
+            return rewards;
+        }
+
+        private void TrySendInheritanceMail(Player_tower_season_transition transition)
+        {
+            try
+            {
+                Dictionary<int, long> rewards =
+                    EconomicOperationPersistence.Deserialize<Dictionary<int, long>>(
+                        transition.reward_snapshot);
+                if (rewards.Count == 0)
+                    throw new InvalidOperationException("Pending tower inheritance mail has no rewards.");
+                MailResult result = GM_MailMsgMgr.Instance.Send(new MailSendCommand
+                {
+                    PlayerId = transition.player_id,
+                    MailType = 1,
+                    Title = "爬塔赛季继承奖励",
+                    Body = $"新赛季已继承至第 {transition.inherited_floor} 层，附件为第 1～{transition.inherited_floor} 层累计通关奖励。",
+                    LifetimeSeconds = InheritanceMailLifetimeSeconds,
+                    SourceType = InheritanceMailSourceType,
+                    SourceKey = $"tower-inherit:{transition.source_season_id ?? 0}:{transition.target_season_id}",
+                    Rewards = rewards.OrderBy(pair => pair.Key).Select(pair => new Game.Core.GM_MailMessage.MailReward
+                    {
+                        ItemId = pair.Key,
+                        Quantity = pair.Value
+                    }).ToArray()
+                });
+                if (result.Status != MailStatus.Success)
+                {
+                    logger.Error($"Tower inheritance mail failed for player {transition.player_id}: {result.Status}.");
+                    return;
+                }
+                using SqlSugarClient db = DBService.Instance.GetGameInstance();
+                db.Ado.ExecuteCommand(
+                    "UPDATE player_tower_season_transition SET mail_status=@sent,mail_id=@mailId," +
+                    "updated_at=UTC_TIMESTAMP(6) WHERE id=@id AND mail_status=@pending",
+                    new SugarParameter("@sent", TransitionSent),
+                    new SugarParameter("@mailId", result.MailId),
+                    new SugarParameter("@id", transition.id),
+                    new SugarParameter("@pending", TransitionPending));
+            }
+            catch (Exception error)
+            {
+                logger.Error(error,
+                    $"Failed to deliver tower inheritance mail for player {transition.player_id}.");
+            }
         }
 
         private TowerProgressSnapshot MapProgress(Player_tower_progress row, TowerSeasonDefinition season) => new()
@@ -441,6 +802,14 @@ namespace Game.Core.GM_Tower
             ReachedAtUtc = row.highest_floor_reached_at,
             Rank = rank
         };
+
+        private static long ToUnix(DateTime value) =>
+            new DateTimeOffset(DateTime.SpecifyKind(value, DateTimeKind.Utc)).ToUnixTimeSeconds();
+
+        private static string Truncate(string value, int maxLength) =>
+            string.IsNullOrEmpty(value) || value.Length <= maxLength
+                ? value
+                : value[..maxLength];
 
         private static void SafeRollback(SqlSugarClient db)
         {

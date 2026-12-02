@@ -49,6 +49,13 @@ namespace Game.Datas.DBEntities
            public long score {get;set;}
 
            /// <summary>
+           /// Desc:排行榜奖励JSON快照
+           /// Default:
+           /// Nullable:True
+           /// </summary>
+           public string reward_snapshot {get;set;}
+
+           /// <summary>
            /// Desc:0待发放，1发送中，2已发送，3失败
            /// Default:0
            /// Nullable:False
