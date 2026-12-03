@@ -40,12 +40,13 @@ namespace Game.Core.GM_Chapter
 
             var chapterRows = chapters.Where(row => Parse(row.Type, "Type", row.ID) == 1)
                 .ToDictionary(row => Parse(row.StageID, "StageID", row.ID));
-            var rewardRows = drops.Select(row => new
-            {
-                StageId = Parse(row.Stage_ID, "Stage_ID", row.ID),
-                Wave = Parse(row.WaveID, "WaveID", row.ID),
-                DropId = Parse(row.Drop_ID, "Drop_ID", row.ID)
-            }).ToArray();
+            var rewardRows = drops.Where(row => Parse(row.Type, "Type", row.ID) == 1)
+                .Select(row => new
+                {
+                    StageId = Parse(row.Stage_ID, "Stage_ID", row.ID),
+                    Wave = Parse(row.WaveID, "WaveID", row.ID),
+                    DropId = Parse(row.Drop_ID, "Drop_ID", row.ID)
+                }).ToArray();
             var stages = new Dictionary<int, ChapterStageDefinition>();
             var nightmareByNormal = new Dictionary<int, int>();
             foreach (ChapterOverall row in chapterRows.Values)

@@ -1,6 +1,7 @@
 using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.GM_Auth;
+using Game.Core.GM_Gem;
 using Game.Debug;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
@@ -355,15 +356,21 @@ namespace Game.Core.EntityMgr
 
                     foreach (InitialPlayerItem item in initialItems)
                     {
+                        if (item.Definition.type == 7)
+                        {
+                            GM_GemMgr.Instance.CreateRandomGemsLocked(db, player.id, item.Definition, item.Quantity);
+                            continue;
+                        }
+
                         int insertedItems = db.Ado.ExecuteCommand(
                             "INSERT INTO player_item (player_id, item_id, quantity) " +
                             "VALUES (@playerId, @itemId, @quantity)",
                             new SugarParameter("@playerId", player.id),
-                            new SugarParameter("@itemId", item.ItemId),
+                            new SugarParameter("@itemId", item.Definition.id),
                             new SugarParameter("@quantity", item.Quantity));
                         if (insertedItems != 1)
                             throw new InvalidOperationException(
-                                $"Insert initial player item {item.ItemId} failed.");
+                                $"Insert initial player item {item.Definition.id} failed.");
                     }
 
                     db.Ado.CommitTran();
@@ -558,19 +565,21 @@ namespace Game.Core.EntityMgr
                     throw new InvalidOperationException(
                         $"BaseInventory contains duplicate ItemID {itemId}.");
 
-                result.Add(new InitialPlayerItem(itemId, quantity));
+                Item definition = ExcelUtils.GetConfigData<Item>(itemId.ToString()) as Item ??
+                    throw new InvalidOperationException($"BaseInventory references unknown ItemID {itemId}.");
+                result.Add(new InitialPlayerItem(definition, quantity));
             }
             return result;
         }
 
         private sealed class InitialPlayerItem
         {
-            public int ItemId { get; }
+            public Item Definition { get; }
             public long Quantity { get; }
 
-            public InitialPlayerItem(int itemId, long quantity)
+            public InitialPlayerItem(Item definition, long quantity)
             {
-                ItemId = itemId;
+                Definition = definition;
                 Quantity = quantity;
             }
         }

@@ -109,6 +109,34 @@
       "workbook": "TalentTree.xlsx",
       "worksheet": "Sheet1",
       "outputCsv": "TalentTree.csv"
+    },
+    {
+      "enabled": true,
+      "name": "Activity",
+      "workbook": "Activity.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "Activity.csv"
+    },
+    {
+      "enabled": true,
+      "name": "Activity_Data",
+      "workbook": "Activity_Data.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "Activity_Data.csv"
+    },
+    {
+      "enabled": true,
+      "name": "Task",
+      "workbook": "Task.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "Task.csv"
+    },
+    {
+      "enabled": true,
+      "name": "SevenIntegral",
+      "workbook": "SevenIntegral.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "SevenIntegral.csv"
     }
   ]
 }

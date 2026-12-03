@@ -13,7 +13,7 @@ public sealed class TowerConfigurationTests
     private static TowerSeason Season(int id, string start, string end) => new()
     {
         SeasonID = id.ToString(), SeasonName = "S" + id,
-        Activity_OpenLevel = "1", Start_Time = start, End_Time = end
+        Activity_OpenLevel = "1", Start_Time = start, End_Time = end, ItemID = "10097"
     };
 
     private static Stagedrop ClearReward(int floor) => new()

@@ -64,7 +64,8 @@ namespace Game.Core.GM_Talent
         public TalentSaveResult Save(TalentSaveCommand command)
         {
             if (command == null || command.PlayerId <= 0 || command.ExpectedRevision < 0 ||
-                command.SeasonId <= 0 || command.Nodes == null)
+                command.SeasonId <= 0 || command.Nodes == null ||
+                !OperationIdValidator.IsValid(command.OperationId))
                 return Failure(TalentStatus.Invalid, command?.OperationId);
             if (command.Nodes.Any(node => node == null))
                 return Failure(TalentStatus.RuleMismatch, command.OperationId);
@@ -123,7 +124,8 @@ namespace Game.Core.GM_Talent
                 if (currentRevision != command.ExpectedRevision)
                     return CompleteFailure(db, command, TalentStatus.VersionConflict,
                         ReadSnapshot(db, command.PlayerId, command.SeasonId, false));
-                if (!ValidateRequested(requested, definitions))
+                if (!ValidateRequested(requested, definitions) ||
+                    existing.Any(row => !requested.Any(node => node.TreeType == row.tree_type)))
                     return CompleteFailure(db, command, TalentStatus.RuleMismatch);
 
                 long oldCost = Cost(existing.Select(row => new TalentNodeSnapshot
@@ -222,10 +224,13 @@ namespace Game.Core.GM_Talent
 
         private bool Configured(int seasonId) => configuration?.Configured(seasonId) == true;
 
-        private static bool ValidateRequested(
+        internal static bool ValidateRequested(
             IReadOnlyList<TalentNodeSnapshot> nodes,
             IReadOnlyDictionary<int, TalentNodeDefinition> definitions)
         {
+            if (nodes == null || nodes.Count == 0 || nodes.Any(node => node == null) ||
+                nodes.Select(node => node.TalentId).Distinct().Count() != nodes.Count)
+                return false;
             foreach (IGrouping<int, TalentNodeSnapshot> treeType in nodes.GroupBy(node => node.TreeType))
                 if (treeType.Select(node => node.TreeId).Distinct().Count() != 1)
                     return false;

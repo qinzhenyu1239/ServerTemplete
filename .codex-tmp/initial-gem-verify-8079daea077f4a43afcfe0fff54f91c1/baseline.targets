@@ -1,0 +1,10 @@
+<Project>
+  <Target Name="UseOriginalAccountManager" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'GameServer' and '$(VerifyOriginalAccountManager)' == 'true'">
+    <ItemGroup>
+      <AccountManagerToReplace Include="@(Compile)" Condition="'%(Compile.Filename)' == 'GM_AccountEntityMgr'" />
+      <Compile Remove="@(AccountManagerToReplace)" />
+      <Compile Include="D:\CSharpGameServer\.codex-tmp\initial-gem-verify-8079daea077f4a43afcfe0fff54f91c1\GM_AccountEntityMgr.baseline.cs" />
+    </ItemGroup>
+  </Target>
+</Project>
+

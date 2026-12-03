@@ -83,14 +83,14 @@ namespace Game.Core.GM_Tower
                 floor => new TowerStageDefinition
                 {
                     Floor = floor,
-                    ClearDropIds = rewardRows.Where(row => row.Floor == floor && row.Wave == 20)
+                    ClearDropIds = rewardRows.Where(row => row.Floor == floor)
                         .Select(row => row.DropId).ToArray()
                 });
             int[] missingRewards = stages.Values.Where(stage => stage.ClearDropIds.Count == 0)
                 .Select(stage => stage.Floor).ToArray();
             if (missingRewards.Length > 0)
                 throw new InvalidOperationException(
-                    $"Tower floors must define Type=2, WaveID=20 rewards: {string.Join(',', missingRewards)}.");
+                    $"Tower floors must define at least one Type=2 reward row: {string.Join(',', missingRewards)}.");
             int possibleRewardTypes = stages.Values.SelectMany(stage => stage.ClearDropIds)
                 .SelectMany(getDropItemIds).Distinct().Count();
             if (possibleRewardTypes > 256)
