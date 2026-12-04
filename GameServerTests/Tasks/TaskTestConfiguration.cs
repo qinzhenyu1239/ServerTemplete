@@ -6,12 +6,12 @@ namespace GameServerTests.Tasks;
 
 internal static class TaskTestConfiguration
 {
-    // The newly exported periodic activities reference task rows that are still being authored.
+    // Fixed-period fixtures are independent of recurring activity configuration.
     internal static TaskConfiguration Fixed() => TaskConfiguration.Build(
         ExcelUtils.GetConfigDatas<Activity>("Activity").Where(row => string.IsNullOrWhiteSpace(row.Activity_Cycle) || row.Activity_Cycle == "0").ToArray(),
         ExcelUtils.GetConfigDatas<Activity_Data>("Activity_Data"),
         ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral"),
-        ExcelUtils.GetConfigDatas<GameTask>("Task"));
+        ExcelUtils.GetConfigDatas<Mission>("Mission"));
 
     internal static TaskConfiguration Daily() => TaskConfiguration.Build(
         new[] { new Activity
@@ -21,7 +21,7 @@ internal static class TaskTestConfiguration
         }},
         new[] { new Activity_Data { Activity_DataID = "3", Day_Task_IDS = "1008", Reward_Grades = "8" }},
         ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral"),
-        new[] { new GameTask { ID = "1008", Task_Type = "15", task_value = "1", reward_item = "10099,25" }});
+        new[] { new Mission { ID = "1008", Task_Type = "15", task_value = "1", reward_item = "10099,25" }});
 
     internal static TaskConfiguration Stamina() => TaskConfiguration.Build(
         new[] { new Activity
@@ -32,7 +32,7 @@ internal static class TaskTestConfiguration
         new[] { new Activity_Data { Activity_DataID = "3", Day_Task_IDS = "1013", Reward_Grades = "8" }},
         ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral"),
         new[] {
-            new GameTask { ID = "1013", Task_Type = "20", task_value = "60", reward_item = "10099,10" },
-            new GameTask { ID = "20037", Task_Type = "20", task_value = "100", reward_item = "10029,100", Type = "1" }
+            new Mission { ID = "1013", Task_Type = "20", task_value = "60", reward_item = "10099,10" },
+            new Mission { ID = "20037", Task_Type = "20", task_value = "100", reward_item = "10029,100", Type = "1" }
         });
 }

@@ -111,6 +111,17 @@ public sealed class TaskConfigurationTests
         Assert.False(items.ContainsKey(10026));
     }
 
+    [Fact]
+    public void MissionLoadsDailyAndWeeklyTaskReferences()
+    {
+        var configuration = TaskConfiguration.Load();
+        var daily = Assert.Single(configuration.Activities.Where(activity => activity.Id == 3));
+        var weekly = Assert.Single(configuration.Activities.Where(activity => activity.Id == 4));
+        Assert.All(daily.Days.Keys.Concat(weekly.Days.Keys),
+            id => Assert.Contains(configuration.Tasks, task => task.Id == id && task.Category == 5));
+        Assert.Contains(configuration.Tasks, task => task.Id == 2001 && task.Type == 23);
+    }
+
     private static T RoundTrip<T>(T message) where T : Message
     {
         using var buffer = new MemoryStream();

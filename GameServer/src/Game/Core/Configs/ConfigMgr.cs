@@ -33,6 +33,7 @@ namespace Game.Core.Configs
             ExcelUtils.ReadConfigData<GachaPoolConfig>();
             ExcelUtils.ReadConfigData<GachaPoolRewardConfig>();
             ExcelUtils.ReadConfigData<Item>();
+            ExcelUtils.ReadConfigData<Mission>();
             ExcelUtils.ReadConfigData<GemID>();
             ExcelUtils.ReadConfigData<Shop>();
             ExcelUtils.ReadConfigData<ChapterOverall>();

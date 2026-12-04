@@ -50,11 +50,11 @@ namespace Game.Core.GM_Task
             ExcelUtils.GetConfigDatas<Activity>("Activity"),
             ExcelUtils.GetConfigDatas<Activity_Data>("Activity_Data"),
             ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral"),
-            ExcelUtils.GetConfigDatas<GameTask>("Task"));
+            ExcelUtils.GetConfigDatas<Mission>("Mission"));
 
         internal static TaskConfiguration Build(IReadOnlyCollection<Activity> activityRows,
             IReadOnlyCollection<Activity_Data> dataRows, IReadOnlyCollection<SevenIntegral> rewardRows,
-            IReadOnlyCollection<GameTask> taskRows)
+            IReadOnlyCollection<Mission> taskRows)
         {
             var activityData = dataRows
                 .ToDictionary(row => Number(row.Activity_DataID));
@@ -82,16 +82,14 @@ namespace Game.Core.GM_Task
 
             var activityTasks = activities.SelectMany(activity => activity.Days.Keys).ToHashSet();
             var tasks = new Dictionary<int, TaskDefinition>();
-            foreach (GameTask row in taskRows)
+            foreach (Mission row in taskRows)
             {
                 int id = Number(row.ID);
                 int type = Number(row.Task_Type);
-                int category = string.IsNullOrWhiteSpace(row.TaskCategory)
-                    ? activityTasks.Contains(id) ? 5 : row.Type?.Trim() == "1" ? 2 : 0
-                    : Number(row.TaskCategory);
+                int category = activityTasks.Contains(id) ? 5 : row.Type?.Trim() == "1" ? 2 : 0;
                 if (category == 0) continue;
-                if (category is < 1 or > 5 || (category == 5) != activityTasks.Contains(id) || type is < 1 or > 22)
-                    throw new InvalidOperationException($"Invalid Task category or type for {id}.");
+                if (category is < 1 or > 5 || (category == 5) != activityTasks.Contains(id) || type is < 1 or > 23)
+                    throw new InvalidOperationException($"Invalid Mission category or type for {id}.");
                 int[] args = Split(row.task_value, ',').Select(Number).ToArray();
                 if (args.Length == 0 || args.Any(value => value < 0))
                     throw new InvalidOperationException($"Invalid Task arguments for {id}.");
@@ -104,8 +102,18 @@ namespace Game.Core.GM_Task
                 };
                 tasks.Add(id, new TaskDefinition(id, category, type, args, target, ParseRewards(row.reward_item)));
             }
-            if (activityTasks.Any(id => !tasks.ContainsKey(id)))
-                throw new InvalidOperationException("Activity_Data references an unknown task.");
+            var missing = activityTasks.Where(id => !tasks.ContainsKey(id)).ToList();
+            if (missing.Count > 0)
+            {
+                string detail = string.Join(", ", missing.Select(id =>
+                {
+                    var row = taskRows.FirstOrDefault(r => Number(r.ID) == id);
+                    return row == null
+                        ? $"Mission {id}: Mission 表中不存在此 ID"
+                        : $"Mission {id}: 存在但被 category==0 跳过 (Type=\"{row.Type}\")";
+                }));
+                throw new InvalidOperationException($"Activity_Data 引用了 Mission 表中缺失或被跳过的任务: {detail}");
+            }
             return new TaskConfiguration { Tasks = tasks.Values.OrderBy(task => task.Id).ToArray(), Activities = activities };
         }
 
