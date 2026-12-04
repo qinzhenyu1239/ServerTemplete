@@ -46,7 +46,7 @@ namespace Game.Entries.Modules
         public ResClaimTaskReward ClaimTaskReward(IdSession session, ReqClaimTaskReward request, long playerId) =>
             Handle(session, playerId, () =>
             {
-                if (request == null || request.category is < 1 or > 5 || request.periodId < 0 ||
+                if (request == null || request.category is < 1 or > 5 || request.periodId < 0 || request.cycleStartAt < 0 ||
                     request.taskId <= 0 || !OperationIdValidator.IsValid(request.operationId))
                     throw new TaskRequestException("任务领取参数无效。");
                 var claim = GM_TaskMgr.Instance.ClaimTask(playerId, request);
@@ -56,7 +56,7 @@ namespace Game.Entries.Modules
         public ResClaimActivityReward ClaimActivityReward(IdSession session, ReqClaimActivityReward request, long playerId) =>
             Handle(session, playerId, () =>
             {
-                if (request == null || request.activityType <= 0 || request.periodId <= 0 ||
+                if (request == null || request.activityType <= 0 || request.periodId <= 0 || request.cycleStartAt < 0 ||
                     request.rewardId <= 0 || !OperationIdValidator.IsValid(request.operationId))
                     throw new TaskRequestException("活动领取参数无效。");
                 var claim = GM_TaskMgr.Instance.ClaimActivity(playerId, request);

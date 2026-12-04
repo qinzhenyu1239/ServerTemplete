@@ -35,6 +35,13 @@ namespace Game.Datas.DBEntities
            public ulong activity_period_id {get;set;}
 
            /// <summary>
+           /// Desc:刷新周期起点Unix秒，固定期次为0，每日为北京时间当天零点，每周为北京时间周一零点
+           /// Default:0
+           /// Nullable:False
+           /// </summary>           
+           public ulong cycle_start_at {get;set;}
+
+           /// <summary>
            /// Desc:该期积分档位配置ID，七日活动对应SevenIntegral.ID
            /// Default:
            /// Nullable:False

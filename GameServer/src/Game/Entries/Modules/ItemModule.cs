@@ -27,6 +27,11 @@ namespace Game.Entries.Modules
             GM_ItemMgr.Instance.ConfigureStamina(BuildStaminaConfigurations(
                 ExcelUtils.GetConfigDatas<PhysicalPower>(nameof(PhysicalPower))));
 
+            GM_ItemMgr.Instance.ConfigureActivityPoints(BuildActivityPointCycles(
+                ExcelUtils.GetConfigDatas<Activity>(nameof(Activity)),
+                ExcelUtils.GetConfigDatas<Activity_Data>(nameof(Activity_Data)),
+                ExcelUtils.GetConfigDatas<SevenIntegral>(nameof(SevenIntegral))));
+
             if (!File.Exists("Configs/Csvs/Dropgroup.csv") ||
                 !File.Exists("Configs/Csvs/Dropbase.csv"))
             {
@@ -48,6 +53,33 @@ namespace Game.Entries.Modules
 
             GM_ItemMgr.Instance.ConfigureUse(BuildUseConfiguration(
                 ExcelUtils.GetConfigDatas<Item>(nameof(Item)), groups, bases));
+        }
+
+        internal static IReadOnlyDictionary<int, int> BuildActivityPointCycles(
+            IReadOnlyCollection<Activity> activities, IReadOnlyCollection<Activity_Data> data,
+            IReadOnlyCollection<SevenIntegral> rewards)
+        {
+            var result = new Dictionary<int, int>();
+            var dataById = data.ToDictionary(row => row.Activity_DataID);
+            var rewardsById = rewards.ToDictionary(row => row.ID);
+            foreach (var activity in activities)
+            {
+                if (activity.Activity_Switch != "1") continue;
+                int cycle = string.IsNullOrWhiteSpace(activity.Activity_Cycle) ? 0 : int.Parse(activity.Activity_Cycle, CultureInfo.InvariantCulture);
+                if (cycle is < 0 or > 3) throw new InvalidOperationException("Invalid activity cycle.");
+                var details = dataById[activity.Activity_DataID];
+                foreach (var rewardId in (details.Reward_Grades ?? "").Split(',',
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    int itemId = int.Parse(rewardsById[rewardId].ItemID, CultureInfo.InvariantCulture);
+                    if (ExcelUtils.GetConfigData<Item>(itemId.ToString(CultureInfo.InvariantCulture)) == null)
+                        throw new InvalidOperationException($"Unknown activity point item {itemId}.");
+                    if (result.TryGetValue(itemId, out int existing) && existing != cycle)
+                        throw new InvalidOperationException($"Activity point item {itemId} has conflicting cycles.");
+                    result[itemId] = cycle;
+                }
+            }
+            return result.Where(pair => pair.Value != 0).ToDictionary(pair => pair.Key, pair => pair.Value);
         }
 
         internal static IReadOnlyList<StaminaRecoveryConfiguration> BuildStaminaConfigurations(
@@ -289,8 +321,8 @@ namespace Game.Entries.Modules
                 int probability = 100;
                 if (row.Type == 0)
                 {
-                    if (parts.Length != 3 || !int.TryParse(parts[1], out min) ||
-                        !int.TryParse(parts[2], out probability) ||
+                    if (parts.Length is < 2 or > 3 || !int.TryParse(parts[1], out min) ||
+                        (parts.Length == 3 && !int.TryParse(parts[2], out probability)) ||
                         probability < 0 || probability > 10000)
                     {
                         throw new ItemRewardConfigurationException(

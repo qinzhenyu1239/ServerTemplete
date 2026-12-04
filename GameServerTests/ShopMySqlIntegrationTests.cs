@@ -18,7 +18,7 @@ public sealed class ShopMySqlIntegrationTests
 {
     [DatabaseFact]
     [Trait("Category", "Database")]
-    public async Task Purchase_IsAtomicIdempotentLimitedAndCacheFirst()
+    public async System.Threading.Tasks.Task Purchase_IsAtomicIdempotentLimitedAndCacheFirst()
     {
         string database = "codex_shop_" + Guid.NewGuid().ToString("N");
         var rootBuilder = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
@@ -64,9 +64,9 @@ public sealed class ShopMySqlIntegrationTests
             ShopProductDefinition paid = Product(1, 3, 10001, 5, 1);
             string operationId = Guid.NewGuid().ToString("N");
             ShopPurchaseCommand command = Command(playerId, paid, operationId);
-            ShopPurchaseResult[] concurrent = await Task.WhenAll(
-                Task.Run(() => GM_ShopMgr.Instance.Purchase(command)),
-                Task.Run(() => GM_ShopMgr.Instance.Purchase(command)));
+            ShopPurchaseResult[] concurrent = await System.Threading.Tasks.Task.WhenAll(
+                System.Threading.Tasks.Task.Run(() => GM_ShopMgr.Instance.Purchase(command)),
+                System.Threading.Tasks.Task.Run(() => GM_ShopMgr.Instance.Purchase(command)));
             Assert.All(concurrent, result => Assert.Equal(ShopStatus.Success, result.Status));
             Assert.Equal(concurrent[0].PurchaseId, concurrent[1].PurchaseId);
             Assert.Equal(15, await Scalar(db, $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10001"));
@@ -172,7 +172,7 @@ public sealed class ShopMySqlIntegrationTests
         return directory?.FullName ?? throw new DirectoryNotFoundException("Server root not found.");
     }
 
-    private static async Task Execute(MySqlConnection connection, string sql)
+    private static async System.Threading.Tasks.Task Execute(MySqlConnection connection, string sql)
     {
         await using var command = new MySqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync();

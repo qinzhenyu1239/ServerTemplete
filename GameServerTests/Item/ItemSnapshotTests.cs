@@ -82,7 +82,7 @@ public sealed class ItemSnapshotTests
     }
 
     [DatabaseFact, Trait("Category", "Database")]
-    public async Task PrivateDatabaseQueryReloadAndControllerPreserveUseFlags()
+    public async System.Threading.Tasks.Task PrivateDatabaseQueryReloadAndControllerPreserveUseFlags()
     {
         string database = "codex_item_" + Guid.NewGuid().ToString("N");
         var connection = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
@@ -132,6 +132,6 @@ public sealed class ItemSnapshotTests
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "sql/zombie_game.sql"))) directory = directory.Parent;
         return directory?.FullName ?? throw new DirectoryNotFoundException("Server source root not found.");
     }
-    private static async Task Execute(MySqlConnection connection, string sql)
+    private static async System.Threading.Tasks.Task Execute(MySqlConnection connection, string sql)
     { using var cmd = new MySqlCommand(sql, connection); await cmd.ExecuteNonQueryAsync(); }
 }

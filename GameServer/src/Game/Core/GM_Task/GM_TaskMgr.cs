@@ -47,22 +47,13 @@ namespace Game.Core.GM_Task
                 var definition = scope.Task;
                 var matching = events.Where(definition.Matches).ToArray();
                 if (matching.Length == 0) continue;
-                var key = (definition.Category, scope.Period, definition.Id);
+                var key = (definition.Category, scope.Period, scope.Cycle, definition.Id);
                 long progress = progressRows.GetValueOrDefault(key);
                 long original = progress;
                 if (progress >= definition.Target || claimRows.Contains(key)) continue;
                 foreach (var value in matching)
                 {
-                    if (definition.Distinct)
-                    {
-                        if (value.SubjectId <= 0 || db.Ado.ExecuteCommand(
-                            "INSERT IGNORE INTO player_task_progress_subject(player_id,task_category,period_id,task_id,subject_id) " +
-                            "VALUES(@playerId,@category,@period,@taskId,@subjectId)",
-                            new { playerId, category = definition.Category, period = scope.Period, taskId = definition.Id, subjectId = value.SubjectId }) == 0)
-                            continue;
-                        progress++;
-                    }
-                    else if (definition.Type is 1 or 9 or 10)
+                    if (definition.Type is 1 or 9 or 10)
                         progress = Math.Min(definition.Target, value.Amount);
                     else
                         progress += Math.Min(definition.Target - progress, value.Amount);
@@ -123,7 +114,7 @@ namespace Game.Core.GM_Task
             foreach (var scope in scopes)
             {
                 var task = scope.Task;
-                var key = (task.Category, scope.Period, task.Id);
+                var key = (task.Category, scope.Period, scope.Cycle, task.Id);
                 long progress = progressRows.GetValueOrDefault(key);
                 if (progress >= task.Target || claimRows.Contains(key)) continue;
                 long increment = increments[task.Id];
@@ -137,10 +128,10 @@ namespace Game.Core.GM_Task
             var task = scope.Task;
             DateTime? completed = progress >= task.Target ? utc : null;
             db.Ado.ExecuteCommand(
-                "INSERT INTO player_task_progress(player_id,task_category,period_id,task_id,progress,completed_at,updated_at) " +
-                "VALUES(@playerId,@category,@period,@taskId,@progress,@completed,@utc) " +
+                "INSERT INTO player_task_progress(player_id,task_category,period_id,cycle_start_at,task_id,progress,completed_at,updated_at) " +
+                "VALUES(@playerId,@category,@period,@cycle,@taskId,@progress,@completed,@utc) " +
                 "ON DUPLICATE KEY UPDATE progress=VALUES(progress),completed_at=COALESCE(completed_at,VALUES(completed_at)),updated_at=VALUES(updated_at)",
-                new { playerId, category = task.Category, period = scope.Period, taskId = task.Id, progress, completed, utc });
+                new { playerId, category = task.Category, period = scope.Period, cycle = scope.Cycle, taskId = task.Id, progress, completed, utc });
             return MapTask(scope, progress, false);
         }
 
@@ -189,14 +180,15 @@ namespace Game.Core.GM_Task
             var balances = GM_ItemMgr.Instance.GetQuantities(playerId, itemIds);
             return active.Select(value => new TaskActivityState
             {
-                activityId = value.Activity.Id, activityType = value.Activity.Type, periodId = value.Activity.Id,
-                openDay = value.OpenDay, endsAtUnix = new DateTimeOffset(value.Activity.EndsAt).ToUnixTimeSeconds(),
-                tasks = tasks.Where(task => task.periodId == value.Activity.Id).ToList(),
+                activityId = value.Activity.Id, activityType = value.Activity.Type, periodId = value.Activity.Id, cycleStartAt = value.Cycle,
+                openDay = value.OpenDay, endsAtUnix = Math.Min(new DateTimeOffset(value.Activity.EndsAt).ToUnixTimeSeconds(),
+                    TaskConfiguration.CycleEnd(value.Activity.Cycle, value.Cycle)),
+                tasks = tasks.Where(task => task.periodId == value.Activity.Id && task.cycleStartAt == value.Cycle).ToList(),
                 rewards = value.Activity.Rewards.Select(reward => new ActivityRewardState
                 {
                     rewardId = reward.Id, itemId = reward.ItemId, requiredPoints = reward.Threshold,
                     points = balances[reward.ItemId],
-                    state = state.ActivityClaims.Contains((value.Activity.Type, value.Activity.Id, reward.Id)) ? Claimed :
+                    state = state.ActivityClaims.Contains((value.Activity.Type, (long)value.Activity.Id, value.Cycle, reward.Id)) ? Claimed :
                         balances[reward.ItemId] >= reward.Threshold ? Claimable : InProgress,
                     rewards = MapRewards(reward.Rewards)
                 }).ToList()
@@ -212,8 +204,8 @@ namespace Game.Core.GM_Task
 
         private static TaskComponent GetTaskState(long playerId, TaskScope[] scopes, ActiveActivity[] active)
         {
-            var periods = scopes.Select(scope => scope.Period).Distinct().OrderBy(period => period).ToArray();
-            var activityPeriods = active.Select(value => (long)value.Activity.Id).OrderBy(id => id).ToArray();
+            var periods = scopes.Select(scope => (scope.Period, scope.Cycle)).Distinct().OrderBy(period => period).ToArray();
+            var activityPeriods = active.Select(value => ((long)value.Activity.Id, value.Cycle)).OrderBy(id => id).ToArray();
             var entity = GM_EntityMgr.Instance.Get(playerId);
             var cached = entity?.uTask;
             if (cached != null && cached.Periods.SequenceEqual(periods) && cached.ActivityPeriods.SequenceEqual(activityPeriods))
@@ -231,14 +223,17 @@ namespace Game.Core.GM_Task
             return state;
         }
 
-        private static HashSet<(int, long, int)> ReadActivityClaims(SqlSugarClient db, long playerId, long[] activityPeriods)
+        private static HashSet<(int, long, long, int)> ReadActivityClaims(
+            SqlSugarClient db, long playerId, (long Period, long Cycle)[] activityPeriods)
         {
-            if (activityPeriods.Length == 0) return new();
-            var periods = activityPeriods.Select(id => (ulong)id).ToArray();
-            return db.Queryable<Player_activity_point_reward_claim>()
-                .Where(row => row.player_id == playerId && periods.Contains(row.activity_period_id))
-                .Select(row => new { row.activity_type, row.activity_period_id, row.reward_id }).ToList()
-                .Select(row => ((int)row.activity_type, (long)row.activity_period_id, row.reward_id)).ToHashSet();
+            var claims = new HashSet<(int, long, long, int)>();
+            foreach (var batch in activityPeriods)
+                foreach (var row in db.Ado.SqlQuery<ClaimRow>(
+                    "SELECT activity_type AS Category,activity_period_id AS PeriodId,cycle_start_at AS Cycle,reward_id AS RewardId " +
+                    "FROM player_activity_point_reward_claim WHERE player_id=@playerId AND activity_period_id=@period AND cycle_start_at=@cycle",
+                    new { playerId, period = batch.Period, cycle = batch.Cycle }))
+                    claims.Add((row.Category, row.PeriodId, row.Cycle, row.RewardId));
+            return claims;
         }
 
         internal void InvalidateTaskComponent(long playerId)
@@ -248,12 +243,12 @@ namespace Game.Core.GM_Task
         }
 
         internal ClaimResult ClaimTask(long playerId, ReqClaimTaskReward request) =>
-            Claim(playerId, request.category, request.periodId, request.taskId, request.operationId, false);
+            Claim(playerId, request.category, request.periodId, request.taskId, request.operationId, request.cycleStartAt, false);
 
         internal ClaimResult ClaimActivity(long playerId, ReqClaimActivityReward request) =>
-            Claim(playerId, request.activityType, request.periodId, request.rewardId, request.operationId, true);
+            Claim(playerId, request.activityType, request.periodId, request.rewardId, request.operationId, request.cycleStartAt, true);
 
-        private ClaimResult Claim(long playerId, int category, long period, int rewardId, string operationId, bool activity)
+        private ClaimResult Claim(long playerId, int category, long period, int rewardId, string operationId, long cycle, bool activity)
         {
             using var lease = PlayerOperationLock.Acquire(playerId);
             lock (lease.SyncRoot)
@@ -262,17 +257,17 @@ namespace Game.Core.GM_Task
                 {
                     DateTime now = DateTime.UtcNow;
                     string claimTable = activity ? "player_activity_point_reward_claim" : "player_task_reward_claim";
-                    string keyColumns = activity ? "activity_type AS Category,activity_period_id AS PeriodId,reward_id AS RewardId" :
-                        "task_category AS Category,period_id AS PeriodId,target_id AS RewardId";
-                    string targetFilter = activity ? "activity_type=@category AND activity_period_id=@period AND reward_id=@rewardId" :
-                        "task_category=@category AND period_id=@period AND reward_kind=1 AND target_id=@rewardId";
+                    string keyColumns = activity ? "activity_type AS Category,activity_period_id AS PeriodId,cycle_start_at AS Cycle,reward_id AS RewardId" :
+                        "task_category AS Category,period_id AS PeriodId,cycle_start_at AS Cycle,target_id AS RewardId";
+                    string targetFilter = activity ? "activity_type=@category AND activity_period_id=@period AND cycle_start_at=@cycle AND reward_id=@rewardId" :
+                        "task_category=@category AND period_id=@period AND cycle_start_at=@cycle AND reward_kind=1 AND target_id=@rewardId";
                     string kindFilter = activity ? "" : " AND reward_kind=1";
                     var prior = db.Ado.SqlQuery<ClaimRow>(
                         $"SELECT {keyColumns},reward_snapshot_json AS Snapshot,operation_id AS OperationId FROM {claimTable} " +
                         $"WHERE player_id=@playerId{kindFilter} AND (operation_id=@operationId OR ({targetFilter})) FOR UPDATE",
-                        new { playerId, category, period, rewardId, operationId });
+                        new { playerId, category, period, cycle, rewardId, operationId });
                     var operation = prior.FirstOrDefault(row => row.OperationId == operationId);
-                    if (operation != null && (operation.Category != category || operation.PeriodId != period || operation.RewardId != rewardId))
+                    if (operation != null && (operation.Category != category || operation.PeriodId != period || operation.Cycle != cycle || operation.RewardId != rewardId))
                         throw new IdempotentOperationConflictException(operationId);
                     if (prior.Count > 0) return new ClaimResult
                     {
@@ -285,36 +280,35 @@ namespace Game.Core.GM_Task
                     PointRewardDefinition threshold = null;
                     if (activity)
                     {
-                        var active = activities.FirstOrDefault(value => value.Activity.Type == category && value.Activity.Id == period);
+                        var active = activities.FirstOrDefault(value => value.Activity.Type == category && value.Activity.Id == period && value.Cycle == cycle);
                         threshold = active?.Activity.Rewards.FirstOrDefault(value => value.Id == rewardId);
                         if (threshold == null) throw new TaskRequestException("活动或奖励档位已失效。");
-                        if ((GM_ItemMgr.Instance.ReadStoredItem(db, playerId, threshold.ItemId)?.quantity ?? 0) <
-                            (ulong)threshold.Threshold)
+                        if (GM_ItemMgr.Instance.SettleActivityPointQuantityLocked(db, playerId, threshold.ItemId, now) < threshold.Threshold)
                             throw new TaskRequestException("活动积分未达标。");
                         rewards = threshold.Rewards;
                     }
                     else
                     {
                         var scope = ScopeTasks(activities, now).FirstOrDefault(value =>
-                            value.Task.Category == category && value.Period == period && value.Task.Id == rewardId);
+                            value.Task.Category == category && value.Period == period && value.Cycle == cycle && value.Task.Id == rewardId);
                         if (scope == null) throw new TaskRequestException("任务或周期已失效。");
                         var state = ReadTasks(db, playerId, new[] { scope }).Single();
                         if (state.state != Claimable) throw new TaskRequestException("任务暂不可领取。");
                         rewards = scope.Task.Rewards;
                     }
-                    var grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rewards);
+                    var grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rewards, now);
                     var actual = MapRewards(grant.Rewards);
                     string snapshot = JsonSerializer.Serialize(actual, SnapshotOptions);
                     if (activity)
                         db.Ado.ExecuteCommand(
-                            "INSERT INTO player_activity_point_reward_claim(player_id,activity_type,activity_period_id,reward_id,point_item_id,required_points,reward_snapshot_json,operation_id,claimed_at) " +
-                            "VALUES(@playerId,@category,@period,@rewardId,@itemId,@points,@snapshot,@operationId,@now)",
-                            new { playerId, category, period, rewardId, itemId = threshold.ItemId, points = threshold.Threshold, snapshot, operationId, now });
+                            "INSERT INTO player_activity_point_reward_claim(player_id,activity_type,activity_period_id,cycle_start_at,reward_id,point_item_id,required_points,reward_snapshot_json,operation_id,claimed_at) " +
+                            "VALUES(@playerId,@category,@period,@cycle,@rewardId,@itemId,@points,@snapshot,@operationId,@now)",
+                            new { playerId, category, period, cycle, rewardId, itemId = threshold.ItemId, points = threshold.Threshold, snapshot, operationId, now });
                     else
                         db.Ado.ExecuteCommand(
-                            "INSERT INTO player_task_reward_claim(player_id,task_category,period_id,reward_kind,target_id,reward_snapshot_json,operation_id,claimed_at) " +
-                            "VALUES(@playerId,@category,@period,1,@rewardId,@snapshot,@operationId,@now)",
-                            new { playerId, category, period, rewardId, snapshot, operationId, now });
+                            "INSERT INTO player_task_reward_claim(player_id,task_category,period_id,cycle_start_at,reward_kind,target_id,reward_snapshot_json,operation_id,claimed_at) " +
+                            "VALUES(@playerId,@category,@period,@cycle,1,@rewardId,@snapshot,@operationId,@now)",
+                            new { playerId, category, period, cycle, rewardId, snapshot, operationId, now });
                     return new ClaimResult
                     {
                         Rewards = actual, Grant = grant, Changes = grant.Quantities.Select(value => new PlayerItemMessage
@@ -347,13 +341,14 @@ namespace Game.Core.GM_Task
         {
             public int Category { get; set; }
             public long PeriodId { get; set; }
+            public long Cycle { get; set; }
             public int RewardId { get; set; }
             public string Snapshot { get; set; }
             public string OperationId { get; set; }
         }
 
-        private sealed record ActiveActivity(TaskActivityDefinition Activity, int OpenDay);
-        private sealed record TaskScope(TaskDefinition Task, long Period, int Day, int OpenDay);
+        private sealed record ActiveActivity(TaskActivityDefinition Activity, int OpenDay, long Cycle);
+        private sealed record TaskScope(TaskDefinition Task, long Period, long Cycle, int Day, int OpenDay);
 
         private IEnumerable<ActiveActivity> ActiveActivities(Player player, DateTime utc)
         {
@@ -362,48 +357,73 @@ namespace Game.Core.GM_Task
             return configuration.Activities.Where(activity => activity.Enabled && utc >= activity.StartsAt &&
                     utc < activity.EndsAt && utc >= created.AddHours(activity.OpenHours) && player.baseLevel >= activity.OpenLevel)
                 .GroupBy(activity => activity.Series)
-                .Select(group => new ActiveActivity(group.OrderByDescending(activity => activity.Id).First(), Math.Clamp(day, 1, 7)));
+                .Select(group =>
+                {
+                    var activity = group.OrderByDescending(value => value.Id).First();
+                    long cycle = TaskConfiguration.CycleStart(activity.Cycle, utc);
+                    int openDay = cycle == 0 ? Math.Clamp(day, 1, 7) :
+                        (TaskConfiguration.BusinessDate(utc) -
+                            TaskConfiguration.BusinessDate(DateTimeOffset.FromUnixTimeSeconds(cycle).UtcDateTime)).Days + 1;
+                    return new ActiveActivity(activity, openDay, cycle);
+                });
         }
 
         private IEnumerable<TaskScope> ScopeTasks(IEnumerable<ActiveActivity> activities, DateTime utc)
         {
             foreach (var task in configuration.Tasks.Where(task => task.Category != 5))
-                yield return new TaskScope(task, TaskConfiguration.Period(task.Category, utc), 0, 0);
+                yield return new TaskScope(task, TaskConfiguration.Period(task.Category, utc), 0, 0, 0);
             foreach (var active in activities)
                 foreach (var task in configuration.Tasks.Where(task => active.Activity.Days.ContainsKey(task.Id)))
-                    yield return new TaskScope(task, active.Activity.Id, active.Activity.Days[task.Id], active.OpenDay);
+                    yield return new TaskScope(task, active.Activity.Id, active.Cycle, active.Activity.Days[task.Id], active.OpenDay);
         }
 
         private static List<TaskProgressState> ReadTasks(SqlSugarClient db, long playerId, TaskScope[] scopes) =>
             MapTasks(scopes, ReadProgress(db, playerId, scopes), ReadTaskClaims(db, playerId, scopes));
 
         private static List<TaskProgressState> MapTasks(IEnumerable<TaskScope> scopes,
-            Dictionary<(int, long, int), long> progress, HashSet<(int, long, int)> claims) =>
+            Dictionary<(int, long, long, int), long> progress, HashSet<(int, long, long, int)> claims) =>
             scopes.Select(scope =>
             {
-                var key = (scope.Task.Category, scope.Period, scope.Task.Id);
+                var key = (scope.Task.Category, scope.Period, scope.Cycle, scope.Task.Id);
                 return MapTask(scope, progress.GetValueOrDefault(key), claims.Contains(key));
             }).ToList();
 
-        private static Dictionary<(int, long, int), long> ReadProgress(SqlSugarClient db, long playerId, TaskScope[] scopes)
+        private sealed class ProgressRow
         {
-            var periods = scopes.Select(scope => (ulong)scope.Period).Distinct().ToArray();
-            return periods.Length == 0 ? new() : db.Queryable<Player_task_progress>()
-                .Where(row => row.player_id == playerId && periods.Contains(row.period_id)).ToList()
-                .ToDictionary(row => ((int)row.task_category, (long)row.period_id, row.task_id), row => checked((long)row.progress));
+            public int Category { get; set; }
+            public long Period { get; set; }
+            public long Cycle { get; set; }
+            public int TaskId { get; set; }
+            public long Progress { get; set; }
         }
 
-        private static HashSet<(int, long, int)> ReadTaskClaims(SqlSugarClient db, long playerId, TaskScope[] scopes)
+        private static Dictionary<(int, long, long, int), long> ReadProgress(SqlSugarClient db, long playerId, TaskScope[] scopes)
         {
-            var periods = scopes.Select(scope => (ulong)scope.Period).Distinct().ToArray();
-            return periods.Length == 0 ? new() : db.Queryable<Player_task_reward_claim>()
-                .Where(row => row.player_id == playerId && row.reward_kind == 1 && periods.Contains(row.period_id)).ToList()
-                .Select(row => ((int)row.task_category, (long)row.period_id, row.target_id)).ToHashSet();
+            var rows = new Dictionary<(int, long, long, int), long>();
+            foreach (var batch in scopes.Select(scope => (scope.Task.Category, scope.Period, scope.Cycle)).Distinct())
+                foreach (var row in db.Ado.SqlQuery<ProgressRow>(
+                    "SELECT task_category AS Category,period_id AS Period,cycle_start_at AS Cycle,task_id AS TaskId,progress AS Progress " +
+                    "FROM player_task_progress WHERE player_id=@playerId AND task_category=@category AND period_id=@period AND cycle_start_at=@cycle",
+                    new { playerId, category = batch.Category, period = batch.Period, cycle = batch.Cycle }))
+                    rows.Add((row.Category, row.Period, row.Cycle, row.TaskId), row.Progress);
+            return rows;
+        }
+
+        private static HashSet<(int, long, long, int)> ReadTaskClaims(SqlSugarClient db, long playerId, TaskScope[] scopes)
+        {
+            var rows = new HashSet<(int, long, long, int)>();
+            foreach (var batch in scopes.Select(scope => (scope.Task.Category, scope.Period, scope.Cycle)).Distinct())
+                foreach (var row in db.Ado.SqlQuery<ClaimRow>(
+                    "SELECT task_category AS Category,period_id AS PeriodId,cycle_start_at AS Cycle,target_id AS RewardId " +
+                    "FROM player_task_reward_claim WHERE player_id=@playerId AND task_category=@category AND period_id=@period AND cycle_start_at=@cycle AND reward_kind=1",
+                    new { playerId, category = batch.Category, period = batch.Period, cycle = batch.Cycle }))
+                    rows.Add((row.Category, row.PeriodId, row.Cycle, row.RewardId));
+            return rows;
         }
 
         private static TaskProgressState MapTask(TaskScope scope, long progress, bool claimed) => new()
         {
-            taskId = scope.Task.Id, category = scope.Task.Category, periodId = scope.Period, day = scope.Day,
+            taskId = scope.Task.Id, category = scope.Task.Category, periodId = scope.Period, cycleStartAt = scope.Cycle, day = scope.Day,
             progress = Math.Min(progress, scope.Task.Target), target = scope.Task.Target,
             state = claimed ? Claimed : scope.Day > scope.OpenDay ? Locked : progress >= scope.Task.Target ? Claimable : InProgress,
             rewards = MapRewards(scope.Task.Rewards)

@@ -1,3 +1,6 @@
+using Framework.Core.Utils;
+using Game.Datas.Excels;
+using Game.Entries.Modules;
 using Framework.Core.Serializer;
 using Game.Core.GM_Task;
 using Game.Datas.Messages;
@@ -9,12 +12,19 @@ public sealed class TaskConfigurationTests
     [Fact]
     public void ReadsCurrentConfigurationAndUsesRuleSpecificTargets()
     {
-        var config = TaskConfiguration.Load();
+        var config = TaskTestConfiguration.Fixed();
         var kill = Assert.Single(config.Tasks.Where(task => task.Id == 1015));
         Assert.Equal(5, kill.Category);
         Assert.Equal(3, kill.Target);
         Assert.True(kill.Matches(new TaskProgressEvent(11, 2, Variant: 3)));
         Assert.False(kill.Matches(new TaskProgressEvent(11, 2, Variant: 2)));
+        var sixBosses = Assert.Single(config.Tasks.Where(task => task.Id == 1025));
+        Assert.Equal(6, sixBosses.Target);
+        Assert.True(sixBosses.Matches(new TaskProgressEvent(11, 1, Variant: 3)));
+        Assert.False(sixBosses.Matches(new TaskProgressEvent(11, 1, Variant: 6)));
+        var reaction = Assert.Single(config.Tasks.Where(task => task.Id == 1016));
+        Assert.Equal(20, reaction.Target);
+        Assert.True(reaction.Matches(new TaskProgressEvent(15, 1)));
 
         var stage = Assert.Single(config.Tasks.Where(task => task.Id == 1011));
         Assert.Equal(1, stage.Target);
@@ -68,6 +78,37 @@ public sealed class TaskConfigurationTests
         });
         Assert.Equal(12345678901, Assert.Single(reward.inventoryChanges).instanceUid);
         Assert.Equal(10, reward.inventoryChanges[0].affixId);
+    }
+
+    [Fact]
+    public void ActivityCyclesUseBeijingCalendarBoundaries()
+    {
+        var before = new DateTime(2026, 12, 6, 15, 59, 59, DateTimeKind.Utc);
+        var after = before.AddSeconds(1);
+        Assert.Equal(0, TaskConfiguration.CycleStart(0, after));
+        Assert.Equal(86400, TaskConfiguration.CycleStart(1, after) - TaskConfiguration.CycleStart(1, before));
+        Assert.Equal(604800, TaskConfiguration.CycleStart(2, after) - TaskConfiguration.CycleStart(2, before));
+        Assert.Equal(TaskConfiguration.CycleStart(3, before), TaskConfiguration.CycleStart(3, after));
+        var january = new DateTime(2026, 12, 31, 16, 0, 0, DateTimeKind.Utc);
+        Assert.NotEqual(TaskConfiguration.CycleStart(3, january.AddSeconds(-1)), TaskConfiguration.CycleStart(3, january));
+        var daily = TaskTestConfiguration.Daily();
+        Assert.Equal(1, Assert.Single(daily.Activities).Cycle);
+        Assert.Equal(1, Assert.Single(daily.Activities).Days[1008]);
+        Assert.Equal(DateTime.MinValue, Assert.Single(daily.Activities).StartsAt);
+        var request = RoundTrip(new ReqClaimTaskReward { cycleStartAt = TaskConfiguration.CycleStart(1, after) });
+        Assert.Equal(TaskConfiguration.CycleStart(1, after), request.cycleStartAt);
+    }
+
+    [Fact]
+    public void ActivityPointItemsAreResolvedThroughRewardGrades()
+    {
+        var items = ItemModule.BuildActivityPointCycles(
+            ExcelUtils.GetConfigDatas<Activity>("Activity"),
+            ExcelUtils.GetConfigDatas<Activity_Data>("Activity_Data"),
+            ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral"));
+        Assert.Equal(1, items[10099]);
+        Assert.Equal(2, items[10100]);
+        Assert.False(items.ContainsKey(10026));
     }
 
     private static T RoundTrip<T>(T message) where T : Message

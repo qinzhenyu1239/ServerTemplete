@@ -8,6 +8,7 @@ namespace Game.Datas.Messages
     [ProtoContract]
     public sealed class TaskProgressState
     {
+        [ProtoMember(9)] public long cycleStartAt;
         [ProtoMember(1)] public int taskId;
         [ProtoMember(2)] public int category;
         [ProtoMember(3)] public long periodId;
@@ -32,6 +33,7 @@ namespace Game.Datas.Messages
     [ProtoContract]
     public sealed class TaskActivityState
     {
+        [ProtoMember(8)] public long cycleStartAt;
         [ProtoMember(1)] public int activityId;
         [ProtoMember(2)] public int activityType;
         [ProtoMember(3)] public long periodId;
@@ -78,6 +80,7 @@ namespace Game.Datas.Messages
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eClaimTaskRewardReq)]
     public sealed class ReqClaimTaskReward : Message
     {
+        [ProtoMember(5)] public long cycleStartAt;
         [ProtoMember(1)] public int category;
         [ProtoMember(2)] public long periodId;
         [ProtoMember(3)] public int taskId;
@@ -114,6 +117,7 @@ namespace Game.Datas.Messages
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eClaimActivityRewardReq)]
     public sealed class ReqClaimActivityReward : Message
     {
+        [ProtoMember(5)] public long cycleStartAt;
         [ProtoMember(1)] public int activityType;
         [ProtoMember(2)] public long periodId;
         [ProtoMember(3)] public int rewardId;

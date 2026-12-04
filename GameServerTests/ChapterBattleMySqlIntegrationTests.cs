@@ -19,7 +19,7 @@ public sealed class ChapterBattleMySqlIntegrationTests
 {
     [DatabaseFact]
     [Trait("Category", "Database")]
-    public async Task StartAndSettle_AreAtomicAndIdempotent()
+    public async System.Threading.Tasks.Task StartAndSettle_AreAtomicAndIdempotent()
     {
         string database = "codex_chapter_" + Guid.NewGuid().ToString("N");
         var rootBuilder = new MySqlConnectionStringBuilder(
@@ -144,7 +144,7 @@ public sealed class ChapterBattleMySqlIntegrationTests
         return directory?.FullName ?? throw new DirectoryNotFoundException("Server root not found.");
     }
 
-    private static async Task Execute(MySqlConnection connection, string sql)
+    private static async System.Threading.Tasks.Task Execute(MySqlConnection connection, string sql)
     {
         await using var command = new MySqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync();

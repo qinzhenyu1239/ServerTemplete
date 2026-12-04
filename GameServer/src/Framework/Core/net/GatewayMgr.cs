@@ -1,3 +1,4 @@
+using Task = System.Threading.Tasks.Task;
 ﻿using DotNetty.Buffers;
 using DotNetty.Codecs;
 using DotNetty.Common.Utilities;

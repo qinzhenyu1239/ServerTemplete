@@ -1,3 +1,8 @@
+using Game.Core.GM_Chapter;
+using Framework.Core.Utils;
+using Game.Core.GM_Item;
+using Game.Datas.Excels;
+using Game.Entries.Modules;
 using System.Configuration;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -11,15 +16,15 @@ using MySqlConnector;
 
 namespace GameServerTests.Tasks;
 
-[CollectionDefinition("Task database", DisableParallelization = true)]
+[CollectionDefinition("System.Threading.Tasks.Task database", DisableParallelization = true)]
 public sealed class TaskDatabaseCollection { }
 
-[Collection("Task database")]
+[Collection("System.Threading.Tasks.Task database")]
 public sealed class TaskMySqlTests
 {
     [DatabaseFact]
     [Trait("Category", "Database")]
-    public async Task ProgressReplayAndRewardClaimsAreAtomic()
+    public async System.Threading.Tasks.Task ProgressReplayAndRewardClaimsAreAtomic()
     {
         const long playerId = 51;
         string database = "task_test_" + Guid.NewGuid().ToString("N");
@@ -29,18 +34,23 @@ public sealed class TaskMySqlTests
         var connectionField = typeof(DBService).GetField("connGameDataStr", BindingFlags.Instance | BindingFlags.NonPublic)!;
         object previous = connectionField.GetValue(DBService.Instance);
         object previousConfig = AppContext.GetData("APP_CONFIG_FILE");
+        var chapterConfigField = typeof(GM_ChapterMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var previousChapter = chapterConfigField.GetValue(GM_ChapterMgr.Instance);
+        var taskConfigField = typeof(GM_TaskMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var previousTasks = taskConfigField.GetValue(GM_TaskMgr.Instance);
         await Execute($"CREATE DATABASE `{database}` CHARACTER SET utf8mb4");
         try
         {
             await Execute($"USE `{database}`");
             string schema = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/zombie_game.sql"));
-            foreach (string table in new[] { "player", "player_item", "player_battle_operation" })
+            foreach (string table in new[] { "player", "player_item", "player_battle", "player_battle_operation", "player_chapter_progress" })
             {
                 string ddl = Regex.Match(schema, $"CREATE TABLE IF NOT EXISTS `{table}` \\(.*?;", RegexOptions.Singleline).Value;
                 Assert.NotEmpty(ddl);
                 await Execute(ddl);
             }
-            var migrations = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "sql"), "20261203_*.sql").OrderBy(name => name);
+            var migrations = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "sql"), "2026120*_*.sql")
+                .Where(name => Path.GetFileName(name).StartsWith("20261203_") || Path.GetFileName(name).StartsWith("20261204_")).OrderBy(name => name);
             foreach (string migration in migrations) await Execute(await File.ReadAllTextAsync(migration));
             foreach (string migration in migrations) await Execute(await File.ReadAllTextAsync(migration));
             long created = DateTimeOffset.UtcNow.AddDays(-7).ToUnixTimeSeconds();
@@ -50,7 +60,11 @@ public sealed class TaskMySqlTests
             builder.Database = database;
             GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
             var manager = GM_TaskMgr.Instance;
-            manager.Init();
+            typeof(GM_TaskMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, TaskTestConfiguration.Fixed());
+            GM_ItemMgr.Instance.ConfigureUse(ItemModule.BuildUseConfiguration(
+                ExcelUtils.GetConfigDatas<Item>(nameof(Item)),
+                ExcelUtils.GetConfigDatas<Dropgroup>(nameof(Dropgroup)),
+                ExcelUtils.GetConfigDatas<Dropbase>(nameof(Dropbase))));
             var invalid = manager.UpdateTaskProgress(playerId, new ReqUpdateTaskProgress
             {
                 operationId = Guid.NewGuid().ToString("N"),
@@ -96,7 +110,7 @@ public sealed class TaskMySqlTests
             Assert.Equal(0, await Scalar("SELECT COALESCE(SUM(quantity),0) FROM player_item WHERE item_id=10001"));
             await Execute("DROP TRIGGER task_claim_failed");
 
-            var results = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(() =>
+            var results = await System.Threading.Tasks.Task.WhenAll(Enumerable.Range(0, 2).Select(_ => System.Threading.Tasks.Task.Run(() =>
                 manager.ClaimActivity(playerId, activityClaim))));
             Assert.All(results, result => Assert.Contains(result.Rewards, row => row.itemId == 10001 && row.quantity == 10000));
             Assert.Equal(1, await Scalar("SELECT COUNT(*) FROM player_activity_point_reward_claim"));
@@ -127,9 +141,132 @@ public sealed class TaskMySqlTests
             manager.ApplyTaskProgress(playerId, new TaskProgressEvent(15, 1));
             Assert.Null(player.uTask);
             Assert.Contains(manager.GetTasks(playerId, 5), task => task.taskId == 1016 && task.progress == 7);
+
+            manager.ApplyTaskProgress(playerId, new TaskProgressEvent(22, 1, Variant: 1, SubjectId: 1));
+            Assert.Contains(manager.GetTasks(playerId, 2), task => task.taskId == 10001 && task.state == 3);
+            Assert.Contains(manager.GetTasks(playerId, 2), task => task.taskId == 10002 && task.state == 2);
+            var mainlineReport = new ReqUpdateTaskProgress
+            {
+                operationId = Guid.NewGuid().ToString("N"),
+                taskProgress = new() { [10002] = 1, [10003] = 1 }
+            };
+            Assert.Equal((int)Respones.OK, manager.UpdateTaskProgress(playerId, mainlineReport).status);
+            Assert.Equal((int)Respones.OK, manager.UpdateTaskProgress(playerId, mainlineReport).status);
+            foreach (int taskId in new[] { 10001, 10002, 10003 })
+            {
+                Assert.Contains(manager.GetTasks(playerId, 2), task => task.taskId == taskId &&
+                    task.periodId == 0 && task.progress == 1 && task.state == 3);
+                var claim = new ReqClaimTaskReward
+                {
+                    category = 2, periodId = 0, taskId = taskId, operationId = Guid.NewGuid().ToString("N")
+                };
+                long inventoryBefore = await Scalar("SELECT COALESCE(SUM(quantity),0) FROM player_item");
+                var actualRewards = manager.ClaimTask(playerId, claim).Rewards;
+                Assert.NotEmpty(actualRewards);
+                long inventoryAfter = await Scalar("SELECT COALESCE(SUM(quantity),0) FROM player_item");
+                Assert.Equal(inventoryBefore + actualRewards.Sum(reward => reward.quantity), inventoryAfter);
+                Assert.Equal(actualRewards.Select(reward => (reward.itemId, reward.quantity)),
+                    manager.ClaimTask(playerId, claim).Rewards.Select(reward => (reward.itemId, reward.quantity)));
+                Assert.Equal(inventoryAfter, await Scalar("SELECT COALESCE(SUM(quantity),0) FROM player_item"));
+                Assert.Contains(manager.GetTasks(playerId, 2), task => task.taskId == taskId && task.state == 4);
+            }
+            Assert.True(await Balance(10006) >= 10);
+            Assert.Equal(0, await Balance(30001));
+            Assert.Equal(0, await Balance(40001));
+            Assert.Contains(manager.GetTasks(playerId, 2), task => task.taskId == 10004 && task.progress == 0);
+            Assert.Equal(4, await Scalar("SELECT COUNT(*) FROM player_task_reward_claim"));
+            typeof(GM_TaskMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, TaskTestConfiguration.Daily());
+            manager.InvalidateTaskComponent(playerId);
+            GM_ItemMgr.Instance.ConfigureActivityPoints(new Dictionary<int, int> { [10099] = 1, [10100] = 2 });
+            long batch = TaskConfiguration.CycleStart(1, DateTime.UtcNow);
+            await Execute($"INSERT INTO player_task_progress(player_id,task_category,period_id,cycle_start_at,task_id,progress,updated_at) VALUES({playerId},5,3,{batch - 86400},1008,1,UTC_TIMESTAMP(6));" +
+                $"INSERT INTO player_item(player_id,item_id,quantity,stamina_settled_at) VALUES({playerId},10099,70,DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 2 DAY));");
+            var current = Assert.Single(manager.GetTasks(playerId, 5));
+            Assert.Equal(batch, current.cycleStartAt);
+            Assert.Equal(0, current.progress);
+            Assert.Throws<TaskRequestException>(() => manager.ClaimTask(playerId,
+                new ReqClaimTaskReward { category = 5, periodId = 3, cycleStartAt = batch - 86400, taskId = 1008, operationId = Guid.NewGuid().ToString("N") }));
+            Assert.Equal((int)Respones.OK, manager.UpdateTaskProgress(playerId,
+                new ReqUpdateTaskProgress { operationId = Guid.NewGuid().ToString("N"), taskProgress = new() { [1008] = 1 } }).status);
+            var dailyClaim = new ReqClaimTaskReward
+            { category = 5, periodId = 3, cycleStartAt = batch, taskId = 1008, operationId = Guid.NewGuid().ToString("N") };
+            await Execute("CREATE TRIGGER daily_claim_failed BEFORE INSERT ON player_task_reward_claim FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='rollback points'");
+            Assert.ThrowsAny<Exception>(() => manager.ClaimTask(playerId, dailyClaim));
+            Assert.Equal(70, await Balance(10099));
+            await Execute("DROP TRIGGER daily_claim_failed");
+            manager.ClaimTask(playerId, dailyClaim);
+            manager.ClaimTask(playerId, dailyClaim);
+            Assert.Equal(25, await Balance(10099));
+            Assert.Equal(25, GM_ItemMgr.Instance.GetQuantity(playerId, 10099));
+            var dailyActivity = Assert.Single(manager.GetActivities(playerId, 0));
+            Assert.Equal(batch, dailyActivity.cycleStartAt);
+            Assert.Equal(3, Assert.Single(dailyActivity.rewards).state);
+            var pointClaim = new ReqClaimActivityReward
+            { activityType = dailyActivity.activityType, periodId = 3, cycleStartAt = batch, rewardId = 8, operationId = Guid.NewGuid().ToString("N") };
+            manager.ClaimActivity(playerId, pointClaim);
+            manager.ClaimActivity(playerId, pointClaim);
+            Assert.Equal(25, await Balance(10099));
+            Assert.Equal(4, Assert.Single(Assert.Single(manager.GetActivities(playerId, 0)).rewards).state);
+            await Execute($"UPDATE player_item SET stamina_settled_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 2 DAY) WHERE player_id={playerId} AND item_id=10099");
+            player.uItem.activityPointCycles = null;
+            Assert.Equal(0, GM_ItemMgr.Instance.GetQuantity(playerId, 10099));
+            Assert.Equal(0, GM_ItemMgr.Instance.GetQuantity(playerId, 10099));
+
+            typeof(GM_TaskMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, TaskTestConfiguration.Stamina());
+            manager.InvalidateTaskComponent(playerId);
+            GM_ChapterMgr.Instance.Configure(ChapterConfiguration.Build(
+                ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),
+                ExcelUtils.GetConfigDatas<Stagedrop>(nameof(Stagedrop)),
+                _ => true));
+            await Execute($"INSERT INTO player_item(player_id,item_id,quantity) VALUES({playerId},10027,100) ON DUPLICATE KEY UPDATE quantity=100");
+            string startId = Guid.NewGuid().ToString("N");
+            var started = GM_ChapterMgr.Instance.Start(playerId, 1, startId);
+            Assert.Equal((int)Respones.OK, started.Status);
+            Assert.True(started.StaminaCost > 0);
+            long spent = started.StaminaCost;
+            Assert.Equal(100 - spent, await Balance(10027));
+            var staminaTask = Assert.Single(manager.GetTasks(playerId, 5));
+            Assert.Equal(batch, staminaTask.cycleStartAt);
+            Assert.Equal(spent, staminaTask.progress);
+            Assert.Equal(spent, Assert.Single(manager.GetTasks(playerId, 2)).progress);
+            GM_ChapterMgr.Instance.Start(playerId, 1, startId);
+            Assert.Equal(spent, Assert.Single(manager.GetTasks(playerId, 5)).progress);
+            Assert.Equal(100 - spent, await Balance(10027));
+
+            string rollbackId = Guid.NewGuid().ToString("N");
+            await Execute("CREATE TRIGGER stamina_progress_failed BEFORE INSERT ON player_task_progress FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='rollback stamina'");
+            var failedStart = GM_ChapterMgr.Instance.Start(playerId, 1, rollbackId);
+            Assert.NotEqual((int)Respones.OK, failedStart.Status);
+            Assert.Equal(100 - spent, await Balance(10027));
+            Assert.Equal(spent, Assert.Single(manager.GetTasks(playerId, 5)).progress);
+            await Execute("DROP TRIGGER stamina_progress_failed");
+            Assert.Equal((int)Respones.OK, GM_ChapterMgr.Instance.Start(playerId, 1, rollbackId).Status);
+            Assert.Equal(spent * 2, Assert.Single(manager.GetTasks(playerId, 5)).progress);
+            await Execute($"UPDATE player_item SET quantity=0 WHERE player_id={playerId} AND item_id=10027");
+            Assert.Equal((int)Respones.StageStaminaNotEnough,
+                GM_ChapterMgr.Instance.Start(playerId, 1, Guid.NewGuid().ToString("N")).Status);
+            Assert.Equal(spent * 2, Assert.Single(manager.GetTasks(playerId, 5)).progress);
+            await Execute($"UPDATE player SET mainStage=2 WHERE id={playerId};" +
+                $"UPDATE player_item SET quantity=100 WHERE player_id={playerId} AND item_id=10027;");
+            string nightmareOperation = Guid.NewGuid().ToString("N");
+            var nightmare = GM_ChapterMgr.Instance.Start(playerId, 10001, nightmareOperation);
+            Assert.Equal((int)Respones.OK, nightmare.Status);
+            Assert.Equal(spent * 2 + nightmare.StaminaCost, Assert.Single(manager.GetTasks(playerId, 5)).progress);
+            Assert.Equal(spent * 2 + nightmare.StaminaCost, Assert.Single(manager.GetTasks(playerId, 2)).progress);
+            GM_ChapterMgr.Instance.Start(playerId, 10001, nightmareOperation);
+            Assert.Equal(100 - nightmare.StaminaCost, await Balance(10027));
+            Assert.Equal(spent * 2 + nightmare.StaminaCost, Assert.Single(manager.GetTasks(playerId, 5)).progress);
+
+
+
+
         }
         finally
         {
+            chapterConfigField.SetValue(GM_ChapterMgr.Instance, previousChapter);
+            taskConfigField.SetValue(GM_TaskMgr.Instance, previousTasks);
+            GM_ItemMgr.Instance.ConfigureActivityPoints(new Dictionary<int, int>());
+            GM_ItemMgr.Instance.ConfigureUse(null);
             GM_EntityMgr.Instance.RemovePlayer(playerId);
             connectionField.SetValue(DBService.Instance, previous);
             AppContext.SetData("APP_CONFIG_FILE", previousConfig);
@@ -137,7 +274,7 @@ public sealed class TaskMySqlTests
             await Execute($"DROP DATABASE `{database}`");
         }
 
-        Task Execute(string sql) => GachaMySqlTestEnvironment.ExecuteNonQueryAsync(admin, sql);
+        System.Threading.Tasks.Task Execute(string sql) => GachaMySqlTestEnvironment.ExecuteNonQueryAsync(admin, sql);
         Task<long> Scalar(string sql) => GachaMySqlTestEnvironment.ReadScalarAsync(admin, sql);
         Task<long> Balance(int itemId) => Scalar($"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id={itemId}");
     }

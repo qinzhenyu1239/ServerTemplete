@@ -21,18 +21,25 @@ namespace Game.Datas.DBEntities
            public long player_id {get;set;}
 
            /// <summary>
-           /// Desc:1主线，2成就，3每日，4每周，5七日
+           /// Desc:1主线，2成就，3每日，4每周，5活动
            /// Default:
            /// Nullable:False
            /// </summary>           
            public short task_category {get;set;}
 
            /// <summary>
-           /// Desc:主线和成就为0，日周任务为周期起点Unix秒，七日为Activity.ID
+           /// Desc:主线和成就为0，日周任务为周期起点Unix秒，活动为Activity.ID
            /// Default:
            /// Nullable:False
            /// </summary>           
            public ulong period_id {get;set;}
+
+           /// <summary>
+           /// Desc:刷新周期起点Unix秒，固定期次为0，每日为北京时间当天零点，每周为北京时间周一零点
+           /// Default:0
+           /// Nullable:False
+           /// </summary>           
+           public ulong cycle_start_at {get;set;}
 
            /// <summary>
            /// Desc:Task.ID

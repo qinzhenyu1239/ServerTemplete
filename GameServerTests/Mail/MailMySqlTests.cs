@@ -18,7 +18,7 @@ namespace GameServerTests.Mail;
 public sealed class MailMySqlTests
 {
     [DatabaseFact, Trait("Category","Database")]
-    public async Task ClaimAllMarksOrdinaryUnreadMailAcrossPagesEvenWithoutRewards() => await Run(async e=>
+    public async System.Threading.Tasks.Task ClaimAllMarksOrdinaryUnreadMailAcrossPagesEvenWithoutRewards() => await Run(async e=>
     {
         for (int i = 0; i < 13; i++) e.Send("ordinary-page-" + i);
         var expired = e.Send("excluded-expired");
@@ -51,7 +51,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task ClaimAllMarksOrdinaryAndPreviouslyClaimedUnreadMailWithoutRegranting() => await Run(async e=>
+    public async System.Threading.Tasks.Task ClaimAllMarksOrdinaryAndPreviouslyClaimedUnreadMailWithoutRegranting() => await Run(async e=>
     {
         var ordinary = e.Send("ordinary-unread");
         var reward = e.Send("reward-unread", true);
@@ -72,7 +72,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task MailChangesReturnStateThroughResponsesWithoutPushing() => await Run(async e=>
+    public async System.Threading.Tasks.Task MailChangesReturnStateThroughResponsesWithoutPushing() => await Run(async e=>
     {
         var channel = Assert.IsType<EmbeddedChannel>(e.Session.client);
         void NoPush()
@@ -123,7 +123,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task NewPlayerTestMailsIncludeClaimableRewardsAndDoNotDuplicateOnRetry() => await Run(async e=>
+    public async System.Threading.Tasks.Task NewPlayerTestMailsIncludeClaimableRewardsAndDoNotDuplicateOnRetry() => await Run(async e=>
     {
         e.ItemConfigs["10001"] = new Item { id = 10001 };
         e.ItemConfigs["10002"] = new Item { id = 10002 };
@@ -162,7 +162,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task ExpiryWorkerCleansExpiredMailWithoutManualScan() => await Run(async e=>
+    public async System.Threading.Tasks.Task ExpiryWorkerCleansExpiredMailWithoutManualScan() => await Run(async e=>
     {
         var expired = e.Send("worker-expired", true);
         var valid = e.Send("worker-valid");
@@ -173,7 +173,7 @@ public sealed class MailMySqlTests
             var deadline = System.Diagnostics.Stopwatch.StartNew();
             while (await e.Scalar($"SELECT deleteTime FROM mailmessage WHERE id={expired.MailId}") == 0 &&
                 deadline.Elapsed < TimeSpan.FromSeconds(10))
-                await Task.Delay(100);
+                await System.Threading.Tasks.Task.Delay(100);
         }
         finally { MailCleanupService.Instance.Stop(); }
         Assert.Equal(2, await e.Scalar($"SELECT deleteReason FROM mailmessage WHERE id={expired.MailId}"));
@@ -182,7 +182,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task SummaryCountsOnlyValidMailWithoutLoadingAttachments() => await Run(async e=>
+    public async System.Threading.Tasks.Task SummaryCountsOnlyValidMailWithoutLoadingAttachments() => await Run(async e=>
     {
         var empty=GM_MailMsgMgr.Instance.Execute(e.PlayerId,MailAction.Summary);
         Assert.Equal(MailStatus.Success,empty.Status);
@@ -222,7 +222,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task ModuleValidationRejectsInvalidRequestsAndStaleSessions() => await Run(async e=>
+    public async System.Threading.Tasks.Task ModuleValidationRejectsInvalidRequestsAndStaleSessions() => await Run(async e=>
     {
         var module=MailModule.Instance;
         Assert.All(new[]
@@ -246,7 +246,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task MigrationIsRepeatableAndKeepsOldMailContentAndStatus() => await Run(async e=>
+    public async System.Threading.Tasks.Task MigrationIsRepeatableAndKeepsOldMailContentAndStatus() => await Run(async e=>
     {
         Assert.Equal(3,await e.Scalar("SELECT COUNT(*) FROM mailmessage WHERE title='历史邮件' AND expireTime=0"));
         Assert.Equal(0,await e.Scalar("SELECT readTime FROM mailmessage WHERE id=1"));
@@ -257,7 +257,7 @@ public sealed class MailMySqlTests
     },legacy:true);
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task SendDedupeOrderingOwnershipAndConcurrentClaim() => await Run(async e=>
+    public async System.Threading.Tasks.Task SendDedupeOrderingOwnershipAndConcurrentClaim() => await Run(async e=>
     {
         var first=e.Send("reward",true,"event-1",new[]{new MailReward{ItemId=1,Quantity=3},new MailReward{ItemId=1,Quantity=2},new MailReward{ItemId=2,Quantity=7}});
         var duplicate=e.Send("reward",true,"event-1",new[]{new MailReward{ItemId=1,Quantity=3},new MailReward{ItemId=1,Quantity=2},new MailReward{ItemId=2,Quantity=7}});
@@ -268,7 +268,7 @@ public sealed class MailMySqlTests
         var detail=MailModule.Instance.HandlerReadMail(e.Session,new ReqMailRead{mailId=first.MailId},e.PlayerId);
         Assert.Equal(1,detail.status);Assert.Equal(new[]{1,1,2},detail.detail.attachments.Select(a=>a.itemId));
         Assert.Equal(0,detail.unreadCount);
-        var claims=await Task.WhenAll(Enumerable.Range(0,8).Select(_=>Task.Run(()=>GM_MailMsgMgr.Instance.Execute(e.PlayerId,MailAction.Claim,first.MailId))));
+        var claims=await System.Threading.Tasks.Task.WhenAll(Enumerable.Range(0,8).Select(_=>System.Threading.Tasks.Task.Run(()=>GM_MailMsgMgr.Instance.Execute(e.PlayerId,MailAction.Claim,first.MailId))));
         Assert.All(claims,r=>Assert.Equal(MailStatus.Success,r.Status));
         Assert.Equal(5,await e.Scalar("SELECT quantity FROM player_item WHERE item_id=1"));
         Assert.Equal(7,await e.Scalar("SELECT quantity FROM player_item WHERE item_id=2"));
@@ -278,7 +278,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task ClaimAllValidationFailureMarksAllReadButGrantsNothing() => await Run(async e=>
+    public async System.Threading.Tasks.Task ClaimAllValidationFailureMarksAllReadButGrantsNothing() => await Run(async e=>
     {
         e.Send("ordinary");e.Send("valid",true);e.Send("invalid",true,null,new[]{new MailReward{ItemId=2,Quantity=9}});
         e.ItemConfigs.Remove("2");
@@ -295,7 +295,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task OverflowAndDatabaseFailureNeverPartiallyGrantOrUpdateComponents() => await Run(async e=>
+    public async System.Threading.Tasks.Task OverflowAndDatabaseFailureNeverPartiallyGrantOrUpdateComponents() => await Run(async e=>
     {
         e.Send("one",true);e.Send("two",true,null,new[]{new MailReward{ItemId=2,Quantity=9}});
         await e.Sql($"INSERT INTO player_item(player_id,item_id,quantity) VALUES({e.PlayerId},1,{long.MaxValue})");
@@ -317,7 +317,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task ExpiryAndCapacityCleanUnreadUnclaimedMailAndReadsStayIdempotent() => await Run(async e=>
+    public async System.Threading.Tasks.Task ExpiryAndCapacityCleanUnreadUnclaimedMailAndReadsStayIdempotent() => await Run(async e=>
     {
         GM_MailMsgMgr.Instance.Configure(2);
         var a=e.Send("old",true);var b=e.Send("new");var c=e.Send("newest");
@@ -339,7 +339,7 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async Task ClaimReturnsOnlyAffectedAbsoluteTotalsAndPreservesUseState() => await Run(async e=>
+    public async System.Threading.Tasks.Task ClaimReturnsOnlyAffectedAbsoluteTotalsAndPreservesUseState() => await Run(async e=>
     {
         e.ItemConfigs["2001"] = new Item { id = 2001, type = 6 };
         e.ItemConfigs["11001"] = new Item { id = 11001, type = 5 };
@@ -369,7 +369,7 @@ public sealed class MailMySqlTests
         Assert.Equal(1, await e.Scalar($"SELECT is_on_use FROM player_item WHERE player_id={e.PlayerId} AND item_id=2001"));
     });
 
-    private static async Task Run(Func<Environment,Task> test,bool legacy=false)
+    private static async System.Threading.Tasks.Task Run(Func<Environment,System.Threading.Tasks.Task> test,bool legacy=false)
     {
         string name="codex_mail_"+Guid.NewGuid().ToString("N");
         var builder=new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()){Database=""};
@@ -426,8 +426,8 @@ public sealed class MailMySqlTests
             new MailSendCommand{PlayerId=PlayerId,Title=title,Body="body-"+title,LifetimeSeconds=3600,
                 MailType=reward?1:0,SourceType=1,SourceKey=source,
                 Rewards=rewards ?? (reward?new[]{new MailReward{ItemId=1,Quantity=5}}:Array.Empty<MailReward>())});
-        public Task Sql(string sql)=>Command(Db,sql);
+        public System.Threading.Tasks.Task Sql(string sql)=>Command(Db,sql);
         public async Task<long> Scalar(string sql){using var c=new MySqlCommand(sql,Db);return Convert.ToInt64(await c.ExecuteScalarAsync());}
     }
-    private static async Task Command(MySqlConnection db,string sql){using var c=new MySqlCommand(sql,db);await c.ExecuteNonQueryAsync();}
+    private static async System.Threading.Tasks.Task Command(MySqlConnection db,string sql){using var c=new MySqlCommand(sql,db);await c.ExecuteNonQueryAsync();}
 }

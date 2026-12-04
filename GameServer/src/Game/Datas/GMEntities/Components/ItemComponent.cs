@@ -7,6 +7,7 @@ namespace Game.Datas.GMEntities
     {
         public Dictionary<int, long> quantities;
         public HashSet<int> usedItemIds;
+        public Dictionary<int, long> activityPointCycles;
 
         public static void Init(GM_PlayerEntity entity) => Reload(entity);
         public static void Reset(GM_PlayerEntity entity) => Reload(entity);

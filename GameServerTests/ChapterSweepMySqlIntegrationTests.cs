@@ -18,7 +18,7 @@ public sealed class ChapterSweepMySqlIntegrationTests
 {
     [DatabaseFact]
     [Trait("Category", "Database")]
-    public async Task Sweep_IsAtomicIdempotentAndRequiresClearAndTicket()
+    public async System.Threading.Tasks.Task Sweep_IsAtomicIdempotentAndRequiresClearAndTicket()
     {
         string database = "codex_sweep_" + Guid.NewGuid().ToString("N");
         var rootBuilder = new MySqlConnectionStringBuilder(
@@ -122,7 +122,7 @@ public sealed class ChapterSweepMySqlIntegrationTests
             throw new DirectoryNotFoundException("Server root not found.");
     }
 
-    private static async Task Execute(MySqlConnection connection, string sql)
+    private static async System.Threading.Tasks.Task Execute(MySqlConnection connection, string sql)
     {
         await using var command = new MySqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync();

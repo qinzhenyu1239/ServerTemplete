@@ -16,6 +16,7 @@ namespace Game.Datas.Excels {
 		public string Activity_Switch;
 		public string Activity_OpenSever;
 		public string Activity_OpenLevel;
+		public string Activity_Cycle;
 		public string Start_Time;
 		public string End_Time;
 		public string Sort_Order;

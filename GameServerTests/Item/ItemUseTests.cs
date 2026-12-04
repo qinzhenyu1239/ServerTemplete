@@ -33,7 +33,7 @@ public sealed class ItemUseTests
         Assert.Equal(response.result.operationId, Assert.IsType<ResUseItem>(decoded).result.operationId);
     }
     [DatabaseFact]
-    public async Task UseDeductsOneAndDuplicateReturnsSameResult() => await Run(async e =>
+    public async System.Threading.Tasks.Task UseDeductsOneAndDuplicateReturnsSameResult() => await Run(async e =>
     {
         await e.Stock(10, 2); string op = Guid.NewGuid().ToString("N");
         var result = e.Use(10, op); Assert.Equal(1, result.status); Assert.Equal(3, Assert.Single(result.rewards).quantity);
@@ -45,16 +45,16 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
-    public async Task ConcurrentDuplicateNeverConsumesTwice() => await Run(async e =>
+    public async System.Threading.Tasks.Task ConcurrentDuplicateNeverConsumesTwice() => await Run(async e =>
     {
         await e.Stock(10, 3); string op = Guid.NewGuid().ToString("N");
-        var results = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => Task.Run(() => e.Use(10, op))));
+        var results = await System.Threading.Tasks.Task.WhenAll(Enumerable.Range(0, 12).Select(_ => System.Threading.Tasks.Task.Run(() => e.Use(10, op))));
         Assert.All(results, result => Assert.Equal(1, result.status));
         Assert.Equal(2, await e.Quantity(10)); Assert.Equal(3, await e.Quantity(1));
     });
 
     [DatabaseFact]
-    public async Task QuantityChecksUnsupportedItemsAndUnconfirmedRead() => await Run(async e =>
+    public async System.Threading.Tasks.Task QuantityChecksUnsupportedItemsAndUnconfirmedRead() => await Run(async e =>
     {
         Assert.Equal((int)Game.Respones.ItemUseNotEnough, e.Use(10).status);
         e.Items["1"].isusable = 1; await e.Stock(1, 3);
@@ -68,7 +68,7 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
-    public async Task RewardCapTruncatesButStillConsumesSource() => await Run(async e =>
+    public async System.Threading.Tasks.Task RewardCapTruncatesButStillConsumesSource() => await Run(async e =>
     {
         e.Items["1"].ItemMAX = 5; await e.Stock(1, 4); await e.Stock(10, 2);
         var first = e.Use(10); Assert.Equal(1, Assert.Single(first.rewards).quantity);
@@ -78,7 +78,7 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
-    public async Task AutomaticAndNestedMailRewardsAreExpandedInClaimTransaction() => await Run(async e =>
+    public async System.Threading.Tasks.Task AutomaticAndNestedMailRewardsAreExpandedInClaimTransaction() => await Run(async e =>
     {
         var mail = e.Send(new MailReward { ItemId = 21, Quantity = 3 });
         var result = MailModule.Instance.HandlerClaimMail(e.Session, new ReqMailClaim { mailId = mail.MailId }, e.PlayerId);
@@ -90,7 +90,7 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
-    public async Task ManualRewardsAlsoExpandAutomaticWrappers() => await Run(async e =>
+    public async System.Threading.Tasks.Task ManualRewardsAlsoExpandAutomaticWrappers() => await Run(async e =>
     {
         e.Bases[0].ItemID = "21,2,100"; e.Configure(); await e.Stock(10, 1);
         var result = e.Use(10); Assert.Equal(1, result.status);
@@ -99,7 +99,7 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
-    public async Task AutomaticRangeRewardsExcludeDuplicatesPerWrapperOnly() => await Run(async e =>
+    public async System.Threading.Tasks.Task AutomaticRangeRewardsExcludeDuplicatesPerWrapperOnly() => await Run(async e =>
     {
         e.Groups.Add(new Dropgroup { id = 4, Drop_ID = 200, Drop_Group_ID = 201, Probability = 10000 });
         e.Bases[1].Type = 1; e.Bases[1].ItemID = "1,1-1,50|2,1-1,50";
@@ -112,7 +112,7 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
-    public async Task ZeroAndFullProbabilitiesHaveExactMeaning() => await Run(async e =>
+    public async System.Threading.Tasks.Task ZeroAndFullProbabilitiesHaveExactMeaning() => await Run(async e =>
     {
         e.Bases[0].ItemID = "1,3,0|2,1,100"; e.Configure(); await e.Stock(10, 2);
         Assert.Equal(2, Assert.Single(e.Use(10).rewards).itemId);
@@ -122,7 +122,7 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
-    public async Task RandomResultIsPersistedAndNeverRolledAgain() => await Run(async e =>
+    public async System.Threading.Tasks.Task RandomResultIsPersistedAndNeverRolledAgain() => await Run(async e =>
     {
         e.Bases[0].Type = 1; e.Bases[0].ItemID = "1,1-5,50|2,1-3,50"; e.Configure(); await e.Stock(10, 2);
         string op = Guid.NewGuid().ToString("N"); var first = e.Use(10, op); var next = e.Use(10, op);
@@ -132,7 +132,7 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
-    public async Task ConfigAndPersistenceFailureRollBackSourceAndRewards() => await Run(async e =>
+    public async System.Threading.Tasks.Task ConfigAndPersistenceFailureRollBackSourceAndRewards() => await Run(async e =>
     {
         await e.Stock(10, 2); await e.Stock(1, long.MaxValue);
         Assert.Equal((int)Game.Respones.ItemUseConfigError, e.Use(10).status);
@@ -143,7 +143,7 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
-    public async Task MissingConfigDoesNotConsumeMailOrInventory() => await Run(async e =>
+    public async System.Threading.Tasks.Task MissingConfigDoesNotConsumeMailOrInventory() => await Run(async e =>
     {
         await e.Stock(10, 1); GM_ItemMgr.Instance.ConfigureUse(null);
         Assert.Equal((int)Game.Respones.ItemUseConfigError, e.Use(10).status); Assert.Equal(1, await e.Quantity(10));
@@ -165,7 +165,7 @@ public sealed class ItemUseTests
     }
 
     [DatabaseFact]
-    public async Task ExcessiveAutomaticExpansionRollsBackWholeClaim() => await Run(async e =>
+    public async System.Threading.Tasks.Task ExcessiveAutomaticExpansionRollsBackWholeClaim() => await Run(async e =>
     {
         var mail = e.Send(new MailReward { ItemId = 20, Quantity = 10001 });
         Assert.Equal(MailStatus.InvalidReward, GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.Claim, mail.MailId).Status);
@@ -173,7 +173,7 @@ public sealed class ItemUseTests
         Assert.Equal(0, await e.Scalar($"SELECT claimTime FROM mailmessage WHERE id={mail.MailId}"));
     });
 
-    private static async Task Run(Func<Environment, Task> test)
+    private static async System.Threading.Tasks.Task Run(Func<Environment, System.Threading.Tasks.Task> test)
     {
         string database = "codex_itemuse_" + Guid.NewGuid().ToString("N");
         var builder = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
@@ -233,12 +233,12 @@ public sealed class ItemUseTests
         public void Configure() => GM_ItemMgr.Instance.ConfigureUse(ItemModule.BuildUseConfiguration(Items.Values, Groups, Bases));
         public ItemUseResultMessage Use(int id, string operation = null) => ItemModule.Instance.HandlerUse(Session,
             new ReqUseItem { itemId = id, operationId = operation ?? Guid.NewGuid().ToString("N") }, PlayerId).result;
-        public Task Sql(string sql) => Command(db, sql);
-        public Task Stock(int id, long quantity) => Sql($"INSERT INTO player_item(player_id,item_id,quantity) VALUES({PlayerId},{id},{quantity}) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity)");
+        public System.Threading.Tasks.Task Sql(string sql) => Command(db, sql);
+        public System.Threading.Tasks.Task Stock(int id, long quantity) => Sql($"INSERT INTO player_item(player_id,item_id,quantity) VALUES({PlayerId},{id},{quantity}) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity)");
         public async Task<long> Scalar(string sql) { using var cmd = new MySqlCommand(sql, db); return Convert.ToInt64(await cmd.ExecuteScalarAsync()); }
         public Task<long> Quantity(int id) => Scalar($"SELECT COALESCE(SUM(quantity),0) FROM player_item WHERE player_id={PlayerId} AND item_id={id}");
         public MailResult Send(params MailReward[] rewards) => GM_MailMsgMgr.Instance.Send(new MailSendCommand {
             PlayerId = PlayerId, Title = "item-use-fixture", Body = "test", MailType = 1, LifetimeSeconds = 3600, Rewards = rewards });
     }
-    private static async Task Command(MySqlConnection db, string sql) { using var cmd = new MySqlCommand(sql, db); await cmd.ExecuteNonQueryAsync(); }
+    private static async System.Threading.Tasks.Task Command(MySqlConnection db, string sql) { using var cmd = new MySqlCommand(sql, db); await cmd.ExecuteNonQueryAsync(); }
 }

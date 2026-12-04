@@ -13,7 +13,7 @@ public sealed class GemManagerMySqlIntegrationTests
 {
     [DatabaseFact]
     [Trait("Category", "Database")]
-    public async Task SynthesisAndSlots_PreserveInstancesRulesAndIdempotency()
+    public async System.Threading.Tasks.Task SynthesisAndSlots_PreserveInstancesRulesAndIdempotency()
     {
         const long playerId = 9000000000601;
         string connectionString = GachaMySqlTestEnvironment.ReadConnectionString();
@@ -116,7 +116,7 @@ public sealed class GemManagerMySqlIntegrationTests
         return ids.ToArray();
     }
 
-    private static Task Cleanup(MySqlConnection connection, long playerId) =>
+    private static System.Threading.Tasks.Task Cleanup(MySqlConnection connection, long playerId) =>
         GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
             $"DELETE FROM player_gem_operation WHERE player_id={playerId};" +
             $"DELETE FROM player_gem_slot WHERE player_id={playerId};" +

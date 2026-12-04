@@ -19,7 +19,7 @@ namespace Game.Core.GM_Item
     /// Owns shared inventory loading, item-use transactions and reward application.
     /// Other gameplay managers may apply rewards inside their own player transaction.
     /// </summary>
-    public sealed class GM_ItemMgr
+    public sealed partial class GM_ItemMgr
     {
         public static readonly GM_ItemMgr Instance = new GM_ItemMgr();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
@@ -55,6 +55,16 @@ namespace Game.Core.GM_Item
         }
 
         public Dictionary<int, long> GetQuantities(long playerId, params int[] itemIds)
+        {
+            using var lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot)
+            {
+                SettleActivityPointsForRead(playerId, itemIds);
+                return GetQuantitiesLocked(playerId, itemIds);
+            }
+        }
+
+        private Dictionary<int, long> GetQuantitiesLocked(long playerId, int[] itemIds)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity != null)
@@ -100,6 +110,7 @@ namespace Game.Core.GM_Item
                 if (settlements.Count > 0)
                     SyncCommittedQuantities(playerId, settlements.ToDictionary(
                         pair => pair.Key, pair => pair.Value.Quantity));
+                SettleActivityPointsForRead(playerId, activityPointCycles.Keys);
                 return new ItemInventoryResult
                 {
                     Status = ItemInventoryStatus.Success,
@@ -164,7 +175,7 @@ namespace Game.Core.GM_Item
         private static void InvalidateItemComponent(long playerId)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
-            if (entity != null) { entity.uItem.quantities = null; entity.uItem.usedItemIds = null; }
+            if (entity != null) { entity.uItem.quantities = null; entity.uItem.usedItemIds = null; entity.uItem.activityPointCycles = null; }
         }
 
         private IReadOnlyDictionary<int, StaminaSettlementResult> SettleStaminaForSnapshot(
@@ -276,7 +287,7 @@ namespace Game.Core.GM_Item
         public long DeductItemLocked(SqlSugarClient db, long playerId, int itemId, long amount)
         {
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
-            long current = LockRewardQuantities(db, playerId, new[] { itemId })[itemId];
+            long current = SettleActivityPointQuantityLocked(db, playerId, itemId);
             if (current < amount) return -1;
             int affected = db.Ado.ExecuteCommand(
                 "UPDATE player_item SET quantity=quantity-@amount WHERE player_id=@pid AND item_id=@id AND quantity>=@amount",
@@ -286,7 +297,7 @@ namespace Game.Core.GM_Item
         }
 
         // Caller owns the player lock and SQL transaction. No component changes until commit.
-        public ItemGrantResult GrantRewardsLocked(SqlSugarClient db, long playerId, IReadOnlyDictionary<int, long> additions)
+        public ItemGrantResult GrantRewardsLocked(SqlSugarClient db, long playerId, IReadOnlyDictionary<int, long> additions, DateTime? settlementUtc = null)
         {
             var result = new ItemGrantResult();
             int expanded = 0;
@@ -321,7 +332,7 @@ namespace Game.Core.GM_Item
                     current = staminaConfigurations.TryGetValue(
                         id, out StaminaRecoveryConfiguration configuration)
                         ? SettleConfiguredStaminaLocked(db, playerId, configuration).Quantity
-                        : LockRewardQuantities(db, playerId, new[] { id })[id];
+                        : SettleActivityPointQuantityLocked(db, playerId, id, settlementUtc);
                     if (current < 0) throw new ItemRewardConfigurationException("Negative stored item quantity.");
                     result.Quantities[id] = current;
                 }

@@ -18,7 +18,7 @@ public sealed class RedDotMySqlTests
 {
     [DatabaseFact]
     [Trait("Category", "Database")]
-    public async Task IsolatedDatabase_GenericBusinessRollbackViewedPersistenceAndMigration()
+    public async System.Threading.Tasks.Task IsolatedDatabase_GenericBusinessRollbackViewedPersistenceAndMigration()
     {
         string database = "codex_reddot_" + Guid.NewGuid().ToString("N");
         var builder = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
@@ -150,7 +150,7 @@ public sealed class RedDotMySqlTests
             GM_RedDotMgr.Instance.PublishCommitted(playerId);
         }
     }
-    private static async Task Execute(MySqlConnection db, string sql)
+    private static async System.Threading.Tasks.Task Execute(MySqlConnection db, string sql)
     { using var command = new MySqlCommand(sql, db); await command.ExecuteNonQueryAsync(); }
     private static async Task<long> Scalar(MySqlConnection db, string sql)
     { using var command = new MySqlCommand(sql, db); return Convert.ToInt64(await command.ExecuteScalarAsync()); }

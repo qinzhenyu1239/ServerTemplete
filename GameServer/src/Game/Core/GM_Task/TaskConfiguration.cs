@@ -10,8 +10,6 @@ namespace Game.Core.GM_Task
     internal sealed record TaskDefinition(int Id, int Category, int Type, int[] Arguments, long Target,
         IReadOnlyDictionary<int, long> Rewards)
     {
-        public bool Distinct => Type is 3 or 6 or 7 or 8;
-
         public bool Matches(TaskProgressEvent value)
         {
             if (value.Type != Type || value.Amount < 0 || value.Amount == 0 && Type is not (1 or 9 or 10))
@@ -21,7 +19,7 @@ namespace Game.Core.GM_Task
                 3 or 7 => Arguments.Length == 2 && value.Variant >= Arguments[1] && value.SubjectId > 0,
                 4 => Arguments.Length == 2 && value.Variant == Arguments[1],
                 6 => Arguments.Length == 2 && MatchesQuality(Arguments[1], value.Variant),
-                11 => Arguments.Length == 2 && value.Variant == Arguments[0],
+                11 => Arguments.Length == 2 && value.Variant == Arguments[1],
                 8 => Arguments.Length == 3 && MatchesQuality(Arguments[0], value.Variant) &&
                     value.Level >= Arguments[2] && value.SubjectId > 0,
                 9 => Arguments.Length == 2 && value.Variant == Arguments[0],
@@ -40,7 +38,7 @@ namespace Game.Core.GM_Task
     public readonly record struct TaskProgressEvent(int Type, long Amount, int Variant = 0, int SubjectId = 0, int Level = 0);
     internal sealed record PointRewardDefinition(int Id, int ItemId, long Threshold, IReadOnlyDictionary<int, long> Rewards);
     internal sealed record TaskActivityDefinition(int Id, int Series, int Type, DateTime StartsAt, DateTime EndsAt,
-        bool Enabled, int OpenHours, int OpenLevel, IReadOnlyDictionary<int, int> Days, IReadOnlyList<PointRewardDefinition> Rewards);
+        int Cycle, bool Enabled, int OpenHours, int OpenLevel, IReadOnlyDictionary<int, int> Days, IReadOnlyList<PointRewardDefinition> Rewards);
 
     internal sealed class TaskConfiguration
     {
@@ -48,34 +46,43 @@ namespace Game.Core.GM_Task
         internal IReadOnlyList<TaskDefinition> Tasks { get; init; }
         internal IReadOnlyList<TaskActivityDefinition> Activities { get; init; }
 
-        internal static TaskConfiguration Load()
+        internal static TaskConfiguration Load() => Build(
+            ExcelUtils.GetConfigDatas<Activity>("Activity"),
+            ExcelUtils.GetConfigDatas<Activity_Data>("Activity_Data"),
+            ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral"),
+            ExcelUtils.GetConfigDatas<GameTask>("Task"));
+
+        internal static TaskConfiguration Build(IReadOnlyCollection<Activity> activityRows,
+            IReadOnlyCollection<Activity_Data> dataRows, IReadOnlyCollection<SevenIntegral> rewardRows,
+            IReadOnlyCollection<GameTask> taskRows)
         {
-            var activityData = ExcelUtils.GetConfigDatas<Activity_Data>("Activity_Data")
+            var activityData = dataRows
                 .ToDictionary(row => Number(row.Activity_DataID));
-            var rewards = ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral")
+            var rewards = rewardRows
                 .ToDictionary(row => Number(row.ID), row => new PointRewardDefinition(Number(row.ID),
                     Number(row.ItemID), Positive(row.Integral), ParseRewards(row.Activity_Reward)));
-            var activities = ExcelUtils.GetConfigDatas<Activity>("Activity").Select(row =>
+            var activities = activityRows.Select(row =>
             {
                 var data = activityData[Number(row.Activity_DataID)];
                 var days = new Dictionary<int, int>();
                 foreach (string entry in Split(data.Day_Task_IDS, '|'))
                 {
                     string[] pair = entry.Split(':');
-                    int day = Number(pair[0]);
-                    foreach (string task in Split(pair[1], ',')) days.Add(Number(task), day);
+                    int day = pair.Length == 2 ? Number(pair[0]) : 1;
+                    foreach (string task in Split(pair.Length == 2 ? pair[1] : pair[0], ','))
+                        days.Add(Number(task), day);
                 }
                 int series = Number(row.Activity_ID);
                 if (series / 100 <= 0) throw new InvalidOperationException($"Invalid Activity_ID {series}.");
-                return new TaskActivityDefinition(Number(row.ID), series, series / 100,
+                return new TaskActivityDefinition(Number(row.ID), series, series is 102 or 103 ? series - 100 : series / 100,
                     ActivityDate(row.Start_Time, false), ActivityDate(row.End_Time, true),
-                    Number(row.Activity_Switch) == 1, Number(row.Activity_OpenSever), Number(row.Activity_OpenLevel),
+                    string.IsNullOrWhiteSpace(row.Activity_Cycle) ? 0 : Number(row.Activity_Cycle), Number(row.Activity_Switch) == 1, Number(row.Activity_OpenSever), Number(row.Activity_OpenLevel),
                     days, Split(data.Reward_Grades, ',').Select(id => rewards[Number(id)]).ToArray());
             }).ToArray();
 
             var activityTasks = activities.SelectMany(activity => activity.Days.Keys).ToHashSet();
             var tasks = new Dictionary<int, TaskDefinition>();
-            foreach (GameTask row in ExcelUtils.GetConfigDatas<GameTask>("Task"))
+            foreach (GameTask row in taskRows)
             {
                 int id = Number(row.ID);
                 int type = Number(row.Task_Type);
@@ -91,7 +98,7 @@ namespace Game.Core.GM_Task
                 long target = type switch
                 {
                     13 or 14 or 22 => 1,
-                    8 or 9 or 11 when args.Length > 1 => Positive(args[1].ToString(CultureInfo.InvariantCulture)),
+                    8 or 9 when args.Length > 1 => Positive(args[1].ToString(CultureInfo.InvariantCulture)),
                     10 when args.Length > 2 => Positive(args[2].ToString(CultureInfo.InvariantCulture)),
                     _ => Positive(args[0].ToString(CultureInfo.InvariantCulture))
                 };
@@ -110,10 +117,38 @@ namespace Game.Core.GM_Task
             return new DateTimeOffset(day, BusinessOffset).ToUnixTimeSeconds();
         }
 
+        internal static long CycleStart(int cycle, DateTime utc)
+        {
+            if (cycle == 0) return 0;
+            DateTime day = BusinessDate(utc);
+            day = cycle switch
+            {
+                1 => day,
+                2 => day.AddDays(-((int)day.DayOfWeek + 6) % 7),
+                3 => new DateTime(day.Year, day.Month, 1),
+                _ => throw new InvalidOperationException("活动周期必须为0、1、2或3。")
+            };
+            return new DateTimeOffset(day, BusinessOffset).ToUnixTimeSeconds();
+        }
+
+        internal static long CycleEnd(int cycle, long start)
+        {
+            if (cycle == 0) return long.MaxValue;
+            var boundary = DateTimeOffset.FromUnixTimeSeconds(start);
+            return (cycle switch
+            {
+                1 => boundary.AddDays(1),
+                2 => boundary.AddDays(7),
+                3 => boundary.AddMonths(1),
+                _ => throw new InvalidOperationException("Invalid activity cycle.")
+            }).ToUnixTimeSeconds();
+        }
+
         internal static DateTime BusinessDate(DateTime utc) => DateTime.SpecifyKind(utc.Add(BusinessOffset).Date, DateTimeKind.Unspecified);
 
         private static DateTime ActivityDate(string value, bool end)
         {
+            if (string.IsNullOrWhiteSpace(value)) return end ? DateTime.MaxValue : DateTime.MinValue;
             DateTime date = DateTime.ParseExact(value.Trim(), new[] { "yyyy.M.d", "yyyy-M-d", "yyyy/M/d" },
                 CultureInfo.InvariantCulture, DateTimeStyles.None);
             return new DateTimeOffset(end ? date.AddDays(1) : date, BusinessOffset).UtcDateTime;
