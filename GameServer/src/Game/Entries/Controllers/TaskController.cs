@@ -9,8 +9,8 @@ namespace Game.Entries.Controllers
     public sealed class TaskController
     {
         [RequestMapping]
-        public object DoUpdateBattleTaskProgress(IdSession session, ReqUpdateBattleTaskProgress request, long playerId) =>
-            TaskModule.Instance.UpdateBattleTaskProgress(session, request, playerId);
+        public object DoUpdateTaskProgress(IdSession session, ReqUpdateTaskProgress request, long playerId) =>
+            TaskModule.Instance.UpdateTaskProgress(session, request, playerId);
 
         [RequestMapping]
         public object DoGetTaskProgress(IdSession session, ReqGetTaskProgress request, long playerId) =>

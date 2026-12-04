@@ -42,17 +42,16 @@ namespace Game.Datas.Messages
     }
 
     [ProtoContract]
-    [MessageMeta((short)Module.PLAYER, (short)Cmd.eUpdateBattleTaskProgressReq)]
-    public sealed class ReqUpdateBattleTaskProgress : Message
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eUpdateTaskProgressReq)]
+    public sealed class ReqUpdateTaskProgress : Message
     {
-        [ProtoMember(1)] public long battleId;
         [ProtoMember(2)] public string operationId;
         [ProtoMember(4)] public Dictionary<int, long> taskProgress = new();
     }
 
     [ProtoContract]
-    [MessageMeta((short)Module.PLAYER, (short)Cmd.eUpdateBattleTaskProgressRes)]
-    public sealed class ResUpdateBattleTaskProgress : Message
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eUpdateTaskProgressRes)]
+    public sealed class ResUpdateTaskProgress : Message
     {
         [ProtoMember(1)] public int status;
         [ProtoMember(2)] public string errorMessage;

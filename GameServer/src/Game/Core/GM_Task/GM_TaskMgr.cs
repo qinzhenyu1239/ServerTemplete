@@ -74,53 +74,48 @@ namespace Game.Core.GM_Task
             return changed;
         }
 
-        internal ResUpdateBattleTaskProgress ReportBattle(long playerId, ReqUpdateBattleTaskProgress request)
+        internal ResUpdateTaskProgress UpdateTaskProgress(long playerId, ReqUpdateTaskProgress request)
         {
             bool changed = false;
             try
             {
                 return InPlayerTransaction(playerId, db =>
                 {
-                    string hash = OperationRequestHasher.Compute(request.battleId,
+                    string hash = OperationRequestHasher.Compute(
                         string.Join(";", request.taskProgress.OrderBy(entry => entry.Key)
                             .Select(entry => FormattableString.Invariant($"{entry.Key}:{entry.Value}"))));
-                    var previous = GM_BattleMgr.Instance.TryBegin<BattleReportResult>(db, playerId, request.operationId,
-                        ReportOperation, request.battleId, hash);
+                    var previous = GM_BattleMgr.Instance.TryBegin<ProgressReportResult>(db, playerId, request.operationId,
+                        ReportOperation, 0, hash);
                     if (previous != null) return previous.ToMessage();
-                    var battle = db.Ado.SqlQuery<Player_battle>(
-                        "SELECT * FROM player_battle WHERE player_id=@playerId AND battle_id=@battleId FOR UPDATE",
-                        new { playerId, request.battleId }).SingleOrDefault();
-                    if (battle == null || battle.status != 1 || battle.settled_at == null || battle.battle_type is not (1 or 2))
-                        throw new TaskRequestException("战斗尚未完成结算。");
-                    var result = new BattleReportResult
+                    var result = new ProgressReportResult
                     {
-                        Tasks = ApplyBattleProgress(db, playerId, battle, request.taskProgress)
+                        Tasks = ApplyReportedProgress(db, playerId, request.taskProgress)
                     };
                     changed = result.Tasks.Count > 0;
-                    GM_BattleMgr.Instance.Complete(db, playerId, request.operationId, request.battleId,
+                    GM_BattleMgr.Instance.Complete(db, playerId, request.operationId, 0,
                         (int)Respones.OK, result);
                     return result.ToMessage();
                 }, _ => changed);
             }
             catch (IdempotentOperationConflictException)
             {
-                return new ResUpdateBattleTaskProgress { status = (int)Respones.EconomicOperationConflict, errorMessage = "操作编号已用于其他请求。" };
+                return new ResUpdateTaskProgress { status = (int)Respones.EconomicOperationConflict, errorMessage = "操作编号已用于其他请求。" };
             }
             catch (TaskRequestException error)
             {
-                return new ResUpdateBattleTaskProgress { status = (int)Respones.InvalidParams, errorMessage = error.Message };
+                return new ResUpdateTaskProgress { status = (int)Respones.InvalidParams, errorMessage = error.Message };
             }
         }
 
-        private List<TaskProgressState> ApplyBattleProgress(SqlSugarClient db, long playerId, Player_battle battle,
+        private List<TaskProgressState> ApplyReportedProgress(SqlSugarClient db, long playerId,
             IReadOnlyDictionary<int, long> increments)
         {
-            DateTime utc = battle.settled_at.Value;
+            DateTime utc = DateTime.UtcNow;
             var scopes = ScopeTasks(ActiveActivities(ReadPlayer(db, playerId), utc), utc)
-                .Where(scope => increments.ContainsKey(scope.Task.Id) && AcceptsBattleProgress(scope.Task, battle))
+                .Where(scope => increments.ContainsKey(scope.Task.Id) && scope.Task.Type != 20)
                 .ToArray();
             if (scopes.Select(scope => scope.Task.Id).Distinct().Count() != increments.Count)
-                throw new TaskRequestException("包含当前战斗不能更新的任务。");
+                throw new TaskRequestException("包含无效任务或由服务端更新的体力消耗任务。");
 
             var progressRows = ReadProgress(db, playerId, scopes);
             var claimRows = ReadTaskClaims(db, playerId, scopes);
@@ -132,24 +127,9 @@ namespace Game.Core.GM_Task
                 long progress = progressRows.GetValueOrDefault(key);
                 if (progress >= task.Target || claimRows.Contains(key)) continue;
                 long increment = increments[task.Id];
-                if (task.Type is 12 or 13 or 14 or 22) increment = 1;
                 changed.Add(SaveProgress(db, playerId, scope, progress + Math.Min(increment, task.Target - progress), utc));
             }
             return changed;
-        }
-
-        private static bool AcceptsBattleProgress(TaskDefinition task, Player_battle battle)
-        {
-            if (task.Type is 4 or 11 or 15) return true;
-            if (battle.battle_type != 1 || battle.battle_result != 1) return false;
-            int difficulty = Game.Core.GM_Chapter.GM_ChapterMgr.Instance.GetTaskDifficulty(battle.stage_id);
-            return task.Type switch
-            {
-                12 or 13 => task.Matches(new TaskProgressEvent(task.Type, 1, difficulty, battle.stage_id)),
-                22 => task.Arguments.Length == 2 && task.Arguments[1] is 2 or 3 &&
-                    task.Arguments[0] == battle.stage_id,
-                _ => false
-            };
         }
 
         private static TaskProgressState SaveProgress(SqlSugarClient db, long playerId, TaskScope scope, long progress, DateTime utc)
@@ -164,7 +144,7 @@ namespace Game.Core.GM_Task
             return MapTask(scope, progress, false);
         }
 
-        private sealed class BattleReportResult
+        private sealed class ProgressReportResult
         {
             [System.Text.Json.Serialization.JsonIgnore]
             public List<TaskProgressState> Tasks { get; set; } = new();
@@ -176,7 +156,7 @@ namespace Game.Core.GM_Task
                 set => Tasks = JsonSerializer.Deserialize<List<TaskProgressState>>(value, SnapshotOptions) ?? new();
             }
 
-            internal ResUpdateBattleTaskProgress ToMessage() =>
+            internal ResUpdateTaskProgress ToMessage() =>
                 new() { status = (int)Respones.OK, tasks = Tasks };
         }
 

@@ -16,15 +16,15 @@ namespace Game.Entries.Modules
 
         public void Init() => GM_TaskMgr.Instance.Init();
 
-        public ResUpdateBattleTaskProgress UpdateBattleTaskProgress(IdSession session, ReqUpdateBattleTaskProgress request, long playerId) =>
+        public ResUpdateTaskProgress UpdateTaskProgress(IdSession session, ReqUpdateTaskProgress request, long playerId) =>
             Handle(session, playerId, () =>
             {
-                if (request?.taskProgress == null || request.battleId <= 0 || !OperationIdValidator.IsValid(request.operationId) ||
+                if (request?.taskProgress == null || !OperationIdValidator.IsValid(request.operationId) ||
                     request.taskProgress.Count is < 1 or > 128 ||
                     request.taskProgress.Any(entry => entry.Key <= 0 || entry.Value <= 0))
-                    throw new TaskRequestException("战斗任务进度无效。");
-                return GM_TaskMgr.Instance.ReportBattle(playerId, request);
-            }, (status, error) => new ResUpdateBattleTaskProgress { status = status, errorMessage = error });
+                    throw new TaskRequestException("任务进度无效。");
+                return GM_TaskMgr.Instance.UpdateTaskProgress(playerId, request);
+            }, (status, error) => new ResUpdateTaskProgress { status = status, errorMessage = error });
 
         public ResGetTaskProgress GetTaskProgress(IdSession session, ReqGetTaskProgress request, long playerId) =>
             Handle(session, playerId, () =>

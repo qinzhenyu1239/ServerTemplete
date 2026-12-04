@@ -41,11 +41,10 @@ public sealed class TaskConfigurationTests
     }
 
     [Fact]
-    public void BattleTaskProtocolPreservesProgressDictionaryAndClaimGemInstances()
+    public void TaskProtocolPreservesProgressDictionaryAndClaimGemInstances()
     {
-        var report = new ReqUpdateBattleTaskProgress
+        var report = new ReqUpdateTaskProgress
         {
-            battleId = 9876543210,
             operationId = "0123456789abcdef0123456789abcdef",
             taskProgress = new()
             {
@@ -54,7 +53,6 @@ public sealed class TaskConfigurationTests
             }
         };
         var decoded = RoundTrip(report);
-        Assert.Equal(report.battleId, decoded.battleId);
         Assert.Equal(report.operationId, decoded.operationId);
         Assert.Equal(2, decoded.taskProgress.Count);
         Assert.Equal(8, decoded.taskProgress[1015]);
