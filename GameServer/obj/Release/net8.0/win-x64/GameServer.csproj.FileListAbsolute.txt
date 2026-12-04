@@ -852,3 +852,12 @@ D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\mscordbi.dll
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\mscorrc.dll
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\msquic.dll
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\aspnetcorev2_inprocess.dll
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\Configs\Csvs\Activity.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\Configs\Csvs\Activity_Data.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\Configs\Csvs\Item.csv.8c3d34d644be4be7a97bcf65c6b7bf95.tmp
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\Configs\Csvs\Mission.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\Configs\Csvs\RankReward.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\Configs\Csvs\SevenIntegral.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\Configs\Csvs\TalentTree.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\Configs\Csvs\Task.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\win-x64\Configs\Csvs\Task.csv.6dcea89bf1954953aba1ef7ba0234e7c.tmp

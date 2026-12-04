@@ -45,6 +45,7 @@
         public MailComponent uMail;
         public ShopComponent uShop;
         public SignInComponent uSignIn;
+        internal TaskComponent uTask;
 
     }
 

@@ -254,6 +254,16 @@ namespace Game{
         eGetTalentStateRes = 163,
         eSaveTalentStateReq = 164,
         eSaveTalentStateRes = 165,
+        eUpdateBattleTaskProgressReq = 166,
+        eUpdateBattleTaskProgressRes = 167,
+        eGetTaskProgressReq = 168,
+        eGetTaskProgressRes = 169,
+        eClaimTaskRewardReq = 170,
+        eClaimTaskRewardRes = 171,
+        eGetActivityProgressReq = 172,
+        eGetActivityProgressRes = 173,
+        eClaimActivityRewardReq = 174,
+        eClaimActivityRewardRes = 175,
         
     }
 

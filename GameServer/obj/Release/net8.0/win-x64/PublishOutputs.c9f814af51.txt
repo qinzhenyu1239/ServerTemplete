@@ -1,4 +1,6 @@
 D:\Publish\GameServer-win-x64\GameServer.exe
+D:\Publish\GameServer-win-x64\Configs\Csvs\Activity.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\Activity_Data.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\BaseInventory.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\BonuesRuleA.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\BuffAConfig.csv
@@ -15,14 +17,18 @@ D:\Publish\GameServer-win-x64\Configs\Csvs\GatewayConfig.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\GemID.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\HttpServerZone.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\Item.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\Item.csv.8c3d34d644be4be7a97bcf65c6b7bf95.tmp
 D:\Publish\GameServer-win-x64\Configs\Csvs\LogicServerInst.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\MapConfig.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\MapItemBase.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\MedicineGoods.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\Mission.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\OrderTrading.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\PhysicalPower.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\RankReward.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\RedDotConfig.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\ServerDirectConnConfig.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\SevenIntegral.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\Shop.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\SignReward.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\SkillAConfig.csv
@@ -30,6 +36,9 @@ D:\Publish\GameServer-win-x64\Configs\Csvs\SkillBConfig.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\Stagedrop.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\StarLevel.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\Sweepdrop.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\TalentTree.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\Task.csv
+D:\Publish\GameServer-win-x64\Configs\Csvs\Task.csv.6dcea89bf1954953aba1ef7ba0234e7c.tmp
 D:\Publish\GameServer-win-x64\Configs\Csvs\TotalSignIn.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\TowerSeason.csv
 D:\Publish\GameServer-win-x64\Configs\Csvs\Trap.csv

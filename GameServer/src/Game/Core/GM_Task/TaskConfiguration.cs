@@ -1,0 +1,148 @@
+using Framework.Core.Utils;
+using Game.Datas.Excels;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace Game.Core.GM_Task
+{
+    internal sealed record TaskDefinition(int Id, int Category, int Type, int[] Arguments, long Target,
+        IReadOnlyDictionary<int, long> Rewards)
+    {
+        public bool Distinct => Type is 3 or 6 or 7 or 8;
+
+        public bool Matches(TaskProgressEvent value)
+        {
+            if (value.Type != Type || value.Amount < 0 || value.Amount == 0 && Type is not (1 or 9 or 10))
+                return false;
+            return Type switch
+            {
+                3 or 7 => Arguments.Length == 2 && value.Variant >= Arguments[1] && value.SubjectId > 0,
+                4 => Arguments.Length == 2 && value.Variant == Arguments[1],
+                6 => Arguments.Length == 2 && MatchesQuality(Arguments[1], value.Variant),
+                11 => Arguments.Length == 2 && value.Variant == Arguments[0],
+                8 => Arguments.Length == 3 && MatchesQuality(Arguments[0], value.Variant) &&
+                    value.Level >= Arguments[2] && value.SubjectId > 0,
+                9 => Arguments.Length == 2 && value.Variant == Arguments[0],
+                10 => Arguments.Length == 3 && value.Variant == Arguments[0] && value.Level == Arguments[1],
+                12 => Arguments.Length == 2 && value.Variant == Arguments[1],
+                13 => Arguments.Length == 2 && value.Variant == Arguments[1] && value.SubjectId == Arguments[0],
+                14 => value.SubjectId == Arguments[0],
+                22 => Arguments.Length == 2 && value.SubjectId == Arguments[0] && value.Variant == Arguments[1],
+                _ => true
+            };
+        }
+
+        private static bool MatchesQuality(int required, int actual) => required == actual || required == 3 && actual == 4;
+    }
+
+    public readonly record struct TaskProgressEvent(int Type, long Amount, int Variant = 0, int SubjectId = 0, int Level = 0);
+    internal sealed record PointRewardDefinition(int Id, int ItemId, long Threshold, IReadOnlyDictionary<int, long> Rewards);
+    internal sealed record TaskActivityDefinition(int Id, int Series, int Type, DateTime StartsAt, DateTime EndsAt,
+        bool Enabled, int OpenHours, int OpenLevel, IReadOnlyDictionary<int, int> Days, IReadOnlyList<PointRewardDefinition> Rewards);
+
+    internal sealed class TaskConfiguration
+    {
+        internal static readonly TimeSpan BusinessOffset = TimeSpan.FromHours(8);
+        internal IReadOnlyList<TaskDefinition> Tasks { get; init; }
+        internal IReadOnlyList<TaskActivityDefinition> Activities { get; init; }
+
+        internal static TaskConfiguration Load()
+        {
+            var activityData = ExcelUtils.GetConfigDatas<Activity_Data>("Activity_Data")
+                .ToDictionary(row => Number(row.Activity_DataID));
+            var rewards = ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral")
+                .ToDictionary(row => Number(row.ID), row => new PointRewardDefinition(Number(row.ID),
+                    Number(row.ItemID), Positive(row.Integral), ParseRewards(row.Activity_Reward)));
+            var activities = ExcelUtils.GetConfigDatas<Activity>("Activity").Select(row =>
+            {
+                var data = activityData[Number(row.Activity_DataID)];
+                var days = new Dictionary<int, int>();
+                foreach (string entry in Split(data.Day_Task_IDS, '|'))
+                {
+                    string[] pair = entry.Split(':');
+                    int day = Number(pair[0]);
+                    foreach (string task in Split(pair[1], ',')) days.Add(Number(task), day);
+                }
+                int series = Number(row.Activity_ID);
+                if (series / 100 <= 0) throw new InvalidOperationException($"Invalid Activity_ID {series}.");
+                return new TaskActivityDefinition(Number(row.ID), series, series / 100,
+                    ActivityDate(row.Start_Time, false), ActivityDate(row.End_Time, true),
+                    Number(row.Activity_Switch) == 1, Number(row.Activity_OpenSever), Number(row.Activity_OpenLevel),
+                    days, Split(data.Reward_Grades, ',').Select(id => rewards[Number(id)]).ToArray());
+            }).ToArray();
+
+            var activityTasks = activities.SelectMany(activity => activity.Days.Keys).ToHashSet();
+            var tasks = new Dictionary<int, TaskDefinition>();
+            foreach (GameTask row in ExcelUtils.GetConfigDatas<GameTask>("Task"))
+            {
+                int id = Number(row.ID);
+                int type = Number(row.Task_Type);
+                int category = string.IsNullOrWhiteSpace(row.TaskCategory)
+                    ? activityTasks.Contains(id) ? 5 : row.Type?.Trim() == "1" ? 2 : 0
+                    : Number(row.TaskCategory);
+                if (category == 0) continue;
+                if (category is < 1 or > 5 || (category == 5) != activityTasks.Contains(id) || type is < 1 or > 22)
+                    throw new InvalidOperationException($"Invalid Task category or type for {id}.");
+                int[] args = Split(row.task_value, ',').Select(Number).ToArray();
+                if (args.Length == 0 || args.Any(value => value < 0))
+                    throw new InvalidOperationException($"Invalid Task arguments for {id}.");
+                long target = type switch
+                {
+                    13 or 14 or 22 => 1,
+                    8 or 9 or 11 when args.Length > 1 => Positive(args[1].ToString(CultureInfo.InvariantCulture)),
+                    10 when args.Length > 2 => Positive(args[2].ToString(CultureInfo.InvariantCulture)),
+                    _ => Positive(args[0].ToString(CultureInfo.InvariantCulture))
+                };
+                tasks.Add(id, new TaskDefinition(id, category, type, args, target, ParseRewards(row.reward_item)));
+            }
+            if (activityTasks.Any(id => !tasks.ContainsKey(id)))
+                throw new InvalidOperationException("Activity_Data references an unknown task.");
+            return new TaskConfiguration { Tasks = tasks.Values.OrderBy(task => task.Id).ToArray(), Activities = activities };
+        }
+
+        internal static long Period(int category, DateTime utc)
+        {
+            if (category <= 2) return 0;
+            DateTime day = BusinessDate(utc);
+            if (category == 4) day = day.AddDays(-((int)day.DayOfWeek + 6) % 7);
+            return new DateTimeOffset(day, BusinessOffset).ToUnixTimeSeconds();
+        }
+
+        internal static DateTime BusinessDate(DateTime utc) => DateTime.SpecifyKind(utc.Add(BusinessOffset).Date, DateTimeKind.Unspecified);
+
+        private static DateTime ActivityDate(string value, bool end)
+        {
+            DateTime date = DateTime.ParseExact(value.Trim(), new[] { "yyyy.M.d", "yyyy-M-d", "yyyy/M/d" },
+                CultureInfo.InvariantCulture, DateTimeStyles.None);
+            return new DateTimeOffset(end ? date.AddDays(1) : date, BusinessOffset).UtcDateTime;
+        }
+
+        private static int Number(string value) => int.Parse(value?.Trim() ?? "", CultureInfo.InvariantCulture);
+
+        private static long Positive(string value)
+        {
+            long result = long.Parse(value.Trim(), CultureInfo.InvariantCulture);
+            return result > 0 ? result : throw new InvalidOperationException($"Expected positive task value: {value}");
+        }
+
+        private static string[] Split(string value, char delimiter) =>
+            (value ?? "").Split(delimiter, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        private static IReadOnlyDictionary<int, long> ParseRewards(string value)
+        {
+            var result = new Dictionary<int, long>();
+            foreach (string entry in Split(value, '|'))
+            {
+                var pair = Split(entry, ',');
+                if (pair.Length != 2) throw new InvalidOperationException($"Invalid task reward: {entry}");
+                int itemId = Number(pair[0]);
+                if (ExcelUtils.GetConfigData<Item>(itemId.ToString(CultureInfo.InvariantCulture)) == null)
+                    throw new InvalidOperationException($"Unknown task reward item {itemId}.");
+                result[itemId] = checked(result.GetValueOrDefault(itemId) + Positive(pair[1]));
+            }
+            return result;
+        }
+    }
+}

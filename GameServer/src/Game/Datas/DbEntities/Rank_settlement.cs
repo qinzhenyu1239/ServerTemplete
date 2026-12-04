@@ -52,7 +52,7 @@ namespace Game.Datas.DBEntities
            /// Desc:排行榜奖励JSON快照
            /// Default:
            /// Nullable:True
-           /// </summary>
+           /// </summary>           
            public string reward_snapshot {get;set;}
 
            /// <summary>

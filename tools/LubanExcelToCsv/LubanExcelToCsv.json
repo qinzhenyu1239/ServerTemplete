@@ -126,10 +126,10 @@
     },
     {
       "enabled": true,
-      "name": "Task",
-      "workbook": "Task.xlsx",
+      "name": "Mission",
+      "workbook": "Mission.xlsx",
       "worksheet": "Sheet1",
-      "outputCsv": "Task.csv"
+      "outputCsv": "Mission.csv"
     },
     {
       "enabled": true,

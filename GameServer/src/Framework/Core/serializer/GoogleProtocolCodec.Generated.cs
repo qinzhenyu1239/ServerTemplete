@@ -10591,6 +10591,16 @@ namespace Framework.Core.Serializer
         }
 
         private static bool UseRuntimeCodec(Type type) =>
+            type == typeof(ReqUpdateBattleTaskProgress) ||
+            type == typeof(ResUpdateBattleTaskProgress) ||
+            type == typeof(ReqGetTaskProgress) ||
+            type == typeof(ResGetTaskProgress) ||
+            type == typeof(ReqClaimTaskReward) ||
+            type == typeof(ResClaimTaskReward) ||
+            type == typeof(ReqGetActivityProgress) ||
+            type == typeof(ResGetActivityProgress) ||
+            type == typeof(ReqClaimActivityReward) ||
+            type == typeof(ResClaimActivityReward) ||
             type == typeof(ReqGetTowerProgress) || type == typeof(ResGetTowerProgress) ||
             type == typeof(ReqStartTowerBattle) || type == typeof(ResStartTowerBattle) ||
             type == typeof(ReqSettleTowerBattle) || type == typeof(ResSettleTowerBattle) ||

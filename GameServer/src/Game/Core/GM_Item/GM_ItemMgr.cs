@@ -78,6 +78,10 @@ namespace Game.Core.GM_Item
         public long GetQuantity(long playerId, int itemId) =>
             GetQuantities(playerId, itemId)[itemId];
 
+        internal Player_item ReadStoredItem(SqlSugarClient db, long playerId, int itemId) =>
+            db.Queryable<Player_item>().Where(row => row.player_id == playerId &&
+                row.item_id == itemId && row.affix_id == null).First();
+
         public ItemInventoryResult GetAllItems(long playerId)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);

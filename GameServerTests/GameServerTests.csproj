@@ -30,6 +30,8 @@
     <ProjectReference Include="..\GameServer\GameServer.csproj" />
     <None Include="..\sql\migrations\20261202_001_player_talent.sql"
           Link="sql\20261202_001_player_talent.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\sql\zombie_game.sql;..\sql\migrations\20261203_00?_player_*.sql"
+          Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\GameServer\Configs\**\*"
           Link="Configs\%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />

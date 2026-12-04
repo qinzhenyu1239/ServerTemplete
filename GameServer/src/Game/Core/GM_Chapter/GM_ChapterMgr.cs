@@ -131,6 +131,9 @@ namespace Game.Core.GM_Chapter
                                 settled_at = null,
                                 expires_at = expires
                             }).ExecuteCommand() != 1) throw new InvalidOperationException("Failed to create stage battle.");
+                            if (stage.StaminaCost > 0)
+                                Game.Core.GM_Task.GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, now,
+                                    new Game.Core.GM_Task.TaskProgressEvent(20, stage.StaminaCost));
                             result = new StageStartResult
                             {
                                 Status = (int)Respones.OK,
@@ -150,6 +153,8 @@ namespace Game.Core.GM_Chapter
                 GM_BattleMgr.Instance.Complete(
                     db, playerId, operationId, result.BattleId, result.Status, result);
                 db.Ado.CommitTran();
+                if (result.Status == (int)Respones.OK && result.StaminaCost > 0)
+                    Game.Core.GM_Task.GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
                 if (committedStamina != null)
                     GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, committedStamina);
                 return result;
@@ -167,6 +172,9 @@ namespace Game.Core.GM_Chapter
                     ? Respones.StageConfigError : Respones.StageBattleFailed, operationId, stageId);
             }
         }
+
+        internal int GetTaskDifficulty(int stageId) =>
+            configuration != null && configuration.Stages.TryGetValue(stageId, out var stage) && stage.IsNightmare ? 2 : 1;
 
         public StageSettleResult Settle(long playerId, long battleId, int battleResult,
             int highestWave, int elapsedSeconds, string operationId)
@@ -277,6 +285,10 @@ namespace Game.Core.GM_Chapter
                         new SugarParameter("@now", now),
                         new SugarParameter("@battleId", battleId)) != 1)
                         throw new InvalidOperationException("Failed to settle stage battle.");
+                    if (cleared)
+                        Game.Core.GM_Task.GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, now,
+                            new Game.Core.GM_Task.TaskProgressEvent(14, 1, SubjectId: stage.StageId),
+                            new Game.Core.GM_Task.TaskProgressEvent(22, 1, Variant: 1, SubjectId: stage.StageId));
                 }
 
                 GM_BattleMgr.Instance.Complete(
@@ -286,6 +298,8 @@ namespace Game.Core.GM_Chapter
                 {
                     GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.InventoryChanges);
                     SyncCommittedChapterState(playerId, result.MainStage, result.Progress);
+                    if (result.BattleResult == 1)
+                        Game.Core.GM_Task.GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
                 }
                 return result;
             }

@@ -1,8 +1,7 @@
 数据(不能重复),文字说明,文字说明,任务类型,参数,当前进度,进度条显示,"奖励道具id,数量|道具id,数量","活动类型
 1七日活动",是否完成,是否领取,任务弱引导坐标,额外任务类型 1是成就相关任务,标记天数
 string,string,string,string,string,string,string,string,string,string,string,string,string,string
-ID,Text,Text_CN,Task_Type,task_value,CurrentProgress,ProgressBar,reward_item,Activity_DataID,"IsAccomplish
-",IsGet,TaskGuided,Type,Day
+ID,Text,Text_CN,Task_Type,task_value,CurrentProgress,ProgressBar,reward_item,Activity_DataID,IsAccomplish,IsGet,TaskGuided,Type,Day
 1001,10014,基地等级达到2级,1,5,,2,"10026,10",1,FALSE,,,,
 1002,10015,通关主线-普通关卡2,1,2,,1,"10026,10",1,FALSE,,,,
 1003,10016,累计领取1次双倍奖励,3,1,,1,"10026,10",1,FALSE,,,,
