@@ -197,7 +197,7 @@ namespace Game.Core.GM_Shop
                 };
                 ShopOperationRepository.Instance.Complete(db, command, result);
                 db.Ado.CommitTran(); transaction = false;
-                GM_ItemMgr.Instance.SyncCommittedQuantities(command.PlayerId, balances);
+                GM_ItemMgr.Instance.SyncCommittedQuantities(command.PlayerId, balances, result.Rewards.ContainsKey(10004));
                 SyncCommittedState(command.PlayerId, state);
                 return result;
             }

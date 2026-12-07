@@ -39,6 +39,7 @@ public sealed class ChapterBattleMySqlIntegrationTests
             "configuration", BindingFlags.Instance | BindingFlags.NonPublic);
         var previousChapter = (ChapterConfiguration)chapterField.GetValue(GM_ChapterMgr.Instance);
 
+        bool playerAttached = false;
         try
         {
             await using var db = new MySqlConnection(rootBuilder.ConnectionString);
@@ -49,6 +50,10 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 "baseLevel INT NOT NULL DEFAULT 1,mainStage INT NOT NULL DEFAULT 1,resonanceLevel INT NOT NULL DEFAULT 0);" +
                 "CREATE TABLE player_item(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,player_id BIGINT NOT NULL,item_id INT NOT NULL," +
                 "quantity BIGINT NOT NULL DEFAULT 0,is_on_use BIT NOT NULL DEFAULT 0,UNIQUE KEY uk_player_item(player_id,item_id));");
+            string baseMigration = await File.ReadAllTextAsync(Path.Combine(
+                FindRoot(), "sql", "migrations", "20261207_002_player_base_exp.sql"));
+            await Execute(db, baseMigration);
+            await Execute(db, baseMigration);
             string migration = await File.ReadAllTextAsync(Path.Combine(
                 FindRoot(), "sql", "migrations", "20261119_001_stage_battle.sql"));
             await Execute(db, migration);
@@ -57,12 +62,13 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 FindRoot(), "sql", "migrations", "20261130_001_shared_battle_and_tower_progress.sql")));
             await Execute(db,
                 "INSERT INTO player(id,mainStage) VALUES(910101,1);" +
-                "INSERT INTO player_item(player_id,item_id,quantity) VALUES(910101,10027,100);");
+                "INSERT INTO player_item(player_id,item_id,quantity) VALUES(910101,10027,100),(910101,10004,77);");
 
             GachaMySqlTestEnvironment.InitializeServerServices(rootBuilder.ConnectionString);
             GM_PlayerEntity online = GachaMySqlTestEnvironment.AddOnlinePlayer(
                 910101, new Dictionary<int, long> { [10027] = 100 });
             online.uPlayer.playerInfo = new Player { id = 910101, mainStage = 1 };
+            playerAttached = true;
             online.uChapter.isLoaded = true;
             online.uChapter.progress = new Dictionary<int, ChapterProgressSnapshot>();
             ItemUseConfiguration items = ItemModule.BuildUseConfiguration(
@@ -70,6 +76,7 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 ExcelUtils.GetConfigDatas<Dropgroup>(nameof(Dropgroup)),
                 ExcelUtils.GetConfigDatas<Dropbase>(nameof(Dropbase)));
             GM_ItemMgr.Instance.ConfigureUse(items);
+            Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Init();
             GM_ChapterMgr.Instance.Configure(ChapterConfiguration.Build(
                 ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),
                 ExcelUtils.GetConfigDatas<Stagedrop>(nameof(Stagedrop)),
@@ -98,6 +105,15 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 910101, first.BattleId, 2, 6, 10, Guid.NewGuid().ToString("N"));
 
             Assert.Equal((int)Respones.OK, settled.Status);
+            long awardedExp = settled.Rewards.GetValueOrDefault(10004);
+            Assert.True(awardedExp > 0);
+            var baseProgress = Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Calculate(1, 0, awardedExp);
+            Assert.Equal(baseProgress.Level, await Scalar(db, "SELECT baseLevel FROM player WHERE id=910101"));
+            Assert.Equal(baseProgress.Exp, await Scalar(db, "SELECT base_exp FROM player WHERE id=910101"));
+            Assert.Equal(baseProgress.Level, online.uPlayer.playerInfo.baseLevel);
+            Assert.Equal(baseProgress.Exp, online.uPlayer.playerInfo.base_exp);
+            Assert.Equal(77, await Scalar(db, "SELECT quantity FROM player_item WHERE player_id=910101 AND item_id=10004"));
+            Assert.False(settled.InventoryChanges.ContainsKey(10004));
             Assert.Equal(settled.Rewards, duplicateSettle.Rewards);
             Assert.Equal(settled.Rewards, secondOperation.Rewards);
             Assert.Equal(inventoryAfterSettle, await Scalar(db,
@@ -125,10 +141,18 @@ public sealed class ChapterBattleMySqlIntegrationTests
             Assert.Empty(zeroWaveSettlement.InventoryChanges);
             Assert.Equal(1, await Scalar(db,
                 $"SELECT COUNT(*) FROM player_battle WHERE battle_id={zeroWaveBattle.BattleId} AND battle_type=1 AND status=1 AND highest_wave=0"));
+
+            await Task.WhenAll(Task.Run(() => GrantBaseExperience(40, true)), Task.Run(() => GrantBaseExperience(70, true)));
+            GrantBaseExperience(1000, false);
+            var finalProgress = Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Calculate(1, 0, awardedExp + 110);
+            Assert.Equal(finalProgress.Level, await Scalar(db, "SELECT baseLevel FROM player WHERE id=910101"));
+            Assert.Equal(finalProgress.Exp, await Scalar(db, "SELECT base_exp FROM player WHERE id=910101"));
+            Assert.Equal(77, await Scalar(db,
+                "SELECT quantity FROM player_item WHERE player_id=910101 AND item_id=10004"));
         }
         finally
         {
-            GM_EntityMgr.Instance.RemovePlayer(910101);
+            if (playerAttached) GM_EntityMgr.Instance.RemovePlayer(910101);
             connectionField.SetValue(DBService.Instance, previousConnection);
             GM_ItemMgr.Instance.ConfigureUse(previousItems);
             chapterField.SetValue(GM_ChapterMgr.Instance, previousChapter);
@@ -136,10 +160,19 @@ public sealed class ChapterBattleMySqlIntegrationTests
         }
     }
 
+    private static void GrantBaseExperience(long amount, bool commit)
+    {
+        using var db = DBService.Instance.GetGameInstance();
+        db.Ado.BeginTran();
+        GM_ItemMgr.Instance.GrantRewardsLocked(db, 910101, new Dictionary<int, long> { [10004] = amount });
+        if (commit) db.Ado.CommitTran();
+        else db.Ado.RollbackTran();
+    }
+
     private static string FindRoot()
     {
         DirectoryInfo directory = new(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "sql", "zombie_game.sql")))
+        while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "sql", "migrations")))
             directory = directory.Parent;
         return directory?.FullName ?? throw new DirectoryNotFoundException("Server root not found.");
     }

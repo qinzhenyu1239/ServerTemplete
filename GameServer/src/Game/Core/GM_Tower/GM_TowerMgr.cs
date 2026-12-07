@@ -231,6 +231,7 @@ namespace Game.Core.GM_Tower
                     result = SettleError(Respones.StageSettlementInvalid, operationId, battleId);
                 else
                 {
+                    db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
                     EnsureProgressRow(db, playerId, battle.season_id);
                     Player_tower_progress progress = LockProgress(db, playerId, battle.season_id);
                     var rewards = new Dictionary<int, long>();
@@ -251,6 +252,7 @@ namespace Game.Core.GM_Tower
                             rewards[reward.Key] = checked(accumulated + reward.Value);
                         }
                         ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rewards);
+                        rewards = grant.Rewards;
                         inventory = new Dictionary<int, long>(grant.Quantities);
                         if (now < season.EndUtc)
                         {
@@ -296,7 +298,7 @@ namespace Game.Core.GM_Tower
                 CompleteAndCommit(result);
                 if (result.Status == (int)Respones.OK)
                 {
-                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.InventoryChanges);
+                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.InventoryChanges, result.Rewards.ContainsKey(10004));
                     if (result.Progress != null) SyncCommittedProgress(playerId, result.Progress);
                 }
                 return result;

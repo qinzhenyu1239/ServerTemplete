@@ -176,6 +176,7 @@ namespace Game.Core.GM_MailMessage
                     result.ChangedIds.Add(mail.id);
                 }
                 result.ItemQuantities = grant.Quantities;
+                result.GrantedBaseExperience = grant.Rewards.ContainsKey(10004);
             }
             catch (OverflowException) { throw; }
         }
@@ -232,7 +233,7 @@ namespace Game.Core.GM_MailMessage
             // Cache synchronization cannot undo a committed transaction.
             try
             {
-                GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.ItemQuantities);
+                GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.ItemQuantities, result.GrantedBaseExperience);
                 var entity = GM_EntityMgr.Instance.Get(playerId);
                 if (entity == null) return;
                 var c = entity.uMail;

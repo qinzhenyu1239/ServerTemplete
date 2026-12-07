@@ -9,6 +9,9 @@ namespace Game.Core.GM_PlayerProfile
     public sealed class PlayerBasicInfoSnapshot
     {
         public int BaseLevel { get; init; }
+        public long BaseExp { get; init; }
+        public long BaseExpToNextLevel { get; init; }
+        public int BaseMaxLevel { get; init; }
         public int MainStage { get; init; }
         public int ResonanceLevel { get; init; }
         public int TowerHighestFloor { get; init; }

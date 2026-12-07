@@ -303,6 +303,8 @@ namespace Game.Core.GM_Item
             int expanded = 0;
             foreach (var pair in additions.OrderBy(item => item.Key))
                 Grant(pair.Key, pair.Value, new HashSet<int>());
+            if (result.Rewards.TryGetValue(Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId, out long exp))
+                Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.GrantExperienceLocked(db, playerId, exp);
             foreach (var pair in result.Quantities.OrderBy(item => item.Key))
             {
                 int affected = db.Ado.ExecuteCommand("UPDATE player_item SET quantity=@amount WHERE player_id=@pid AND item_id=@id",
@@ -317,6 +319,11 @@ namespace Game.Core.GM_Item
                 if (amount <= 0) throw new ItemRewardConfigurationException("Reward quantities must be positive.");
                 var item = ExcelUtils.GetConfigData<Item>(id.ToString()) as Item ??
                     throw new ItemRewardConfigurationException($"Unknown item {id}.");
+                if (id == Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId)
+                {
+                    result.Rewards[id] = checked(result.Rewards.GetValueOrDefault(id) + amount);
+                    return;
+                }
                 if (item.ItemMAX < 0) throw new ItemRewardConfigurationException($"Invalid ItemMAX for {id}.");
                 if (item.type == 7)
                 {
@@ -437,8 +444,10 @@ namespace Game.Core.GM_Item
             }
         }
 
-        public void SyncCommittedQuantities(long playerId, IReadOnlyDictionary<int, long> quantities)
+        public void SyncCommittedQuantities(long playerId, IReadOnlyDictionary<int, long> quantities, bool grantedBaseExperience = false)
         {
+            if (grantedBaseExperience)
+                Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.SyncCommitted(playerId);
             GM_GemMgr.Instance.InvalidateComponent(playerId);
             var entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity?.uItem.quantities == null) return;
@@ -511,7 +520,7 @@ namespace Game.Core.GM_Item
                     db, playerId, operationId, itemId, result);
                 db.Ado.CommitTran();
                 if (committedQuantities != null)
-                    SyncCommittedQuantities(playerId, committedQuantities);
+                    SyncCommittedQuantities(playerId, committedQuantities, result.Rewards.Any(reward => reward.ItemId == 10004));
                 return result;
             }
             catch (IdempotentOperationConflictException)

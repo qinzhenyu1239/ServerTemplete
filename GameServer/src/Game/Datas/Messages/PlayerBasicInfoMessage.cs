@@ -32,6 +32,9 @@ namespace Game.Datas.Messages
         [ProtoMember(16)] public int resonanceLevel; // 共鸣等级
         [ProtoMember(17)] public int towerHighestFloor;
         [ProtoMember(18)] public int towerSeasonId;
+        [ProtoMember(19)] public long baseExp;
+        [ProtoMember(20)] public long baseExpToNextLevel;
+        [ProtoMember(21)] public int baseMaxLevel;
         [ProtoIgnore] public int towerStage { get => towerHighestFloor; set => towerHighestFloor = value; }
     }
 
@@ -71,6 +74,9 @@ namespace Game.Datas.Messages
         [ProtoMember(16)] public int resonanceLevel; // 共鸣等级
         [ProtoMember(17)] public int towerHighestFloor;
         [ProtoMember(18)] public int towerSeasonId;
+        [ProtoMember(19)] public long baseExp;
+        [ProtoMember(20)] public long baseExpToNextLevel;
+        [ProtoMember(21)] public int baseMaxLevel;
         [ProtoIgnore] public int towerStage { get => towerHighestFloor; set => towerHighestFloor = value; }
     }
 }

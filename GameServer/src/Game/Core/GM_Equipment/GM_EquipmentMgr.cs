@@ -264,7 +264,7 @@ namespace Game.Core.GM_Equipment
                 db.Ado.CommitTran();
                 if (committedQuantities != null)
                     GM_ItemMgr.Instance.SyncCommittedQuantities(
-                        command.PlayerId, committedQuantities);
+                        command.PlayerId, committedQuantities, result.Rewards.Any(reward => reward.ItemId == 10004));
                 return result;
             }
             catch (IdempotentOperationConflictException)

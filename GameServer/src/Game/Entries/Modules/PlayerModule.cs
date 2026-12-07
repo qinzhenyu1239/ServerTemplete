@@ -53,7 +53,8 @@ namespace Game.Entries.Modules
                 avatarFrameId = info.AvatarFrameId, backgroundId = info.BackgroundId,
                 displayAchievementIds = JsonSerializer.Serialize(info.DisplayAchievementIds), displayCharacterIds = JsonSerializer.Serialize(info.DisplayCharacterIds),
                 baseLevel = info.BaseLevel, mainStage = info.MainStage, resonanceLevel = info.ResonanceLevel,
-                towerHighestFloor = info.TowerHighestFloor, towerSeasonId = info.TowerSeasonId
+                towerHighestFloor = info.TowerHighestFloor, towerSeasonId = info.TowerSeasonId,
+                baseExp = info.BaseExp, baseExpToNextLevel = info.BaseExpToNextLevel, baseMaxLevel = info.BaseMaxLevel
             };
         }
 
@@ -98,7 +99,8 @@ namespace Game.Entries.Modules
                 avatarFrameId = info.AvatarFrameId, backgroundId = info.BackgroundId,
                 displayAchievementIds = JsonSerializer.Serialize(info.DisplayAchievementIds), displayCharacterIds = JsonSerializer.Serialize(info.DisplayCharacterIds),
                 baseLevel = info.BaseLevel, mainStage = info.MainStage, resonanceLevel = info.ResonanceLevel,
-                towerHighestFloor = info.TowerHighestFloor, towerSeasonId = info.TowerSeasonId
+                towerHighestFloor = info.TowerHighestFloor, towerSeasonId = info.TowerSeasonId,
+                baseExp = info.BaseExp, baseExpToNextLevel = info.BaseExpToNextLevel, baseMaxLevel = info.BaseMaxLevel
             };
         }
 

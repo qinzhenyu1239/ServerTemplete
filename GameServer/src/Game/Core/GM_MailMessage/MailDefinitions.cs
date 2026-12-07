@@ -44,6 +44,7 @@ namespace Game.Core.GM_MailMessage
         public List<long> ChangedIds { get; } = new();
         public List<long> DeletedIds { get; } = new();
         public Dictionary<int, long> ItemQuantities { get; set; } = new();
+        internal bool GrantedBaseExperience { get; set; }
     }
     public static class MailRules
     {

@@ -63,6 +63,13 @@ namespace Game.Datas.DBEntities
            public int baseLevel {get;set;}
 
            /// <summary>
+           /// Desc:当前基地等级内的剩余经验
+           /// Default:0
+           /// Nullable:False
+           /// </summary>           
+           public long base_exp {get;set;}
+
+           /// <summary>
            /// Desc:主线关卡章节编号
            /// Default:1
            /// Nullable:False

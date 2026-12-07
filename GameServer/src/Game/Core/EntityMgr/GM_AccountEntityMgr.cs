@@ -488,6 +488,25 @@ namespace Game.Core.EntityMgr
             }
         }
 
+        internal void ApplyCommittedBaseProgress(long playerId, int level, long experience)
+        {
+            Player online = GM_EntityMgr.Instance.Get(playerId)?.uPlayer.playerInfo;
+            if (online != null)
+            {
+                online.baseLevel = level;
+                online.base_exp = experience;
+            }
+            if (!accountIdsByPlayerId.TryGetValue(playerId, out long accountId) ||
+                !accounts.TryGetValue(accountId, out var account)) return;
+            lock (account.syncRoot)
+            {
+                var player = account.uPlayer.playerInfo;
+                if (player?.id != playerId || ReferenceEquals(player, online)) return;
+                player.baseLevel = level;
+                player.base_exp = experience;
+            }
+        }
+
         private Player AttachPlayer(Player player)
         {
             GM_AccountEntity entity = GetOrAddEntity(player.accountId);

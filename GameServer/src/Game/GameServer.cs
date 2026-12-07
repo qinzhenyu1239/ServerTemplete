@@ -129,6 +129,7 @@ namespace Game
             }
 
             ConfigMgr.Instance.Init();
+            Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Init();
             ItemModule.Instance.Init();
             GemModule.Instance.Init();
             EquipmentModule.Instance.Init();

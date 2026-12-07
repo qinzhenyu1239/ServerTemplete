@@ -324,7 +324,7 @@ namespace Game.Core.GM_Task
                 if (result.Grant != null)
                 {
                     InvalidateTaskComponent(playerId);
-                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.Grant.Quantities);
+                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.Grant.Quantities, result.Grant.Rewards.ContainsKey(10004));
                 }
                 return result;
             }

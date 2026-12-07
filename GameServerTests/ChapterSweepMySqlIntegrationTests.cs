@@ -38,6 +38,7 @@ public sealed class ChapterSweepMySqlIntegrationTests
             "configuration", BindingFlags.Instance | BindingFlags.NonPublic);
         var previousChapter = (ChapterConfiguration)chapterField.GetValue(GM_ChapterMgr.Instance);
 
+        bool playerAttached = false;
         try
         {
             await using var db = new MySqlConnection(rootBuilder.ConnectionString);
@@ -45,7 +46,7 @@ public sealed class ChapterSweepMySqlIntegrationTests
             await Execute(db,
                 "CREATE TABLE player(id BIGINT PRIMARY KEY,accountId BIGINT NOT NULL DEFAULT 0,name VARCHAR(64) NULL," +
                 "avatarId INT NOT NULL DEFAULT 0,createTime BIGINT NOT NULL DEFAULT 0,status INT NOT NULL DEFAULT 0," +
-                "baseLevel INT NOT NULL DEFAULT 1,mainStage INT NOT NULL DEFAULT 1,resonanceLevel INT NOT NULL DEFAULT 0);" +
+                "baseLevel INT NOT NULL DEFAULT 1,base_exp BIGINT NOT NULL DEFAULT 0,mainStage INT NOT NULL DEFAULT 1,resonanceLevel INT NOT NULL DEFAULT 0);" +
                 "CREATE TABLE player_item(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,player_id BIGINT NOT NULL,item_id INT NOT NULL," +
                 "quantity BIGINT NOT NULL DEFAULT 0,is_on_use BIT NOT NULL DEFAULT 0,UNIQUE KEY uk_player_item(player_id,item_id));");
             string root = FindRoot();
@@ -59,7 +60,7 @@ public sealed class ChapterSweepMySqlIntegrationTests
             await Execute(db, sweepMigration);
             await Execute(db,
                 "INSERT INTO player(id,mainStage) VALUES(920101,2);" +
-                "INSERT INTO player_item(player_id,item_id,quantity) VALUES(920101,10093,2);" +
+                "INSERT INTO player_item(player_id,item_id,quantity) VALUES(920101,10093,2),(920101,10004,77);" +
                 "INSERT INTO player_chapter_progress(player_id,stage_id,highest_wave,cleared_at,updated_at) " +
                 "VALUES(920101,1,20,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6));");
 
@@ -67,11 +68,13 @@ public sealed class ChapterSweepMySqlIntegrationTests
             GM_PlayerEntity online = GachaMySqlTestEnvironment.AddOnlinePlayer(
                 920101, new Dictionary<int, long> { [10093] = 2 });
             online.uPlayer.playerInfo = new Player { id = 920101, mainStage = 2 };
+            playerAttached = true;
             ItemUseConfiguration items = ItemModule.BuildUseConfiguration(
                 ExcelUtils.GetConfigDatas<Item>(nameof(Item)),
                 ExcelUtils.GetConfigDatas<Dropgroup>(nameof(Dropgroup)),
                 ExcelUtils.GetConfigDatas<Dropbase>(nameof(Dropbase)));
             GM_ItemMgr.Instance.ConfigureUse(items);
+            Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Init();
             GM_ChapterMgr.Instance.Configure(ChapterConfiguration.Build(
                 ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),
                 ExcelUtils.GetConfigDatas<Stagedrop>(nameof(Stagedrop)),
@@ -84,6 +87,15 @@ public sealed class ChapterSweepMySqlIntegrationTests
             ChapterSweepResult conflict = GM_ChapterMgr.Instance.Sweep(920101, 2, operationId);
 
             Assert.Equal((int)Respones.OK, first.Status);
+            long awardedExp = first.Rewards.GetValueOrDefault(10004);
+            Assert.True(awardedExp > 0);
+            var baseProgress = Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Calculate(1, 0, awardedExp);
+            Assert.Equal(baseProgress.Level, await Scalar(db, "SELECT baseLevel FROM player WHERE id=920101"));
+            Assert.Equal(baseProgress.Exp, await Scalar(db, "SELECT base_exp FROM player WHERE id=920101"));
+            Assert.Equal(baseProgress.Level, online.uPlayer.playerInfo.baseLevel);
+            Assert.Equal(baseProgress.Exp, online.uPlayer.playerInfo.base_exp);
+            Assert.Equal(77, await Scalar(db, "SELECT quantity FROM player_item WHERE player_id=920101 AND item_id=10004"));
+            Assert.False(first.InventoryChanges.ContainsKey(10004));
             Assert.Equal(first.Rewards, replay.Rewards);
             Assert.Equal(1, first.RemainingTickets);
             Assert.Equal(1, await Scalar(db,
@@ -104,7 +116,7 @@ public sealed class ChapterSweepMySqlIntegrationTests
         }
         finally
         {
-            GM_EntityMgr.Instance.RemovePlayer(920101);
+            if (playerAttached) GM_EntityMgr.Instance.RemovePlayer(920101);
             connectionField.SetValue(DBService.Instance, previousConnection);
             GM_ItemMgr.Instance.ConfigureUse(previousItems);
             chapterField.SetValue(GM_ChapterMgr.Instance, previousChapter);
@@ -116,7 +128,7 @@ public sealed class ChapterSweepMySqlIntegrationTests
     {
         DirectoryInfo directory = new(AppContext.BaseDirectory);
         while (directory != null &&
-            !File.Exists(Path.Combine(directory.FullName, "sql", "zombie_game.sql")))
+            !Directory.Exists(Path.Combine(directory.FullName, "sql", "migrations")))
             directory = directory.Parent;
         return directory?.FullName ??
             throw new DirectoryNotFoundException("Server root not found.");

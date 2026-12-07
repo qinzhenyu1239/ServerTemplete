@@ -237,6 +237,8 @@ namespace Game.Core.GM_Chapter
                             rolled[reward.Key] = checked(accumulated + reward.Value);
                         }
                     }
+                    Player player = db.Ado.SqlQuery<Player>(
+                        "SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
                     ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
                     DateTime now = DateTime.UtcNow;
                     bool cleared = battleResult == 1;
@@ -251,8 +253,6 @@ namespace Game.Core.GM_Chapter
                         new SugarParameter("@clearedAt", cleared ? now : null),
                         new SugarParameter("@now", now));
 
-                    Player player = db.Ado.SqlQuery<Player>(
-                        "SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
                     int mainStage = player.mainStage;
                     if (cleared && !stage.IsNightmare)
                     {
@@ -296,7 +296,7 @@ namespace Game.Core.GM_Chapter
                 db.Ado.CommitTran();
                 if (result.Status == (int)Respones.OK)
                 {
-                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.InventoryChanges);
+                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.InventoryChanges, result.Rewards.ContainsKey(10004));
                     SyncCommittedChapterState(playerId, result.MainStage, result.Progress);
                     if (result.BattleResult == 1)
                         Game.Core.GM_Task.GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
@@ -401,7 +401,7 @@ namespace Game.Core.GM_Chapter
                 db.Ado.CommitTran();
                 if (result.Status == (int)Respones.OK)
                     GM_ItemMgr.Instance.SyncCommittedQuantities(
-                        playerId, result.InventoryChanges);
+                        playerId, result.InventoryChanges, result.Rewards.ContainsKey(10004));
                 return result;
             }
             catch (IdempotentOperationConflictException)

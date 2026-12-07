@@ -3,6 +3,7 @@ using Framework.Core.Concurrency;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Tower;
+using Game.Core.GM_BaseProgress;
 using Game.Datas.DBEntities;
 using SqlSugar;
 
@@ -56,6 +57,7 @@ namespace Game.Core.GM_PlayerProfile
         private static PlayerBasicInfoResult Success(Player player)
         {
             TowerProgressSnapshot tower = GM_TowerMgr.Instance.GetSnapshot(player.id).Progress;
+            BaseProgress progress = GM_BaseProgressMgr.Instance.Describe(player);
             return new PlayerBasicInfoResult
             {
                 Status = PlayerProfileStatus.Success,
@@ -63,6 +65,7 @@ namespace Game.Core.GM_PlayerProfile
                 {
                     PlayerId = player.id, Name = player.name ?? string.Empty, AvatarId = player.avatarId, CreateTime = player.createTime,
                     BaseLevel = player.baseLevel, MainStage = player.mainStage, ResonanceLevel = player.resonanceLevel,
+                    BaseExp = progress.Exp, BaseExpToNextLevel = progress.ExpToNextLevel, BaseMaxLevel = progress.MaxLevel,
                     TowerHighestFloor = tower?.HighestFloor ?? 0, TowerSeasonId = tower?.SeasonId ?? 0,
                     Signature = string.Empty, DisplayAchievementIds = new int[7], DisplayCharacterIds = new long[6]
                 }
