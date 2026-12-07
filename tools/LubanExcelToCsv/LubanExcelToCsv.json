@@ -137,6 +137,13 @@
       "workbook": "SevenIntegral.xlsx",
       "worksheet": "Sheet1",
       "outputCsv": "SevenIntegral.csv"
+    },
+    {
+      "enabled": true,
+      "name": "SkillUpgrade",
+      "workbook": "SkillUpgrade.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "SkillUpgrade.csv"
     }
   ]
 }
