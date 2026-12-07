@@ -192,6 +192,7 @@ CREATE TABLE IF NOT EXISTS `player` (
   `online_seconds` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '角色累计在线时长，单位秒',
   `status` int(11) NOT NULL DEFAULT '0' COMMENT '账号的状态',
   `baseLevel` int(11) NOT NULL DEFAULT '1' COMMENT '基地等级',
+  `base_exp` bigint NOT NULL DEFAULT 0 COMMENT '当前基地等级内的剩余经验',
   `mainStage` int(11) NOT NULL DEFAULT '1' COMMENT '主线关卡章节编号',
   `resonanceLevel` int(11) NOT NULL DEFAULT '0' COMMENT '共鸣等级',
   PRIMARY KEY (`id`)

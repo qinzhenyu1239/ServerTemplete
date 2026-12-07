@@ -47,6 +47,7 @@ namespace Game.Core.Configs
 
             ExcelUtils.ReadConfigData<SkillAConfig>();
             ExcelUtils.ReadConfigData<SkillBConfig>();
+            ExcelUtils.ReadConfigData<SkillUpgrade>();
             ExcelUtils.ReadConfigData<WeaponGoods>();
             ExcelUtils.ReadConfigData<WearGoods>();
             ExcelUtils.ReadConfigData<ZoneConfig>();

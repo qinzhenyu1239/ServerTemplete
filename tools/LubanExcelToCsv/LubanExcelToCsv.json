@@ -143,7 +143,16 @@
       "name": "SkillUpgrade",
       "workbook": "SkillUpgrade.xlsx",
       "worksheet": "Sheet1",
+      "skipCommentRows": true,
       "outputCsv": "SkillUpgrade.csv"
+    },
+    {
+      "enabled": true,
+      "name": "LevelRole",
+      "workbook": "RoleLV.xlsx",
+      "worksheet": "Sheet1",
+      "skipCommentRows": true,
+      "outputCsv": "LevelRole.csv"
     }
   ]
 }

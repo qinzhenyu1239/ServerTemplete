@@ -7,7 +7,7 @@ using System.IO;
 
 namespace Framework.Core.Serializer
 {
-    public static class GoogleProtocolCodec
+    public static partial class GoogleProtocolCodec
     {
         public static bool TrySerialize(Message source, Stream stream, out string error)
         {
@@ -20,7 +20,15 @@ namespace Framework.Core.Serializer
                     return true;
                 }
                 var output = new CodedOutputStream(stream, leaveOpen: true);
-                if (source is ReqGuestLogin value0)
+                if (source is ReqGetSkillUpgrade skillUpgrade0)
+                    WriteReqGetSkillUpgrade(output, skillUpgrade0);
+                else if (source is ResGetSkillUpgrade skillUpgrade1)
+                    WriteResGetSkillUpgrade(output, skillUpgrade1);
+                else if (source is ReqUpgradeSkill skillUpgrade2)
+                    WriteReqUpgradeSkill(output, skillUpgrade2);
+                else if (source is ResUpgradeSkill skillUpgrade3)
+                    WriteResUpgradeSkill(output, skillUpgrade3);
+                else if (source is ReqGuestLogin value0)
                 {
                     WriteReqGuestLogin(output, value0);
                 }
@@ -607,7 +615,11 @@ namespace Framework.Core.Serializer
                     return true;
                 }
                 var input = new CodedInputStream(stream, leaveOpen: true);
-                if (messageType == typeof(ReqGuestLogin)) message = ReadReqGuestLogin(input);
+                if (messageType == typeof(ReqGetSkillUpgrade)) message = ReadReqGetSkillUpgrade(input);
+                else if (messageType == typeof(ResGetSkillUpgrade)) message = ReadResGetSkillUpgrade(input);
+                else if (messageType == typeof(ReqUpgradeSkill)) message = ReadReqUpgradeSkill(input);
+                else if (messageType == typeof(ResUpgradeSkill)) message = ReadResUpgradeSkill(input);
+                else if (messageType == typeof(ReqGuestLogin)) message = ReadReqGuestLogin(input);
                 else if (messageType == typeof(ReqGuestUpgrade)) message = ReadReqGuestUpgrade(input);
                 else if (messageType == typeof(ReqRegisterUser)) message = ReadReqRegisterUser(input);
                 else if (messageType == typeof(ResGuestLogin)) message = ReadResGuestLogin(input);

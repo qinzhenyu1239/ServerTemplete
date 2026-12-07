@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GenDbClass")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+64f63dc048c012b6aeb92f27fb15823408608fe2")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c7dc3bd441708259268cdf7ac5bceb35b921fabd")]
 [assembly: System.Reflection.AssemblyProductAttribute("GenDbClass")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GenDbClass")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

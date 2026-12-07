@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Framework.Core.Concurrency;
+using Game.Core.Db;
+using Game.Core.EntityMgr;
+using Game.Core.GM_Item;
+using Game.Core.GM_Task;
+using Game.Datas.DBEntities;
+using Game.Datas.GMEntities;
+using SqlSugar;
+
+namespace Game.Core.GM_SkillUpgrade;
+
+public sealed class GM_SkillUpgradeMgr
+{
+    public static GM_SkillUpgradeMgr Instance { get; } = new();
+    private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
+    private SkillUpgradeConfiguration configuration;
+
+    internal void Configure(SkillUpgradeConfiguration value) => configuration = value;
+
+    public void CleanupExpiredOperations()
+    {
+        try
+        {
+            using var db = DBService.Instance.GetGameInstance();
+            db.Ado.ExecuteCommand("DELETE FROM player_skill_upgrade_operation WHERE expires_at < UTC_TIMESTAMP(6) LIMIT 1000");
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Failed to clean up expired skill upgrade operations.");
+        }
+    }
+
+    public SkillQueryResult GetSkills(long playerId)
+    {
+        using var lease = PlayerOperationLock.Acquire(playerId);
+        lock (lease.SyncRoot)
+            return GetSkillsLocked(playerId);
+    }
+
+    private SkillQueryResult GetSkillsLocked(long playerId)
+    {
+        try
+        {
+            var levels = GetLevels(playerId);
+            return new SkillQueryResult(SkillUpgradeStatus.Success, configuration.SkillIds
+                .Select(id => configuration.Describe(id, levels.GetValueOrDefault(id, 1))).ToArray());
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, $"Failed to query skills for {playerId}");
+            return new SkillQueryResult(SkillUpgradeStatus.Failed);
+        }
+    }
+
+    private Dictionary<int, int> GetLevels(long playerId)
+    {
+        var entity = GM_EntityMgr.Instance.Get(playerId);
+        if (entity == null) return LoadLevels(playerId);
+        return (entity.uSkillUpgrade ??= new SkillUpgradeComponent(LoadLevels(playerId))).Levels;
+    }
+
+    private static Dictionary<int, int> LoadLevels(long playerId)
+    {
+        using var db = DBService.Instance.GetGameInstance();
+        return db.Queryable<Player_skill>().Where(row => row.player_id == playerId)
+            .ToList().ToDictionary(row => row.skill_id, row => (int)row.level);
+    }
+
+    public SkillUpgradeResult Upgrade(SkillUpgradeCommand command)
+    {
+        using var lease = PlayerOperationLock.Acquire(command.PlayerId);
+        lock (lease.SyncRoot)
+            return UpgradeLocked(command);
+    }
+
+    private SkillUpgradeResult UpgradeLocked(SkillUpgradeCommand command)
+    {
+        var playerId = command.PlayerId;
+        var skillId = command.SkillId;
+        var operationId = command.OperationId;
+        string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            FormattableString.Invariant($"{skillId}:{command.ExpectedLevel}"))));
+        using var db = DBService.Instance.GetGameInstance();
+        try
+        {
+            db.Ado.BeginTran();
+            var player = db.Ado.SqlQuery<Player>("SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
+            var previous = db.Ado.SqlQuery<Player_skill_upgrade_operation>(
+                "SELECT * FROM player_skill_upgrade_operation WHERE player_id=@playerId AND operation_id=@operationId FOR UPDATE",
+                new { playerId, operationId }).SingleOrDefault();
+            if (previous != null)
+            {
+                var replay = previous.request_hash == hash
+                    ? JsonSerializer.Deserialize<SkillUpgradeResult>(previous.response_json)
+                    : new SkillUpgradeResult(SkillUpgradeStatus.OperationConflict);
+                db.Ado.CommitTran();
+                return replay;
+            }
+
+            if (!configuration.Contains(skillId))
+            {
+                db.Ado.RollbackTran();
+                return new SkillUpgradeResult(SkillUpgradeStatus.Invalid);
+            }
+
+            var row = db.Ado.SqlQuery<Player_skill>(
+                "SELECT * FROM player_skill WHERE player_id=@playerId AND skill_id=@skillId FOR UPDATE",
+                new { playerId, skillId }).SingleOrDefault();
+            int level = row?.level ?? 1;
+            var state = configuration.Describe(skillId, level);
+            SkillUpgradeResult result = ExecuteUpgrade(db, command, player.baseLevel, state, row != null);
+            var now = DateTime.UtcNow;
+            bool taskChanged = result.Status == SkillUpgradeStatus.Success &&
+                GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, now,
+                    new TaskProgressEvent(2, 1),
+                    new TaskProgressEvent(3, 1, Variant: result.Skill.Level, SubjectId: skillId)).Count > 0;
+            int inserted = db.Insertable(new Player_skill_upgrade_operation
+            {
+                player_id = playerId, operation_id = operationId, skill_id = skillId,
+                expected_level = checked((ushort)command.ExpectedLevel),
+                previous_level = checked((ushort)level), current_level = checked((ushort)result.Skill.Level),
+                request_hash = hash, result_status = (int)result.Status,
+                cost_snapshot_json = result.Status == SkillUpgradeStatus.Success ? JsonSerializer.Serialize(state.Costs) : null,
+                response_json = JsonSerializer.Serialize(result), created_at = now, completed_at = now, expires_at = now.AddDays(7)
+            }).ExecuteCommand();
+            if (inserted != 1) throw new InvalidOperationException("Skill upgrade operation could not be recorded.");
+            db.Ado.CommitTran();
+
+            var entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity?.uSkillUpgrade != null)
+                entity.uSkillUpgrade.Levels[skillId] = result.Skill.Level;
+            if (result.Status == SkillUpgradeStatus.Success)
+                GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.Items.ToDictionary(item => item.ItemId, item => item.Quantity));
+            if (taskChanged)
+                GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
+            return result;
+        }
+        catch (Exception exception)
+        {
+            db.Ado.RollbackTran();
+            var entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity != null) entity.uSkillUpgrade = null;
+            Log.Error(exception, $"Failed to upgrade skill {skillId} for {playerId}");
+            return new SkillUpgradeResult(SkillUpgradeStatus.Failed);
+        }
+    }
+
+    private SkillUpgradeResult ExecuteUpgrade(SqlSugarClient db, SkillUpgradeCommand command, int baseLevel, SkillState state, bool exists)
+    {
+        if (command.ExpectedLevel != state.Level) return new(SkillUpgradeStatus.LevelChanged, state);
+        if (state.Level == state.MaxLevel) return new(SkillUpgradeStatus.MaxLevel, state);
+        if (baseLevel < state.RequiredBaseLevel) return new(SkillUpgradeStatus.LevelRequired, state);
+
+        var items = GM_ItemMgr.Instance;
+        var quantities = items.LockRewardQuantities(db, command.PlayerId, state.Costs.Select(cost => cost.ItemId));
+        if (state.Costs.Any(cost => quantities[cost.ItemId] < cost.Quantity))
+            return new(SkillUpgradeStatus.InsufficientItems, state);
+
+        var remaining = new List<SkillCost>();
+        foreach (var cost in state.Costs)
+        {
+            long quantity = items.DeductItemLocked(db, command.PlayerId, cost.ItemId, cost.Quantity);
+            if (quantity < 0) throw new InvalidOperationException("Skill upgrade item balance changed during deduction.");
+            remaining.Add(new SkillCost(cost.ItemId, quantity));
+        }
+
+        int nextLevel = state.Level + 1;
+        var parameters = new { playerId = command.PlayerId, skillId = state.SkillId, level = state.Level, nextLevel };
+        int updated = exists
+            ? db.Ado.ExecuteCommand("UPDATE player_skill SET level=@nextLevel, version=version+1 WHERE player_id=@playerId AND skill_id=@skillId AND level=@level", parameters)
+            : db.Ado.ExecuteCommand("INSERT INTO player_skill(player_id, skill_id, level, version) VALUES(@playerId,@skillId,@nextLevel,1)", parameters);
+        if (updated != 1) throw new InvalidOperationException("Skill level changed during upgrade.");
+        return new(SkillUpgradeStatus.Success, configuration.Describe(state.SkillId, nextLevel), remaining.ToArray());
+    }
+}

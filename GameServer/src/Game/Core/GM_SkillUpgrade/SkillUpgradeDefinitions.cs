@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Datas.Excels;
+
+namespace Game.Core.GM_SkillUpgrade;
+
+public enum SkillUpgradeStatus
+{
+    Success = 1, Invalid = -103, Unauthorized = -108, Failed = -100,
+    MaxLevel = -1, LevelRequired = -2, InsufficientItems = -3, LevelChanged = -4, OperationConflict = -130
+}
+
+public sealed record SkillCost(int ItemId, long Quantity);
+public sealed record SkillState(int SkillId, int Level, int MaxLevel, int RequiredBaseLevel, SkillCost[] Costs);
+public sealed record SkillUpgradeCommand(long PlayerId, int SkillId, int ExpectedLevel, string OperationId);
+public sealed record SkillUpgradeResult(SkillUpgradeStatus Status, SkillState Skill = null, SkillCost[] Items = null);
+public sealed record SkillQueryResult(SkillUpgradeStatus Status, SkillState[] Skills = null);
+
+internal sealed record SkillUpgradeLevel(int Level, int UnlockLevel, SkillCost[] Costs);
+internal sealed class SkillUpgradeConfiguration
+{
+    private readonly Dictionary<int, SkillUpgradeLevel[]> skills;
+    public IEnumerable<int> SkillIds => skills.Keys.OrderBy(id => id);
+    public bool Contains(int id) => skills.ContainsKey(id);
+
+    public SkillUpgradeConfiguration(IEnumerable<SkillUpgrade> rows, Func<int, bool> hasItem)
+    {
+        skills = rows.GroupBy(row => Positive(row.SkillID)).ToDictionary(group => group.Key, group =>
+        {
+            var levels = group.Select(row => new SkillUpgradeLevel(
+                Positive(row.Level), Positive(row.Level_unlock), ParseCosts(row.ItemID, hasItem)))
+                .OrderBy(row => row.Level).ToArray();
+            for (int index = 0; index < levels.Length; index++)
+                if (levels[index].Level != index + 1 || (levels[index].Costs.Length == 0) != (index == levels.Length - 1))
+                    throw new InvalidOperationException($"Invalid skill upgrade configuration for skill {group.Key}, level {index + 1}.");
+            return levels;
+        });
+        if (skills.Count == 0) throw new InvalidOperationException("SkillUpgrade configuration is empty.");
+    }
+
+    public SkillState Describe(int skillId, int level)
+    {
+        var levels = skills[skillId];
+        if (level < 1 || level > levels.Length)
+            throw new InvalidOperationException($"Invalid saved skill level {skillId}/{level}.");
+        int required = level == levels.Length ? 0 : Math.Max(levels[level - 1].UnlockLevel, levels[level].UnlockLevel);
+        return new SkillState(skillId, level, levels.Length, required, levels[level - 1].Costs);
+    }
+
+    private static int Positive(string value) =>
+        int.TryParse(value, out int id) && id > 0 ? id : throw new FormatException($"Invalid skill configuration value: {value}");
+
+    private static SkillCost[] ParseCosts(string value, Func<int, bool> hasItem)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return Array.Empty<SkillCost>();
+        var costs = new SortedDictionary<int, long>();
+        foreach (string token in value.Split('|'))
+        {
+            string[] parts = token.Split(',');
+            if (parts.Length != 2 || !long.TryParse(parts[1], out long quantity) || quantity <= 0)
+                throw new FormatException($"Invalid skill upgrade cost: {token}");
+            int id = Positive(parts[0]);
+            if (!hasItem(id)) throw new FormatException($"Unknown skill upgrade item: {id}");
+            costs[id] = checked(costs.GetValueOrDefault(id) + quantity);
+        }
+        return costs.Select(pair => new SkillCost(pair.Key, pair.Value)).ToArray();
+    }
+}

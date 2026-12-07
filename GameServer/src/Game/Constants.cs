@@ -264,6 +264,10 @@ namespace Game{
         eGetActivityProgressRes = 173,
         eClaimActivityRewardReq = 174,
         eClaimActivityRewardRes = 175,
+        eGetSkillUpgradeReq = 176,
+        eGetSkillUpgradeRes = 177,
+        eUpgradeSkillReq = 178,
+        eUpgradeSkillRes = 179,
         
     }
 

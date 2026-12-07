@@ -37,6 +37,7 @@
 
         public ChapterComponent uChapter;
         public TowerComponent uTower;
+        public SkillUpgradeComponent uSkillUpgrade;
 
         public FormationComponent uFormation;
         public EquipmentComponent uEquipment;

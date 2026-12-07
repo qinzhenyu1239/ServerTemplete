@@ -246,7 +246,10 @@ try {
                 }
 
                 $writtenRows = 0
+                $skipCommentRows = $table.PSObject.Properties['skipCommentRows']
                 for ($row = $firstDataRow; $row -le $worksheet.UsedRange.Rows.Count; $row++) {
+                    if ($skipCommentRows -and $skipCommentRows.Value -eq $true -and
+                        ([string]$worksheet.Cells.Item($row, 1).Text).Trim().StartsWith('##')) { continue }
                     $keyValue = $worksheet.Cells.Item($row, $columnMappings[0]).Value2
                     if ($null -eq $keyValue -or ([string]$keyValue).Trim().Length -eq 0) { continue }
 
