@@ -1,0 +1,84 @@
+using System.Linq;
+using Framework.Core.Net;
+using Framework.Core.Utils;
+using Game.Core.EntityMgr;
+using Game.Core.GM_Trap;
+using Game.Datas.Excels;
+using Game.Datas.Messages;
+
+namespace Game.Entries.Modules;
+
+public sealed class TrapModule
+{
+    public static TrapModule Instance { get; } = new();
+
+    public void Init()
+    {
+        var traps = ExcelUtils.GetConfigDatas<Trap>(nameof(Trap));
+        GM_TrapMgr.Instance.Configure(new TrapConfiguration(traps));
+        GM_TrapLayoutMgr.Instance.Configure(new TrapLayoutConfiguration(ExcelUtils.GetConfigDatas<TrapGrid>(nameof(TrapGrid)),
+            ExcelUtils.GetConfigDatas<LevelRole>(nameof(LevelRole)), traps));
+    }
+
+    public ResGetTrapLayout GetLayout(IdSession session, long playerId)
+    {
+        var result = IsCurrentSession(session, playerId) ? GM_TrapLayoutMgr.Instance.Get(playerId) : new(TrapLayoutStatus.Unauthorized);
+        return new() { status = (int)result.Status, layout = MapLayout(result.Layout) };
+    }
+
+    public ResSaveTrapLayout SaveLayout(IdSession session, ReqSaveTrapLayout request, long playerId)
+    {
+        if (!IsCurrentSession(session, playerId)) return new() { status = (int)TrapLayoutStatus.Unauthorized };
+        if (request == null) return new() { status = (int)TrapLayoutStatus.Invalid };
+        var rows = request.placements;
+        var placements = rows != null && rows.Count <= TrapLayoutConfiguration.CellLimit &&
+            rows.All(row => row?.cellIds != null && row.cellIds.Count <= TrapLayoutConfiguration.CellLimit)
+            ? rows.Select(row => new TrapPlacement(row.trapId, row.cellIds.ToArray())).ToArray() : null;
+        var result = GM_TrapLayoutMgr.Instance.Save(playerId, request.expectedVersion, placements);
+        return new() { status = (int)result.Status, layout = MapLayout(result.Layout) };
+    }
+
+    private static TrapLayoutMessage MapLayout(TrapLayoutSnapshot layout) => layout == null ? null : new()
+    {
+        version = layout.Version, openCells = layout.OpenCells, powerLimit = layout.PowerLimit,
+        placements = layout.Placements.Select(row => new TrapPlacementMessage { trapId = row.TrapId, cellIds = row.CellIds.ToList() }).ToList()
+    };
+
+    public ResGetTraps Get(IdSession session, long playerId)
+    {
+        if (!IsCurrentSession(session, playerId)) return new() { status = (int)TrapStatus.Unauthorized };
+        var result = GM_TrapMgr.Instance.Query(playerId);
+        var response = new ResGetTraps { status = (int)result.Status };
+        if (result.Traps != null) response.traps.AddRange(result.Traps.Select(Map));
+        return response;
+    }
+
+    public ResChangeTrap Change(IdSession session, ReqChangeTrap request, long playerId)
+    {
+        var response = new ResChangeTrap { operationId = request?.operationId };
+        if (!IsCurrentSession(session, playerId)) { response.status = (int)TrapStatus.Unauthorized; return response; }
+        if (request == null || request.operationType is not ((int)TrapOperation.Unlock or (int)TrapOperation.Upgrade))
+        {
+            response.status = (int)TrapStatus.Invalid;
+            return response;
+        }
+
+        var result = GM_TrapMgr.Instance.Change(new TrapCommand(playerId, request.trapId, request.expectedLevel,
+            (TrapOperation)request.operationType, request.operationId));
+        response.status = (int)result.Status;
+        if (result.Trap != null) response.trap = Map(result.Trap);
+        if (result.Items != null) response.items.AddRange(result.Items.Select(Map));
+        return response;
+    }
+
+    private static bool IsCurrentSession(IdSession session, long playerId) => playerId > 0 && session?.playerId == playerId &&
+        ReferenceEquals(GM_EntityMgr.Instance.Get(playerId)?.uPlayer.s, session);
+
+    private static TrapStateMessage Map(TrapState row) => new()
+    {
+        trapId = row.TrapId, level = row.Level, maxLevel = row.MaxLevel, chapterType = row.ChapterType,
+        stageId = row.StageId, chapterMet = row.ChapterMet, costs = row.Costs.Select(Map).ToList()
+    };
+
+    private static TrapItemMessage Map(TrapItem row) => new() { itemId = row.ItemId, quantity = row.Quantity };
+}

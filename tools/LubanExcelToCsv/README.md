@@ -6,7 +6,9 @@
 
 ## 导出已有表
 
-双击根目录 BAT 会导出 `LubanExcelToCsv.json` 中默认启用的全部表，包括 `Shop`。只需同步商店配置时，显式指定 `Shop`，避免重导其他表。
+双击根目录 BAT 会检查 `LubanExcelToCsv.json` 中默认启用的表。默认按文件内容比对源工作簿和服务端副本。源工作簿变化、服务端副本缺失或 CSV 缺失时执行导出，否则跳过。全部跳过时无需启动 Excel 或 WPS。导出成功后才更新工作簿副本，CSV 内容一致时保留原文件。
+
+显式指定 `-TableName` 可以缩小检查范围。调整了工作表、导出选项或 CSV 表头时，加上 `-Force` 重新导出选中的表。
 
 在服务端根目录指定表名。显式选择会覆盖该表的 `enabled` 开关。
 
@@ -16,9 +18,10 @@ Export-LubanExcelToCsv.bat -TableName Dropgroup,Dropbase
 Export-LubanExcelToCsv.bat -TableName ChapterOverall,Stagedrop
 Export-LubanExcelToCsv.bat -TableName PhysicalPower
 Export-LubanExcelToCsv.bat -TableName Shop
+Export-LubanExcelToCsv.bat -TableName Shop -Force
 ```
 
-只检查路径及所选源文件是否存在，不打开 Excel、不复制、不导出：
+检查路径并预览哪些表需要导出，不打开 Excel、不复制、不导出：
 
 ```bat
 Export-LubanExcelToCsv.bat -ValidateOnly

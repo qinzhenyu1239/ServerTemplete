@@ -4,6 +4,7 @@ using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Chapter;
 using Game.Core.GM_Item;
+using Game.Core.GM_MonsterAtlas;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
@@ -54,6 +55,10 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 FindRoot(), "sql", "migrations", "20261207_002_player_base_exp.sql"));
             await Execute(db, baseMigration);
             await Execute(db, baseMigration);
+            string atlasMigration = await File.ReadAllTextAsync(Path.Combine(
+                FindRoot(), "sql", "migrations", "20261207_003_player_monster_atlas.sql"));
+            await Execute(db, atlasMigration);
+            await Execute(db, atlasMigration);
             string migration = await File.ReadAllTextAsync(Path.Combine(
                 FindRoot(), "sql", "migrations", "20261119_001_stage_battle.sql"));
             await Execute(db, migration);
@@ -76,6 +81,8 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 ExcelUtils.GetConfigDatas<Dropgroup>(nameof(Dropgroup)),
                 ExcelUtils.GetConfigDatas<Dropbase>(nameof(Dropbase)));
             GM_ItemMgr.Instance.ConfigureUse(items);
+            MonsterAtlasModule.Instance.Init();
+            Assert.Empty(GM_MonsterAtlasMgr.Instance.Get(910101).Entries);
             Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Init();
             GM_ChapterMgr.Instance.Configure(ChapterConfiguration.Build(
                 ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),
@@ -95,16 +102,29 @@ public sealed class ChapterBattleMySqlIntegrationTests
             await Execute(db,
                 $"UPDATE player_battle SET started_at=UTC_TIMESTAMP(6)-INTERVAL 10 SECOND WHERE battle_id={first.BattleId}");
             string settleOperation = Guid.NewGuid().ToString("N");
-            StageSettleResult settled = GM_ChapterMgr.Instance.Settle(
-                910101, first.BattleId, 2, 6, 10, settleOperation);
+            var encounters = new[] { new MonsterEncounter(1, 1), new MonsterEncounter(3, 7),
+                new MonsterEncounter(2, 8), new MonsterEncounter(52, 1) };
+            var replays = await Task.WhenAll(
+                Task.Run(() => GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters)),
+                Task.Run(() => GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters.Reverse().ToArray())));
+            StageSettleResult settled = replays[0];
             long inventoryAfterSettle = await Scalar(db,
                 "SELECT COALESCE(SUM(quantity),0) FROM player_item WHERE player_id=910101");
-            StageSettleResult duplicateSettle = GM_ChapterMgr.Instance.Settle(
-                910101, first.BattleId, 2, 6, 10, settleOperation);
+            StageSettleResult duplicateSettle = replays[1];
             StageSettleResult secondOperation = GM_ChapterMgr.Instance.Settle(
                 910101, first.BattleId, 2, 6, 10, Guid.NewGuid().ToString("N"));
 
             Assert.Equal((int)Respones.OK, settled.Status);
+            Assert.Equal(new[] { 1, 3 }, settled.NewlyUnlockedAtlasIds);
+            Assert.Equal(settled.NewlyUnlockedAtlasIds, duplicateSettle.NewlyUnlockedAtlasIds);
+            Assert.Equal(settled.NewlyUnlockedAtlasIds, secondOperation.NewlyUnlockedAtlasIds);
+            Assert.Equal((int)Respones.EconomicOperationConflict, GM_ChapterMgr.Instance.Settle(
+                910101, first.BattleId, 2, 6, 10, settleOperation, Array.Empty<MonsterEncounter>()).Status);
+            var atlas = GM_MonsterAtlasMgr.Instance.Get(910101).Entries;
+            Assert.Equal(new[] { 1, 3 }, atlas.Select(entry => entry.AtlasId));
+            Assert.All(atlas, entry => Assert.True(entry.UnlockedAtUnix > 0));
+            online.uMonsterAtlas = null;
+            Assert.Equal(atlas, GM_MonsterAtlasMgr.Instance.Get(910101).Entries);
             long awardedExp = settled.Rewards.GetValueOrDefault(10004);
             Assert.True(awardedExp > 0);
             var baseProgress = Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Calculate(1, 0, awardedExp);

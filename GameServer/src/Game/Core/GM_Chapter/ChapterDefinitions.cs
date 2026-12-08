@@ -44,6 +44,7 @@ namespace Game.Core.GM_Chapter
 
     public sealed class StageSettleResult
     {
+        public IReadOnlyList<int> NewlyUnlockedAtlasIds { get; init; } = Array.Empty<int>();
         public int Status { get; init; }
         public string OperationId { get; init; }
         public long BattleId { get; init; }

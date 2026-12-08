@@ -61,6 +61,7 @@ namespace Game.Datas.Messages
         [ProtoMember(3)] public int battleResult;
         [ProtoMember(4)] public int highestWave;
         [ProtoMember(5)] public int elapsedSeconds;
+        [ProtoMember(6)] public List<MonsterEncounterMessage> encounteredMonsters = new();
     }
 
     [ProtoContract]
@@ -78,6 +79,7 @@ namespace Game.Datas.Messages
         [ProtoMember(9)] public ChapterProgressMessage progress;
         [ProtoMember(10)] public List<int> unlockedStageIds = new();
         [ProtoMember(11)] public int mainStage;
+        [ProtoMember(12)] public List<int> newlyUnlockedAtlasIds = new();
     }
 
     [ProtoContract]

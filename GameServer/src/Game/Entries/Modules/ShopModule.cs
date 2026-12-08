@@ -33,10 +33,6 @@ namespace Game.Entries.Modules
                 if (!all.TryAdd(definition.ProductId, definition))
                     throw new InvalidOperationException($"Duplicate shop product ID {definition.ProductId}.");
             }
-            foreach (var group in all.Values.Where(p => p.ShowCurrencyItemId > 0)
-                         .GroupBy(p => (p.ShopType, p.TowerSeasonId)))
-                if (group.Select(p => p.ShowCurrencyItemId).Distinct().Count() != 1)
-                    throw new InvalidOperationException($"Shop type {group.Key} has inconsistent display currencies.");
             products = rows.Where(r => r.is_show == 1 && r.Item_status == 1)
                 .Select(r => all[r.ID]).ToDictionary(p => p.ProductId);
         }

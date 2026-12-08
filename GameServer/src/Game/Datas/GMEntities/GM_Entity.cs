@@ -38,6 +38,7 @@
         public ChapterComponent uChapter;
         public TowerComponent uTower;
         public SkillUpgradeComponent uSkillUpgrade;
+        internal Game.Core.GM_MonsterAtlas.MonsterAtlasEntry[] uMonsterAtlas;
 
         public FormationComponent uFormation;
         public EquipmentComponent uEquipment;

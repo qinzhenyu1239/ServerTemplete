@@ -148,11 +148,53 @@
     },
     {
       "enabled": true,
+      "name": "Trap",
+      "workbook": "Trap.xlsx",
+      "worksheet": "Sheet1",
+      "skipCommentRows": true,
+      "useWorkbookSchema": true,
+      "outputCsv": "Trap.csv"
+    },
+    {
+      "enabled": true,
+      "name": "TrapGrid",
+      "workbook": "TrapGrid.xlsx",
+      "worksheet": "Sheet1",
+      "skipCommentRows": true,
+      "useWorkbookSchema": true,
+      "outputCsv": "TrapGrid.csv"
+    },
+    {
+      "enabled": true,
       "name": "LevelRole",
       "workbook": "RoleLV.xlsx",
       "worksheet": "Sheet1",
       "skipCommentRows": true,
       "outputCsv": "LevelRole.csv"
+    },
+    {
+      "enabled": true,
+      "name": "MonsterAtlas",
+      "workbook": "MonsterAtlas.xlsx",
+      "worksheet": "Sheet1",
+      "skipCommentRows": true,
+      "outputCsv": "MonsterAtlas.csv"
+    },
+    {
+      "enabled": true,
+      "name": "EnemyStageData",
+      "workbook": "EnemyStageData.xlsx",
+      "worksheet": "Sheet1",
+      "skipCommentRows": true,
+      "outputCsv": "EnemyStageData.csv"
+    },
+    {
+      "enabled": true,
+      "name": "Monster",
+      "workbook": "Monster.xlsx",
+      "worksheet": "Sheet1",
+      "skipCommentRows": true,
+      "outputCsv": "Monster.csv"
     }
   ]
 }

@@ -98,7 +98,8 @@ namespace Game.Entries.Modules
 
             StageSettleResult result = GM_ChapterMgr.Instance.Settle(
                 playerId, request.battleId, request.battleResult,
-                request.highestWave, request.elapsedSeconds, request.operationId);
+                request.highestWave, request.elapsedSeconds, request.operationId,
+                MonsterAtlasModule.MapEncounters(request.encounteredMonsters));
             return new ResSettleStageBattle
             {
                 status = result.Status,
@@ -107,6 +108,7 @@ namespace Game.Entries.Modules
                 battleId = result.BattleId,
                 battleResult = result.BattleResult,
                 highestWave = result.HighestWave,
+                newlyUnlockedAtlasIds = result.NewlyUnlockedAtlasIds.ToList(),
                 rewards = result.Rewards.Select(pair => new ItemRewardMessage
                     { itemId = pair.Key, quantity = pair.Value }).ToList(),
                 inventoryChanges = result.InventoryChanges.Select(pair => new PlayerItemMessage

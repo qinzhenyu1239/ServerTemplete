@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Datas.Excels;
+
+namespace Game.Core.GM_Trap;
+
+public enum TrapLayoutStatus
+{
+    Success = 1, Conflict = -4, LockedTrap = -5, LockedCell = -6, OccupiedCell = -7,
+    WrongShape = -8, OverPower = -9, Failed = -100, Invalid = -103, Unauthorized = -108
+}
+
+public sealed record TrapPlacement(int TrapId, int[] CellIds);
+public sealed record TrapLayoutSnapshot(ulong Version, int OpenCells, int PowerLimit, TrapPlacement[] Placements);
+public sealed record TrapLayoutResult(TrapLayoutStatus Status, TrapLayoutSnapshot Layout = null);
+
+internal sealed class TrapLayoutConfiguration
+{
+    internal const int CellLimit = 32;
+    private sealed record Shape(int Height, int Width, int Size, int Power);
+    // These legacy footprints list height before width. Match the placement prefab's collider.
+    private static readonly HashSet<string> HeightFirstPrefabs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "trap_UI_trap_1305", "trap_UI_trap_1404", "trap_UI_trap_1406", "trap_UI_trap_1502",
+        "trap_UI_trap_1503", "trap_UI_trap_1504", "trap_UI_trap_1506"
+    };
+    private readonly Dictionary<int, TrapGrid> cells;
+    private readonly Dictionary<int, (int OpenCells, int PowerLimit)> bases;
+    private readonly Dictionary<(int, int), Shape> traps;
+
+    internal TrapLayoutConfiguration(IEnumerable<TrapGrid> grid, IEnumerable<LevelRole> levels, IEnumerable<Trap> definitions)
+    {
+        cells = grid.ToDictionary(cell => cell.ID);
+        if (cells.Count != CellLimit || !Enumerable.Range(1, CellLimit).All(cells.ContainsKey) ||
+            !cells.Values.Select(cell => cell.UnlockOrder).OrderBy(order => order).SequenceEqual(Enumerable.Range(1, CellLimit)) ||
+            cells.Values.Select(cell => (cell.Row, cell.Column)).Distinct().Count() != CellLimit ||
+            cells.Values.Any(cell => cell.Row is < 0 or >= 8 || cell.Column is < 0 or >= 4))
+            throw new InvalidOperationException("Invalid trap grid configuration.");
+        bases = levels.ToDictionary(row => int.Parse(row.ID), row => (int.Parse(row.TrapCount), int.Parse(row.ElectricQuantity)));
+        if (bases.Count == 0 || bases.Values.Any(row => row.OpenCells is < 0 or > CellLimit || row.PowerLimit < 0))
+            throw new InvalidOperationException("Invalid trap deployment limits.");
+        traps = definitions.ToDictionary(row => (int.Parse(row.TrapID), int.Parse(row.Level)), row =>
+        {
+            var sides = row.HorVer.Split('|');
+            int first = int.Parse(sides[0]), second = int.Parse(sides[1]);
+            bool heightFirst = HeightFirstPrefabs.Contains(row.PreUI);
+            var shape = new Shape(heightFirst ? first : second, heightFirst ? second : first,
+                int.Parse(row.Count), int.Parse(row.Cost));
+            bool validSize = row.TrapID == "4" ? shape is { Height: 3, Width: 3, Size: 5 } : shape.Size == shape.Height * shape.Width;
+            if (shape.Height <= 0 || shape.Width <= 0 || shape.Power < 0 || !validSize)
+                throw new InvalidOperationException($"Invalid trap shape for {row.TrapID}/{row.Level}.");
+            return shape;
+        });
+    }
+
+    internal TrapLayoutSnapshot Snapshot(int baseLevel, ulong version, TrapPlacement[] placements)
+    {
+        var limits = bases[baseLevel];
+        return new(version, limits.OpenCells, limits.PowerLimit, placements);
+    }
+
+    internal TrapLayoutStatus Validate(TrapLayoutSnapshot snapshot, IReadOnlyDictionary<int, ushort> levels, TrapPlacement[] placements)
+    {
+        var usedTraps = new HashSet<int>();
+        var usedCells = new HashSet<int>();
+        long power = 0;
+        foreach (var placement in placements)
+        {
+            if (placement == null || placement.TrapId <= 0 || !usedTraps.Add(placement.TrapId)) return TrapLayoutStatus.Invalid;
+            if (!levels.TryGetValue(placement.TrapId, out ushort level) || !traps.TryGetValue((placement.TrapId, level), out var shape))
+                return TrapLayoutStatus.LockedTrap;
+            if (placement.CellIds == null || placement.CellIds.Length != shape.Size) return TrapLayoutStatus.WrongShape;
+            var points = new List<TrapGrid>(shape.Size);
+            foreach (int id in placement.CellIds)
+            {
+                if (!cells.TryGetValue(id, out var cell) || cell.UnlockOrder > snapshot.OpenCells) return TrapLayoutStatus.LockedCell;
+                if (!usedCells.Add(id)) return TrapLayoutStatus.OccupiedCell;
+                points.Add(cell);
+            }
+            int top = points.Min(cell => cell.Row), left = points.Min(cell => cell.Column);
+            if (points.Max(cell => cell.Row) - top + 1 != shape.Height || points.Max(cell => cell.Column) - left + 1 != shape.Width ||
+                placement.TrapId == 4 && points.Any(cell => cell.Row != top + 1 && cell.Column != left + 1))
+                return TrapLayoutStatus.WrongShape;
+            power += shape.Power;
+        }
+        return power > snapshot.PowerLimit ? TrapLayoutStatus.OverPower : TrapLayoutStatus.Success;
+    }
+}

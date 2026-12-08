@@ -268,6 +268,16 @@ namespace Game{
         eGetSkillUpgradeRes = 177,
         eUpgradeSkillReq = 178,
         eUpgradeSkillRes = 179,
+        eGetMonsterAtlasReq = 180,
+        eGetMonsterAtlasRes = 181,
+        eGetTrapsReq = 182,
+        eGetTrapsRes = 183,
+        eChangeTrapReq = 184,
+        eChangeTrapRes = 185,
+        eGetTrapLayoutReq = 186,
+        eGetTrapLayoutRes = 187,
+        eSaveTrapLayoutReq = 188,
+        eSaveTrapLayoutRes = 189,
         
     }
 

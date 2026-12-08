@@ -137,6 +137,8 @@ namespace Game
             TowerModule.Instance.Init();
             TalentModule.Instance.Init();
             SkillUpgradeModule.Instance.Init();
+            MonsterAtlasModule.Instance.Init();
+            TrapModule.Instance.Init();
             RedDotModule.Instance.Init();
             MailModule.Instance.Init();
             ShopModule.Instance.Init();

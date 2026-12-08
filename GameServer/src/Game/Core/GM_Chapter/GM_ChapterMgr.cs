@@ -27,6 +27,14 @@ namespace Game.Core.GM_Chapter
         public void Configure(ChapterConfiguration value) =>
             configuration = value ?? throw new ArgumentNullException(nameof(value));
 
+        internal Func<int, int, bool> ReadStageUnlocks(SqlSugarClient db, Player player)
+        {
+            HashSet<int> unlocked = null;
+            return (type, stageId) => configuration.Stages.TryGetValue(stageId, out var stage) &&
+                (unlocked ??= configuration.GetUnlocked(ReadProgress(db, player.id), player.mainStage).ToHashSet()).Contains(stageId) &&
+                type == (stage.IsNightmare ? 2 : 1);
+        }
+
         internal void ReloadChapterComponent(GM_PlayerEntity entity)
         {
             if (entity?.uPlayer.playerInfo == null)
@@ -177,15 +185,15 @@ namespace Game.Core.GM_Chapter
             configuration != null && configuration.Stages.TryGetValue(stageId, out var stage) && stage.IsNightmare ? 2 : 1;
 
         public StageSettleResult Settle(long playerId, long battleId, int battleResult,
-            int highestWave, int elapsedSeconds, string operationId)
+            int highestWave, int elapsedSeconds, string operationId, IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters = null)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
             lock (lease.SyncRoot)
-                return SettleLocked(playerId, battleId, battleResult, highestWave, elapsedSeconds, operationId);
+                return SettleLocked(playerId, battleId, battleResult, highestWave, elapsedSeconds, operationId, encounters);
         }
 
         private StageSettleResult SettleLocked(long playerId, long battleId, int battleResult,
-            int highestWave, int elapsedSeconds, string operationId)
+            int highestWave, int elapsedSeconds, string operationId, IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters)
         {
             if (configuration == null)
                 return SettleError(Respones.StageConfigError, operationId, battleId);
@@ -193,8 +201,8 @@ namespace Game.Core.GM_Chapter
             try
             {
                 db.Ado.BeginTran();
-                string hash = OperationRequestHasher.Compute(
-                    "stage-settle", battleId, battleResult, highestWave, elapsedSeconds);
+                string hash = Game.Core.GM_MonsterAtlas.MonsterAtlasSettlement.Hash(
+                    "stage-settle", battleId, battleResult, highestWave, elapsedSeconds, encounters);
                 StageSettleResult stored = GM_BattleMgr.Instance.TryBegin<StageSettleResult>(
                     db, playerId, operationId, GM_BattleMgr.SettleOperation, battleId, hash);
                 if (stored != null) { db.Ado.CommitTran(); return stored; }
@@ -269,6 +277,8 @@ namespace Game.Core.GM_Chapter
                         BattleId = battleId,
                         BattleResult = battleResult,
                         HighestWave = highestWave,
+                        NewlyUnlockedAtlasIds = Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.Instance.UnlockLocked(
+                            db, playerId, 1, battle.stage_id, battleResult, highestWave, stage.MaxWave, encounters, now),
                         Rewards = new Dictionary<int, long>(grant.Rewards),
                         InventoryChanges = new Dictionary<int, long>(grant.Quantities),
                         Progress = current,
@@ -296,6 +306,7 @@ namespace Game.Core.GM_Chapter
                 db.Ado.CommitTran();
                 if (result.Status == (int)Respones.OK)
                 {
+                    Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.InvalidateCommitted(playerId, result.NewlyUnlockedAtlasIds);
                     GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.InventoryChanges, result.Rewards.ContainsKey(10004));
                     SyncCommittedChapterState(playerId, result.MainStage, result.Progress);
                     if (result.BattleResult == 1)
@@ -500,6 +511,7 @@ namespace Game.Core.GM_Chapter
             HighestWave = source.HighestWave,
             Rewards = source.Rewards,
             InventoryChanges = source.InventoryChanges,
+            NewlyUnlockedAtlasIds = source.NewlyUnlockedAtlasIds,
             Progress = source.Progress,
             UnlockedStageIds = source.UnlockedStageIds,
             MainStage = source.MainStage

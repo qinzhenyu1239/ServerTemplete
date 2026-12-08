@@ -1,0 +1,57 @@
+using Framework.Core.Idempotency;
+using Framework.Core.Serializer;
+using Framework.Core.Utils;
+using Game.Core.GM_MonsterAtlas;
+using Game.Datas.Excels;
+using Game.Datas.Messages;
+
+namespace GameServerTests;
+
+public sealed class MonsterAtlasTests
+{
+    [Fact]
+    public void SameStageAndWaveUseTheCorrectGameplayType()
+    {
+        var config = new MonsterAtlasConfiguration(
+            ExcelUtils.GetConfigDatas<MonsterAtlas>(nameof(MonsterAtlas)),
+            ExcelUtils.GetConfigDatas<EnemyStageData>(nameof(EnemyStageData)),
+            ExcelUtils.GetConfigDatas<Monster>(nameof(Monster)));
+
+        var reported = new[] { new MonsterEncounter(2, 1), new MonsterEncounter(3, 7), new MonsterEncounter(1, 1) };
+        Assert.Equal(new[] { 1, 3 }, config.Resolve(1, 1, 7, reported));
+        Assert.Equal(new[] { 1 }, config.Resolve(2, 1, 7, reported));
+        Assert.Equal(new[] { 2 }, config.Resolve(2, 2, 7, reported));
+    }
+
+    [Fact]
+    public void RequestsWithoutAnAtlasReportKeepTheExistingOperationHash()
+    {
+        Assert.Equal(OperationRequestHasher.Compute("stage-settle", 17L, 2, 0, 10),
+            MonsterAtlasSettlement.Hash("stage-settle", 17, 2, 0, 10, null));
+    }
+
+    [Fact]
+    public void AtlasAndBothBattleContractsRoundTrip()
+    {
+        var encounter = new MonsterEncounterMessage { monsterId = 3, wave = 7 };
+        Assert.Equal(7, Assert.Single(RoundTrip(new ReqSettleStageBattle
+            { battleId = 10, battleResult = 2, highestWave = 6, encounteredMonsters = new() { encounter } }).encounteredMonsters).wave);
+        Assert.Equal(3, Assert.Single(RoundTrip(new ReqSettleTowerBattle
+            { battleId = 10, battleResult = 2, highestWave = 6, encounteredMonsters = new() { encounter } }).encounteredMonsters).monsterId);
+        Assert.Equal(3, Assert.Single(RoundTrip(new ResSettleStageBattle
+            { newlyUnlockedAtlasIds = new() { 3 } }).newlyUnlockedAtlasIds));
+        Assert.Equal(3, Assert.Single(RoundTrip(new ResSettleTowerBattle
+            { newlyUnlockedAtlasIds = new() { 3 } }).newlyUnlockedAtlasIds));
+        Assert.Equal(123L, Assert.Single(RoundTrip(new ResGetMonsterAtlas
+            { status = 1, unlockedEntries = new() { new() { atlasId = 3, unlockedAtUnix = 123 } } }).unlockedEntries).unlockedAtUnix);
+    }
+
+    private static T RoundTrip<T>(T source) where T : Message
+    {
+        using var stream = new MemoryStream();
+        Assert.True(GoogleProtocolCodec.TrySerialize(source, stream, out string error), error);
+        stream.Position = 0;
+        Assert.True(GoogleProtocolCodec.TryDeserialize(typeof(T), stream, out Message actual, out error), error);
+        return Assert.IsType<T>(actual);
+    }
+}

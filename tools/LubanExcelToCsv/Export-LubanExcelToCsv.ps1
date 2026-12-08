@@ -2,7 +2,8 @@
 param(
     [string]$ConfigPath,
     [string[]]$TableName,
-    [switch]$ValidateOnly
+    [switch]$ValidateOnly,
+    [switch]$Force
 )
 
 Set-StrictMode -Version Latest
@@ -17,6 +18,18 @@ function Get-NormalizedFieldName {
 
     if ($null -eq $Name) { return '' }
     return ([regex]::Replace($Name.ToLowerInvariant(), '[^a-z0-9]', ''))
+}
+
+function Get-ContentHash {
+    param([string]$Path)
+
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $algorithm = [System.Security.Cryptography.SHA256]::Create()
+        try { return [Convert]::ToBase64String($algorithm.ComputeHash($stream)) }
+        finally { $algorithm.Dispose() }
+    }
+    finally { $stream.Dispose() }
 }
 
 function ConvertTo-CsvField {
@@ -132,19 +145,48 @@ if ($enabledTables.Count -eq 0) {
     throw 'No enabled tables were found in the conversion configuration.'
 }
 
-# Check every selected workbook before copying or exporting any table.
-foreach ($table in $enabledTables) {
-    $sourceWorkbook = Join-Path $sourceDirectory ([string]$table.workbook)
-    if (-not (Test-Path -LiteralPath $sourceWorkbook -PathType Leaf)) {
-        throw "Source workbook does not exist for table '$($table.name)': $sourceWorkbook"
-    }
-}
 Write-Host "Source: $sourceDirectory"
 Write-Host "Workbook copies: $excelCopyDirectory"
 Write-Host "CSV output: $csvOutputDirectory"
 Write-Host "Selected tables: $($enabledTables.name -join ', ')"
+
+# Compare before opening Excel. The workbook copy is updated after a successful export.
+$pending = @(foreach ($table in $enabledTables) {
+    $sourceWorkbook = Join-Path $sourceDirectory ([string]$table.workbook)
+    $copiedWorkbook = Join-Path $excelCopyDirectory ([string]$table.workbook)
+    $outputCsv = Join-Path $csvOutputDirectory ([string]$table.outputCsv)
+    if (-not (Test-Path -LiteralPath $sourceWorkbook -PathType Leaf)) {
+        throw "Source workbook does not exist for table '$($table.name)': $sourceWorkbook"
+    }
+
+    $reason = if ($Force) { 'forced' }
+    elseif (-not (Test-Path -LiteralPath $outputCsv -PathType Leaf)) { 'CSV missing' }
+    elseif (-not (Test-Path -LiteralPath $copiedWorkbook -PathType Leaf)) { 'workbook copy missing' }
+    elseif ((Get-ContentHash $sourceWorkbook) -cne (Get-ContentHash $copiedWorkbook)) {
+        'source workbook changed'
+    }
+    else { $null }
+
+    if ($reason) {
+        Write-Host "Export: $($table.name) ($reason)"
+        [PSCustomObject]@{
+            Table = $table
+            SourceWorkbook = $sourceWorkbook
+            CopiedWorkbook = $copiedWorkbook
+            OutputCsv = $outputCsv
+        }
+    }
+    else {
+        Write-Host "Skipped: $($table.name) (unchanged)"
+    }
+})
 if ($ValidateOnly) {
     Write-Host 'Validation completed. No workbook was opened, copied or exported.'
+    return
+}
+$skipped = $enabledTables.Count - $pending.Count
+if ($pending.Count -eq 0) {
+    Write-Host "Completed: 0 exported, $skipped skipped."
     return
 }
 [System.IO.Directory]::CreateDirectory($excelCopyDirectory) | Out-Null
@@ -154,20 +196,17 @@ $application.Visible = $false
 $application.DisplayAlerts = $false
 
 try {
-    foreach ($table in $enabledTables) {
-        $sourceWorkbook = Join-Path $sourceDirectory ([string]$table.workbook)
-        $copiedWorkbook = Join-Path $excelCopyDirectory ([string]$table.workbook)
-        $outputCsv = Join-Path $csvOutputDirectory ([string]$table.outputCsv)
-
-        if (-not (Test-Path -LiteralPath $sourceWorkbook -PathType Leaf)) {
-            throw "Source workbook does not exist for table '$($table.name)': $sourceWorkbook"
-        }
-
-        Copy-Item -LiteralPath $sourceWorkbook -Destination $copiedWorkbook -Force
-        Write-Host "Copied: $sourceWorkbook -> $copiedWorkbook"
+    foreach ($entry in $pending) {
+        $table = $entry.Table
+        $copiedWorkbook = $entry.CopiedWorkbook
+        $outputCsv = $entry.OutputCsv
 
         $existingMetadata = @{}
-        if (Test-Path -LiteralPath $outputCsv -PathType Leaf) {
+        $useWorkbookSchema = $table.PSObject.Properties['useWorkbookSchema']
+        if ($useWorkbookSchema -and $useWorkbookSchema.Value -eq $true) {
+            Write-Host "Using workbook metadata for '$($table.name)'."
+        }
+        elseif (Test-Path -LiteralPath $outputCsv -PathType Leaf) {
             $templateRows = Read-CsvTemplate -Path $outputCsv
             $descriptions = $templateRows[0]
             $types = $templateRows[1]
@@ -189,9 +228,16 @@ try {
             Write-Host "CSV template not found; creating a new file from workbook metadata: $outputCsv"
         }
 
-        $workbook = $application.Workbooks.Open($copiedWorkbook, 0, $true)
+        $stagedWorkbook = Join-Path $excelCopyDirectory ('.export-' + [Guid]::NewGuid().ToString('N') + [IO.Path]::GetExtension($copiedWorkbook))
+        $temporaryCsv = "$outputCsv.$([Guid]::NewGuid().ToString('N')).tmp"
+        $workbook = $null
         try {
+            Copy-Item -LiteralPath $entry.SourceWorkbook -Destination $stagedWorkbook
+            $workbook = $application.Workbooks.Open($stagedWorkbook, 0, $true)
             $worksheet = $workbook.Worksheets.Item([string]$table.worksheet)
+            $usedRange = $worksheet.UsedRange
+            $lastUsedRow = $usedRange.Row + $usedRange.Rows.Count - 1
+            $lastUsedColumn = $usedRange.Column + $usedRange.Columns.Count - 1
             # Three-row Luban metadata uses ## in row 3; older tables may have ##group plus ##comment.
             $thirdRowMarker = ([string]$worksheet.Cells.Item(3, 1).Text).Trim()
             $descriptionRow = if ($thirdRowMarker -in @('##', '##comment')) { 3 } else { 4 }
@@ -201,7 +247,7 @@ try {
             $outputTypes = @()
             $outputFields = @()
             $columnMappings = @()
-            for ($column = 1; $column -le $worksheet.UsedRange.Columns.Count; $column++) {
+            for ($column = 1; $column -le $lastUsedColumn; $column++) {
                 $sourceName = [string]$worksheet.Cells.Item(1, $column).Text
                 if ($sourceName -eq '##var' -or [string]::IsNullOrWhiteSpace($sourceName)) { continue }
                 $normalized = Get-NormalizedFieldName $sourceName
@@ -230,12 +276,15 @@ try {
                 $columnMappings += $column
             }
 
+            if ($columnMappings.Count -eq 0) {
+                throw "No exportable fields found in '$($table.name)' worksheet '$($table.worksheet)'."
+            }
+
             $descriptions = $outputDescriptions
             $types = $outputTypes
             $fields = $outputFields
             $templateRows = @($descriptions, $types, $fields)
 
-            $temporaryCsv = "$outputCsv.$([Guid]::NewGuid().ToString('N')).tmp"
             $writer = [System.IO.StreamWriter]::new(
                 $temporaryCsv,
                 $false,
@@ -247,28 +296,51 @@ try {
 
                 $writtenRows = 0
                 $skipCommentRows = $table.PSObject.Properties['skipCommentRows']
-                for ($row = $firstDataRow; $row -le $worksheet.UsedRange.Rows.Count; $row++) {
-                    if ($skipCommentRows -and $skipCommentRows.Value -eq $true -and
-                        ([string]$worksheet.Cells.Item($row, 1).Text).Trim().StartsWith('##')) { continue }
-                    $keyValue = $worksheet.Cells.Item($row, $columnMappings[0]).Value2
-                    if ($null -eq $keyValue -or ([string]$keyValue).Trim().Length -eq 0) { continue }
+                if ($firstDataRow -le $lastUsedRow) {
+                    $dataColumnCount = $columnMappings[$columnMappings.Count - 1]
+                    $dataRowCount = $lastUsedRow - $firstDataRow + 1
+                    Write-Host "Reading $($table.name): $dataRowCount worksheet data rows"
+                    # Reading Value2 for the whole range avoids a COM call for each cell.
+                    $dataRange = $worksheet.Range(
+                        $worksheet.Cells.Item($firstDataRow, 1),
+                        $worksheet.Cells.Item($lastUsedRow, $dataColumnCount))
+                    $data = $dataRange.Value2
+                    $firstRowIndex = $data.GetLowerBound(0)
+                    $firstColumnIndex = $data.GetLowerBound(1)
+                    for ($row = $firstRowIndex; $row -le $data.GetUpperBound(0); $row++) {
+                        if ($skipCommentRows -and $skipCommentRows.Value -eq $true -and
+                            ([string]$data[$row, $firstColumnIndex]).Trim().StartsWith('##')) { continue }
+                        $keyValue = $data[$row, ($firstColumnIndex + $columnMappings[0] - 1)]
+                        if ($null -eq $keyValue -or ([string]$keyValue).Trim().Length -eq 0) { continue }
 
-                    $values = for ($index = 0; $index -lt $fields.Count; $index++) {
-                        $value = $worksheet.Cells.Item($row, $columnMappings[$index]).Value2
-                        ConvertTo-CsvField (Convert-CellValue -Value $value -TargetType ([string]$types[$index]))
+                        $values = for ($index = 0; $index -lt $fields.Count; $index++) {
+                            $value = $data[$row, ($firstColumnIndex + $columnMappings[$index] - 1)]
+                            try {
+                                ConvertTo-CsvField (Convert-CellValue -Value $value -TargetType ([string]$types[$index]))
+                            }
+                            catch {
+                                $worksheetRow = $firstDataRow + $row - $firstRowIndex
+                                throw "Workbook '$($table.workbook)', sheet '$($table.worksheet)', row ${worksheetRow}, field '$($fields[$index])': cannot convert '$value' to '$($types[$index])'. $($_.Exception.Message)"
+                            }
+                        }
+                        $writer.WriteLine(($values -join ','))
+                        $writtenRows++
                     }
-                    $writer.WriteLine(($values -join ','))
-                    $writtenRows++
                 }
             }
             finally {
                 $writer.Dispose()
             }
+            $workbook.Close($false)
+            [System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($workbook) | Out-Null
+            $workbook = $null
 
             $backupCsv = "$outputCsv.$([Guid]::NewGuid().ToString('N')).bak"
             try {
                 if (Test-Path -LiteralPath $outputCsv -PathType Leaf) {
-                    [System.IO.File]::Replace($temporaryCsv, $outputCsv, $backupCsv)
+                    if ((Get-ContentHash $temporaryCsv) -cne (Get-ContentHash $outputCsv)) {
+                        [System.IO.File]::Replace($temporaryCsv, $outputCsv, $backupCsv)
+                    }
                 }
                 else {
                     [System.IO.File]::Move($temporaryCsv, $outputCsv)
@@ -285,6 +357,10 @@ try {
                     [System.IO.File]::Delete($backupCsv)
                 }
             }
+            if (-not (Test-Path -LiteralPath $copiedWorkbook -PathType Leaf) -or
+                (Get-ContentHash $stagedWorkbook) -cne (Get-ContentHash $copiedWorkbook)) {
+                Copy-Item -LiteralPath $stagedWorkbook -Destination $copiedWorkbook -Force
+            }
             Write-Host "Converted: $copiedWorkbook -> $outputCsv ($writtenRows data rows)"
         }
         finally {
@@ -292,6 +368,8 @@ try {
                 $workbook.Close($false)
                 [System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($workbook) | Out-Null
             }
+            [IO.File]::Delete($temporaryCsv)
+            [IO.File]::Delete($stagedWorkbook)
         }
     }
 }
@@ -302,4 +380,4 @@ finally {
     [GC]::WaitForPendingFinalizers()
 }
 
-Write-Host "Completed $($enabledTables.Count) table(s)."
+Write-Host "Completed: $($pending.Count) exported, $skipped skipped."

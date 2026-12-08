@@ -10603,6 +10603,12 @@ namespace Framework.Core.Serializer
         }
 
         private static bool UseRuntimeCodec(Type type) =>
+            type == typeof(ReqGetMonsterAtlas) || type == typeof(ResGetMonsterAtlas) ||
+            type == typeof(ReqGetTraps) || type == typeof(ResGetTraps) ||
+            type == typeof(ReqChangeTrap) || type == typeof(ResChangeTrap) ||
+            type == typeof(ReqGetTrapLayout) || type == typeof(ResGetTrapLayout) ||
+            type == typeof(ReqSaveTrapLayout) || type == typeof(ResSaveTrapLayout) ||
+            type == typeof(ReqSettleStageBattle) || type == typeof(ResSettleStageBattle) ||
             type == typeof(ReqUpdateTaskProgress) ||
             type == typeof(ResUpdateTaskProgress) ||
             type == typeof(ReqGetTaskProgress) ||

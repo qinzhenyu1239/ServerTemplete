@@ -222,6 +222,16 @@ CREATE TABLE IF NOT EXISTS `player_item` (
   KEY `idx_player_item_affix` (`player_id`,`affix_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家道具背包';
 
+-- 每条记录表示一个怪物图鉴条目已解锁。
+CREATE TABLE IF NOT EXISTS `player_monster_atlas` (
+  `player_id` bigint NOT NULL COMMENT '玩家ID',
+  `atlas_id` int NOT NULL COMMENT 'MonsterAtlas.ID',
+  `unlocked_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '首次解锁时间',
+  PRIMARY KEY (`player_id`,`atlas_id`),
+  CONSTRAINT `fk_player_monster_atlas_player`
+    FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家怪物图鉴解锁记录';
+
 -- 玩家技能等级：技能属性、升级消耗和解锁条件统一读取服务端 SkillUpgrade 配置。
 -- 未创建记录的技能按配置初始等级处理；首次查询或升级时由业务层按需初始化。
 CREATE TABLE IF NOT EXISTS `player_skill` (
@@ -257,6 +267,49 @@ CREATE TABLE IF NOT EXISTS `player_skill_upgrade_operation` (
   CONSTRAINT `fk_skill_upgrade_operation_player`
     FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='技能升级经济操作幂等记录';
+
+-- 只保存已解锁的陷阱，解锁时从 1 级开始。
+CREATE TABLE IF NOT EXISTS `player_trap` (
+  `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
+  `trap_id` int(11) NOT NULL COMMENT 'Trap.TrapID',
+  `level` smallint(5) unsigned NOT NULL DEFAULT '1' COMMENT '当前陷阱等级',
+  `unlocked_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '首次解锁时间',
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`player_id`,`trap_id`),
+  CONSTRAINT `fk_player_trap_player`
+    FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家陷阱解锁和等级';
+
+-- 操作记录与材料扣除、陷阱等级更新在同一事务提交。
+CREATE TABLE IF NOT EXISTS `player_trap_operation` (
+  `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
+  `operation_id` char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '幂等操作ID',
+  `trap_id` int(11) NOT NULL COMMENT 'Trap.TrapID',
+  `operation_type` tinyint unsigned NOT NULL COMMENT '1解锁，2升级',
+  `expected_level` smallint(5) unsigned NOT NULL COMMENT '请求发起时的陷阱等级，0表示未解锁',
+  `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '规范化请求内容的SHA-256',
+  `result_status` int(11) NOT NULL DEFAULT '-1' COMMENT '-1处理中，其他为业务结果码',
+  `cost_snapshot_json` longtext NULL COMMENT '服务端实际扣除的材料快照',
+  `response_json` longtext NOT NULL COMMENT '首次执行的完整响应快照',
+  `created_at` datetime(6) NOT NULL,
+  `completed_at` datetime(6) NULL,
+  `expires_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`player_id`,`operation_id`),
+  KEY `idx_trap_operation_expiry` (`expires_at`),
+  CONSTRAINT `fk_player_trap_operation_player`
+    FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='陷阱解锁和升级操作幂等记录';
+
+-- 每个玩家保存一套陷阱上阵布局。等级仍从 player_trap 读取。
+CREATE TABLE IF NOT EXISTS `player_trap_layout` (
+  `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
+  `placements_json` longtext NOT NULL COMMENT '陷阱及占用格子列表，空布局为 []',
+  `version` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '布局版本号',
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`player_id`),
+  CONSTRAINT `fk_player_trap_layout_player`
+    FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家陷阱上阵布局';
 
 -- 玩家天赋节点：一行对应 TalentTree 配置中的一个节点。
 -- 仅保存玩家当前选中分支的节点；level=0 表示节点已初始化但尚未加点。

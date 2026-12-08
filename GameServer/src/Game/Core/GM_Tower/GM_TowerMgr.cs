@@ -184,22 +184,22 @@ namespace Game.Core.GM_Tower
         }
 
         public TowerSettleResult Settle(long playerId, long battleId, int battleResult,
-            int highestWave, int elapsedSeconds, string operationId)
+            int highestWave, int elapsedSeconds, string operationId, IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters = null)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
             lock (lease.SyncRoot)
-                return SettleLocked(playerId, battleId, battleResult, highestWave, elapsedSeconds, operationId);
+                return SettleLocked(playerId, battleId, battleResult, highestWave, elapsedSeconds, operationId, encounters);
         }
 
         private TowerSettleResult SettleLocked(long playerId, long battleId, int battleResult,
-            int highestWave, int elapsedSeconds, string operationId)
+            int highestWave, int elapsedSeconds, string operationId, IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters)
         {
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             try
             {
                 db.Ado.BeginTran();
-                string hash = OperationRequestHasher.Compute(
-                    "tower-settle", battleId, battleResult, highestWave, elapsedSeconds);
+                string hash = Game.Core.GM_MonsterAtlas.MonsterAtlasSettlement.Hash(
+                    "tower-settle", battleId, battleResult, highestWave, elapsedSeconds, encounters);
                 TowerSettleResult stored = GM_BattleMgr.Instance.TryBegin<TowerSettleResult>(db, playerId,
                     operationId, GM_BattleMgr.SettleOperation, battleId, hash);
                 if (stored != null) { db.Ado.CommitTran(); return stored; }
@@ -279,6 +279,8 @@ namespace Game.Core.GM_Tower
                         BattleId = battleId,
                         BattleResult = battleResult,
                         HighestWave = highestWave,
+                        NewlyUnlockedAtlasIds = Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.Instance.UnlockLocked(
+                            db, playerId, 2, battle.stage_id, battleResult, highestWave, 20, encounters, now),
                         Rewards = rewards,
                         InventoryChanges = inventory,
                         Progress = snapshot
@@ -298,6 +300,7 @@ namespace Game.Core.GM_Tower
                 CompleteAndCommit(result);
                 if (result.Status == (int)Respones.OK)
                 {
+                    Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.InvalidateCommitted(playerId, result.NewlyUnlockedAtlasIds);
                     GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.InventoryChanges, result.Rewards.ContainsKey(10004));
                     if (result.Progress != null) SyncCommittedProgress(playerId, result.Progress);
                 }
@@ -794,6 +797,7 @@ namespace Game.Core.GM_Tower
                 HighestWave = value.HighestWave,
                 Rewards = value.Rewards,
                 InventoryChanges = value.InventoryChanges,
+                NewlyUnlockedAtlasIds = value.NewlyUnlockedAtlasIds,
                 Progress = value.Progress
             };
 
