@@ -483,6 +483,7 @@ namespace Game.Core.EntityMgr
                 Player target = online?.uPlayer.playerInfo ?? account.uPlayer.playerInfo;
                 if (target == null || target.id != player.id) target = player;
                 target.avatarId = player.avatarId;
+                target.name = player.name;
                 AttachPlayer(target);
                 if (online != null) online.uPlayer.playerInfo = target;
             }

@@ -6,6 +6,7 @@ using Framework.Core.Serializer;
 using Framework.Core.Utils;
 using Game;
 using Game.Core.EntityMgr;
+using Game.Core.GM_BaseProgress;
 using Game.Core.GM_PlayerProfile;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
@@ -31,6 +32,10 @@ public sealed class PlayerProfileUpdateTests
         Assert.True(PlayerProfileUpdate.ValidSignature(string.Concat(Enumerable.Repeat("🌟", 255))));
         Assert.False(PlayerProfileUpdate.ValidSignature(new string('a', 256)));
         Assert.False(PlayerProfileUpdate.ValidSignature("\ud800"));
+        Assert.True(new PlayerProfileUpdate { Fields = new[] { ProfileField.Name }, Name = " 新名称 " }.IsValid());
+        Assert.False(new PlayerProfileUpdate { Fields = new[] { ProfileField.Name }, Name = " " }.IsValid());
+        Assert.False(new PlayerProfileUpdate { Fields = new[] { ProfileField.Name }, Name = new string('a', 129) }.IsValid());
+        Assert.False(new PlayerProfileUpdate { Fields = new[] { ProfileField.Name }, Name = "🌟" }.IsValid());
         Assert.True(PlayerProfileUpdate.ValidSlots(new long[] { 9000000001, 0, 0, 0, 0, 0 }, 6));
         Assert.False(PlayerProfileUpdate.ValidSlots(new long[] { 1, 1, 0, 0, 0, 0 }, 6));
         Assert.False(PlayerProfileUpdate.ValidSlots(new long[] { -1, 0, 0, 0, 0, 0 }, 6));
@@ -75,6 +80,20 @@ public sealed class PlayerProfileUpdateTests
         var actual = Assert.IsType<ReqUpdatePlayerBasicInfo>(decoded);
         Assert.Equal(expected.updateFields, actual.updateFields); Assert.Equal(expected.displayCharacterIds, actual.displayCharacterIds);
         Assert.Equal(0, actual.avatarId); Assert.Null(actual.titleId);
+        var rename = new ReqUpdatePlayerBasicInfo { updateFields = new[] { PlayerProfileField.Name }, name = "新名称" };
+        using var renameStream = new MemoryStream();
+        Assert.True(GoogleProtocolCodec.TrySerialize(rename, renameStream, out error), error);
+        Assert.Equal(new byte[] { 8, 8, 74 }, renameStream.ToArray().Take(3).ToArray());
+        renameStream.Position = 0;
+        var decodedRename = ProtoBuf.Serializer.Deserialize<ReqUpdatePlayerBasicInfo>(renameStream);
+        Assert.Equal(rename.updateFields, decodedRename.updateFields);
+        Assert.Equal(rename.name, decodedRename.name);
+        using var packedRename = new MemoryStream();
+        ProtoBuf.Serializer.Serialize(packedRename, rename);
+        packedRename.Position = 0;
+        Assert.True(GoogleProtocolCodec.TryDeserialize(typeof(ReqUpdatePlayerBasicInfo), packedRename, out decoded, out error), error);
+        Assert.Equal(rename.name, Assert.IsType<ReqUpdatePlayerBasicInfo>(decoded).name);
+
         using var response = new MemoryStream();
         Assert.True(GoogleProtocolCodec.TrySerialize(new ResUpdatePlayerBasicInfo
         {
@@ -91,8 +110,9 @@ public sealed class PlayerProfileUpdateTests
     public void CompatibilitySlotsAreIndependentAndRemovedWritesAreRejected()
     {
         GM_EntityMgr.Instance.Init();
+        GM_BaseProgressMgr.Instance.Init();
         long id = 909123;
-        var entity = new GM_PlayerEntity(); entity.uPlayer.playerInfo = new Player { id = id, accountId = 1, avatarId = 3 };
+        var entity = new GM_PlayerEntity(); entity.uPlayer.playerInfo = new Player { id = id, accountId = 1, avatarId = 3, baseLevel = 1 };
         var players = (ConcurrentDictionary<long, GM_PlayerEntity>)typeof(GM_EntityMgr).GetField("players", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(GM_EntityMgr.Instance);
         players[id] = entity;
         try
@@ -118,6 +138,7 @@ public sealed class PlayerProfileUpdateTests
         string connectionString = GachaMySqlTestEnvironment.ReadConnectionString();
         await using var connection = await GachaMySqlTestEnvironment.OpenConnectionAsync(connectionString);
         GachaMySqlTestEnvironment.InitializeServerServices(connectionString);
+        GM_BaseProgressMgr.Instance.Init();
         GM_AccountEntityMgr.Instance.Init();
         try
         {
@@ -140,6 +161,20 @@ public sealed class PlayerProfileUpdateTests
             Assert.Equal(PlayerProfileStatus.InvalidInput, GM_PlayerProfileMgr.Instance.UpdateBasicInfo(id, id,
                 new PlayerProfileUpdate { Fields = new[] { ProfileField.Avatar, ProfileField.Signature }, AvatarId = 99, Signature = "x" }).Status);
             Assert.Equal(0, await GachaMySqlTestEnvironment.ReadScalarAsync(connection, $"SELECT avatarId FROM player WHERE id={id}"));
+            var session = new IdSession { accountId = id, playerId = id };
+            var rename = new ReqUpdatePlayerBasicInfo { updateFields = new[] { PlayerProfileField.Name }, name = " 新名称 " };
+            Assert.Equal((int)Respones.PlayerIsNotExist,
+                PlayerModule.Instance.HandlerUpdatePlayerBasicInfo(new IdSession { accountId = id + 1, playerId = id }, rename, id).status);
+            var renamed = PlayerModule.Instance.HandlerUpdatePlayerBasicInfo(session, rename, id);
+            Assert.Equal((int)Respones.OK, renamed.status);
+            Assert.Equal(id, renamed.playerId);
+            Assert.Equal("新名称", renamed.name);
+            Assert.Equal("新名称", cached.name);
+            Assert.Equal(0, cached.avatarId);
+            Assert.Equal("新名称",
+                PlayerModule.Instance.HandlerGetPlayerBasicInfo(session, new ReqGetPlayerBasicInfo(), id).name);
+            GM_AccountEntityMgr.Instance.Init();
+            Assert.Equal("新名称", GM_AccountEntityMgr.Instance.GetPlayerById(id).name);
         }
         finally
         {

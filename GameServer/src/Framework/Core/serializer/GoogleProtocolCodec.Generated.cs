@@ -6495,6 +6495,11 @@ namespace Framework.Core.Serializer
                 output.WriteTag(8, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.signature);
             }
+            if (message.name != null)
+            {
+                output.WriteTag(9, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.name);
+            }
         }
 
         private static ReqUpdatePlayerBasicInfo ReadReqUpdatePlayerBasicInfo(CodedInputStream input)
@@ -6521,6 +6526,7 @@ namespace Framework.Core.Serializer
                     case 50: message.displayAchievementIds = input.ReadString(); break;
                     case 58: message.displayCharacterIds = input.ReadString(); break;
                     case 66: message.signature = input.ReadString(); break;
+                    case 74: message.name = input.ReadString(); break;
                     default: input.SkipLastField(); break;
                 }
             }

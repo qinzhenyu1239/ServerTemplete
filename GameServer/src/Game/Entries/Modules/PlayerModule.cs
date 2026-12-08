@@ -74,7 +74,7 @@ namespace Game.Entries.Modules
                     BackgroundId = request.backgroundId,
                     DisplayAchievementIds = request.displayAchievementIds == null ? null : JsonSerializer.Deserialize<int[]>(request.displayAchievementIds),
                     DisplayCharacterIds = request.displayCharacterIds == null ? null : JsonSerializer.Deserialize<long[]>(request.displayCharacterIds),
-                    Signature = request.signature
+                    Signature = request.signature, Name = request.name
                 };
             }
             catch (JsonException)
@@ -82,7 +82,13 @@ namespace Game.Entries.Modules
                 return new ResUpdatePlayerBasicInfo { status = (int)Respones.InvalidParams, errorMessage = "Invalid profile JSON." };
             }
             if (!command.IsValid())
-                return new ResUpdatePlayerBasicInfo { status = (int)Respones.InvalidParams, errorMessage = "Invalid profile fields or values." };
+                return new ResUpdatePlayerBasicInfo
+                {
+                    status = (int)Respones.InvalidParams,
+                    errorMessage = command.Includes(ProfileField.Name)
+                        ? "请输入 1 至 128 个字符，并移除控制字符或游戏服不支持的字符。"
+                        : "Invalid profile fields or values."
+                };
             var result = GM_PlayerProfileMgr.Instance.UpdateBasicInfo(playerId, session.accountId, command);
             if (result.Status != PlayerProfileStatus.Success)
                 return new ResUpdatePlayerBasicInfo

@@ -38,9 +38,21 @@ namespace Game.Core.GM_PlayerProfile
                     var player = db.Ado.SqlQuerySingle<Player>("SELECT * FROM player WHERE id=@id AND accountId=@accountId FOR UPDATE",
                         new SugarParameter("@id", playerId), new SugarParameter("@accountId", accountId));
                     if (player == null) { db.Ado.RollbackTran(); return Result(PlayerProfileStatus.NotFound); }
-                    int affected = db.Updateable<Player>().SetColumns(p => p.avatarId == update.AvatarId.Value).Where(p => p.id == playerId && p.accountId == accountId).ExecuteCommand();
+                    var write = db.Updateable<Player>().Where(p => p.id == playerId && p.accountId == accountId);
+                    if (update.Includes(ProfileField.Name))
+                    {
+                        string name = update.Name.Trim();
+                        write.SetColumns(p => p.name == name);
+                        player.name = name;
+                    }
+                    else
+                    {
+                        int avatarId = update.AvatarId.Value;
+                        write.SetColumns(p => p.avatarId == avatarId);
+                        player.avatarId = avatarId;
+                    }
+                    int affected = write.ExecuteCommand();
                     if (affected < 0 || affected > 1) throw new InvalidOperationException("Unexpected player update count.");
-                    player.avatarId = update.AvatarId.Value;
                     db.Ado.CommitTran();
                     GM_AccountEntityMgr.Instance.ApplyCommittedPlayer(player);
                     return Success(player);
@@ -48,7 +60,7 @@ namespace Game.Core.GM_PlayerProfile
                 catch (Exception error)
                 {
                     try { db?.Ado.RollbackTran(); } catch (Exception rollback) { logger.Error(rollback, "Profile rollback failed."); }
-                    logger.Error(error, "Failed to update player avatar."); return Result(PlayerProfileStatus.Failed);
+                    logger.Error(error, "Failed to update player profile."); return Result(PlayerProfileStatus.Failed);
                 }
                 finally { db?.Dispose(); }
             }

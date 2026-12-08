@@ -4,7 +4,7 @@ using ProtoBuf;
 
 namespace Game.Datas.Messages
 {
-    public enum PlayerProfileField { Avatar = 1, AvatarFrame = 2, Title = 3, Background = 4, Achievements = 5, Characters = 6, Signature = 7 }
+    public enum PlayerProfileField { Avatar = 1, AvatarFrame = 2, Title = 3, Background = 4, Achievements = 5, Characters = 6, Signature = 7, Name = 8 }
 
     [ProtoContract]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetPlayerBasicInfoReq)]
@@ -50,6 +50,7 @@ namespace Game.Datas.Messages
         [ProtoMember(6)] public string displayAchievementIds;
         [ProtoMember(7)] public string displayCharacterIds;
         [ProtoMember(8)] public string signature;
+        [ProtoMember(9)] public string name;
     }
 
     [ProtoContract]

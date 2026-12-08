@@ -29,7 +29,7 @@ namespace Game.Core.GM_PlayerProfile
         public long[] DisplayCharacterIds { get; init; }
     }
 
-    public enum ProfileField { Avatar = 1, AvatarFrame = 2, Title = 3, Background = 4, Achievements = 5, Characters = 6, Signature = 7 }
+    public enum ProfileField { Avatar = 1, AvatarFrame = 2, Title = 3, Background = 4, Achievements = 5, Characters = 6, Signature = 7, Name = 8 }
 
     public sealed class PlayerProfileUpdate
     {
@@ -41,10 +41,25 @@ namespace Game.Core.GM_PlayerProfile
         public int[] DisplayAchievementIds { get; init; }
         public long[] DisplayCharacterIds { get; init; }
         public string Signature { get; init; }
+        public string Name { get; init; }
         public bool Includes(ProfileField field) => Fields?.Contains(field) == true;
+
         public bool IsValid()
         {
-            return Fields != null && Fields.Length == 1 && Fields[0] == ProfileField.Avatar && AvatarId.HasValue && AvatarId.Value >= 0;
+            if (Fields?.Length != 1) return false;
+            return Fields[0] switch
+            {
+                ProfileField.Avatar => AvatarId.HasValue && AvatarId.Value >= 0,
+                ProfileField.Name => ValidName(Name?.Trim()),
+                _ => false
+            };
+        }
+
+        private static bool ValidName(string value)
+        {
+            // The existing player.name column is VARCHAR(128) with MySQL's three-byte UTF-8 charset.
+            return !string.IsNullOrEmpty(value) && value.Length <= 128 &&
+                !value.Any(character => char.IsControl(character) || char.IsSurrogate(character));
         }
         public static bool ValidSlots(long[] ids, int count) => ids != null && ids.Length == count &&
             ids.All(x => x >= 0) && ids.Where(x => x != 0).Distinct().Count() == ids.Count(x => x != 0);
