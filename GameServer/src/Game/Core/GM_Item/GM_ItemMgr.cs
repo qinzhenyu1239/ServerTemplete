@@ -85,6 +85,61 @@ namespace Game.Core.GM_Item
                 itemId => stored.TryGetValue(itemId, out long value) ? value : 0);
         }
 
+        internal BaseSkinChangeStatus SetBaseSkin(long playerId, int targetItemId, int[] skinItemIds)
+        {
+            using var lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot)
+            {
+                using SqlSugarClient db = DBService.Instance.GetGameInstance();
+                try
+                {
+                    db.Ado.BeginTran();
+                    if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@id FOR UPDATE",
+                            new SugarParameter("@id", playerId)).Count != 1)
+                        throw new InvalidOperationException("Player not found.");
+
+                    if (targetItemId != 0 && ReadStoredItem(db, playerId, targetItemId)?.quantity is not > 0)
+                    {
+                        db.Ado.RollbackTran();
+                        return BaseSkinChangeStatus.NotOwned;
+                    }
+
+                    if (skinItemIds.Length != 0)
+                    {
+                        // The same player row lock serializes shop grants and skin changes.
+                        db.Updateable<Player_item>()
+                            .SetColumns(row => row.is_on_use == false)
+                            .Where(row => row.player_id == playerId && row.affix_id == null &&
+                                row.is_on_use && row.item_id != targetItemId && skinItemIds.Contains(row.item_id))
+                            .ExecuteCommand();
+                    }
+                    if (targetItemId != 0)
+                        db.Updateable<Player_item>()
+                            .SetColumns(row => row.is_on_use == true)
+                            .Where(row => row.player_id == playerId && row.affix_id == null &&
+                                row.item_id == targetItemId && row.quantity > 0 && !row.is_on_use)
+                            .ExecuteCommand();
+
+                    db.Ado.CommitTran();
+                    var used = GM_EntityMgr.Instance.Get(playerId)?.uItem.usedItemIds;
+                    if (used != null)
+                    {
+                        used.ExceptWith(skinItemIds);
+                        if (targetItemId != 0) used.Add(targetItemId);
+                    }
+                    return BaseSkinChangeStatus.Success;
+                }
+                catch (Exception exception)
+                {
+                    try { db.Ado.RollbackTran(); }
+                    catch (Exception rollbackException) { logger.Error(rollbackException); }
+                    InvalidateItemComponent(playerId);
+                    logger.Error(exception, $"Failed to set base skin for player {playerId}.");
+                    return BaseSkinChangeStatus.Failed;
+                }
+            }
+        }
+
         public long GetQuantity(long playerId, int itemId) =>
             GetQuantities(playerId, itemId)[itemId];
 

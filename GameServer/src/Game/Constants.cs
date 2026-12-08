@@ -278,6 +278,10 @@ namespace Game{
         eGetTrapLayoutRes = 187,
         eSaveTrapLayoutReq = 188,
         eSaveTrapLayoutRes = 189,
+        eSetBaseSkinReq = 190,
+        eSetBaseSkinRes = 191,
+        eSaveGuideProgressReq = 192,
+        eSaveGuideProgressRes = 193,
         
     }
 

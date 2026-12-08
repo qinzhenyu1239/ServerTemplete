@@ -195,6 +195,7 @@ CREATE TABLE IF NOT EXISTS `player` (
   `base_exp` bigint NOT NULL DEFAULT 0 COMMENT '当前基地等级内的剩余经验',
   `mainStage` int(11) NOT NULL DEFAULT '1' COMMENT '主线关卡章节编号',
   `resonanceLevel` int(11) NOT NULL DEFAULT '0' COMMENT '共鸣等级',
+  `last_completed_guide_step` int(11) NOT NULL DEFAULT '-1' COMMENT '最后完成的新手引导步骤ID，-1表示未开始',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
 

@@ -150,6 +150,36 @@ namespace Game.Entries.Modules
             return MapUseResponse(playerId, result);
         }
 
+        public ResSetBaseSkin HandlerSetBaseSkin(IdSession session, ReqSetBaseSkin request, long playerId)
+        {
+            if (!CanUseSession(session, playerId))
+                return new ResSetBaseSkin { status = (int)Respones.AccountIsNotLogin, errorMessage = "游戏会话尚未认证。" };
+            if (request == null || request.skinId < 1)
+                return new ResSetBaseSkin { status = (int)Respones.InvalidParams, errorMessage = "基地皮肤参数无效。" };
+
+            var skins = ExcelUtils.GetConfigDatas<Item>(nameof(Item))
+                .Where(item => item.type == 5 && int.TryParse(item.SkinID, out int skinId) && skinId > 1)
+                .ToArray();
+            int targetItemId = 0;
+            if (request.skinId != 1)
+            {
+                var matches = skins.Where(item => int.Parse(item.SkinID) == request.skinId).ToArray();
+                if (matches.Length != 1)
+                    return new ResSetBaseSkin { status = (int)Respones.InvalidParams, errorMessage = "基地皮肤配置无效。" };
+                targetItemId = matches[0].id;
+            }
+
+            BaseSkinChangeStatus status = GM_ItemMgr.Instance.SetBaseSkin(
+                playerId, targetItemId, skins.Select(item => item.id).ToArray());
+            if (status == BaseSkinChangeStatus.NotOwned)
+                return new ResSetBaseSkin { status = (int)Respones.EquipmentItemNotOwned, errorMessage = "尚未拥有该基地皮肤。" };
+            if (status != BaseSkinChangeStatus.Success)
+                return new ResSetBaseSkin { status = (int)Respones.SystemErr, errorMessage = "切换结果待确认，请刷新背包。" };
+
+            var inventory = MapInventoryResponse(GM_ItemMgr.Instance.GetAllItems(playerId));
+            return new ResSetBaseSkin { status = inventory.status, errorMessage = inventory.errorMessage, inventory = inventory };
+        }
+
         internal static ResGetPlayerItems MapInventoryResponse(ItemInventoryResult result)
         {
             if (result.Status != ItemInventoryStatus.Success)

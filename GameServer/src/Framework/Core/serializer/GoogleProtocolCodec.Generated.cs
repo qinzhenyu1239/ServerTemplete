@@ -144,6 +144,22 @@ namespace Framework.Core.Serializer
                 {
                     WriteResGetEquipmentSlots(output, value28);
                 }
+                else if (source is ReqSaveGuideProgress guideProgress0)
+                {
+                    WriteReqSaveGuideProgress(output, guideProgress0);
+                }
+                else if (source is ResSaveGuideProgress guideProgress1)
+                {
+                    WriteResSaveGuideProgress(output, guideProgress1);
+                }
+                else if (source is ReqSetBaseSkin setBaseSkin)
+                {
+                    WriteReqSetBaseSkin(output, setBaseSkin);
+                }
+                else if (source is ResSetBaseSkin baseSkinResult)
+                {
+                    WriteResSetBaseSkin(output, baseSkinResult);
+                }
                 else if (source is ReqSetEquipment value29)
                 {
                     WriteReqSetEquipment(output, value29);
@@ -650,6 +666,10 @@ namespace Framework.Core.Serializer
                 else if (messageType == typeof(ResGetEquipmentSlots)) message = ReadResGetEquipmentSlots(input);
                 else if (messageType == typeof(ReqSetEquipment)) message = ReadReqSetEquipment(input);
                 else if (messageType == typeof(ResSetEquipment)) message = ReadResSetEquipment(input);
+                else if (messageType == typeof(ReqSaveGuideProgress)) message = ReadReqSaveGuideProgress(input);
+                else if (messageType == typeof(ResSaveGuideProgress)) message = ReadResSaveGuideProgress(input);
+                else if (messageType == typeof(ReqSetBaseSkin)) message = ReadReqSetBaseSkin(input);
+                else if (messageType == typeof(ResSetBaseSkin)) message = ReadResSetBaseSkin(input);
                 else if (messageType == typeof(ReqDecomposeEquipment)) message = ReadReqDecomposeEquipment(input);
                 else if (messageType == typeof(ResDecomposeEquipment)) message = ReadResDecomposeEquipment(input);
                 else if (messageType == typeof(ReqStartSkill)) message = ReadReqStartSkill(input);
@@ -1490,6 +1510,8 @@ namespace Framework.Core.Serializer
                 output.WriteTag(5, WireFormat.WireType.LengthDelimited);
                 output.WriteString(message.signInBusinessDate);
             }
+            output.WriteTag(6, WireFormat.WireType.Varint);
+            output.WriteInt32(message.lastCompletedGuideStep);
         }
 
         private static ResGameAuthenticate ReadResGameAuthenticate(CodedInputStream input)
@@ -1514,6 +1536,9 @@ namespace Framework.Core.Serializer
                         break;
                     case 5:
                         message.signInBusinessDate = input.ReadString();
+                        break;
+                    case 6:
+                        message.lastCompletedGuideStep = input.ReadInt32();
                         break;
                     default:
                         input.SkipLastField();
@@ -4809,6 +4834,128 @@ namespace Framework.Core.Serializer
                 size += CodedOutputStream.ComputeTagSize(2) + CodedOutputStream.ComputeLengthSize(childSize) + childSize;
             }
             return size;
+        }
+
+        private static void WriteReqSaveGuideProgress(CodedOutputStream output, ReqSaveGuideProgress message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.lastCompletedStep);
+            if (message.operationId != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+        }
+
+        private static ReqSaveGuideProgress ReadReqSaveGuideProgress(CodedInputStream input)
+        {
+            var message = new ReqSaveGuideProgress();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.lastCompletedStep = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.operationId = input.ReadString();
+                        break;
+                    default: input.SkipLastField(); break;
+                }
+            }
+            return message;
+        }
+
+        private static void WriteResSaveGuideProgress(CodedOutputStream output, ResSaveGuideProgress message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            if (message.operationId != null)
+            {
+                output.WriteTag(3, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.operationId);
+            }
+            output.WriteTag(4, WireFormat.WireType.Varint);
+            output.WriteInt32(message.lastCompletedStep);
+        }
+
+        private static ResSaveGuideProgress ReadResSaveGuideProgress(CodedInputStream input)
+        {
+            var message = new ResSaveGuideProgress();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1:
+                        message.status = input.ReadInt32();
+                        break;
+                    case 2:
+                        message.errorMessage = input.ReadString();
+                        break;
+                    case 3:
+                        message.operationId = input.ReadString();
+                        break;
+                    case 4:
+                        message.lastCompletedStep = input.ReadInt32();
+                        break;
+                    default: input.SkipLastField(); break;
+                }
+            }
+            return message;
+        }
+
+        private static void WriteReqSetBaseSkin(CodedOutputStream output, ReqSetBaseSkin message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.skinId);
+        }
+
+        private static ReqSetBaseSkin ReadReqSetBaseSkin(CodedInputStream input)
+        {
+            var message = new ReqSetBaseSkin();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                if (WireFormat.GetTagFieldNumber(tag) == 1) message.skinId = input.ReadInt32();
+                else input.SkipLastField();
+            }
+            return message;
+        }
+
+        private static void WriteResSetBaseSkin(CodedOutputStream output, ResSetBaseSkin message)
+        {
+            output.WriteTag(1, WireFormat.WireType.Varint);
+            output.WriteInt32(message.status);
+            if (message.errorMessage != null)
+            {
+                output.WriteTag(2, WireFormat.WireType.LengthDelimited);
+                output.WriteString(message.errorMessage);
+            }
+            WriteMessage(output, 3, message.inventory, WriteResGetPlayerItems, ComputeSizeResGetPlayerItems);
+        }
+
+        private static ResSetBaseSkin ReadResSetBaseSkin(CodedInputStream input)
+        {
+            var message = new ResSetBaseSkin();
+            uint tag;
+            while ((tag = input.ReadTag()) != 0)
+            {
+                switch (WireFormat.GetTagFieldNumber(tag))
+                {
+                    case 1: message.status = input.ReadInt32(); break;
+                    case 2: message.errorMessage = input.ReadString(); break;
+                    case 3: message.inventory = ReadMessage(input, ReadResGetPlayerItems); break;
+                    default: input.SkipLastField(); break;
+                }
+            }
+            return message;
         }
 
         private static void WritePlayerItemMessage(CodedOutputStream output, PlayerItemMessage message)

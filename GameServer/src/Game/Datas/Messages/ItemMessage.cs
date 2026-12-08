@@ -35,6 +35,22 @@ namespace Game.Datas.Messages
         [ProtoMember(2)] public ResGetPlayerItems inventory;
     }
     [ProtoContract]
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eSetBaseSkinReq)]
+    public sealed class ReqSetBaseSkin : Message
+    {
+        [ProtoMember(1)] public int skinId;
+    }
+
+    [ProtoContract]
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eSetBaseSkinRes)]
+    public sealed class ResSetBaseSkin : Message
+    {
+        [ProtoMember(1)] public int status;
+        [ProtoMember(2)] public string errorMessage;
+        [ProtoMember(3)] public ResGetPlayerItems inventory;
+    }
+
+    [ProtoContract]
     public sealed class PlayerItemMessage
     {
         [ProtoMember(1)] public int itemId;

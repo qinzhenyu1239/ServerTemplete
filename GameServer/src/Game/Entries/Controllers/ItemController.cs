@@ -12,6 +12,10 @@ namespace Game.Entries.Controllers
         public object DoUseItem(IdSession session, ReqUseItem request, long playerId) =>
             ItemModule.Instance.HandlerUse(session, request, playerId);
         [RequestMapping]
+        public object DoSetBaseSkin(IdSession session, ReqSetBaseSkin request, long playerId) =>
+            ItemModule.Instance.HandlerSetBaseSkin(session, request, playerId);
+
+        [RequestMapping]
         public object DoGetPlayerItems(
             IdSession session, ReqGetPlayerItems request, long playerId) =>
             ItemModule.Instance.HandlerGetAll(session, request, playerId);

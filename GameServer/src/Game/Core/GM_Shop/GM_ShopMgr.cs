@@ -144,6 +144,19 @@ namespace Game.Core.GM_Shop
                     product.LifetimeLimit > 0 && command.PurchaseCount > product.LifetimeLimit - lifetimeCount)
                     return CompleteFailure(ShopStatus.LimitReached);
 
+                if (product.ShopType == 4)
+                {
+                    foreach (var reward in product.Rewards)
+                    {
+                        if (Framework.Core.Utils.ExcelUtils.GetConfigData<Game.Datas.Excels.Item>(reward.ItemId.ToString())
+                            is not Game.Datas.Excels.Item { type: 5 }) continue;
+                        if (GM_ItemMgr.Instance.ReadStoredItem(db, command.PlayerId, reward.ItemId)?.quantity > 0)
+                            return CompleteFailure(ShopStatus.LimitReached);
+                        if (reward.Quantity != 1 || command.PurchaseCount != 1)
+                            return CompleteFailure(ShopStatus.ConfigError);
+                    }
+                }
+
                 var balances = new Dictionary<int, long>();
                 long totalCost = 0;
                 if (product.PayType == 3 || product.PayType == 4)

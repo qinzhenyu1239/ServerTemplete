@@ -2,6 +2,7 @@ using Framework.Core.Net;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Auth;
 using Game.Core.GM_SignIn;
+using Game.Core.GM_GuideProgress;
 using Game.Datas.DBEntities;
 using Game.Datas.Messages;
 using System;
@@ -107,6 +108,7 @@ namespace Game.Entries.Modules
 
             response.status = (int)Respones.OK;
             response.accountId = result.AccountId;
+            response.lastCompletedGuideStep = GM_GuideProgressMgr.Instance.Read(player.id);
             response.autoSignedNow = signIn.Created;
             response.signInBusinessDate = signIn.BusinessDate.ToString("yyyy-MM-dd");
             return response;

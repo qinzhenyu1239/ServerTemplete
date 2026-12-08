@@ -4,6 +4,8 @@ using Game.Core.GM_Gem;
 
 namespace Game.Core.GM_Item
 {
+    internal enum BaseSkinChangeStatus { Success, NotOwned, Failed }
+
     public enum ItemInventoryStatus
     {
         Success,

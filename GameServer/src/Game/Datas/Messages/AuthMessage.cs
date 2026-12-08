@@ -1,4 +1,4 @@
-﻿using Framework.Core.Serializer;
+using Framework.Core.Serializer;
 using Framework.Core.Utils;
 using ProtoBuf;
 
@@ -231,6 +231,9 @@ namespace Game.Datas.Messages
 
         [ProtoMember(5)]
         public string signInBusinessDate;
+
+        [ProtoMember(6)]
+        public int lastCompletedGuideStep = -1;
     }
 
     [ProtoContract]
