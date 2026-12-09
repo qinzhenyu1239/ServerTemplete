@@ -5,7 +5,15 @@ description: Apply database schema changes in CSharpGameServer, regenerate DbEnt
 
 # Database Schema Sync
 
-Treat the live local MySQL schema and migrations as the source of truth. `GameServer/src/Game/Datas/DbEntities` is generated output.
+`sql/zombie_game.sql` defines the current game schema. The local MySQL schema produces `GameServer/src/Game/Datas/DbEntities`, which is generated output.
+
+## Canonical game SQL
+
+A successful run of `sql/zombie_game.sql` by itself must bring the selected database to the current schema, both on an empty database and when the tables already exist. Repeated runs must be safe.
+
+- For every schema change, update the canonical `CREATE TABLE` definition and include the matching conditional `ALTER TABLE` or other forward upgrade in `zombie_game.sql` itself. `CREATE TABLE IF NOT EXISTS` only handles missing tables. Inspect the existing definition through `information_schema` when needed so a column, index, or constraint with an outdated definition is upgraded even if its name already exists.
+- Keep the equivalent idempotent migration under `sql/migrations/` for incremental deployments. Preserve existing player rows and values when upgrading. Use an explicit backfill or conversion when needed, and keep destructive schema changes within the authorized scope.
+- Test the script against an empty schema and a representative prior schema with data, then rerun it against the updated schema. Compare the resulting definitions of affected tables and verify retained data. If upgrading a particular prior schema needs extra work, add it to the canonical script before considering the schema change complete.
 
 ## Required workflow
 

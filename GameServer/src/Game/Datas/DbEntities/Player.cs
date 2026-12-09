@@ -83,5 +83,12 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public int resonanceLevel {get;set;}
 
+           /// <summary>
+           /// Desc:最后完成的新手引导步骤ID，-1表示未开始
+           /// Default:-1
+           /// Nullable:False
+           /// </summary>           
+           public int last_completed_guide_step {get;set;}
+
     }
 }

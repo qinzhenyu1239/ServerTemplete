@@ -560,7 +560,8 @@ namespace Game.Core.EntityMgr
         {
             id = IdGenerator.GetNextId(), accountId = accountId, name = command.Name,
             avatarId = 0, createTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds(), status = 0,
-            baseLevel = 1, mainStage = 1, resonanceLevel = 0
+            baseLevel = 1, mainStage = 1, resonanceLevel = 0,
+            last_completed_guide_step = -1
         };
 
         private static IReadOnlyList<InitialPlayerItem> LoadInitialPlayerItems()

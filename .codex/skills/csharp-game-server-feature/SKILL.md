@@ -11,7 +11,7 @@ Before designing or editing, read [references/architecture.md](references/archit
 
 ## Database schema change rule
 
-For every persisted database schema change—including adding, removing, renaming, or changing a column, table, index, or constraint—**edit `sql/zombie_game.sql` first**. Treat it as the canonical complete schema, and update its `CREATE TABLE` definition before changing entity classes, migrations, or other SQL files.
+For every persisted database schema change—including adding, removing, renaming, or changing a column, table, index, or constraint—**edit `sql/zombie_game.sql` first**. Update the `CREATE TABLE` definition and include the matching idempotent upgrade SQL in the same file. Running `zombie_game.sql` alone must converge to the current schema on both fresh and existing databases. Follow the canonical SQL and verification rules in [database-schema-sync](../database-schema-sync/SKILL.md).
 
 After updating the canonical schema:
 
