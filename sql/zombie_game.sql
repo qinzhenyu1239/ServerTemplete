@@ -83,11 +83,25 @@ CREATE TABLE IF NOT EXISTS `loginbonues` (
 CREATE TABLE IF NOT EXISTS `playerreddot` (
   `playerId` bigint NOT NULL COMMENT '玩家ID',
   `nodeId` int NOT NULL COMMENT '红点叶子节点ID',
+  `instanceId` bigint NOT NULL DEFAULT 0 COMMENT '实例ID，0表示汇总，邮件使用邮件ID',
   `isActive` tinyint NOT NULL DEFAULT 0 COMMENT '0隐藏，1显示',
   `seenVersion` bigint NOT NULL DEFAULT 0 COMMENT '已查看提示版本',
   `updateTime` bigint NOT NULL DEFAULT 0 COMMENT '更新时间，Unix秒',
-  PRIMARY KEY (`playerId`,`nodeId`)
+  PRIMARY KEY (`playerId`,`nodeId`,`instanceId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家红点状态';
+
+-- Upgrade playerreddot in an existing schema.
+SET @playerreddot_instance_ddl = IF(
+  EXISTS (
+    SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'playerreddot' AND COLUMN_NAME = 'instanceId'
+  ),
+  'SELECT 1',
+  'ALTER TABLE `playerreddot` ADD COLUMN `instanceId` bigint NOT NULL DEFAULT 0 COMMENT ''实例ID，0表示汇总，邮件使用邮件ID'' AFTER `nodeId`, DROP PRIMARY KEY, ADD PRIMARY KEY (`playerId`,`nodeId`,`instanceId`)'
+);
+PREPARE playerreddot_instance_stmt FROM @playerreddot_instance_ddl;
+EXECUTE playerreddot_instance_stmt;
+DEALLOCATE PREPARE playerreddot_instance_stmt;
 
 
 -- 导出  表 zombie_game.mailmessage 结构

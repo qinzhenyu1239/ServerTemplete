@@ -27,6 +27,17 @@ namespace Game.Core.GM_Item
                 ? SettleActivityPointLocked(db, playerId, itemId, cycle, settlementUtc).Quantity
                 : LockRewardQuantities(db, playerId, new[] { itemId })[itemId];
 
+        internal long ReadEffectiveActivityPoints(SqlSugarClient db, long playerId, int itemId, DateTime utc)
+        {
+            var row = ReadStoredItem(db, playerId, itemId);
+            if (row == null) return 0;
+            if (activityPointCycles.TryGetValue(itemId, out int cycle) && row.stamina_settled_at.HasValue &&
+                DateTime.SpecifyKind(row.stamina_settled_at.Value, DateTimeKind.Utc) <
+                    DateTimeOffset.FromUnixTimeSeconds(TaskConfiguration.CycleStart(cycle, utc)).UtcDateTime)
+                return 0;
+            return checked((long)row.quantity);
+        }
+
         private (long Quantity, long Cycle) SettleActivityPointLocked(
             SqlSugarClient db, long playerId, int itemId, int cycle, DateTime? settlementUtc = null)
         {

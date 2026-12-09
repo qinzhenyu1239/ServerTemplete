@@ -46,11 +46,21 @@ namespace Game.Core.GM_Task
         internal IReadOnlyList<TaskDefinition> Tasks { get; init; }
         internal IReadOnlyList<TaskActivityDefinition> Activities { get; init; }
 
-        internal static TaskConfiguration Load() => Build(
-            ExcelUtils.GetConfigDatas<Activity>("Activity"),
-            ExcelUtils.GetConfigDatas<Activity_Data>("Activity_Data"),
-            ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral"),
-            ExcelUtils.GetConfigDatas<Mission>("Mission"));
+        internal IReadOnlyDictionary<int, int> AchievementGroups { get; private set; } = new Dictionary<int, int>();
+
+        internal static TaskConfiguration Load()
+        {
+            var config = Build(
+                ExcelUtils.GetConfigDatas<Activity>("Activity"),
+                ExcelUtils.GetConfigDatas<Activity_Data>("Activity_Data"),
+                ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral"),
+                ExcelUtils.GetConfigDatas<Mission>("Mission"));
+            config.AchievementGroups = ExcelUtils.GetConfigDatas<AchievementConfig>(null)
+                .Where(row => row.Achievement_Type?.Trim() is "1" or "2")
+                .SelectMany(row => Split(row.Task, ',').Select(id => (Id: Number(id), Group: Number(row.Achievement_Type))))
+                .Distinct().ToDictionary(row => row.Id, row => row.Group);
+            return config;
+        }
 
         internal static TaskConfiguration Build(IReadOnlyCollection<Activity> activityRows,
             IReadOnlyCollection<Activity_Data> dataRows, IReadOnlyCollection<SevenIntegral> rewardRows,

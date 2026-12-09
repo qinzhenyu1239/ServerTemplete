@@ -40,6 +40,7 @@ public sealed class RedDotMySqlTests
             while (current != null && !File.Exists(Path.Combine(current.FullName, "sql/zombie_game.sql"))) current = current.Parent;
             string migration = await File.ReadAllTextAsync(Path.Combine(current.FullName, "sql/migrations/20261023_001_reddot.sql"));
             await Execute(db, migration); await Execute(db, migration);
+            await Execute(db, await File.ReadAllTextAsync(Path.Combine(current.FullName, "sql/migrations/20261209_001_playerreddot_instance.sql")));
             // The generic migration must not require a mail table.
             Assert.Equal(0, await Scalar(db, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='mailmessage'"));
             await Execute(db, $"INSERT INTO player(id) VALUES({playerId}); INSERT INTO testcondition VALUES({playerId},0)");
@@ -68,7 +69,7 @@ public sealed class RedDotMySqlTests
             Assert.Equal(0, evaluations);
             Assert.Equal(0, await Scalar(db, "SELECT COUNT(*) FROM playerreddot"));
             // Even when the DB rejects writes, initialization may load and return existing records unchanged.
-            await Execute(db, $"INSERT INTO playerreddot VALUES({playerId},3001,0,3,123)");
+            await Execute(db, $"INSERT INTO playerreddot(playerId,nodeId,isActive,seenVersion,updateTime) VALUES({playerId},3001,0,3,123)");
             await Execute(db, "CREATE TRIGGER reject_init_insert BEFORE INSERT ON playerreddot FOR EACH ROW " +
                 "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='initialization must not insert'");
             await Execute(db, "CREATE TRIGGER reject_init_update BEFORE UPDATE ON playerreddot FOR EACH ROW " +

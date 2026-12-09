@@ -149,7 +149,7 @@ namespace Game.Core.GM_RedDot
         }
 
         private Dictionary<int, Playerreddot> ReadPersisted(SqlSugarClient db, long playerId) =>
-            db.Queryable<Playerreddot>().Where(r => r.playerId == playerId).ToList()
+            db.Queryable<Playerreddot>().Where(r => r.playerId == playerId && r.instanceId == 0).ToList()
                 .Where(r => Catalog.ById.TryGetValue(r.nodeId, out var n) && n.clearType != 0 && Catalog.IsEnabled(r.nodeId))
                 .ToDictionary(r => r.nodeId);
 

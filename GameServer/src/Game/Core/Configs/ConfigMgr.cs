@@ -1,4 +1,4 @@
-﻿using Framework.Core.Utils;
+using Framework.Core.Utils;
 using Game.Datas.Excels;
 using System;
 using System.Collections.Generic;
@@ -34,6 +34,7 @@ namespace Game.Core.Configs
             ExcelUtils.ReadConfigData<GachaPoolRewardConfig>();
             ExcelUtils.ReadConfigData<Item>();
             ExcelUtils.ReadConfigData<Mission>();
+            ExcelUtils.ReadConfigData<AchievementConfig>();
             ExcelUtils.ReadConfigData<GemID>();
             ExcelUtils.ReadConfigData<Shop>();
             ExcelUtils.ReadConfigData<ChapterOverall>();

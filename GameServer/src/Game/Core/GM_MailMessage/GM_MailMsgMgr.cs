@@ -3,6 +3,7 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
+using Game.Core.GM_RedDot;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
@@ -18,8 +19,10 @@ namespace Game.Core.GM_MailMessage
     {
         public static GM_MailMsgMgr Instance { get; } = new();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
+        private const int UnreadRedDotNodeId = 1001;
         private int scanning;
         public int Capacity { get; private set; }
+        private const string MailRedDotActive = "(CASE WHEN m.mailType=1 THEN m.claimTime=0 ELSE m.readTime=0 END)";
         private const string ValidWhere = "toPlayerId=@pid AND deleteTime=0 AND (expireTime=0 OR expireTime>@now)";
 
         private GM_MailMsgMgr() { }
@@ -84,7 +87,9 @@ namespace Game.Core.GM_MailMessage
                         Cleanup(db, command.PlayerId, now, result, true);
                     }
                     FillSnapshot(db, command.PlayerId, result);
+                    bool redDotChanged = SyncUnreadRedDots(db, command.PlayerId, result);
                     db.Ado.CommitTran();
+                    if (redDotChanged) GM_RedDotMgr.Instance.PublishCommitted(command.PlayerId);
                     Synchronize(command.PlayerId, result);
                     return result;
                 }
@@ -95,6 +100,24 @@ namespace Game.Core.GM_MailMessage
         private MailResult ReadSummary(long playerId)
         {
             using var db = DBService.Instance.GetGameInstance();
+            if (!IsUnreadRedDotEnabled()) return ReadSummary(db, playerId);
+            MailResult result;
+            bool redDotChanged;
+            db.Ado.BeginTran();
+            try
+            {
+                LockPlayer(db, playerId);
+                result = ReadSummary(db, playerId);
+                redDotChanged = SyncUnreadRedDots(db, playerId, result);
+                db.Ado.CommitTran();
+            }
+            catch { db.Ado.RollbackTran(); throw; }
+            if (redDotChanged) GM_RedDotMgr.Instance.PublishCommitted(playerId);
+            return result;
+        }
+
+        private MailResult ReadSummary(SqlSugarClient db, long playerId)
+        {
             long now = Now();
             var result = db.Ado.SqlQuery<MailResult>(
                 "SELECT COUNT(*) AS Count, " +
@@ -144,10 +167,40 @@ namespace Game.Core.GM_MailMessage
                     else ClaimRewards(db, playerId, selected, now, result);
                 }
                 FillSnapshot(db, playerId, result);
+                bool redDotChanged = SyncUnreadRedDots(db, playerId, result);
                 db.Ado.CommitTran();
+                if (redDotChanged) GM_RedDotMgr.Instance.PublishCommitted(playerId);
                 return result;
             }
             catch { db.Ado.RollbackTran(); throw; }
+        }
+
+        private static bool IsUnreadRedDotEnabled() =>
+            GM_RedDotMgr.Instance.Catalog?.IsEnabled(UnreadRedDotNodeId) == true;
+
+        private static bool SyncUnreadRedDots(SqlSugarClient db, long playerId, MailResult mailbox)
+        {
+            if (!IsUnreadRedDotEnabled()) return false;
+
+            // The caller holds the player lock and the mail transaction.
+            var parameters = new { pid = playerId, nid = UnreadRedDotNodeId, now = mailbox.ServerTime };
+            db.Ado.ExecuteCommand(
+                "INSERT INTO playerreddot(playerId,nodeId,instanceId,isActive,seenVersion,updateTime) " +
+                "SELECT @pid,@nid,m.id," + MailRedDotActive + ",0,@now FROM mailmessage m " +
+                "LEFT JOIN playerreddot r ON r.playerId=@pid AND r.nodeId=@nid AND r.instanceId=m.id " +
+                "WHERE " + ValidWhere + " AND (r.instanceId IS NULL OR r.isActive<>" + MailRedDotActive + ") " +
+                "ON DUPLICATE KEY UPDATE isActive=" + MailRedDotActive + ",updateTime=@now", parameters);
+            db.Ado.ExecuteCommand(
+                "DELETE FROM playerreddot WHERE playerId=@pid AND nodeId=@nid AND instanceId<>0 " +
+                "AND NOT EXISTS (SELECT 1 FROM mailmessage WHERE id=playerreddot.instanceId AND " + ValidWhere + ")", parameters);
+
+            bool active = db.Queryable<Playerreddot>().Any(row =>
+                row.playerId == playerId && row.nodeId == UnreadRedDotNodeId && row.instanceId != 0 && row.isActive != 0);
+            var previous = db.Queryable<Playerreddot>().First(row =>
+                row.playerId == playerId && row.nodeId == UnreadRedDotNodeId && row.instanceId == 0);
+            if (previous != null && (previous.isActive != 0) == active) return false;
+            GM_RedDotMgr.Instance.WriteBusinessState(db, playerId, UnreadRedDotNodeId, active);
+            return true;
         }
 
         private void ClaimRewards(SqlSugarClient db, long playerId, Mailmessage[] mails, long now, MailResult result)

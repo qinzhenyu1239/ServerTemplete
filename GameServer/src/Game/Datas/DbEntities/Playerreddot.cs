@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Text;
 
@@ -26,6 +26,8 @@ namespace Game.Datas.DBEntities
            /// Nullable:False
            /// </summary>           
            public int nodeId {get;set;}
+
+           public long instanceId {get;set;}
 
            /// <summary>
            /// Desc:0隐藏，1显示

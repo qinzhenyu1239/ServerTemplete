@@ -120,6 +120,8 @@ public sealed class TaskConfigurationTests
         Assert.All(daily.Days.Keys.Concat(weekly.Days.Keys),
             id => Assert.Contains(configuration.Tasks, task => task.Id == id && task.Category == 5));
         Assert.Contains(configuration.Tasks, task => task.Id == 2001 && task.Type == 23);
+        Assert.Equal(1, configuration.AchievementGroups[10001]);
+        Assert.Contains(configuration.AchievementGroups, pair => pair.Value == 2);
     }
 
     private static T RoundTrip<T>(T message) where T : Message

@@ -16,7 +16,7 @@ using System.Text.Json;
 
 namespace Game.Core.GM_Task
 {
-    public sealed class GM_TaskMgr
+    public sealed partial class GM_TaskMgr
     {
         public static GM_TaskMgr Instance { get; } = new();
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
@@ -62,6 +62,7 @@ namespace Game.Core.GM_Task
                 if (progress == original) continue;
                 changed.Add(SaveProgress(db, playerId, scope, progress, utc));
             }
+            if (changed.Count > 0) SyncTaskRedDots(db, playerId, utc);
             return changed;
         }
 
@@ -83,6 +84,7 @@ namespace Game.Core.GM_Task
                         Tasks = ApplyReportedProgress(db, playerId, request.taskProgress)
                     };
                     changed = result.Tasks.Count > 0;
+                    if (changed) SyncTaskRedDots(db, playerId, DateTime.UtcNow);
                     GM_BattleMgr.Instance.Complete(db, playerId, request.operationId, 0,
                         (int)Respones.OK, result);
                     return result.ToMessage();
@@ -157,6 +159,7 @@ namespace Game.Core.GM_Task
         private List<TaskProgressState> GetTasksLocked(long playerId, int category)
         {
             DateTime now = DateTime.UtcNow;
+            ReconcileTaskRedDots(playerId, now);
             var active = GetActiveActivities(playerId, now);
             var scopes = ScopeTasks(active, now).ToArray();
             var state = GetTaskState(playerId, scopes, active);
@@ -170,6 +173,7 @@ namespace Game.Core.GM_Task
         private List<TaskActivityState> GetActivitiesLocked(long playerId, int activityType)
         {
             DateTime now = DateTime.UtcNow;
+            ReconcileTaskRedDots(playerId, now);
             var allActivities = GetActiveActivities(playerId, now);
             var active = allActivities.Where(value => activityType == 0 || value.Activity.Type == activityType).ToArray();
             if (active.Length == 0) return new();
@@ -240,6 +244,7 @@ namespace Game.Core.GM_Task
         {
             var entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity != null) entity.uTask = null;
+            PublishTaskRedDots(playerId);
         }
 
         internal ClaimResult ClaimTask(long playerId, ReqClaimTaskReward request) =>
@@ -309,6 +314,7 @@ namespace Game.Core.GM_Task
                             "INSERT INTO player_task_reward_claim(player_id,task_category,period_id,cycle_start_at,reward_kind,target_id,reward_snapshot_json,operation_id,claimed_at) " +
                             "VALUES(@playerId,@category,@period,@cycle,1,@rewardId,@snapshot,@operationId,@now)",
                             new { playerId, category, period, cycle, rewardId, snapshot, operationId, now });
+                    SyncTaskRedDots(db, playerId, now);
                     return new ClaimResult
                     {
                         Rewards = actual, Grant = grant, Changes = grant.Quantities.Select(value => new PlayerItemMessage

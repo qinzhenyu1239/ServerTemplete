@@ -195,6 +195,21 @@
       "worksheet": "Sheet1",
       "skipCommentRows": true,
       "outputCsv": "Monster.csv"
+    },
+    {
+      "enabled": true,
+      "name": "RedDotConfig",
+      "workbook": "RedDotConfig.xlsx",
+      "worksheet": "Sheet1",
+      "outputCsv": "RedDotConfig.csv"
+    },
+    {
+      "enabled": true,
+      "name": "AchievementConfig",
+      "workbook": "AchievementConfig.xlsx",
+      "worksheet": "Sheet1",
+      "useWorkbookSchema": true,
+      "outputCsv": "AchievementConfig.csv"
     }
   ]
 }
