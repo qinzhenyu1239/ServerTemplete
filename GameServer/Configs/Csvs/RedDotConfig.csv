@@ -17,3 +17,5 @@ id,name,parentId,clearType,enabled,tipVersion
 2015,特殊成就奖励可领取,2006,1,TRUE,0
 3000,活动入口,0,0,FALSE,0
 3001,新活动提示,3000,2,FALSE,1
+4000,图鉴入口,0,0,TRUE,0
+4001,图鉴新解锁,4000,1,TRUE,0

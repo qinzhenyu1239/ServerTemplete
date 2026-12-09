@@ -5,6 +5,8 @@ using Game.Core.EntityMgr;
 using Game.Core.GM_Chapter;
 using Game.Core.GM_Item;
 using Game.Core.GM_MonsterAtlas;
+using Game.Core.GM_RedDot;
+using Game.Datas.Messages;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
@@ -39,6 +41,10 @@ public sealed class ChapterBattleMySqlIntegrationTests
         FieldInfo chapterField = typeof(GM_ChapterMgr).GetField(
             "configuration", BindingFlags.Instance | BindingFlags.NonPublic);
         var previousChapter = (ChapterConfiguration)chapterField.GetValue(GM_ChapterMgr.Instance);
+        var redDot = GM_RedDotMgr.Instance;
+        var previousCatalog = redDot.Catalog;
+        var notificationField = typeof(GM_RedDotMgr).GetField("createNotification", BindingFlags.Instance | BindingFlags.NonPublic);
+        var previousNotification = (Func<RedDotSnapshot, Framework.Core.Serializer.Message>)notificationField.GetValue(redDot);
 
         bool playerAttached = false;
         try
@@ -82,6 +88,13 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 ExcelUtils.GetConfigDatas<Dropbase>(nameof(Dropbase)));
             GM_ItemMgr.Instance.ConfigureUse(items);
             MonsterAtlasModule.Instance.Init();
+            foreach (string file in new[] { "20261023_001_reddot.sql", "20261209_001_playerreddot_instance.sql" })
+                await Execute(db, await File.ReadAllTextAsync(Path.Combine(FindRoot(), "sql", "migrations", file)));
+            redDot.Configure(new RedDotCatalog(new[]
+            {
+                new RedDotConfig { id = 4000, name = "atlas", enabled = true },
+                new RedDotConfig { id = 4001, name = "new atlas", parentId = 4000, clearType = 1, enabled = true }
+            }), snapshot => new ResRedDotChanged { stateVersion = snapshot.StateVersion });
             Assert.Empty(GM_MonsterAtlasMgr.Instance.Get(910101).Entries);
             Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Init();
             GM_ChapterMgr.Instance.Configure(ChapterConfiguration.Build(
@@ -104,6 +117,13 @@ public sealed class ChapterBattleMySqlIntegrationTests
             string settleOperation = Guid.NewGuid().ToString("N");
             var encounters = new[] { new MonsterEncounter(1, 1), new MonsterEncounter(3, 7),
                 new MonsterEncounter(2, 8), new MonsterEncounter(52, 1) };
+            await Execute(db, "CREATE TRIGGER reject_atlas_dot BEFORE INSERT ON playerreddot FOR EACH ROW " +
+                "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='rollback atlas unlock'");
+            Assert.NotEqual((int)Respones.OK,
+                GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters).Status);
+            Assert.Equal(0, await Scalar(db, "SELECT COUNT(*) FROM player_monster_atlas"));
+            Assert.Equal(0, await Scalar(db, "SELECT COUNT(*) FROM playerreddot"));
+            await Execute(db, "DROP TRIGGER reject_atlas_dot");
             var replays = await Task.WhenAll(
                 Task.Run(() => GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters)),
                 Task.Run(() => GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters.Reverse().ToArray())));
@@ -125,6 +145,39 @@ public sealed class ChapterBattleMySqlIntegrationTests
             Assert.All(atlas, entry => Assert.True(entry.UnlockedAtUnix > 0));
             online.uMonsterAtlas = null;
             Assert.Equal(atlas, GM_MonsterAtlasMgr.Instance.Get(910101).Entries);
+            Assert.All(atlas, entry => Assert.True(entry.HasNew));
+            Assert.True(Assert.Single(redDot.Initialize(910101).States).IsActive);
+            Assert.Equal((int)Respones.InvalidParams, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 2));
+            Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 1));
+            Assert.True(Assert.Single(redDot.Initialize(910101).States).IsActive);
+            Assert.Equal(3, Assert.Single(GM_MonsterAtlasMgr.Instance.Get(910101).Entries.Where(entry => entry.HasNew)).AtlasId);
+            Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 1));
+            Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 3));
+            Assert.False(Assert.Single(redDot.Initialize(910101).States).IsActive);
+            GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters);
+            Assert.DoesNotContain(GM_MonsterAtlasMgr.Instance.Get(910101).Entries, entry => entry.HasNew);
+
+            // Tower uses the same unlock operation with its own spawn and stage scope.
+            var manager = GM_MonsterAtlasMgr.Instance;
+            using (var atlasTransaction = DBService.Instance.GetGameInstance())
+            {
+                atlasTransaction.Ado.BeginTran();
+                GM_RedDotMgr.LockPlayer(atlasTransaction, 910101);
+                var added = manager.UnlockLocked(atlasTransaction, 910101, 2, 2, 1, 7, 7,
+                    new[] { new MonsterEncounter(2, 1) }, DateTime.UtcNow);
+                Assert.Equal(new[] { 2 }, added);
+                atlasTransaction.Ado.CommitTran();
+                GM_MonsterAtlasMgr.InvalidateCommitted(910101, added);
+            }
+            Assert.Equal(2, Assert.Single(manager.Get(910101).Entries.Where(entry => entry.HasNew)).AtlasId);
+            Assert.True(Assert.Single(redDot.Initialize(910101).States).IsActive);
+            Assert.Equal((int)Respones.OK, manager.MarkViewed(910101, 2));
+            Assert.False(Assert.Single(redDot.Initialize(910101).States).IsActive);
+
+            // Records from before the red-dot rollout have no corresponding instance.
+            await Execute(db, "INSERT INTO player_monster_atlas(player_id,atlas_id,unlocked_at) VALUES(910101,99,UTC_TIMESTAMP(6))");
+            online.uMonsterAtlas = null;
+            Assert.False(Assert.Single(manager.Get(910101).Entries.Where(entry => entry.AtlasId == 99)).HasNew);
             long awardedExp = settled.Rewards.GetValueOrDefault(10004);
             Assert.True(awardedExp > 0);
             var baseProgress = Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Calculate(1, 0, awardedExp);
@@ -173,6 +226,7 @@ public sealed class ChapterBattleMySqlIntegrationTests
         finally
         {
             if (playerAttached) GM_EntityMgr.Instance.RemovePlayer(910101);
+            redDot.Configure(previousCatalog, previousNotification);
             connectionField.SetValue(DBService.Instance, previousConnection);
             GM_ItemMgr.Instance.ConfigureUse(previousItems);
             chapterField.SetValue(GM_ChapterMgr.Instance, previousChapter);

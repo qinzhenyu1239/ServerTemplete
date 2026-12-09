@@ -21,8 +21,7 @@ public sealed class MonsterAtlasModule
 
     public ResGetMonsterAtlas Get(IdSession session, ReqGetMonsterAtlas request, long playerId)
     {
-        if (playerId <= 0 || session?.playerId != playerId ||
-            !ReferenceEquals(GM_EntityMgr.Instance.Get(playerId)?.uPlayer.s, session))
+        if (!IsCurrentSession(session, playerId))
             return new() { status = (int)Respones.AccountIsNotLogin, errorMessage = "请先登录。" };
         if (request == null) return new() { status = (int)Respones.InvalidParams, errorMessage = "请求无效。" };
 
@@ -32,10 +31,33 @@ public sealed class MonsterAtlasModule
             status = result.Status,
             errorMessage = result.Status == (int)Respones.OK ? null : "读取怪物图鉴失败。",
             unlockedEntries = result.Entries.Select(row => new MonsterAtlasEntryMessage
-                { atlasId = row.AtlasId, unlockedAtUnix = row.UnlockedAtUnix }).ToList()
+                { atlasId = row.AtlasId, unlockedAtUnix = row.UnlockedAtUnix, hasNew = row.HasNew }).ToList()
         };
     }
-    
+
+    public ResMarkMonsterAtlasViewed MarkViewed(IdSession session, ReqMarkMonsterAtlasViewed request, long playerId)
+    {
+        if (!IsCurrentSession(session, playerId))
+            return new() { status = (int)Respones.AccountIsNotLogin, errorMessage = "请先登录。" };
+        if (request == null || request.atlasId <= 0)
+            return new() { status = (int)Respones.InvalidParams, errorMessage = "请求无效。" };
+
+        int status = GM_MonsterAtlasMgr.Instance.MarkViewed(playerId, request.atlasId);
+        return new()
+        {
+            status = status,
+            errorMessage = status switch
+            {
+                (int)Respones.OK => null,
+                (int)Respones.InvalidParams => "怪物尚未解锁。",
+                _ => "确认图鉴查看失败。"
+            }
+        };
+    }
+
+    private static bool IsCurrentSession(IdSession session, long playerId) =>
+        playerId > 0 && session?.playerId == playerId &&
+        ReferenceEquals(GM_EntityMgr.Instance.Get(playerId)?.uPlayer.s, session);
 
     internal static MonsterEncounter[] MapEncounters(IReadOnlyList<MonsterEncounterMessage> rows) =>
         rows == null || rows.Count > MonsterAtlasSettlement.MaxEncounters

@@ -282,6 +282,8 @@ namespace Game{
         eSetBaseSkinRes = 191,
         eSaveGuideProgressReq = 192,
         eSaveGuideProgressRes = 193,
+        eMarkMonsterAtlasViewedReq = 194,
+        eMarkMonsterAtlasViewedRes = 195,
         
     }
 

@@ -11,4 +11,8 @@ public sealed class MonsterAtlasController
     [RequestMapping]
     public object DoGetMonsterAtlas(IdSession session, ReqGetMonsterAtlas request, long playerId) =>
         MonsterAtlasModule.Instance.Get(session, request, playerId);
+
+    [RequestMapping]
+    public object DoMarkMonsterAtlasViewed(IdSession session, ReqMarkMonsterAtlasViewed request, long playerId) =>
+        MonsterAtlasModule.Instance.MarkViewed(session, request, playerId);
 }

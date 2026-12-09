@@ -6,7 +6,7 @@ using Game.Datas.Excels;
 namespace Game.Core.GM_MonsterAtlas;
 
 public readonly record struct MonsterEncounter(int MonsterId, int Wave);
-public sealed record MonsterAtlasEntry(int AtlasId, long UnlockedAtUnix);
+public sealed record MonsterAtlasEntry(int AtlasId, long UnlockedAtUnix, bool HasNew = false);
 public sealed record MonsterAtlasQueryResult(int Status, IReadOnlyList<MonsterAtlasEntry> Entries);
 
 internal sealed class MonsterAtlasConfiguration

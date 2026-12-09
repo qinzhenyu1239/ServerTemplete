@@ -42,8 +42,12 @@ public sealed class MonsterAtlasTests
             { newlyUnlockedAtlasIds = new() { 3 } }).newlyUnlockedAtlasIds));
         Assert.Equal(3, Assert.Single(RoundTrip(new ResSettleTowerBattle
             { newlyUnlockedAtlasIds = new() { 3 } }).newlyUnlockedAtlasIds));
-        Assert.Equal(123L, Assert.Single(RoundTrip(new ResGetMonsterAtlas
-            { status = 1, unlockedEntries = new() { new() { atlasId = 3, unlockedAtUnix = 123 } } }).unlockedEntries).unlockedAtUnix);
+        var entry = Assert.Single(RoundTrip(new ResGetMonsterAtlas
+            { status = 1, unlockedEntries = new() { new() { atlasId = 3, unlockedAtUnix = 123, hasNew = true } } }).unlockedEntries);
+        Assert.Equal(123L, entry.unlockedAtUnix);
+        Assert.True(entry.hasNew);
+        Assert.Equal(3, RoundTrip(new ReqMarkMonsterAtlasViewed { atlasId = 3 }).atlasId);
+        Assert.Equal(1, RoundTrip(new ResMarkMonsterAtlasViewed { status = 1 }).status);
     }
 
     private static T RoundTrip<T>(T source) where T : Message
