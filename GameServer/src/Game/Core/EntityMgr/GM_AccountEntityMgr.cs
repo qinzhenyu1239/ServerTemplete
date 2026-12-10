@@ -2,7 +2,6 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.GM_Auth;
 using Game.Core.GM_Gem;
-using Game.Debug;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
@@ -354,23 +353,26 @@ namespace Game.Core.EntityMgr
                     if (db.Insertable(player).ExecuteCommand() != 1)
                         throw new InvalidOperationException("Insert player failed.");
 
-                    foreach (InitialPlayerItem item in initialItems)
-                    {
-                        if (item.Definition.type == 7)
-                        {
-                            GM_GemMgr.Instance.CreateRandomGemsLocked(db, player.id, item.Definition, item.Quantity);
-                            continue;
-                        }
+                    GM_GemMgr.Instance.CreateRandomGemsLocked(db, player.id,
+                        initialItems.Where(item => item.Definition.type == 7)
+                            .Select(item => (item.Definition, item.Quantity)),
+                        readInstances: false);
 
+                    foreach (var batch in initialItems.Where(item => item.Definition.type != 7).Chunk(1000))
+                    {
+                        var parameters = new List<SugarParameter> { new SugarParameter("@playerId", player.id) };
+                        var values = new string[batch.Length];
+                        for (int index = 0; index < batch.Length; index++)
+                        {
+                            values[index] = $"(@playerId,@item{index},@quantity{index})";
+                            parameters.Add(new SugarParameter($"@item{index}", batch[index].Definition.id));
+                            parameters.Add(new SugarParameter($"@quantity{index}", batch[index].Quantity));
+                        }
                         int insertedItems = db.Ado.ExecuteCommand(
                             "INSERT INTO player_item (player_id, item_id, quantity) " +
-                            "VALUES (@playerId, @itemId, @quantity)",
-                            new SugarParameter("@playerId", player.id),
-                            new SugarParameter("@itemId", item.Definition.id),
-                            new SugarParameter("@quantity", item.Quantity));
-                        if (insertedItems != 1)
-                            throw new InvalidOperationException(
-                                $"Insert initial player item {item.Definition.id} failed.");
+                            "VALUES " + string.Join(",", values), parameters.ToArray());
+                        if (insertedItems != batch.Length)
+                            throw new InvalidOperationException("Failed to insert all initial player items.");
                     }
 
                     db.Ado.CommitTran();
@@ -393,8 +395,6 @@ namespace Game.Core.EntityMgr
                 player = AttachPlayer(player);
             }
 
-            // Only this branch created and committed a new character.
-            MailDebugTool.SendNewPlayerMails(player.id);
             return player;
         }
 

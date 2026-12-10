@@ -1,3 +1,4 @@
+using DotNetty.Transport.Channels.Embedded;
 using Framework.Core.Net;
 using Framework.Core.task;
 using Game.Datas.Messages;
@@ -9,6 +10,30 @@ namespace GameServerTests.Net;
 
 public sealed class MessageTaskExceptionTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AuthenticationChecksConnectionWhenTaskRuns(bool closeBeforeExecution)
+    {
+        var channel = new EmbeddedChannel();
+        var handler = new AuthenticationHandler();
+        var task = MessageTask.Create(1, handler, typeof(AuthenticationHandler).GetMethod(nameof(AuthenticationHandler.Handle)),
+            new object[] { new ReqGameAuthenticate() }, new IdSession { client = channel },
+            0, 1, requireActiveConnection: true);
+
+        try
+        {
+            if (closeBeforeExecution) await channel.CloseAsync();
+            task.DoAction();
+
+            Assert.Equal(!closeBeforeExecution, handler.WasCalled);
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
     [Theory]
     [InlineData("tcp")]
     [InlineData("http")]
@@ -59,5 +84,12 @@ public sealed class MessageTaskExceptionTests
         public object HandleTcp(ReqGameAuthenticate request) => throw new InvalidOperationException("Simulated business failure.");
         public object HandleHttp() => throw new InvalidOperationException("Simulated business failure.");
         public void HandleLogic() => throw new InvalidOperationException("Simulated business failure.");
+    }
+
+    public sealed class AuthenticationHandler
+    {
+        public bool WasCalled { get; private set; }
+
+        public void Handle(ReqGameAuthenticate request) => WasCalled = true;
     }
 }

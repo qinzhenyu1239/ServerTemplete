@@ -1,6 +1,9 @@
 using Framework.Core.Utils;
+using Game.Core.Db;
 using Game.Core.EntityMgr;
+using Game.Core.GM_Auth;
 using Game.Core.GM_Gem;
+using Game.Core.GM_Item;
 using Game.Datas.Excels;
 using Game.Entries.Modules;
 using GameServerTests.Gacha;
@@ -82,6 +85,67 @@ public sealed class GemManagerMySqlIntegrationTests
             });
             Assert.Equal(GemStatus.DuplicateEffect, duplicateEffect.Status);
 
+            long[] existingIds = await ReadIds(connection, playerId);
+            using (var db = DBService.Instance.GetGameInstance())
+            {
+                db.CurrentConnectionConfig.IsAutoCloseConnection = false;
+                db.Ado.BeginTran();
+                try
+                {
+                    db.Ado.ExecuteCommand("SET SESSION auto_increment_increment=3");
+                    db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE", new { playerId });
+                    var initialGem = (Item)ExcelUtils.GetConfigData<Item>("3001");
+                    Assert.Empty(GM_GemMgr.Instance.CreateRandomGemsLocked(db, playerId,
+                        new[] { (initialGem, 200L) }, readInstances: false));
+                    var grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId,
+                        new Dictionary<int, long> { [3001] = 5, [3007] = 2, [10001] = 10, [10092] = 20 });
+                    Assert.Equal(5, grant.Rewards[3001]);
+                    Assert.Equal(2, grant.Rewards[3007]);
+                    Assert.Equal(7, grant.Gems.Select(gem => gem.InstanceUid).Distinct().Count());
+                    Assert.All(grant.Gems, gem => Assert.True(gem.AffixId > 0));
+                    Assert.Equal(10, grant.Quantities[10001]);
+                    Assert.Equal(20, grant.Quantities[10092]);
+                    db.Ado.CommitTran();
+
+                    long[] newIds = (await ReadIds(connection, playerId)).Except(existingIds).ToArray();
+                    Assert.Equal(209, newIds.Length);
+                    Assert.Equal(newIds.TakeLast(7), grant.Gems.Select(gem => gem.InstanceUid));
+                    await using var ordinaryItems = new MySqlCommand(
+                        $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id IN (10001,10092) ORDER BY item_id", connection);
+                    await using var reader = await ordinaryItems.ExecuteReaderAsync();
+                    Assert.True(await reader.ReadAsync());
+                    Assert.Equal(10, reader.GetInt64(0));
+                    Assert.True(await reader.ReadAsync());
+                    Assert.Equal(20, reader.GetInt64(0));
+                    Assert.False(await reader.ReadAsync());
+                }
+                finally
+                {
+                    // Restore the change before this connection returns to the pool.
+                    db.Ado.ExecuteCommand("SET SESSION auto_increment_increment=DEFAULT");
+                }
+            }
+
+            const long newAccountId = 9000000000602;
+            var created = GM_AccountEntityMgr.Instance.GetOrCreatePlayer(newAccountId,
+                new PlayerCreationCommand { Job = 1, Name = "initial-inventory-test" });
+            Assert.NotNull(created);
+            try
+            {
+                var initialItems = ExcelUtils.GetConfigDatas<BaseInventory>(nameof(BaseInventory))
+                    .Where(row => ((Item)ExcelUtils.GetConfigData<Item>(row.ItemID)).type != 7)
+                    .ToDictionary(row => int.Parse(row.ItemID), row => long.Parse(row.ItemCount));
+                await using var command = new MySqlCommand(
+                    $"SELECT item_id,quantity FROM player_item WHERE player_id={created.id} AND affix_id IS NULL", connection);
+                await using var inventory = await command.ExecuteReaderAsync();
+                var stored = new Dictionary<int, long>();
+                while (await inventory.ReadAsync()) stored.Add(inventory.GetInt32(0), inventory.GetInt64(1));
+                Assert.Equal(initialItems.OrderBy(item => item.Key), stored.OrderBy(item => item.Key));
+            }
+            finally
+            {
+                await Cleanup(connection, created.id);
+            }
         }
         finally
         {
@@ -99,6 +163,7 @@ public sealed class GemManagerMySqlIntegrationTests
             GM_GemMgr.Instance.Configure(
                 ExcelUtils.GetConfigDatas<Item>(nameof(Item)),
                 ExcelUtils.GetConfigDatas<GemID>(nameof(GemID)));
+            ExcelUtils.GetConfigDatas<BaseInventory>(nameof(BaseInventory));
         }
         finally
         {

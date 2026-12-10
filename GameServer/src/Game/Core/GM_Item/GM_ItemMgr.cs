@@ -291,13 +291,7 @@ namespace Game.Core.GM_Item
             long playerId,
             StaminaRecoveryConfiguration configuration)
         {
-            int itemId = configuration.ItemId;
-            db.Ado.ExecuteCommand(
-                "INSERT IGNORE INTO player_item(player_id,item_id,quantity) VALUES(@pid,@id,0)",
-                new { pid = playerId, id = itemId });
-            Player_item row = db.Ado.SqlQuery<Player_item>(
-                "SELECT * FROM player_item WHERE player_id=@pid AND item_id=@id FOR UPDATE",
-                new { pid = playerId, id = itemId }).Single();
+            Player_item row = GetOrCreateRecoveryItemLocked(db, playerId, configuration.ItemId);
             DateTime nowUtc = db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single();
             StaminaSettlementResult result = StaminaRecoveryCalculator.Settle(
                 configuration,
@@ -308,20 +302,31 @@ namespace Game.Core.GM_Item
                 },
                 nowUtc);
 
-            if (db.Ado.ExecuteCommand(
-                "UPDATE player_item SET quantity=@quantity,stamina_settled_at=@settledAt " +
-                "WHERE player_id=@pid AND item_id=@id",
-                new
-                {
-                    quantity = result.Quantity,
-                    settledAt = result.SettledAtUtc,
-                    pid = playerId,
-                    id = itemId
-                }) < 0)
-            {
-                throw new InvalidOperationException("Failed to settle stamina recovery.");
-            }
+            if (checked((long)row.quantity) != result.Quantity || row.stamina_settled_at != result.SettledAtUtc)
+                SaveRecoveryItem(db, row.id, result.Quantity, result.SettledAtUtc);
             return result;
+        }
+
+        // The caller locks the player row before any recovery lookup or write.
+        private static Player_item GetOrCreateRecoveryItemLocked(SqlSugarClient db, long playerId, int itemId)
+        {
+            var key = new { playerId, itemId };
+            const string select = "SELECT * FROM player_item WHERE player_id=@playerId AND aggregate_item_id=@itemId";
+            var row = db.Ado.SqlQuery<Player_item>(select, key).SingleOrDefault();
+            if (row != null) return row;
+
+            db.Ado.ExecuteCommand(
+                "INSERT IGNORE INTO player_item(player_id,item_id,quantity) VALUES(@playerId,@itemId,0)", key);
+            // Use a current read after the insert in case the transaction already had an older snapshot.
+            return db.Ado.SqlQuery<Player_item>(select + " FOR UPDATE", key).Single();
+        }
+
+        private static void SaveRecoveryItem(SqlSugarClient db, ulong id, long quantity, DateTime? settledAt)
+        {
+            if (db.Ado.ExecuteCommand(
+                "UPDATE player_item SET quantity=@quantity,stamina_settled_at=@settledAt WHERE id=@id",
+                new { id, quantity, settledAt }) < 0)
+                throw new InvalidOperationException("Failed to persist item recovery.");
         }
 
         // Caller owns the transaction. Lock even missing rows before checking additions.
@@ -355,17 +360,36 @@ namespace Game.Core.GM_Item
         public ItemGrantResult GrantRewardsLocked(SqlSugarClient db, long playerId, IReadOnlyDictionary<int, long> additions, DateTime? settlementUtc = null)
         {
             var result = new ItemGrantResult();
+            var gemGrants = new List<(Item Item, long Quantity)>();
             int expanded = 0;
             foreach (var pair in additions.OrderBy(item => item.Key))
                 Grant(pair.Key, pair.Value, new HashSet<int>());
             if (result.Rewards.TryGetValue(Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId, out long exp))
                 Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.GrantExperienceLocked(db, playerId, exp);
-            foreach (var pair in result.Quantities.OrderBy(item => item.Key))
+            foreach (var batch in result.Quantities.OrderBy(item => item.Key).Chunk(1000))
             {
-                int affected = db.Ado.ExecuteCommand("UPDATE player_item SET quantity=@amount WHERE player_id=@pid AND item_id=@id",
-                    new { pid = playerId, id = pair.Key, amount = pair.Value });
+                var parameters = new List<SugarParameter> { new SugarParameter("@playerId", playerId) };
+                var itemIds = new string[batch.Length];
+                var quantities = new string[batch.Length];
+                for (int index = 0; index < batch.Length; index++)
+                {
+                    itemIds[index] = $"@item{index}";
+                    quantities[index] = $"WHEN @item{index} THEN @quantity{index}";
+                    parameters.Add(new SugarParameter(itemIds[index], batch[index].Key));
+                    parameters.Add(new SugarParameter($"@quantity{index}", batch[index].Value));
+                }
+                int affected = db.Ado.ExecuteCommand(
+                    "UPDATE player_item SET quantity=CASE item_id " + string.Join(" ", quantities) +
+                    " END WHERE player_id=@playerId AND item_id IN (" + string.Join(",", itemIds) + ")",
+                    parameters.ToArray());
                 // MySQL affected-row mode can report zero when an existing quantity is unchanged.
-                if (affected < 0 || affected > 1) throw new InvalidOperationException("Invalid item update count.");
+                if (affected < 0 || affected > batch.Length) throw new InvalidOperationException("Invalid item update count.");
+            }
+            if (gemGrants.Count > 0)
+            {
+                result.Gems.AddRange(GM_GemMgr.Instance.CreateRandomGemsLocked(db, playerId, gemGrants));
+                foreach (var gem in result.Gems)
+                    result.Rewards[gem.ItemId] = checked(result.Rewards.GetValueOrDefault(gem.ItemId) + 1);
             }
             return result;
 
@@ -382,11 +406,7 @@ namespace Game.Core.GM_Item
                 if (item.ItemMAX < 0) throw new ItemRewardConfigurationException($"Invalid ItemMAX for {id}.");
                 if (item.type == 7)
                 {
-                    IReadOnlyList<GemInstanceSnapshot> gems =
-                        GM_GemMgr.Instance.CreateRandomGemsLocked(db, playerId, item, amount);
-                    result.Gems.AddRange(gems);
-                    result.Rewards.TryGetValue(id, out long grantedGems);
-                    result.Rewards[id] = checked(grantedGems + gems.Count);
+                    gemGrants.Add((item, amount));
                     return;
                 }
                 if (!result.Quantities.TryGetValue(id, out long current))

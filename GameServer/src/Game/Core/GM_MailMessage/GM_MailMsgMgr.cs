@@ -19,10 +19,9 @@ namespace Game.Core.GM_MailMessage
     {
         public static GM_MailMsgMgr Instance { get; } = new();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private const int UnreadRedDotNodeId = 1001;
+        internal const int UnreadRedDotNodeId = 1001;
         private int scanning;
         public int Capacity { get; private set; }
-        private const string MailRedDotActive = "(CASE WHEN m.mailType=1 THEN m.claimTime=0 ELSE m.readTime=0 END)";
         private const string ValidWhere = "toPlayerId=@pid AND deleteTime=0 AND (expireTime=0 OR expireTime>@now)";
 
         private GM_MailMsgMgr() { }
@@ -87,7 +86,7 @@ namespace Game.Core.GM_MailMessage
                         Cleanup(db, command.PlayerId, now, result, true);
                     }
                     FillSnapshot(db, command.PlayerId, result);
-                    bool redDotChanged = SyncUnreadRedDots(db, command.PlayerId, result);
+                    bool redDotChanged = SyncChangedRedDots(db, command.PlayerId, result);
                     db.Ado.CommitTran();
                     if (redDotChanged) GM_RedDotMgr.Instance.PublishCommitted(command.PlayerId);
                     Synchronize(command.PlayerId, result);
@@ -108,7 +107,7 @@ namespace Game.Core.GM_MailMessage
             {
                 LockPlayer(db, playerId);
                 result = ReadSummary(db, playerId);
-                redDotChanged = SyncUnreadRedDots(db, playerId, result);
+                redDotChanged = ReconcileUnreadRedDots(db, playerId, ReadValid(db, playerId, result.ServerTime), result.ServerTime);
                 db.Ado.CommitTran();
             }
             catch { db.Ado.RollbackTran(); throw; }
@@ -138,7 +137,7 @@ namespace Game.Core.GM_MailMessage
                 var result = new MailResult { Status = MailStatus.Success, MailId = mailId };
                 long now = Now();
                 Cleanup(db, playerId, now, result, action == MailAction.List);
-                var mails = ReadValid(db, playerId, now, true);
+                var mails = ReadValid(db, playerId, now);
                 var target = mails.FirstOrDefault(m => m.id == mailId);
                 if (action is MailAction.Read or MailAction.Claim or MailAction.Delete && target == null)
                 {
@@ -167,7 +166,9 @@ namespace Game.Core.GM_MailMessage
                     else ClaimRewards(db, playerId, selected, now, result);
                 }
                 FillSnapshot(db, playerId, result);
-                bool redDotChanged = SyncUnreadRedDots(db, playerId, result);
+                bool redDotChanged = action == MailAction.List && IsUnreadRedDotEnabled()
+                    ? ReconcileUnreadRedDots(db, playerId, result.Items.Select(item => item.Mail), result.ServerTime)
+                    : SyncChangedRedDots(db, playerId, result);
                 db.Ado.CommitTran();
                 if (redDotChanged) GM_RedDotMgr.Instance.PublishCommitted(playerId);
                 return result;
@@ -178,30 +179,56 @@ namespace Game.Core.GM_MailMessage
         private static bool IsUnreadRedDotEnabled() =>
             GM_RedDotMgr.Instance.Catalog?.IsEnabled(UnreadRedDotNodeId) == true;
 
-        private static bool SyncUnreadRedDots(SqlSugarClient db, long playerId, MailResult mailbox)
+        private static bool SyncChangedRedDots(SqlSugarClient db, long playerId, MailResult mailbox)
         {
             if (!IsUnreadRedDotEnabled()) return false;
 
-            // The caller holds the player lock and the mail transaction.
-            var parameters = new { pid = playerId, nid = UnreadRedDotNodeId, now = mailbox.ServerTime };
+            var changedIds = mailbox.AddedIds.Concat(mailbox.ChangedIds).ToHashSet();
+            int affected = 0;
+            foreach (var item in mailbox.Items)
+                if (changedIds.Contains(item.Mail.id))
+                    affected += WriteUnreadRedDot(db, playerId, item.Mail, mailbox.ServerTime);
+
+            if (mailbox.DeletedIds.Count > 0)
+            {
+                var removedIds = mailbox.DeletedIds.ToArray();
+                var existing = db.Queryable<Playerreddot>()
+                    .Where(r => r.playerId == playerId && r.nodeId == UnreadRedDotNodeId && removedIds.Contains(r.instanceId))
+                    .Select(r => r.instanceId).ToList();
+                foreach (long id in existing)
+                    affected += DeleteUnreadRedDot(db, playerId, id);
+            }
+            return affected > 0;
+        }
+
+        private static bool ReconcileUnreadRedDots(SqlSugarClient db, long playerId, IEnumerable<Mailmessage> mails, long now)
+        {
+            // Summary and list repair older mailboxes. Read without locking missing keys in the red-dot index.
+            var existing = db.Queryable<Playerreddot>()
+                .Where(r => r.playerId == playerId && r.nodeId == UnreadRedDotNodeId && r.instanceId > 0)
+                .ToList().ToDictionary(r => r.instanceId, r => r.isActive != 0);
+            int affected = 0;
+            foreach (var mail in mails)
+                if (!existing.Remove(mail.id, out bool active) || active != HasUnreadRedDot(mail))
+                    affected += WriteUnreadRedDot(db, playerId, mail, now);
+            foreach (long id in existing.Keys)
+                affected += DeleteUnreadRedDot(db, playerId, id);
+            return affected > 0;
+        }
+
+        private static bool HasUnreadRedDot(Mailmessage mail) =>
+            mail.mailType == 1 ? mail.claimTime == 0 : mail.readTime == 0;
+
+        private static int WriteUnreadRedDot(SqlSugarClient db, long playerId, Mailmessage mail, long now) =>
             db.Ado.ExecuteCommand(
                 "INSERT INTO playerreddot(playerId,nodeId,instanceId,isActive,seenVersion,updateTime) " +
-                "SELECT @pid,@nid,m.id," + MailRedDotActive + ",0,@now FROM mailmessage m " +
-                "LEFT JOIN playerreddot r ON r.playerId=@pid AND r.nodeId=@nid AND r.instanceId=m.id " +
-                "WHERE " + ValidWhere + " AND (r.instanceId IS NULL OR r.isActive<>" + MailRedDotActive + ") " +
-                "ON DUPLICATE KEY UPDATE isActive=" + MailRedDotActive + ",updateTime=@now", parameters);
-            db.Ado.ExecuteCommand(
-                "DELETE FROM playerreddot WHERE playerId=@pid AND nodeId=@nid AND instanceId<>0 " +
-                "AND NOT EXISTS (SELECT 1 FROM mailmessage WHERE id=playerreddot.instanceId AND " + ValidWhere + ")", parameters);
+                "VALUES(@pid,@nid,@id,@active,0,@now) ON DUPLICATE KEY UPDATE " +
+                "updateTime=IF(isActive<>@active,@now,updateTime),isActive=@active",
+                new { pid = playerId, nid = UnreadRedDotNodeId, id = mail.id, active = HasUnreadRedDot(mail), now });
 
-            bool active = db.Queryable<Playerreddot>().Any(row =>
-                row.playerId == playerId && row.nodeId == UnreadRedDotNodeId && row.instanceId != 0 && row.isActive != 0);
-            var previous = db.Queryable<Playerreddot>().First(row =>
-                row.playerId == playerId && row.nodeId == UnreadRedDotNodeId && row.instanceId == 0);
-            if (previous != null && (previous.isActive != 0) == active) return false;
-            GM_RedDotMgr.Instance.WriteBusinessState(db, playerId, UnreadRedDotNodeId, active);
-            return true;
-        }
+        private static int DeleteUnreadRedDot(SqlSugarClient db, long playerId, long mailId) =>
+            db.Ado.ExecuteCommand("DELETE FROM playerreddot WHERE playerId=@pid AND nodeId=@nid AND instanceId=@id",
+                new { pid = playerId, nid = UnreadRedDotNodeId, id = mailId });
 
         private void ClaimRewards(SqlSugarClient db, long playerId, Mailmessage[] mails, long now, MailResult result)
         {
@@ -239,8 +266,9 @@ namespace Game.Core.GM_MailMessage
             if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@pid FOR UPDATE", new { pid = playerId }).Count != 1)
                 throw new InvalidOperationException("Player does not exist.");
         }
-        private static Mailmessage[] ReadValid(SqlSugarClient db, long playerId, long now, bool lockRows = false) => MailRules.Sort(
-            db.Ado.SqlQuery<Mailmessage>("SELECT * FROM mailmessage WHERE " + ValidWhere + (lockRows ? " FOR UPDATE" : ""),
+        // Mailbox writes already hold the owning player row lock for the whole transaction.
+        private static Mailmessage[] ReadValid(SqlSugarClient db, long playerId, long now) => MailRules.Sort(
+            db.Ado.SqlQuery<Mailmessage>("SELECT * FROM mailmessage WHERE " + ValidWhere,
                 new { pid = playerId, now }));
         private void FillSnapshot(SqlSugarClient db, long playerId, MailResult result)
         {
@@ -272,7 +300,7 @@ namespace Game.Core.GM_MailMessage
             foreach (var mail in db.Queryable<Mailmessage>().Where(m => m.toPlayerId == playerId && m.deleteTime == 0 &&
                 m.expireTime > 0 && m.expireTime <= now).ToList()) DeleteMail(db, mail, now, 2, result);
             if (capacity)
-                foreach (var mail in ReadValid(db, playerId, now, true).Skip(Capacity)) DeleteMail(db, mail, now, 3, result);
+                foreach (var mail in ReadValid(db, playerId, now).Skip(Capacity)) DeleteMail(db, mail, now, 3, result);
         }
         private static bool SameSend(SqlSugarClient db, Mailmessage m, MailSendCommand c)
         {

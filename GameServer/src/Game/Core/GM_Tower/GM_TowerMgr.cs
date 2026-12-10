@@ -405,9 +405,10 @@ namespace Game.Core.GM_Tower
                     db.Ado.BeginTran();
                     EnsureProgressRow(db, playerId, season.SeasonId);
                     progress = LockProgress(db, playerId, season.SeasonId);
+                    // The locked progress row serializes transition creation for this player and season.
                     transition = db.Ado.SqlQuery<Player_tower_season_transition>(
                         "SELECT * FROM player_tower_season_transition " +
-                        "WHERE player_id=@playerId AND target_season_id=@seasonId FOR UPDATE",
+                        "WHERE player_id=@playerId AND target_season_id=@seasonId",
                         new { playerId, seasonId = season.SeasonId }).SingleOrDefault();
                     if (transition == null)
                     {

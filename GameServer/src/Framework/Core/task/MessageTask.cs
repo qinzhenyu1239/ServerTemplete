@@ -19,12 +19,14 @@ namespace Framework.Core.task {
         private object[] @params;
         private long routeTag;
         private long requestId;
+        private bool requireActiveConnection;
 
 
 
         private static NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
-        public static MessageTask Create(long distributeKey, object handler, MethodInfo method, object[] @params, IdSession s, long routeTag, long requestId) {
+        public static MessageTask Create(long distributeKey, object handler, MethodInfo method, object[] @params, IdSession s,
+            long routeTag, long requestId, bool requireActiveConnection = false) {
             MessageTask t = new MessageTask();
             t.distributeKey = distributeKey;
 
@@ -34,11 +36,14 @@ namespace Framework.Core.task {
             t.session = s;
             t.routeTag = routeTag;
             t.requestId = requestId;
+            t.requireActiveConnection = requireActiveConnection;
 
             return t;
         }
 
         public override void DoAction() {
+            if (requireActiveConnection && session?.client?.Active != true) return;
+
             try
             {
                 object response = method.Invoke(handler, @params);

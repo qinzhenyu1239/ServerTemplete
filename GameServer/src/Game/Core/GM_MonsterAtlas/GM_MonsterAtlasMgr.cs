@@ -14,7 +14,7 @@ public sealed class GM_MonsterAtlasMgr
 {
     public static GM_MonsterAtlasMgr Instance { get; } = new();
     private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
-    private const int NewAtlasNodeId = 4001;
+    internal const int NewAtlasNodeId = 4001;
     private MonsterAtlasConfiguration configuration;
 
     internal void Configure(MonsterAtlasConfiguration value) => configuration = value;
@@ -80,7 +80,6 @@ public sealed class GM_MonsterAtlasMgr
                     "VALUES(@playerId,@nodeId,@atlasId,1,0,@now)",
                     new { playerId, nodeId = NewAtlasNodeId, atlasId, now = new DateTimeOffset(utcNow).ToUnixTimeSeconds() });
         }
-        if (added.Count > 0 && RedDotEnabled) WriteSummary(db, playerId, true);
         return added.ToArray();
     }
 
@@ -109,9 +108,6 @@ public sealed class GM_MonsterAtlasMgr
                         "UPDATE playerreddot SET isActive=0,updateTime=@now " +
                         "WHERE playerId=@playerId AND nodeId=@nodeId AND instanceId=@atlasId AND isActive<>0",
                         new { playerId, nodeId = NewAtlasNodeId, atlasId, now = DateTimeOffset.UtcNow.ToUnixTimeSeconds() }) : 0;
-                    if (changed > 0)
-                        WriteSummary(db, playerId, db.Queryable<Playerreddot>().Any(row => row.playerId == playerId &&
-                            row.nodeId == NewAtlasNodeId && row.instanceId > 0 && row.isActive != 0));
                     db.Ado.CommitTran();
                 }
                 catch
@@ -131,14 +127,6 @@ public sealed class GM_MonsterAtlasMgr
     }
 
     private static bool RedDotEnabled => GM_RedDotMgr.Instance.Catalog?.IsEnabled(NewAtlasNodeId) == true;
-
-    private static void WriteSummary(SqlSugarClient db, long playerId, bool active)
-    {
-        var previous = db.Queryable<Playerreddot>().First(row => row.playerId == playerId &&
-            row.nodeId == NewAtlasNodeId && row.instanceId == 0);
-        if (previous == null || (previous.isActive != 0) != active)
-            GM_RedDotMgr.Instance.WriteBusinessState(db, playerId, NewAtlasNodeId, active);
-    }
 
     internal static void InvalidateCommitted(long playerId, IReadOnlyList<int> added)
     {

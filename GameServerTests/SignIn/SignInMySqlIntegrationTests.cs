@@ -5,6 +5,7 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_SignIn;
+using Game.Datas.Excels;
 using GameServerTests.Gacha;
 using MySqlConnector;
 
@@ -58,17 +59,33 @@ public sealed class SignInMySqlIntegrationTests
 
             GachaMySqlTestEnvironment.InitializeServerServices(rootBuilder.ConnectionString);
             Configure(today);
+            ExcelUtils.GetConfigDatas<Item>(nameof(Item));
 
-            AutoSignInResult first = GM_SignInMgr.Instance.AutoSignIn(playerId);
-            AutoSignInResult repeated = GM_SignInMgr.Instance.AutoSignIn(playerId);
-            Assert.Equal(SignInStatus.Success, first.Status);
-            Assert.True(first.Created);
-            Assert.Equal(SignInStatus.Success, repeated.Status);
-            Assert.False(repeated.Created);
+            long[] newPlayers = Enumerable.Range(1, 24).Select(index => playerId + index).ToArray();
+            await Execute(db, "INSERT INTO player(id) VALUES " +
+                string.Join(",", newPlayers.Select(id => $"({id})")) + ";" +
+                "INSERT INTO player_item(player_id,item_id,quantity) VALUES " +
+                string.Join(",", newPlayers.Select(id => $"({id},10001,0)")));
+            var start = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var calls = newPlayers.Concat(new[] { playerId, playerId }).Select(async id =>
+            {
+                await start.Task;
+                return (PlayerId: id, Result: GM_SignInMgr.Instance.AutoSignIn(id));
+            }).ToArray();
+            start.SetResult(true);
+            var signIns = await Task.WhenAll(calls);
+            Assert.All(signIns, signIn => Assert.Equal(SignInStatus.Success, signIn.Result.Status));
+            Assert.Single(signIns.Where(signIn => signIn.PlayerId == playerId && signIn.Result.Created));
+            Assert.All(signIns.Where(signIn => signIn.PlayerId != playerId),
+                signIn => Assert.True(signIn.Result.Created));
             Assert.Equal(10, await Scalar(db,
                 $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10001"));
             Assert.Equal(1, await Scalar(db,
                 $"SELECT COUNT(*) FROM player_sign_in_record WHERE player_id={playerId} AND sign_date='{today:yyyy-MM-dd}'"));
+            Assert.Equal(newPlayers.Length, await Scalar(db,
+                $"SELECT COUNT(*) FROM player_sign_in_record WHERE player_id>{playerId} AND sign_date='{today:yyyy-MM-dd}'"));
+            Assert.Equal(newPlayers.Length, await Scalar(db,
+                $"SELECT COUNT(*) FROM player_item WHERE player_id>{playerId} AND item_id=10001 AND quantity=10"));
 
             string invalidId = Guid.NewGuid().ToString("N");
             var invalid = new MakeUpSignInCommand

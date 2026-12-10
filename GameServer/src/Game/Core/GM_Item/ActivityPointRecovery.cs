@@ -4,7 +4,6 @@ using System.Linq;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Task;
-using Game.Datas.DBEntities;
 using SqlSugar;
 
 namespace Game.Core.GM_Item
@@ -41,10 +40,7 @@ namespace Game.Core.GM_Item
         private (long Quantity, long Cycle) SettleActivityPointLocked(
             SqlSugarClient db, long playerId, int itemId, int cycle, DateTime? settlementUtc = null)
         {
-            LockRewardQuantities(db, playerId, new[] { itemId });
-            var row = db.Ado.SqlQuery<Player_item>(
-                "SELECT * FROM player_item WHERE player_id=@playerId AND item_id=@itemId AND affix_id IS NULL FOR UPDATE",
-                new { playerId, itemId }).Single();
+            var row = GetOrCreateRecoveryItemLocked(db, playerId, itemId);
             DateTime now = DateTime.SpecifyKind(settlementUtc ?? db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single(), DateTimeKind.Utc);
             long batch = TaskConfiguration.CycleStart(cycle, now);
             long quantity = checked((long)row.quantity);
@@ -53,9 +49,7 @@ namespace Game.Core.GM_Item
                 DateTime.SpecifyKind(row.stamina_settled_at.Value, DateTimeKind.Utc) <
                     DateTimeOffset.FromUnixTimeSeconds(batch).UtcDateTime)
                 quantity = 0;
-            db.Ado.ExecuteCommand(
-                "UPDATE player_item SET quantity=@quantity,stamina_settled_at=@now WHERE player_id=@playerId AND item_id=@itemId AND affix_id IS NULL",
-                new { quantity, now, playerId, itemId });
+            SaveRecoveryItem(db, row.id, quantity, now);
             return (quantity, batch);
         }
 

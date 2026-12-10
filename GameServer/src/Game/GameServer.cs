@@ -108,7 +108,7 @@ namespace Game
                                bool.Parse(ConfigurationManager.AppSettings["GatewayMode"]);
             bool isGateway = role == ServerRole.Gateway;
             if (gatewayMode && isGateway) GatewayMgr.Instance.Init();
-            TaskWorkerPool.Instance.Start(5);
+            TaskWorkerPool.Instance.Start(100);
         }
 
         private void GameLogicInit()

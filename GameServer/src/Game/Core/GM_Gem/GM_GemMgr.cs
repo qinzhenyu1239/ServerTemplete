@@ -141,27 +141,47 @@ namespace Game.Core.GM_Gem
         }
 
         public IReadOnlyList<GemInstanceSnapshot> CreateRandomGemsLocked(
-            SqlSugarClient db, long playerId, Item item, long amount)
+            SqlSugarClient db, long playerId, IEnumerable<(Item Item, long Quantity)> grants, bool readInstances = true)
         {
-            if (item == null || item.type != 7 || amount <= 0 || amount > 10000 ||
-                !affixPools.TryGetValue((item.EquipTypeNum, item.rarity), out GemAffixDefinition[] pool))
-                throw new GemConfigurationException("Invalid gem reward configuration.");
-            var result = new List<GemInstanceSnapshot>((int)amount);
-            for (long index = 0; index < amount; index++)
+            var gems = new List<(int ItemId, int AffixId)>();
+            foreach (var (item, quantity) in grants)
             {
-                GemAffixDefinition affix = pool[RandomNumberGenerator.GetInt32(pool.Length)];
-                db.Ado.ExecuteCommand(
-                    "INSERT INTO player_item(player_id,item_id,affix_id,quantity,is_on_use) VALUES(@playerId,@itemId,@affixId,1,0)",
-                    new { playerId, itemId = item.id, affixId = affix.AffixId });
-                long instanceUid = db.Ado.SqlQuery<long>("SELECT LAST_INSERT_ID()").Single();
-                result.Add(new GemInstanceSnapshot
+                if (item == null || item.type != 7 || quantity <= 0 || quantity > 10000 ||
+                    !affixPools.TryGetValue((item.EquipTypeNum, item.rarity), out GemAffixDefinition[] pool))
+                    throw new GemConfigurationException("Invalid gem reward configuration.");
+                for (long index = 0; index < quantity; index++)
+                    gems.Add((item.id, pool[RandomNumberGenerator.GetInt32(pool.Length)].AffixId));
+            }
+
+            var result = new List<GemInstanceSnapshot>(readInstances ? gems.Count : 0);
+            foreach (var batch in gems.Chunk(1000))
+            {
+                var parameters = new List<SugarParameter>(1 + batch.Length * 2)
                 {
-                    InstanceUid = instanceUid,
-                    ItemId = item.id,
-                    AffixId = affix.AffixId,
-                    EquipType = item.EquipTypeNum,
-                    Rarity = item.rarity
-                });
+                    new SugarParameter("@playerId", playerId)
+                };
+                var values = new string[batch.Length];
+                for (int index = 0; index < batch.Length; index++)
+                {
+                    values[index] = $"(@playerId,@item{index},@affix{index},1,0)";
+                    parameters.Add(new SugarParameter($"@item{index}", batch[index].ItemId));
+                    parameters.Add(new SugarParameter($"@affix{index}", batch[index].AffixId));
+                }
+                int inserted = db.Ado.ExecuteCommand(
+                    "INSERT INTO player_item(player_id,item_id,affix_id,quantity,is_on_use) VALUES " +
+                    string.Join(",", values), parameters.ToArray());
+                if (inserted != batch.Length)
+                    throw new InvalidOperationException("Failed to insert all gem instances.");
+                if (!readInstances) continue;
+
+                // The caller owns the player lock and transaction. Read the IDs MySQL assigned on this connection.
+                var rows = db.Ado.SqlQuery<Player_item>(
+                    "SELECT id,item_id,affix_id FROM player_item WHERE player_id=@playerId " +
+                    "AND id>=LAST_INSERT_ID() AND affix_id IS NOT NULL ORDER BY id", new { playerId });
+                if (rows.Count != batch.Length)
+                    throw new InvalidOperationException("Failed to read back all inserted gem instances.");
+                foreach (var row in rows)
+                    result.Add(CreateSnapshot(row, false));
             }
             return result;
         }

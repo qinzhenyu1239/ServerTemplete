@@ -146,12 +146,15 @@ public sealed class ChapterBattleMySqlIntegrationTests
             online.uMonsterAtlas = null;
             Assert.Equal(atlas, GM_MonsterAtlasMgr.Instance.Get(910101).Entries);
             Assert.All(atlas, entry => Assert.True(entry.HasNew));
+            Assert.Equal(0, await Scalar(db,
+                "SELECT COUNT(*) FROM playerreddot WHERE nodeId=4001 AND instanceId=0"));
             Assert.True(Assert.Single(redDot.Initialize(910101).States).IsActive);
             Assert.Equal((int)Respones.InvalidParams, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 2));
             Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 1));
             Assert.True(Assert.Single(redDot.Initialize(910101).States).IsActive);
             Assert.Equal(3, Assert.Single(GM_MonsterAtlasMgr.Instance.Get(910101).Entries.Where(entry => entry.HasNew)).AtlasId);
             Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 1));
+            await Execute(db, "INSERT INTO playerreddot(playerId,nodeId,instanceId,isActive) VALUES(910101,4001,0,1)");
             Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 3));
             Assert.False(Assert.Single(redDot.Initialize(910101).States).IsActive);
             GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters);

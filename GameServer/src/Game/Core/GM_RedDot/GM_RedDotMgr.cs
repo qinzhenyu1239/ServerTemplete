@@ -2,6 +2,8 @@ using Framework.Core.Concurrency;
 using Framework.Core.Serializer;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
+using Game.Core.GM_MailMessage;
+using Game.Core.GM_MonsterAtlas;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
 using SqlSugar;
@@ -58,13 +60,13 @@ namespace Game.Core.GM_RedDot
                 if (!component.IsLoaded || component.ConfigVersion != Catalog.Version)
                 {
                     using var db = DBService.Instance.GetGameInstance();
-                    component = ApplyCommitted(playerId, ReadPersisted(db, playerId), false);
+                    component = ApplyCommitted(playerId, ReadStates(db, playerId), false);
                 }
                 return component;
             }
             using var offlineDb = DBService.Instance.GetGameInstance();
             return new RedDotComponent { IsLoaded = true, ConfigVersion = Catalog.Version,
-                States = ReadPersisted(offlineDb, playerId) };
+                States = ReadStates(offlineDb, playerId) };
         }
 
         public RedDotSnapshot MarkViewed(long playerId, int nodeId, long version)
@@ -85,7 +87,7 @@ namespace Game.Core.GM_RedDot
                         "seenVersion=GREATEST(seenVersion,@seen),isActive=(seenVersion<@current),updateTime=@now",
                         new { pid = playerId, nid = nodeId, active = version < node.tipVersion,
                             seen = version, current = node.tipVersion, now = Now() });
-                    var states = ReadPersisted(db, playerId);
+                    var states = ReadStates(db, playerId);
                     db.Ado.CommitTran();
                     return Snapshot(ApplyCommitted(playerId, states, true));
                 }
@@ -142,14 +144,18 @@ namespace Game.Core.GM_RedDot
                 {
                     if (GM_EntityMgr.Instance.Get(playerId) == null) return;
                     using var db = DBService.Instance.GetGameInstance();
-                    ApplyCommitted(playerId, ReadPersisted(db, playerId), true);
+                    ApplyCommitted(playerId, ReadStates(db, playerId), true);
                 }
             }
             catch (Exception ex) { logger.Error(ex, "Red-dot post-commit synchronization failed."); }
         }
 
-        private Dictionary<int, Playerreddot> ReadPersisted(SqlSugarClient db, long playerId) =>
-            db.Queryable<Playerreddot>().Where(r => r.playerId == playerId && r.instanceId == 0).ToList()
+        private Dictionary<int, Playerreddot> ReadStates(SqlSugarClient db, long playerId) =>
+            db.Ado.SqlQuery<Playerreddot>(
+                "SELECT nodeId,MAX(isActive) AS isActive FROM playerreddot WHERE playerId=@pid AND " +
+                "((instanceId=0 AND nodeId NOT IN (@mail,@atlas)) OR " +
+                 "(instanceId>0 AND isActive<>0 AND nodeId IN (@mail,@atlas))) GROUP BY nodeId",
+                new { pid = playerId, mail = GM_MailMsgMgr.UnreadRedDotNodeId, atlas = GM_MonsterAtlasMgr.NewAtlasNodeId })
                 .Where(r => Catalog.ById.TryGetValue(r.nodeId, out var n) && n.clearType != 0 && Catalog.IsEnabled(r.nodeId))
                 .ToDictionary(r => r.nodeId);
 
@@ -160,9 +166,10 @@ namespace Game.Core.GM_RedDot
             var c = entity.uRedDot;
             if (c == null || !ReferenceEquals(c.Session, entity.uPlayer.s))
                 entity.uRedDot = c = new RedDotComponent { Session = entity.uPlayer.s };
-            var changed = states.Values.Where(r => !c.States.TryGetValue(r.nodeId, out var old)
-                ? r.isActive != 0 : old.isActive != r.isActive)
-                .Select(r => new RedDotValue { NodeId = r.nodeId, IsActive = r.isActive != 0 }).ToArray();
+            var changed = states.Keys.Union(c.States.Keys)
+                .Where(id => Catalog.IsEnabled(id))
+                .Select(id => new RedDotValue { NodeId = id, IsActive = IsActive(states, id) })
+                .Where(value => value.IsActive != IsActive(c.States, value.NodeId)).ToArray();
             c.States = states;
             c.IsLoaded = true;
             c.ConfigVersion = Catalog.Version;
@@ -184,8 +191,11 @@ namespace Game.Core.GM_RedDot
             ConfigVersion = Catalog.Version, StateVersion = c.StateVersion,
             States = Catalog.Nodes.Where(n => n.clearType != 0 && Catalog.IsEnabled(n.id))
                 .Select(n => new RedDotValue { NodeId = n.id,
-                    IsActive = c.States.TryGetValue(n.id, out var r) && r.isActive != 0 }).ToArray()
+                    IsActive = IsActive(c.States, n.id) }).ToArray()
         };
+
+        private static bool IsActive(Dictionary<int, Playerreddot> states, int nodeId) =>
+            states.TryGetValue(nodeId, out var state) && state.isActive != 0;
         private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
     }
 }

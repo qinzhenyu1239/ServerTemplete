@@ -107,7 +107,7 @@ namespace Game.Core.GM_SignIn
                 DateTime utcNow = ReadUtcNow(db);
                 DateTime businessDate = ToBusinessDate(utcNow);
                 DailySignInDefinition definition = GetDailyDefinition(businessDate);
-                Player_sign_in_record existing = LockRecord(db, playerId, businessDate);
+                Player_sign_in_record existing = ReadDailyRecord(db, playerId, businessDate);
                 if (existing != null)
                 {
                     db.Ado.CommitTran();
@@ -186,7 +186,7 @@ namespace Game.Core.GM_SignIn
                 if (targetDate >= today || targetDate.Year != today.Year || targetDate.Month != today.Month)
                     return CompleteFailure(SignInStatus.DateNotEligible);
                 DailySignInDefinition definition = GetDailyDefinition(targetDate);
-                if (LockRecord(db, command.PlayerId, targetDate) != null)
+                if (ReadDailyRecord(db, command.PlayerId, targetDate) != null)
                     return CompleteFailure(SignInStatus.AlreadySigned);
 
                 long costBalance = GM_ItemMgr.Instance.DeductItemLocked(
@@ -427,10 +427,11 @@ namespace Game.Core.GM_SignIn
             if (inserted != 1) throw new InvalidOperationException("Failed to insert sign-in record.");
         }
 
-        private static Player_sign_in_record LockRecord(SqlSugarClient db, long playerId, DateTime signDate) =>
+        // The caller locks the player row before reading or inserting their daily record.
+        private static Player_sign_in_record ReadDailyRecord(SqlSugarClient db, long playerId, DateTime signDate) =>
             db.Ado.SqlQuery<Player_sign_in_record>(
                 "SELECT * FROM player_sign_in_record WHERE player_id=@playerId " +
-                "AND record_type=1 AND sign_date=@signDate FOR UPDATE",
+                "AND record_type=1 AND sign_date=@signDate",
                 new { playerId, signDate = signDate.Date }).SingleOrDefault();
 
         private static long CountLifetimeDays(SqlSugarClient db, long playerId) =>

@@ -293,7 +293,7 @@ namespace Framework.Core.Net {
                 object[] @params = ConvertToMethodParams(s, cmdExecutor.@params, msg);
                 if (!TaskWorkerPool.Instance.AddTask(
                         MessageTask.Create(s.distributeKey, cmdExecutor.handler, cmdExecutor.method,
-                            @params, s, routeTag, requestId)))
+                            @params, s, routeTag, requestId, requireActiveConnection: IsAuthenticationRequest(module, cmd))))
                 {
                     s.client?.CloseAsync();
                 }
