@@ -1,5 +1,6 @@
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
+using Framework.Core.RateLimiting;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Core.GM_SignIn;
@@ -15,6 +16,8 @@ namespace Game.Entries.Modules
     public sealed class SignInModule
     {
         public static readonly SignInModule Instance = new();
+        private readonly BusinessRequestRateLimiter makeUpLimiter = new();
+        private readonly BusinessRequestRateLimiter claimMilestoneLimiter = new();
         private SignInModule() { }
 
         public void Init()
@@ -103,6 +106,8 @@ namespace Game.Entries.Modules
                 !DateTime.TryParseExact(request.targetDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out DateTime targetDate))
                 return MakeUpError(Respones.InvalidParams, "Invalid make-up request.", request?.operationId);
+            if (!makeUpLimiter.TryAcquire(session, playerId))
+                return MakeUpError(Respones.RequestRateLimited, BusinessRequestRateLimiter.ErrorMessage, request.operationId);
             SignInOperationResult result = GM_SignInMgr.Instance.MakeUp(new MakeUpSignInCommand
             {
                 PlayerId = playerId,
@@ -128,6 +133,8 @@ namespace Game.Entries.Modules
                 return ClaimError(Respones.AccountIsNotLogin, "Player is not logged in.", request?.operationId);
             if (request == null || request.milestoneId <= 0 || !OperationIdValidator.IsValid(request.operationId))
                 return ClaimError(Respones.InvalidParams, "Invalid milestone claim request.", request?.operationId);
+            if (!claimMilestoneLimiter.TryAcquire(session, playerId))
+                return ClaimError(Respones.RequestRateLimited, BusinessRequestRateLimiter.ErrorMessage, request.operationId);
             SignInOperationResult result = GM_SignInMgr.Instance.ClaimMilestone(new ClaimTotalSignInCommand
             {
                 PlayerId = playerId,

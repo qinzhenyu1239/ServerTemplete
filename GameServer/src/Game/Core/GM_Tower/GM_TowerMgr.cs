@@ -195,6 +195,7 @@ namespace Game.Core.GM_Tower
             int highestWave, int elapsedSeconds, string operationId, IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters)
         {
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            bool sentOverflowMail = false;
             try
             {
                 db.Ado.BeginTran();
@@ -252,6 +253,7 @@ namespace Game.Core.GM_Tower
                             rewards[reward.Key] = checked(accumulated + reward.Value);
                         }
                         ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rewards);
+                        sentOverflowMail = grant.Overflow.Count > 0;
                         rewards = grant.Rewards;
                         inventory = new Dictionary<int, long>(grant.Quantities);
                         if (now < season.EndUtc)
@@ -301,7 +303,8 @@ namespace Game.Core.GM_Tower
                 if (result.Status == (int)Respones.OK)
                 {
                     Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.InvalidateCommitted(playerId, result.NewlyUnlockedAtlasIds);
-                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.InventoryChanges, result.Rewards.ContainsKey(10004));
+                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.InventoryChanges,
+                        result.Rewards.ContainsKey(10004), sentOverflowMail);
                     if (result.Progress != null) SyncCommittedProgress(playerId, result.Progress);
                 }
                 return result;

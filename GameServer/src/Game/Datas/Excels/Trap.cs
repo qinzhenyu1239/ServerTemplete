@@ -13,6 +13,7 @@ namespace Game.Datas.Excels {
 		public string Facility;
 		public string TrapName;
 		public string Level;
+		public string MaxLevel;
 		public string Type;
 		public string TrapLevel;
 		public string Name;
@@ -43,6 +44,7 @@ namespace Game.Datas.Excels {
 		public string NumberOfReleases;
 		public string TriggerButton;
 		public string Duration;
+		public string PriceShow;
 		public string Price;
 		public string Unlock;
 		public string Chapter;

@@ -7,6 +7,7 @@ using Framework.Core.Idempotency;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using Game.Core.GM_Gem;
+using Game.Core.GM_MailMessage;
 using SqlSugar;
 using System;
 using System.Collections.Generic;
@@ -357,7 +358,8 @@ namespace Game.Core.GM_Item
         }
 
         // Caller owns the player lock and SQL transaction. No component changes until commit.
-        public ItemGrantResult GrantRewardsLocked(SqlSugarClient db, long playerId, IReadOnlyDictionary<int, long> additions, DateTime? settlementUtc = null)
+        public ItemGrantResult GrantRewardsLocked(SqlSugarClient db, long playerId,
+            IReadOnlyDictionary<int, long> additions, DateTime? settlementUtc = null, bool deliverOverflowByMail = true)
         {
             var result = new ItemGrantResult();
             var gemGrants = new List<(Item Item, long Quantity)>();
@@ -391,6 +393,8 @@ namespace Game.Core.GM_Item
                 foreach (var gem in result.Gems)
                     result.Rewards[gem.ItemId] = checked(result.Rewards.GetValueOrDefault(gem.ItemId) + 1);
             }
+            if (deliverOverflowByMail && result.Overflow.Count > 0)
+                GM_MailMsgMgr.InsertOverflowLocked(db, playerId, result.Overflow);
             return result;
 
             void Grant(int id, long amount, HashSet<int> path)
@@ -419,6 +423,8 @@ namespace Game.Core.GM_Item
                     result.Quantities[id] = current;
                 }
                 long accepted = item.ItemMAX == 0 ? amount : Math.Min(amount, Math.Max(0L, item.ItemMAX - current));
+                if (accepted < amount)
+                    result.Overflow[id] = checked(result.Overflow.GetValueOrDefault(id) + (amount - accepted));
                 if (item.type == 4)
                 {
                     // Even a capped-out wrapper must reference valid configuration.
@@ -519,8 +525,10 @@ namespace Game.Core.GM_Item
             }
         }
 
-        public void SyncCommittedQuantities(long playerId, IReadOnlyDictionary<int, long> quantities, bool grantedBaseExperience = false)
+        public void SyncCommittedQuantities(long playerId, IReadOnlyDictionary<int, long> quantities,
+            bool grantedBaseExperience = false, bool sentOverflowMail = false)
         {
+            if (sentOverflowMail) GM_MailMsgMgr.PublishOverflowMail(playerId);
             if (grantedBaseExperience)
                 Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.SyncCommitted(playerId);
             GM_GemMgr.Instance.InvalidateComponent(playerId);
@@ -561,6 +569,7 @@ namespace Game.Core.GM_Item
                 Item item = ExcelUtils.GetConfigData<Item>(itemId.ToString()) as Item;
                 ItemUseResult result;
                 Dictionary<int, long> committedQuantities = null;
+                bool sentOverflowMail = false;
                 if (item == null || item.isusable != 1 || item.ISBox != "1" || item.type != 3 && item.type != 4)
                     result = Result(ItemUseStatus.NotAllowed);
                 else if (useConfiguration == null) result = Result(ItemUseStatus.ConfigError);
@@ -575,6 +584,7 @@ namespace Game.Core.GM_Item
                             new { pid = playerId, id = itemId }) != 1) throw new InvalidOperationException("Item deduction failed.");
                         ItemGrantResult grant = GrantRewardsLocked(
                             db, playerId, RollItem(item, item.type == 4));
+                        sentOverflowMail = grant.Overflow.Count > 0;
                         committedQuantities = new Dictionary<int, long>(grant.Quantities);
                         committedQuantities.TryAdd(itemId, quantity - 1);
                         result = new ItemUseResult
@@ -595,7 +605,8 @@ namespace Game.Core.GM_Item
                     db, playerId, operationId, itemId, result);
                 db.Ado.CommitTran();
                 if (committedQuantities != null)
-                    SyncCommittedQuantities(playerId, committedQuantities, result.Rewards.Any(reward => reward.ItemId == 10004));
+                    SyncCommittedQuantities(playerId, committedQuantities,
+                        result.Rewards.Any(reward => reward.ItemId == 10004), sentOverflowMail);
                 return result;
             }
             catch (IdempotentOperationConflictException)

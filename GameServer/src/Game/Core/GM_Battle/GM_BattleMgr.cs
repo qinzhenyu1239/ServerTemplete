@@ -14,7 +14,6 @@ namespace Game.Core.GM_Battle
         public const short StartOperation = 1;
         public const short SettleOperation = 2;
         public static GM_BattleMgr Instance { get; } = new();
-        private static readonly TimeSpan Retention = TimeSpan.FromDays(30);
 
         private GM_BattleMgr() { }
 
@@ -33,7 +32,7 @@ namespace Game.Core.GM_Battle
                 new SugarParameter("@battleId", battleId),
                 new SugarParameter("@hash", requestHash),
                 new SugarParameter("@now", now),
-                new SugarParameter("@expires", now.Add(Retention)));
+                new SugarParameter("@expires", now.AddDays(EconomicOperationPersistence.StandardRetentionDays)));
             if (inserted == 1) return null;
 
             Player_battle_operation stored = db.Ado.SqlQuery<Player_battle_operation>(

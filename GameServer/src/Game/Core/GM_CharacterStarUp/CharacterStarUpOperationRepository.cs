@@ -10,7 +10,6 @@ namespace Game.Core.GM_CharacterStarUp
     internal sealed class CharacterStarUpOperationRepository
     {
         public static readonly CharacterStarUpOperationRepository Instance = new();
-        internal static readonly TimeSpan Retention = TimeSpan.FromDays(90);
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         private CharacterStarUpOperationRepository() { }
 
@@ -29,7 +28,7 @@ namespace Game.Core.GM_CharacterStarUp
                 new SugarParameter("@targetStar", targetStar),
                 new SugarParameter("@requestHash", requestHash),
                 new SugarParameter("@now", now),
-                new SugarParameter("@expiresAt", now.Add(Retention)));
+                new SugarParameter("@expiresAt", now.AddDays(EconomicOperationPersistence.StandardRetentionDays)));
             if (inserted == 1) return null;
 
             Player_character_starup_operation stored = db.Ado.SqlQuery<Player_character_starup_operation>(
@@ -71,8 +70,5 @@ namespace Game.Core.GM_CharacterStarUp
             if (affected != 1) throw new InvalidOperationException("Failed to complete character star-up operation.");
         }
 
-        public int DeleteExpired(SqlSugarClient db, int batchSize = 10000) =>
-            db.Ado.ExecuteCommand(
-                $"DELETE FROM player_character_starup_operation WHERE expires_at < UTC_TIMESTAMP(6) LIMIT {Math.Max(1, batchSize)}");
     }
 }

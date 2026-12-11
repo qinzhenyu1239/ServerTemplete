@@ -64,6 +64,7 @@ namespace Game.Datas.Messages
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetTaskProgressReq)]
     public sealed class ReqGetTaskProgress : Message
     {
+        [ProtoMember(2)] public int taskId;
         [ProtoMember(1)] public int category;
     }
 
@@ -101,6 +102,7 @@ namespace Game.Datas.Messages
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetActivityProgressReq)]
     public sealed class ReqGetActivityProgress : Message
     {
+        [ProtoMember(2)] public int activityId;
         [ProtoMember(1)] public int activityType;
     }
 

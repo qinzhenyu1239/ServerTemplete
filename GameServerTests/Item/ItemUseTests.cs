@@ -68,13 +68,22 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
-    public async System.Threading.Tasks.Task RewardCapTruncatesButStillConsumesSource() => await Run(async e =>
+    public async System.Threading.Tasks.Task RewardCapMailsOnlyOverflowAndReplayDoesNotDuplicateMail() => await Run(async e =>
     {
         e.Items["1"].ItemMAX = 5; await e.Stock(1, 4); await e.Stock(10, 2);
-        var first = e.Use(10); Assert.Equal(1, Assert.Single(first.rewards).quantity);
+        string operationId = Guid.NewGuid().ToString("N");
+        var first = e.Use(10, operationId); Assert.Equal(1, Assert.Single(first.rewards).quantity);
         Assert.Equal(5, await e.Quantity(1)); Assert.Equal(1, await e.Quantity(10));
+        Assert.Equal(1, Assert.Single(e.Use(10, operationId).rewards).quantity);
+        var mailbox = GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.List);
+        var mail = Assert.Single(mailbox.Items);
+        Assert.Equal(0, mail.Mail.expireTime);
+        Assert.Equal(2, Assert.Single(mail.Attachments).quantity);
         var second = e.Use(10); Assert.Equal(1, second.status); Assert.Empty(second.rewards);
         Assert.Equal(0, await e.Quantity(10)); Assert.Equal(5, await e.Quantity(1));
+        mailbox = GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.List);
+        Assert.Equal(2, mailbox.Count);
+        Assert.Equal(3, Assert.Single(mailbox.Items.Single(item => item.Mail.id != mail.Mail.id).Attachments).quantity);
     });
 
     [DatabaseFact]
@@ -191,7 +200,8 @@ public sealed class ItemUseTests
             var root = new DirectoryInfo(AppContext.BaseDirectory);
             while (root != null && !File.Exists(Path.Combine(root.FullName, "sql/zombie_game.sql"))) root = root.Parent;
             string master = await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/zombie_game.sql"));
-            await Command(db, "CREATE TABLE player(id BIGINT PRIMARY KEY); INSERT INTO player VALUES(910001),(910002);" +
+            await Command(db, Regex.Match(master, @"CREATE TABLE IF NOT EXISTS `player`[\s\S]*?\) ENGINE=[^;]+;").Value);
+            await Command(db, "INSERT INTO player(id,accountId) VALUES(910001,910001),(910002,910002);" +
                 "CREATE TABLE mailmessage(id BIGINT AUTO_INCREMENT PRIMARY KEY,fromPlayerId BIGINT NOT NULL DEFAULT -1,toPlayerId BIGINT NOT NULL,msgBody VARCHAR(256) NOT NULL,status INT NOT NULL DEFAULT 0,sendTime INT NOT NULL DEFAULT 0,userData BIGINT NOT NULL DEFAULT 0,readTime INT NOT NULL DEFAULT 0);");
             await Command(db, Regex.Match(master, @"CREATE TABLE IF NOT EXISTS `player_item`[\s\S]*?\) ENGINE=[^;]+;").Value);
             await Command(db, await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/migrations/20261026_001_mail.sql")));

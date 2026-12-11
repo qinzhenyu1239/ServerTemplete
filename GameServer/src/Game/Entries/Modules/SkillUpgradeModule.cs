@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
+using Framework.Core.RateLimiting;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Core.GM_SkillUpgrade;
@@ -13,6 +14,7 @@ namespace Game.Entries.Modules;
 public sealed class SkillUpgradeModule
 {
     public static SkillUpgradeModule Instance { get; } = new();
+    private readonly BusinessRequestRateLimiter upgradeLimiter = new();
 
     public void Init() => GM_SkillUpgradeMgr.Instance.Configure(new SkillUpgradeConfiguration(
         ExcelUtils.GetConfigDatas<SkillUpgrade>(nameof(SkillUpgrade)),
@@ -34,6 +36,8 @@ public sealed class SkillUpgradeModule
             request.expectedLevel > ushort.MaxValue || !OperationIdValidator.IsValid(request.operationId))
             return new() { status = (int)SkillUpgradeStatus.Invalid, operationId = request?.operationId };
 
+        if (!upgradeLimiter.TryAcquire(session, playerId))
+            return new() { status = (int)Respones.RequestRateLimited, operationId = request.operationId };
         var result = GM_SkillUpgradeMgr.Instance.Upgrade(new SkillUpgradeCommand(
             playerId, request.skillId, request.expectedLevel, request.operationId));
         return new()

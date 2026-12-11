@@ -16,8 +16,7 @@ namespace Game.Entries.Modules
     public sealed class ShopModule
     {
         public static readonly ShopModule Instance = new();
-        private readonly TokenBucketRateLimiter<long> purchaseLimiter =
-            new(20, 4, TimeSpan.FromMinutes(10));
+        private readonly BusinessRequestRateLimiter purchaseLimiter = new();
         private IReadOnlyDictionary<int, ShopProductDefinition> products =
             new Dictionary<int, ShopProductDefinition>();
         private ShopModule() { }
@@ -72,7 +71,7 @@ namespace Game.Entries.Modules
             if (request == null || request.productId <= 0 || !IsValidPurchaseCount(request.purchaseCount) ||
                 !OperationIdValidator.IsValid(request.operationId))
                 return PurchaseError(Respones.InvalidParams, "Invalid shop purchase request.", request?.operationId);
-            if (!purchaseLimiter.TryAcquire(playerId))
+            if (!purchaseLimiter.TryAcquire(session, playerId))
                 return PurchaseError(Respones.RequestRateLimited, "Shop requests are too frequent.", request.operationId);
             if (!products.TryGetValue(request.productId, out ShopProductDefinition product))
                 return PurchaseError(Respones.ShopProductNotFound, "Shop product does not exist.", request.operationId);

@@ -16,10 +16,7 @@ namespace Game.Entries.Modules
     public sealed class TalentModule
     {
         public static readonly TalentModule Instance = new();
-        private readonly TokenBucketRateLimiter<long> saveLimiter =
-            new(12, 3, TimeSpan.FromMinutes(10));
-        private readonly TokenBucketRateLimiter<string> ipLimiter =
-            new(100, 20, TimeSpan.FromMinutes(10), StringComparer.Ordinal);
+        private readonly BusinessRequestRateLimiter saveLimiter = new();
         private TalentModule() { }
 
         public void Init()
@@ -56,9 +53,7 @@ namespace Game.Entries.Modules
                 request.nodes == null || request.nodes.Any(node => node == null) ||
                 !OperationIdValidator.IsValid(request.operationId))
                 return SaveError(Respones.InvalidParams, request?.operationId);
-            string ip = RequestRateLimiter.GetIp(session.client);
-            if ((!string.IsNullOrWhiteSpace(ip) && !ipLimiter.TryAcquire(ip)) ||
-                !saveLimiter.TryAcquire(playerId))
+            if (!saveLimiter.TryAcquire(session, playerId))
                 return SaveError(Respones.RequestRateLimited, request.operationId);
 
             TalentSaveResult result = GM_TalentMgr.Instance.Save(new TalentSaveCommand

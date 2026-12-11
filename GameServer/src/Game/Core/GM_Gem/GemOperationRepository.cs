@@ -9,7 +9,6 @@ namespace Game.Core.GM_Gem
     internal sealed class GemOperationRepository
     {
         public static readonly GemOperationRepository Instance = new();
-        private static readonly TimeSpan Retention = TimeSpan.FromDays(90);
         private GemOperationRepository() { }
 
         public GemOperationResult TryBegin(SqlSugarClient db, long playerId,
@@ -20,7 +19,8 @@ namespace Game.Core.GM_Gem
                 "INSERT IGNORE INTO player_gem_operation " +
                 "(player_id,operation_id,operation_type,request_hash,result_status,response_json,created_at,completed_at,expires_at) " +
                 "VALUES(@playerId,@operationId,@operationType,@requestHash,-1,'',@now,NULL,@expires)",
-                new { playerId, operationId, operationType = (byte)operationType, requestHash, now, expires = now.Add(Retention) });
+                new { playerId, operationId, operationType = (byte)operationType, requestHash, now,
+                    expires = now.AddDays(EconomicOperationPersistence.StandardRetentionDays) });
             if (inserted == 1) return null;
 
             Player_gem_operation stored = db.Ado.SqlQuery<Player_gem_operation>(

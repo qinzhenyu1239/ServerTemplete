@@ -91,7 +91,8 @@ public sealed class GM_TrapMgr
                     operation_type = (short)command.Operation, expected_level = checked((ushort)command.ExpectedLevel),
                     request_hash = hash, result_status = (int)result.Status,
                     cost_snapshot_json = result.Status == TrapStatus.Success ? EconomicOperationPersistence.Serialize(state.Costs) : null,
-                    response_json = EconomicOperationPersistence.Serialize(result), created_at = now, completed_at = now, expires_at = now.AddDays(7)
+                    response_json = EconomicOperationPersistence.Serialize(result), created_at = now, completed_at = now,
+                    expires_at = now.AddDays(EconomicOperationPersistence.StandardRetentionDays)
                 }).ExecuteCommand() != 1)
                 throw new InvalidOperationException("Trap operation could not be recorded.");
             db.Ado.CommitTran();
@@ -147,13 +148,4 @@ public sealed class GM_TrapMgr
         return GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, command.PlayerId, now, events).Count > 0;
     }
 
-    public void CleanupExpiredOperations()
-    {
-        try
-        {
-            using var db = DBService.Instance.GetGameInstance();
-            db.Ado.ExecuteCommand("DELETE FROM player_trap_operation WHERE expires_at < UTC_TIMESTAMP(6) LIMIT 1000");
-        }
-        catch (Exception error) { Log.Error(error, "Failed to clean up expired trap operations."); }
-    }
 }

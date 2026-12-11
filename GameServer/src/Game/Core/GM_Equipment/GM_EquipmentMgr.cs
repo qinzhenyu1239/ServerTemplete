@@ -220,6 +220,7 @@ namespace Game.Core.GM_Equipment
                 long ownedQuantity = owned == null ? 0 : checked((long)owned.quantity);
                 EquipmentDecomposeResult result;
                 Dictionary<int, long> committedQuantities = null;
+                bool sentOverflowMail = false;
                 if (owned == null || ownedQuantity <= reserved)
                 {
                     result = DecomposeFailure(EquipmentDecomposeStatus.NotEnough,
@@ -243,6 +244,7 @@ namespace Game.Core.GM_Equipment
 
                     ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(
                         db, command.PlayerId, command.Definition.Rewards);
+                    sentOverflowMail = grant.Overflow.Count > 0;
                     committedQuantities = new Dictionary<int, long>(grant.Quantities);
                     committedQuantities.TryAdd(command.ItemId, ownedQuantity - 1);
                     result = new EquipmentDecomposeResult
@@ -264,7 +266,7 @@ namespace Game.Core.GM_Equipment
                 db.Ado.CommitTran();
                 if (committedQuantities != null)
                     GM_ItemMgr.Instance.SyncCommittedQuantities(
-                        command.PlayerId, committedQuantities, result.Rewards.Any(reward => reward.ItemId == 10004));
+                        command.PlayerId, committedQuantities, result.Rewards.Any(reward => reward.ItemId == 10004), sentOverflowMail);
                 return result;
             }
             catch (IdempotentOperationConflictException)

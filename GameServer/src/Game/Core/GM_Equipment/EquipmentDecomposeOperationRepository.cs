@@ -14,7 +14,6 @@ namespace Game.Core.GM_Equipment
         }
 
         public static readonly EquipmentDecomposeOperationRepository Instance = new();
-        private static readonly TimeSpan Retention = TimeSpan.FromDays(90);
         private EquipmentDecomposeOperationRepository() { }
 
         public EquipmentDecomposeResult TryBegin(
@@ -25,7 +24,7 @@ namespace Game.Core.GM_Equipment
                 "INSERT IGNORE INTO player_equipment_decompose_operation " +
                 "(player_id,operation_id,item_id,result_status,response_json,created_at,completed_at,expires_at) " +
                 "VALUES(@playerId,@operationId,@itemId,-1,'',@now,NULL,@expires)",
-                new { playerId, operationId, itemId, now, expires = now.Add(Retention) });
+                new { playerId, operationId, itemId, now, expires = now.AddDays(EconomicOperationPersistence.StandardRetentionDays) });
             if (inserted == 1) return null;
 
             StoredOperation stored = db.Ado.SqlQuery<StoredOperation>(

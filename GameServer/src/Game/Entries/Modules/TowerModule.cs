@@ -17,10 +17,8 @@ namespace Game.Entries.Modules
     public sealed class TowerModule
     {
         public static TowerModule Instance { get; } = new();
-        private readonly TokenBucketRateLimiter<long> startLimiter = new(12, 3, TimeSpan.FromMinutes(10));
-        private readonly TokenBucketRateLimiter<long> settleLimiter = new(30, 6, TimeSpan.FromMinutes(10));
-        private readonly TokenBucketRateLimiter<string> ipLimiter =
-            new(100, 20, TimeSpan.FromMinutes(10), StringComparer.Ordinal);
+        private readonly BusinessRequestRateLimiter startLimiter = new();
+        private readonly BusinessRequestRateLimiter settleLimiter = new();
 
         private TowerModule() { }
 
@@ -59,7 +57,7 @@ namespace Game.Entries.Modules
                 return StartError(Respones.AccountIsNotLogin, request?.operationId, request?.floor ?? 0);
             if (request == null || request.floor <= 0 || !OperationIdValidator.IsValid(request.operationId))
                 return StartError(Respones.InvalidParams, request?.operationId, request?.floor ?? 0);
-            if (RateLimited(session, playerId, startLimiter))
+            if (!startLimiter.TryAcquire(session, playerId))
                 return StartError(Respones.RequestRateLimited, request.operationId, request.floor);
             TowerStartResult result = GM_TowerMgr.Instance.Start(playerId, request.floor, request.operationId);
             return new ResStartTowerBattle
@@ -82,7 +80,7 @@ namespace Game.Entries.Modules
             if (request == null || request.battleId <= 0 ||
                 !OperationIdValidator.IsValid(request.operationId))
                 return SettleError(Respones.InvalidParams, request?.operationId, request?.battleId ?? 0);
-            if (RateLimited(session, playerId, settleLimiter))
+            if (!settleLimiter.TryAcquire(session, playerId))
                 return SettleError(Respones.RequestRateLimited, request.operationId, request.battleId);
             TowerSettleResult result = GM_TowerMgr.Instance.Settle(playerId, request.battleId,
                 request.battleResult, request.highestWave, request.elapsedSeconds, request.operationId,
@@ -102,13 +100,6 @@ namespace Game.Entries.Modules
                     new PlayerItemMessage { itemId = value.Key, quantity = value.Value }).ToList(),
                 progress = MapProgress(result.Progress)
             };
-        }
-
-        private bool RateLimited(IdSession session, long playerId, TokenBucketRateLimiter<long> limiter)
-        {
-            string ip = RequestRateLimiter.GetIp(session?.client);
-            return !limiter.TryAcquire(playerId) ||
-                   !string.IsNullOrWhiteSpace(ip) && !ipLimiter.TryAcquire(ip);
         }
 
           public static TowerProgressMessage MapProgress(TowerProgressSnapshot value) => value == null ? null : new()

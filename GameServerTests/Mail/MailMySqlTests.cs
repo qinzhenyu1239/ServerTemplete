@@ -20,6 +20,78 @@ namespace GameServerTests.Mail;
 public sealed class MailMySqlTests
 {
     [DatabaseFact, Trait("Category","Database")]
+    public async Task SoftDeletedMailIsPurgedAfterThirtyDaysAndSourceRemainsIdempotent() => await Run(async e =>
+    {
+        var mailbox = GM_MailMsgMgr.Instance;
+        ((Item)e.ItemConfigs["1"]).ItemMAX = 3;
+        var original = e.Send("season-reward", reward: true, source: "season-1");
+        var claim = mailbox.Execute(e.PlayerId, MailAction.Claim, original.MailId);
+        long overflowId = Assert.Single(claim.AddedIds);
+        Assert.Equal(MailStatus.Success, mailbox.Execute(e.PlayerId, MailAction.Delete, original.MailId).Status);
+        DateTime now = DateTime.UtcNow;
+        long cutoff = new DateTimeOffset(now.AddDays(-30)).ToUnixTimeSeconds();
+        await e.Sql($"UPDATE mailmessage SET deleteTime={cutoff + 1} WHERE id={original.MailId};" +
+            $"UPDATE mailmessage SET sendTime={cutoff - 1} WHERE id={overflowId}");
+        Assert.Equal(0, mailbox.PurgeDeletedMail(now));
+        Assert.Equal(1, await e.Scalar($"SELECT COUNT(*) FROM mailattachment WHERE mailId={original.MailId}"));
+
+        await e.Sql($"UPDATE mailmessage SET deleteTime={cutoff} WHERE id={original.MailId}");
+        Assert.Equal(1, mailbox.PurgeDeletedMail(now));
+        Assert.Equal(0, mailbox.PurgeDeletedMail(now));
+        Assert.Equal(0, await e.Scalar($"SELECT COUNT(*) FROM mailmessage WHERE id={original.MailId}"));
+        Assert.Equal(0, await e.Scalar($"SELECT COUNT(*) FROM mailattachment WHERE mailId={original.MailId}"));
+        Assert.Equal(1, await e.Scalar($"SELECT COUNT(*) FROM mailattachment WHERE mailId={overflowId}"));
+
+        var repeated = e.Send("season-reward", reward: true, source: "season-1");
+        Assert.Equal(MailStatus.Success, repeated.Status);
+        Assert.Equal(original.MailId, repeated.MailId);
+        Assert.Equal(MailStatus.SourceConflict, e.Send("different", reward: true, source: "season-1").Status);
+        Assert.Single(mailbox.Execute(e.PlayerId, MailAction.List).Items);
+    });
+
+    [DatabaseFact, Trait("Category","Database")]
+    public async Task OverflowMailSurvivesCleanupAndCanBeClaimedInParts() => await Run(async e =>
+    {
+        ((Item)e.ItemConfigs["1"]).ItemMAX = 3;
+        var original = e.Send("original", reward: true, source: "overflow-test");
+        GM_MailMsgMgr mailbox = GM_MailMsgMgr.Instance;
+
+        await e.Sql("CREATE TRIGGER reject_overflow BEFORE INSERT ON mailattachment FOR EACH ROW " +
+            "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='reject overflow attachment'");
+        Assert.Equal(MailStatus.Failed, mailbox.Execute(e.PlayerId, MailAction.Claim, original.MailId).Status);
+        Assert.Equal(0, await e.Scalar($"SELECT COUNT(*) FROM player_item WHERE player_id={e.PlayerId}"));
+        Assert.Equal(0, await e.Scalar($"SELECT claimTime FROM mailmessage WHERE id={original.MailId}"));
+        await e.Sql("DROP TRIGGER reject_overflow");
+
+        var claim = mailbox.Execute(e.PlayerId, MailAction.Claim, original.MailId);
+        Assert.Equal(MailStatus.Success, claim.Status);
+        Assert.Equal(3, claim.ItemQuantities[1]);
+        long overflowId = Assert.Single(claim.AddedIds);
+        Assert.Equal(2, Assert.Single(claim.Items.Single(item => item.Mail.id == overflowId).Attachments).quantity);
+        Assert.Equal(original.MailId, e.Send("original", reward: true, source: "overflow-test").MailId);
+        Assert.Empty(mailbox.Execute(e.PlayerId, MailAction.Claim, original.MailId).AddedIds);
+        Assert.Equal(MailStatus.NotAllowed, mailbox.Execute(e.PlayerId, MailAction.ClaimAll).Status);
+
+        mailbox.Configure(1);
+        e.Send("newer");
+        Assert.Contains(mailbox.Execute(e.PlayerId, MailAction.List).Items, item => item.Mail.id == overflowId);
+        Assert.Equal(1, await e.Scalar($"SELECT isActive FROM playerreddot WHERE instanceId={overflowId}"));
+        await e.Sql($"UPDATE player_item SET quantity=2 WHERE player_id={e.PlayerId} AND item_id=1");
+        var partial = mailbox.Execute(e.PlayerId, MailAction.Claim, overflowId);
+        Assert.Equal(MailStatus.Success, partial.Status);
+        Assert.Empty(partial.AddedIds);
+        Assert.Equal(3, partial.ItemQuantities[1]);
+        var pending = partial.Items.Single(item => item.Mail.id == overflowId);
+        Assert.Equal(0, pending.Mail.claimTime);
+        Assert.Equal(1, Assert.Single(pending.Attachments).quantity);
+        Assert.Equal(MailStatus.NotAllowed, mailbox.Execute(e.PlayerId, MailAction.Delete, overflowId).Status);
+        await e.Sql($"UPDATE player_item SET quantity=2 WHERE player_id={e.PlayerId} AND item_id=1");
+        Assert.Equal(MailStatus.Success, mailbox.Execute(e.PlayerId, MailAction.Claim, overflowId).Status);
+        Assert.True(await e.Scalar($"SELECT claimTime FROM mailmessage WHERE id={overflowId}") > 0);
+        Assert.Equal(0, await e.Scalar($"SELECT isActive FROM playerreddot WHERE instanceId={overflowId}"));
+    }, enableRedDot: true);
+
+    [DatabaseFact, Trait("Category","Database")]
     public async System.Threading.Tasks.Task ClaimAllMarksOrdinaryUnreadMailAcrossPagesEvenWithoutRewards() => await Run(async e=>
     {
         for (int i = 0; i < 13; i++) e.Send("ordinary-page-" + i);
@@ -469,6 +541,7 @@ public sealed class MailMySqlTests
                 "(-1,910001,'old-unread',0,100,-1),(-1,910001,'old-read',1,100,123),(-1,910001,'old-deleted',2,100,-1)");
             string migration=await File.ReadAllTextAsync(Path.Combine(root.FullName,"sql/migrations/20261026_001_mail.sql"));
             await Command(db,migration);await Command(db,migration);
+            await Command(db,Regex.Match(master,@"CREATE TABLE IF NOT EXISTS `mail_purged_source`[\s\S]*?\) ENGINE=[^;]+;").Value);
             await Command(db,Regex.Match(master,@"CREATE TABLE IF NOT EXISTS `player_item`[\s\S]*?\) ENGINE=[^;]+;").Value);
             await Command(db,"INSERT INTO player(id) VALUES(910001),(910002)");
             GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);

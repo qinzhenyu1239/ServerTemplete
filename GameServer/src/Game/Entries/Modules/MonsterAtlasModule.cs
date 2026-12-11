@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Framework.Core.Net;
+using Framework.Core.RateLimiting;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Core.GM_MonsterAtlas;
@@ -13,6 +14,7 @@ namespace Game.Entries.Modules;
 public sealed class MonsterAtlasModule
 {
     public static MonsterAtlasModule Instance { get; } = new();
+    private readonly BusinessRequestRateLimiter markViewedLimiter = new();
 
     public void Init() => GM_MonsterAtlasMgr.Instance.Configure(new MonsterAtlasConfiguration(
         ExcelUtils.GetConfigDatas<MonsterAtlas>(nameof(MonsterAtlas)),
@@ -42,6 +44,8 @@ public sealed class MonsterAtlasModule
         if (request == null || request.atlasId <= 0)
             return new() { status = (int)Respones.InvalidParams, errorMessage = "请求无效。" };
 
+        if (!markViewedLimiter.TryAcquire(session, playerId))
+            return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
         int status = GM_MonsterAtlasMgr.Instance.MarkViewed(playerId, request.atlasId);
         return new()
         {

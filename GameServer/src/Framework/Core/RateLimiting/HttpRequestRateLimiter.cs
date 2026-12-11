@@ -14,6 +14,7 @@ namespace Framework.Core.RateLimiting
 
         internal bool TryAcquire(string ip, HttpRequestRateLimitKind kind)
         {
+            if (!RateLimitSettings.Enabled) return true;
             if (string.IsNullOrWhiteSpace(ip) || !globalIpLimiter.TryAcquire(ip)) return false;
             return kind switch
             {

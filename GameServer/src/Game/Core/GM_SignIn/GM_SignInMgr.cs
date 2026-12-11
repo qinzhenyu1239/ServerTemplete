@@ -128,7 +128,7 @@ namespace Game.Core.GM_SignIn
                 db.Ado.CommitTran();
                 transaction = false;
                 committedQuantities = new Dictionary<int, long>(grant.Quantities);
-                SyncCommitted(playerId, committedQuantities, grant.Rewards.ContainsKey(10004));
+                SyncCommitted(playerId, committedQuantities, grant);
                 return new AutoSignInResult
                 {
                     Status = SignInStatus.Success,
@@ -210,7 +210,7 @@ namespace Game.Core.GM_SignIn
                 CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow);
                 db.Ado.CommitTran();
                 transaction = false;
-                SyncCommitted(command.PlayerId, balances, grant.Rewards.ContainsKey(10004));
+                SyncCommitted(command.PlayerId, balances, grant);
                 return result;
 
                 SignInOperationResult CompleteFailure(SignInStatus status)
@@ -301,7 +301,7 @@ namespace Game.Core.GM_SignIn
                 CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow);
                 db.Ado.CommitTran();
                 transaction = false;
-                SyncCommitted(command.PlayerId, result.ItemBalances, grant.Rewards.ContainsKey(10004));
+                SyncCommitted(command.PlayerId, result.ItemBalances, grant);
                 return result;
 
                 SignInOperationResult CompleteFailure(SignInStatus status)
@@ -493,11 +493,12 @@ namespace Game.Core.GM_SignIn
             if (updated != 1) throw new InvalidOperationException("Failed to complete sign-in operation.");
         }
 
-        private void SyncCommitted(long playerId, IReadOnlyDictionary<int, long> quantities, bool grantedBaseExperience)
+        private void SyncCommitted(long playerId, IReadOnlyDictionary<int, long> quantities, ItemGrantResult grant)
         {
             try
             {
-                GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, quantities, grantedBaseExperience);
+                GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, quantities,
+                    grant.Rewards.ContainsKey(10004), grant.Overflow.Count > 0);
                 GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
                 if (entity != null) ReloadSignInComponent(entity);
             }

@@ -58,6 +58,7 @@ namespace Game.Core.GM_Item
         public Dictionary<int, long> Quantities { get; } = new();
         public Dictionary<int, long> Rewards { get; } = new();
         public List<GemInstanceSnapshot> Gems { get; } = new();
+        internal Dictionary<int, long> Overflow { get; } = new();
     }
 
     public sealed class ItemDropEntry

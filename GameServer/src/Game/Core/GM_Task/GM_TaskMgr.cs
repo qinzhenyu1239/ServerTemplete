@@ -153,29 +153,27 @@ namespace Game.Core.GM_Task
                 new() { status = (int)Respones.OK, tasks = Tasks };
         }
 
-        internal List<TaskProgressState> GetTasks(long playerId, int category) =>
-            WithPlayerLock(playerId, () => GetTasksLocked(playerId, category));
+        internal List<TaskProgressState> GetTasks(long playerId, int category, int taskId = 0) =>
+            WithPlayerLock(playerId, () => GetTasksLocked(playerId, category, taskId));
 
-        private List<TaskProgressState> GetTasksLocked(long playerId, int category)
+        private List<TaskProgressState> GetTasksLocked(long playerId, int category, int taskId)
         {
             DateTime now = DateTime.UtcNow;
-            ReconcileTaskRedDots(playerId, now);
             var active = GetActiveActivities(playerId, now);
             var scopes = ScopeTasks(active, now).ToArray();
             var state = GetTaskState(playerId, scopes, active);
-            return MapTasks(scopes.Where(scope => category == 0 || category == scope.Task.Category),
+            return MapTasks(scopes.Where(scope => (category == 0 || category == scope.Task.Category) && (taskId == 0 || scope.Task.Id == taskId)),
                 state.Progress, state.TaskClaims);
         }
 
-        internal List<TaskActivityState> GetActivities(long playerId, int activityType) =>
-            WithPlayerLock(playerId, () => GetActivitiesLocked(playerId, activityType));
+        internal List<TaskActivityState> GetActivities(long playerId, int activityType, int activityId = 0) =>
+            WithPlayerLock(playerId, () => GetActivitiesLocked(playerId, activityType, activityId));
 
-        private List<TaskActivityState> GetActivitiesLocked(long playerId, int activityType)
+        private List<TaskActivityState> GetActivitiesLocked(long playerId, int activityType, int activityId)
         {
             DateTime now = DateTime.UtcNow;
-            ReconcileTaskRedDots(playerId, now);
             var allActivities = GetActiveActivities(playerId, now);
-            var active = allActivities.Where(value => activityType == 0 || value.Activity.Type == activityType).ToArray();
+            var active = allActivities.Where(value => (activityType == 0 || value.Activity.Type == activityType) && (activityId == 0 || value.Activity.Id == activityId)).ToArray();
             if (active.Length == 0) return new();
             var scopes = ScopeTasks(allActivities, now).ToArray();
             var state = GetTaskState(playerId, scopes, allActivities);
@@ -330,7 +328,8 @@ namespace Game.Core.GM_Task
                 if (result.Grant != null)
                 {
                     InvalidateTaskComponent(playerId);
-                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.Grant.Quantities, result.Grant.Rewards.ContainsKey(10004));
+                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.Grant.Quantities,
+                        result.Grant.Rewards.ContainsKey(10004), result.Grant.Overflow.Count > 0);
                 }
                 return result;
             }

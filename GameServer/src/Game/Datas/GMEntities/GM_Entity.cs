@@ -48,6 +48,7 @@
         public ShopComponent uShop;
         public SignInComponent uSignIn;
         internal TaskComponent uTask;
+        internal (int ActivityId, long Cycle, int OpenDay)[] TaskRedDotPeriods;
 
     }
 

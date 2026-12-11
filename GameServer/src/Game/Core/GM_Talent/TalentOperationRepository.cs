@@ -15,7 +15,6 @@ namespace Game.Core.GM_Talent
         }
 
         public static readonly TalentOperationRepository Instance = new();
-        private static readonly TimeSpan Retention = TimeSpan.FromDays(90);
         private TalentOperationRepository() { }
 
         public TalentSaveResult TryBegin(SqlSugarClient db, TalentSaveCommand command, string requestHash)
@@ -32,7 +31,7 @@ namespace Game.Core.GM_Talent
                     seasonId = command.SeasonId,
                     requestHash,
                     now,
-                    expires = now.Add(Retention)
+                    expires = now.AddDays(EconomicOperationPersistence.StandardRetentionDays)
                 });
             if (inserted == 1) return null;
 

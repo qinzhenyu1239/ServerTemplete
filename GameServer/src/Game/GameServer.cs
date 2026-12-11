@@ -170,6 +170,8 @@ namespace Game
         {
             var stopWatch = Stopwatch.StartNew();
             logger.Info($"服务器:[{ConfigurationManager.AppSettings["ServerName"]}] 开始启动...");
+            if (!Framework.Core.RateLimiting.RateLimitSettings.Enabled)
+                logger.Warn("Request rate limiting is disabled (RateLimitingEnabled=false).");
             FrameworkInit();
             GameLogicInit();
             StartNetSocketServer();

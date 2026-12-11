@@ -19,10 +19,7 @@ namespace Game.Entries.Modules
     public sealed class GachaModule
     {
         public static readonly GachaModule Instance = new GachaModule();
-        private readonly TokenBucketRateLimiter<long> playerDrawLimiter =
-            new TokenBucketRateLimiter<long>(10, 2, TimeSpan.FromMinutes(10));
-        private readonly TokenBucketRateLimiter<string> ipDrawLimiter =
-            new TokenBucketRateLimiter<string>(50, 10, TimeSpan.FromMinutes(10), StringComparer.Ordinal);
+        private readonly BusinessRequestRateLimiter playerDrawLimiter = new();
         private IReadOnlyDictionary<int, GachaPoolDefinition> pools;
 
         private GachaModule() { }
@@ -126,9 +123,7 @@ namespace Game.Entries.Modules
                     operationId = request.operationId
                 };
             }
-            string clientIp = RequestRateLimiter.GetIp(session?.client);
-            if ((!string.IsNullOrWhiteSpace(clientIp) && !ipDrawLimiter.TryAcquire(clientIp)) ||
-                !playerDrawLimiter.TryAcquire(playerId))
+            if (!playerDrawLimiter.TryAcquire(session, playerId))
             {
                 return new ResGachaDraw
                 {

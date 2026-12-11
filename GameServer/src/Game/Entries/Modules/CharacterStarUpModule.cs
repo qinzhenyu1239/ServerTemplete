@@ -19,10 +19,7 @@ namespace Game.Entries.Modules
     public sealed class CharacterStarUpModule
     {
         public static readonly CharacterStarUpModule Instance = new CharacterStarUpModule();
-        private readonly TokenBucketRateLimiter<long> playerStarUpLimiter =
-            new(5, 2, TimeSpan.FromMinutes(10));
-        private readonly TokenBucketRateLimiter<string> ipStarUpLimiter =
-            new(50, 10, TimeSpan.FromMinutes(10), StringComparer.Ordinal);
+        private readonly BusinessRequestRateLimiter playerStarUpLimiter = new();
         private IReadOnlyDictionary<int, CharacterStarUpDefinition> definitions;
 
         private CharacterStarUpModule() { }
@@ -77,9 +74,7 @@ namespace Game.Entries.Modules
             if (!OperationIdValidator.IsValid(request.operationId))
                 return ErrorStarUp(Respones.InvalidParams,
                     "operationId is required and must be a 32-character lowercase UUID.", request);
-            string clientIp = RequestRateLimiter.GetIp(session?.client);
-            if ((!string.IsNullOrWhiteSpace(clientIp) && !ipStarUpLimiter.TryAcquire(clientIp)) ||
-                !playerStarUpLimiter.TryAcquire(playerId))
+            if (!playerStarUpLimiter.TryAcquire(session, playerId))
                 return ErrorStarUp(Respones.RequestRateLimited,
                     "Character star-up requests are too frequent. Please retry shortly.", request);
             if (definitions == null)

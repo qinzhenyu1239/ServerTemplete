@@ -1,4 +1,5 @@
 using Framework.Core.Net;
+using Framework.Core.RateLimiting;
 using Game.Core.EntityMgr;
 using Game.Core.GM_MailMessage;
 using Game.Datas.Messages;
@@ -11,6 +12,11 @@ namespace Game.Entries.Modules
     public sealed class MailModule
     {
         public static MailModule Instance { get; } = new();
+        private readonly BusinessRequestRateLimiter readLimiter = new();
+        private readonly BusinessRequestRateLimiter claimLimiter = new();
+        private readonly BusinessRequestRateLimiter claimAllLimiter = new();
+        private readonly BusinessRequestRateLimiter deleteLimiter = new();
+        private readonly BusinessRequestRateLimiter deleteReadLimiter = new();
         public void Init()
         {
             if (!int.TryParse(ConfigurationManager.AppSettings["MailboxCapacity"], out int capacity) || capacity <= 0)
@@ -127,6 +133,8 @@ namespace Game.Entries.Modules
                 };
             }
 
+            if (!readLimiter.TryAcquire(session, playerId))
+                return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
             MailResult result = GM_MailMsgMgr.Instance.Execute(playerId, MailAction.Read, request.mailId);
             return new ResMailRead {status=Code(result),errorMessage=result.Error ?? result.Status.ToString(),mailboxVersion=result.MailboxVersion,
                 serverTime=result.ServerTime,count=result.Count,unreadCount=result.UnreadCount,capacity=result.Capacity,mailId=result.MailId,
@@ -150,6 +158,8 @@ namespace Game.Entries.Modules
                 };
             }
 
+            if (!claimLimiter.TryAcquire(session, playerId))
+                return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
             MailResult result = GM_MailMsgMgr.Instance.Execute(playerId, MailAction.Claim, request.mailId);
             return new ResMailClaim {status=Code(result),errorMessage=result.Error ?? result.Status.ToString(),mailboxVersion=result.MailboxVersion,
                 serverTime=result.ServerTime,count=result.Count,unreadCount=result.UnreadCount,capacity=result.Capacity,mailId=result.MailId,
@@ -173,6 +183,8 @@ namespace Game.Entries.Modules
                 };
             }
 
+            if (!claimAllLimiter.TryAcquire(session, playerId))
+                return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
             MailResult result = GM_MailMsgMgr.Instance.Execute(playerId, MailAction.ClaimAll, 0);
             return new ResMailClaimAll {status=Code(result),errorMessage=result.Error ?? result.Status.ToString(),mailboxVersion=result.MailboxVersion,
                 serverTime=result.ServerTime,count=result.Count,unreadCount=result.UnreadCount,capacity=result.Capacity,mailId=result.MailId,
@@ -196,6 +208,8 @@ namespace Game.Entries.Modules
                 };
             }
 
+            if (!deleteLimiter.TryAcquire(session, playerId))
+                return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
             MailResult result = GM_MailMsgMgr.Instance.Execute(playerId, MailAction.Delete, request.mailId);
             return new ResMailDelete {status=Code(result),errorMessage=result.Error ?? result.Status.ToString(),mailboxVersion=result.MailboxVersion,
                 serverTime=result.ServerTime,count=result.Count,unreadCount=result.UnreadCount,capacity=result.Capacity,mailId=result.MailId,
@@ -219,6 +233,8 @@ namespace Game.Entries.Modules
                 };
             }
 
+            if (!deleteReadLimiter.TryAcquire(session, playerId))
+                return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
             MailResult result = GM_MailMsgMgr.Instance.Execute(playerId, MailAction.DeleteRead, 0);
             return new ResMailDeleteRead {status=Code(result),errorMessage=result.Error ?? result.Status.ToString(),mailboxVersion=result.MailboxVersion,
                 serverTime=result.ServerTime,count=result.Count,unreadCount=result.UnreadCount,capacity=result.Capacity,mailId=result.MailId,

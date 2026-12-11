@@ -1,5 +1,6 @@
 
 using Framework.Core.Net;
+using Framework.Core.RateLimiting;
 using Framework.Core.Utils;
 using Game.Datas.DBEntities;
 using Game.Datas.Messages;
@@ -89,6 +90,8 @@ namespace Game.Entries.Modules
                         ? "请输入 1 至 128 个字符，并移除控制字符或游戏服不支持的字符。"
                         : "Invalid profile fields or values."
                 };
+            if (!profileUpdateLimiter.TryAcquire(session, playerId))
+                return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
             var result = GM_PlayerProfileMgr.Instance.UpdateBasicInfo(playerId, session.accountId, command);
             if (result.Status != PlayerProfileStatus.Success)
                 return new ResUpdatePlayerBasicInfo
@@ -111,6 +114,7 @@ namespace Game.Entries.Modules
         }
 
         public static PlayerModule Instance = new PlayerModule();
+        private readonly BusinessRequestRateLimiter profileUpdateLimiter = new();
 
         private NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 

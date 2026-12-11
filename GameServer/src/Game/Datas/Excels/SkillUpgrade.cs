@@ -13,12 +13,14 @@ namespace Game.Datas.Excels {
 		public string Name_CN;
 		public string Property;
 		public string Level_unlock;
+		public string MaxLevel;
 		public string SkillID;
 		public string Skill_ID_Data;
 		public string Skill_Upgrade_Data;
 		public string Skill_effect_Word;
 		public string SkillTraits;
 		public string Skill_effect_Date;
+		public string PriceShow;
 		public string ItemID;
 		public string Description;
 		public string Icon;

@@ -1,5 +1,6 @@
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
+using Framework.Core.RateLimiting;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
@@ -19,6 +20,8 @@ namespace Game.Entries.Modules
     public sealed class ItemModule
     {
         public static readonly ItemModule Instance = new ItemModule();
+        private readonly BusinessRequestRateLimiter useLimiter = new();
+        private readonly BusinessRequestRateLimiter skinLimiter = new();
 
         private ItemModule() { }
 
@@ -145,6 +148,8 @@ namespace Game.Entries.Modules
                     "Invalid item use request or session.", request?.operationId);
             }
 
+            if (!useLimiter.TryAcquire(session, playerId))
+                return ErrorUse(Respones.RequestRateLimited, BusinessRequestRateLimiter.ErrorMessage, request.operationId);
             ItemUseResult result = GM_ItemMgr.Instance.UseItem(
                 playerId, request.itemId, request.operationId);
             return MapUseResponse(playerId, result);
@@ -157,6 +162,8 @@ namespace Game.Entries.Modules
             if (request == null || request.skinId < 1)
                 return new ResSetBaseSkin { status = (int)Respones.InvalidParams, errorMessage = "基地皮肤参数无效。" };
 
+            if (!skinLimiter.TryAcquire(session, playerId))
+                return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
             var skins = ExcelUtils.GetConfigDatas<Item>(nameof(Item))
                 .Where(item => item.type == 5 && int.TryParse(item.SkinID, out int skinId) && skinId > 1)
                 .ToArray();

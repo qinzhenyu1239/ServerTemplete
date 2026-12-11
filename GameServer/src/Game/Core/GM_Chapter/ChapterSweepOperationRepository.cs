@@ -10,7 +10,6 @@ namespace Game.Core.GM_Chapter
     internal sealed class ChapterSweepOperationRepository
     {
         public static readonly ChapterSweepOperationRepository Instance = new();
-        private static readonly TimeSpan Retention = TimeSpan.FromDays(30);
 
         private ChapterSweepOperationRepository() { }
 
@@ -28,7 +27,7 @@ namespace Game.Core.GM_Chapter
                 new SugarParameter("@stageId", stageId),
                 new SugarParameter("@hash", requestHash),
                 new SugarParameter("@now", now),
-                new SugarParameter("@expires", now.Add(Retention)));
+                new SugarParameter("@expires", now.AddDays(EconomicOperationPersistence.StandardRetentionDays)));
             if (inserted == 1) return null;
 
             Player_chapter_sweep_operation stored =

@@ -12,10 +12,7 @@ namespace Game.Entries.Modules
     public sealed class FormationModule
     {
         public static readonly FormationModule Instance = new FormationModule();
-        private readonly TokenBucketRateLimiter<long> playerSaveLimiter =
-            new(10, 3, TimeSpan.FromMinutes(10));
-        private readonly TokenBucketRateLimiter<string> ipSaveLimiter =
-            new(100, 30, TimeSpan.FromMinutes(10), StringComparer.Ordinal);
+        private readonly BusinessRequestRateLimiter playerSaveLimiter = new();
         private FormationModule() { }
 
         public ResGetPlayerFormations HandlerGet(IdSession session, ReqGetPlayerFormations request, long playerId)
@@ -58,9 +55,7 @@ namespace Game.Entries.Modules
             if (request == null)    
                 return Error(Respones.InvalidParams, "Invalid formation save request.");
 
-            string clientIp = RequestRateLimiter.GetIp(session?.client);
-            if ((!string.IsNullOrWhiteSpace(clientIp) && !ipSaveLimiter.TryAcquire(clientIp)) ||
-                !playerSaveLimiter.TryAcquire(playerId))
+            if (!playerSaveLimiter.TryAcquire(session, playerId))
                 return Error(Respones.RequestRateLimited,
                     "Formation save requests are too frequent. Please retry shortly.");
 

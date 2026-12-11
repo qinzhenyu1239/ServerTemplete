@@ -2,6 +2,7 @@ using Framework.Core.Net;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Core.GM_RedDot;
+using Game.Core.GM_Task;
 using Game.Datas.Excels;
 using Game.Datas.Messages;
 using System;
@@ -23,6 +24,7 @@ namespace Game.Entries.Modules
             if (request == null) return new() { status = (int)Respones.InvalidParams };
             try
             {
+                GM_TaskMgr.Instance.RefreshTaskRedDotsForCurrentPeriods(playerId);
                 var result = GM_RedDotMgr.Instance.Initialize(playerId);
                 return new() { status = (int)Respones.OK, configVersion = result.ConfigVersion,
                     stateVersion = result.StateVersion, states = MapStates(result),

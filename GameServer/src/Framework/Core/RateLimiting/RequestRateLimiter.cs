@@ -15,7 +15,7 @@ namespace Framework.Core.RateLimiting
 
         internal bool TryAcquireDirect(IdSession session, bool exempt, bool authentication)
         {
-            if (exempt) return true;
+            if (!RateLimitSettings.Enabled || exempt) return true;
             string ip = GetIp(session?.client);
             if (authentication) return !string.IsNullOrWhiteSpace(ip) && authenticationIpLimiter.TryAcquire(ip);
             if (!string.IsNullOrWhiteSpace(ip) && !globalIpLimiter.TryAcquire(ip)) return false;
@@ -25,7 +25,7 @@ namespace Framework.Core.RateLimiting
 
         internal bool TryAcquireGateway(long principalId, bool exempt, bool authentication)
         {
-            if (exempt || authentication) return true;
+            if (!RateLimitSettings.Enabled || exempt || authentication) return true;
             return principalId > 0 && globalPrincipalLimiter.TryAcquire(principalId);
         }
 

@@ -16,14 +16,9 @@ namespace Game.Entries.Modules
     public sealed class ChapterModule
     {
         public static readonly ChapterModule Instance = new();
-        private readonly TokenBucketRateLimiter<long> playerStartLimiter =
-            new(12, 3, TimeSpan.FromMinutes(10));
-        private readonly TokenBucketRateLimiter<long> playerSettleLimiter =
-            new(30, 6, TimeSpan.FromMinutes(10));
-        private readonly TokenBucketRateLimiter<long> playerSweepLimiter =
-            new(30, 6, TimeSpan.FromMinutes(10));
-        private readonly TokenBucketRateLimiter<string> ipLimiter =
-            new(100, 20, TimeSpan.FromMinutes(10), StringComparer.Ordinal);
+        private readonly BusinessRequestRateLimiter playerStartLimiter = new();
+        private readonly BusinessRequestRateLimiter playerSettleLimiter = new();
+        private readonly BusinessRequestRateLimiter playerSweepLimiter = new();
 
         private ChapterModule() { }
 
@@ -66,7 +61,7 @@ namespace Game.Entries.Modules
                 return StartError(Respones.AccountIsNotLogin, request?.operationId);
             if (request == null || request.stageId <= 0 || !OperationIdValidator.IsValid(request.operationId))
                 return StartError(Respones.InvalidParams, request?.operationId);
-            if (RateLimited(session, playerId, playerStartLimiter))
+            if (!playerStartLimiter.TryAcquire(session, playerId))
                 return StartError(Respones.RequestRateLimited, request.operationId);
 
             StageStartResult result = GM_ChapterMgr.Instance.Start(
@@ -93,7 +88,7 @@ namespace Game.Entries.Modules
             if (request == null || request.battleId <= 0 ||
                 !OperationIdValidator.IsValid(request.operationId))
                 return SettleError(Respones.InvalidParams, request?.operationId, request?.battleId ?? 0);
-            if (RateLimited(session, playerId, playerSettleLimiter))
+            if (!playerSettleLimiter.TryAcquire(session, playerId))
                 return SettleError(Respones.RequestRateLimited, request.operationId, request.battleId);
 
             StageSettleResult result = GM_ChapterMgr.Instance.Settle(
@@ -127,7 +122,7 @@ namespace Game.Entries.Modules
             if (request == null || request.stageId <= 0 ||
                 !OperationIdValidator.IsValid(request.operationId))
                 return SweepError(Respones.InvalidParams, request?.operationId, request?.stageId ?? 0);
-            if (RateLimited(session, playerId, playerSweepLimiter))
+            if (!playerSweepLimiter.TryAcquire(session, playerId))
                 return SweepError(Respones.RequestRateLimited, request.operationId, request.stageId);
 
             ChapterSweepResult result = GM_ChapterMgr.Instance.Sweep(
@@ -145,14 +140,6 @@ namespace Game.Entries.Modules
                 inventoryChanges = result.InventoryChanges.Select(pair => new PlayerItemMessage
                     { itemId = pair.Key, quantity = pair.Value }).ToList()
             };
-        }
-
-        private bool RateLimited(IdSession session, long playerId,
-            TokenBucketRateLimiter<long> playerLimiter)
-        {
-            string ip = RequestRateLimiter.GetIp(session?.client);
-            return !playerLimiter.TryAcquire(playerId) ||
-                !string.IsNullOrWhiteSpace(ip) && !ipLimiter.TryAcquire(ip);
         }
 
         private static ChapterProgressMessage MapProgress(ChapterProgressSnapshot value) => new()

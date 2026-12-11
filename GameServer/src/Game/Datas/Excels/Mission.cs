@@ -21,5 +21,7 @@ namespace Game.Datas.Excels {
 		public string TaskGuided;
 		public string Type;
 		public string Day;
+		public string NextID;
+		public string ShortText;
 	}
 }

@@ -1,5 +1,6 @@
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
+using Framework.Core.RateLimiting;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Gem;
@@ -12,6 +13,8 @@ namespace Game.Entries.Modules
     public sealed class GemModule
     {
         public static readonly GemModule Instance = new();
+        private readonly BusinessRequestRateLimiter synthesisLimiter = new();
+        private readonly BusinessRequestRateLimiter slotLimiter = new();
         private GemModule() { }
 
         public void Init() => GM_GemMgr.Instance.Configure(
@@ -35,6 +38,8 @@ namespace Game.Entries.Modules
                 !OperationIdValidator.IsValid(request.operationId))
                 return SynthesisError(Respones.InvalidParams, request?.operationId);
 
+            if (!synthesisLimiter.TryAcquire(session, playerId))
+                return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage, operationId = request.operationId };
             GemOperationResult result = GM_GemMgr.Instance.Synthesize(new GemSynthesisCommand
             {
                 PlayerId = playerId,
@@ -61,6 +66,8 @@ namespace Game.Entries.Modules
                 !OperationIdValidator.IsValid(request.operationId))
                 return SlotError(Respones.InvalidParams, request?.operationId);
 
+            if (!slotLimiter.TryAcquire(session, playerId))
+                return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage, operationId = request.operationId };
             GemOperationResult result = GM_GemMgr.Instance.SetSlot(new GemSlotCommand
             {
                 PlayerId = playerId,

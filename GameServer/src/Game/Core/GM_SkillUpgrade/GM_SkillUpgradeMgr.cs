@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Framework.Core.Concurrency;
+using Framework.Core.Idempotency;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
@@ -22,19 +23,6 @@ public sealed class GM_SkillUpgradeMgr
     private SkillUpgradeConfiguration configuration;
 
     internal void Configure(SkillUpgradeConfiguration value) => configuration = value;
-
-    public void CleanupExpiredOperations()
-    {
-        try
-        {
-            using var db = DBService.Instance.GetGameInstance();
-            db.Ado.ExecuteCommand("DELETE FROM player_skill_upgrade_operation WHERE expires_at < UTC_TIMESTAMP(6) LIMIT 1000");
-        }
-        catch (Exception exception)
-        {
-            Log.Error(exception, "Failed to clean up expired skill upgrade operations.");
-        }
-    }
 
     public SkillQueryResult GetSkills(long playerId)
     {
@@ -127,7 +115,8 @@ public sealed class GM_SkillUpgradeMgr
                 previous_level = checked((ushort)level), current_level = checked((ushort)result.Skill.Level),
                 request_hash = hash, result_status = (int)result.Status,
                 cost_snapshot_json = result.Status == SkillUpgradeStatus.Success ? JsonSerializer.Serialize(state.Costs) : null,
-                response_json = JsonSerializer.Serialize(result), created_at = now, completed_at = now, expires_at = now.AddDays(7)
+                response_json = JsonSerializer.Serialize(result), created_at = now, completed_at = now,
+                expires_at = now.AddDays(EconomicOperationPersistence.StandardRetentionDays)
             }).ExecuteCommand();
             if (inserted != 1) throw new InvalidOperationException("Skill upgrade operation could not be recorded.");
             db.Ado.CommitTran();

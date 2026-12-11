@@ -1,5 +1,6 @@
 using System.Linq;
 using Framework.Core.Net;
+using Framework.Core.RateLimiting;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Trap;
@@ -11,6 +12,8 @@ namespace Game.Entries.Modules;
 public sealed class TrapModule
 {
     public static TrapModule Instance { get; } = new();
+    private readonly BusinessRequestRateLimiter saveLayoutLimiter = new();
+    private readonly BusinessRequestRateLimiter changeLimiter = new();
 
     public void Init()
     {
@@ -30,6 +33,8 @@ public sealed class TrapModule
     {
         if (!IsCurrentSession(session, playerId)) return new() { status = (int)TrapLayoutStatus.Unauthorized };
         if (request == null) return new() { status = (int)TrapLayoutStatus.Invalid };
+        if (!saveLayoutLimiter.TryAcquire(session, playerId))
+            return new() { status = (int)Respones.RequestRateLimited };
         var rows = request.placements;
         var placements = rows != null && rows.Count <= TrapLayoutConfiguration.CellLimit &&
             rows.All(row => row?.cellIds != null && row.cellIds.Count <= TrapLayoutConfiguration.CellLimit)
@@ -63,6 +68,8 @@ public sealed class TrapModule
             return response;
         }
 
+        if (!changeLimiter.TryAcquire(session, playerId))
+            return new() { status = (int)Respones.RequestRateLimited, operationId = request.operationId };
         var result = GM_TrapMgr.Instance.Change(new TrapCommand(playerId, request.trapId, request.expectedLevel,
             (TrapOperation)request.operationType, request.operationId));
         response.status = (int)result.Status;

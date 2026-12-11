@@ -1,4 +1,5 @@
 using Framework.Core.Net;
+using Framework.Core.RateLimiting;
 using Framework.Core.Utils;
 using Framework.Core.Idempotency;
 using Game.Core.EntityMgr;
@@ -15,6 +16,8 @@ namespace Game.Entries.Modules
     public sealed class EquipmentModule
     {
         public static readonly EquipmentModule Instance = new EquipmentModule();
+        private readonly BusinessRequestRateLimiter setLimiter = new();
+        private readonly BusinessRequestRateLimiter decomposeLimiter = new();
         private IReadOnlyDictionary<int, EquipmentDecomposeDefinition> decomposeDefinitions =
             new Dictionary<int, EquipmentDecomposeDefinition>();
         private EquipmentModule() { }
@@ -51,6 +54,8 @@ namespace Game.Entries.Modules
             if (request == null || request.slotType < 1 || request.slotType > 6 || request.itemId < 0)
                 return SetError(Respones.InvalidParams, "Invalid equipment request.");
 
+            if (!setLimiter.TryAcquire(session, playerId))
+                return SetError(Respones.RequestRateLimited, BusinessRequestRateLimiter.ErrorMessage);
             EquipmentDefinition definition = null;
             if (request.itemId > 0)
             {
@@ -103,6 +108,8 @@ namespace Game.Entries.Modules
                 !OperationIdValidator.IsValid(request.operationId))
                 return DecomposeError(Respones.InvalidParams,
                     "装备分解参数无效。", request?.operationId, request?.itemId ?? 0);
+            if (!decomposeLimiter.TryAcquire(session, playerId))
+                return DecomposeError(Respones.RequestRateLimited, BusinessRequestRateLimiter.ErrorMessage, request.operationId, request.itemId);
             if (!decomposeDefinitions.TryGetValue(
                     request.itemId, out EquipmentDecomposeDefinition definition))
                 return DecomposeError(Respones.EquipmentDecomposeNotAllowed,

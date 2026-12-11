@@ -136,6 +136,15 @@ CREATE TABLE IF NOT EXISTS `mailattachment` (
   PRIMARY KEY (`mailId`,`sortOrder`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='邮件附件快照';
 
+CREATE TABLE IF NOT EXISTS `mail_purged_source` (
+  `toPlayerId` bigint NOT NULL,
+  `sourceType` int NOT NULL,
+  `sourceKey` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `mailId` bigint NOT NULL,
+  `payloadHash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  PRIMARY KEY (`toPlayerId`,`sourceType`,`sourceKey`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='已清理邮件的来源去重凭据';
+
 -- 排行榜活动与结算记录
 -- activity 同时保存活动实例、周期信息和当前运行状态；实时分数由各业务表保存。
 -- rank_settlement 保存活动结束后的最终排名以及奖励邮件发放状态。
@@ -290,6 +299,7 @@ CREATE TABLE IF NOT EXISTS `player_skill_upgrade_operation` (
   `expires_at` datetime(6) NOT NULL,
   PRIMARY KEY (`player_id`,`operation_id`),
   KEY `idx_skill_upgrade_operation_expiry` (`expires_at`),
+  KEY `idx_operation_created_at` (`created_at`),
   CONSTRAINT `fk_skill_upgrade_operation_player`
     FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='技能升级经济操作幂等记录';
@@ -322,6 +332,7 @@ CREATE TABLE IF NOT EXISTS `player_trap_operation` (
   `expires_at` datetime(6) NOT NULL,
   PRIMARY KEY (`player_id`,`operation_id`),
   KEY `idx_trap_operation_expiry` (`expires_at`),
+  KEY `idx_operation_created_at` (`created_at`),
   CONSTRAINT `fk_player_trap_operation_player`
     FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='陷阱解锁和升级操作幂等记录';
@@ -370,6 +381,7 @@ CREATE TABLE IF NOT EXISTS `player_talent_operation` (
   `expires_at` datetime(6) NOT NULL,
   PRIMARY KEY (`player_id`,`operation_id`),
   KEY `idx_player_talent_operation_expiry` (`expires_at`),
+  KEY `idx_operation_created_at` (`created_at`),
   CONSTRAINT `fk_player_talent_operation_player`
     FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='天赋保存经济操作幂等记录';
@@ -450,6 +462,7 @@ CREATE TABLE IF NOT EXISTS `player_equipment_decompose_operation` (
   `expires_at` datetime(6) NOT NULL,
   PRIMARY KEY (`player_id`,`operation_id`),
   KEY `idx_player_equipment_decompose_expiry` (`expires_at`),
+  KEY `idx_operation_created_at` (`created_at`),
   CONSTRAINT `fk_player_equipment_decompose_player`
     FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='装备分解幂等操作';
@@ -481,6 +494,7 @@ CREATE TABLE IF NOT EXISTS `player_gem_operation` (
   `expires_at` datetime(6) NOT NULL,
   PRIMARY KEY (`player_id`,`operation_id`),
   KEY `idx_player_gem_operation_expiry` (`expires_at`),
+  KEY `idx_operation_created_at` (`created_at`),
   CONSTRAINT `fk_player_gem_operation_player` FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='宝石经济操作幂等记录';
 
@@ -638,7 +652,8 @@ CREATE TABLE IF NOT EXISTS `player_character_starup_operation` (
   `expires_at` datetime(6) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_character_starup_operation` (`player_id`,`operation_id`),
-  KEY `idx_character_starup_operation_expire` (`expires_at`)
+  KEY `idx_character_starup_operation_expire` (`expires_at`),
+  KEY `idx_operation_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色升星幂等操作';
 
 CREATE TABLE IF NOT EXISTS `player_sign_in_record` (
@@ -794,7 +809,8 @@ CREATE TABLE IF NOT EXISTS `player_item_use_operation` (
   `item_id` int NOT NULL,
   `response_json` longtext NOT NULL,
   `created_at` datetime(6) NOT NULL,
-  PRIMARY KEY (`player_id`,`operation_id`)
+  PRIMARY KEY (`player_id`,`operation_id`),
+  KEY `idx_operation_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='道具使用幂等结果';
 
 CREATE TABLE IF NOT EXISTS `player_chapter_progress` (
@@ -843,7 +859,8 @@ CREATE TABLE IF NOT EXISTS `player_battle_operation` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_battle_operation` (`player_id`,`operation_id`),
   KEY `idx_battle_operation_battle` (`battle_id`),
-  KEY `idx_battle_operation_expire` (`expires_at`)
+  KEY `idx_battle_operation_expire` (`expires_at`),
+  KEY `idx_operation_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通用战斗请求幂等操作';
 
 CREATE TABLE IF NOT EXISTS `player_tower_progress` (
@@ -890,7 +907,8 @@ CREATE TABLE IF NOT EXISTS `player_chapter_sweep_operation` (
   `expires_at` datetime(6) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_chapter_sweep_operation` (`player_id`,`operation_id`),
-  KEY `idx_chapter_sweep_expire` (`expires_at`)
+  KEY `idx_chapter_sweep_expire` (`expires_at`),
+  KEY `idx_operation_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='章节扫荡幂等操作';
 
 -- Shop runtime tables. MySQL 5.7 compatible and safe to re-run.

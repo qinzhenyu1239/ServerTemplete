@@ -15,11 +15,12 @@ using System.Threading;
 
 namespace Game.Core.GM_MailMessage
 {
-    public sealed class GM_MailMsgMgr
+    public sealed partial class GM_MailMsgMgr
     {
         public static GM_MailMsgMgr Instance { get; } = new();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         internal const int UnreadRedDotNodeId = 1001;
+        private const int RewardOverflowSourceType = 100004;
         private int scanning;
         public int Capacity { get; private set; }
         private const string ValidWhere = "toPlayerId=@pid AND deleteTime=0 AND (expireTime=0 OR expireTime>@now)";
@@ -52,7 +53,8 @@ namespace Game.Core.GM_MailMessage
         public MailResult Send(MailSendCommand command)
         {
             if (Capacity <= 0) return new MailResult { Status = MailStatus.Failed };
-            if (!MailRules.ValidSend(command)) return new MailResult { Status = MailStatus.Invalid };
+            if (!MailRules.ValidSend(command) || command.SourceType == RewardOverflowSourceType)
+                return new MailResult { Status = MailStatus.Invalid };
             if (command.Rewards.Any(r => ExcelUtils.GetConfigData<Item>(r.ItemId.ToString()) == null))
                 return new MailResult { Status = MailStatus.InvalidReward };
             using var lease = PlayerOperationLock.Acquire(command.PlayerId);
@@ -65,10 +67,18 @@ namespace Game.Core.GM_MailMessage
                     var result = new MailResult { Status = MailStatus.Success };
                     Mailmessage previous = command.SourceKey == null ? null : db.Queryable<Mailmessage>().First(m =>
                         m.toPlayerId == command.PlayerId && m.sourceType == command.SourceType && m.sourceKey == command.SourceKey);
+                    PurgedMailSource purged = previous != null || command.SourceKey == null ? null : ReadPurgedSource(db, command);
                     if (previous != null)
                     {
                         result.MailId = previous.id;
                         if (!SameSend(db, previous, command)) result.Status = MailStatus.SourceConflict;
+                    }
+                    else if (purged != null)
+                    {
+                        result.MailId = purged.mailId;
+                        if (purged.payloadHash != ComputeSourceHash(command.SenderId, command.MailType, command.Title,
+                            command.Body, command.LifetimeSeconds, command.Rewards))
+                            result.Status = MailStatus.SourceConflict;
                     }
                     else
                     {
@@ -77,11 +87,8 @@ namespace Game.Core.GM_MailMessage
                             mailType = checked((byte)command.MailType), title = command.Title, msgBody = command.Body,
                             sourceType = command.SourceType, sourceKey = command.SourceKey,
                             sendTime = now, expireTime = checked(now + command.LifetimeSeconds) };
-                        result.MailId = db.Insertable(mail).ExecuteReturnBigIdentity();
-                        if (result.MailId <= 0) throw new InvalidOperationException("Mail insertion failed.");
-                        for (int i = 0; i < command.Rewards.Count; i++)
-                            RequireOne(db.Insertable(new Mailattachment { mailId = result.MailId, sortOrder = i + 1,
-                                itemId = command.Rewards[i].ItemId, quantity = command.Rewards[i].Quantity }).ExecuteCommand());
+                        InsertMailLocked(db, mail, command.Rewards);
+                        result.MailId = mail.id;
                         result.AddedIds.Add(result.MailId);
                         Cleanup(db, command.PlayerId, now, result, true);
                     }
@@ -94,6 +101,49 @@ namespace Game.Core.GM_MailMessage
                 }
                 catch (Exception ex) { db.Ado.RollbackTran(); logger.Error(ex, "Mail send failed."); return new MailResult { Status = MailStatus.Failed }; }
             }
+        }
+
+        // The reward transaction already owns the player row lock.
+        internal static List<long> InsertOverflowLocked(SqlSugarClient db, long playerId, IReadOnlyDictionary<int, long> rewards)
+        {
+            var ids = new List<long>();
+            long now = Now();
+            foreach (var batch in rewards.OrderBy(pair => pair.Key).Chunk(256))
+            {
+                var mail = new Mailmessage
+                {
+                    toPlayerId = playerId, fromPlayerId = -1, mailType = 1, sourceType = RewardOverflowSourceType,
+                    title = "背包道具补发", msgBody = "部分奖励超过背包持有上限，请腾出空间后领取附件。",
+                    sendTime = now, expireTime = 0
+                };
+                InsertMailLocked(db, mail, batch.Select(pair => new MailReward { ItemId = pair.Key, Quantity = pair.Value }).ToArray());
+                if (IsUnreadRedDotEnabled()) WriteUnreadRedDot(db, playerId, mail, now);
+                ids.Add(mail.id);
+            }
+            return ids;
+        }
+
+        internal static void PublishOverflowMail(long playerId)
+        {
+            if (IsUnreadRedDotEnabled()) GM_RedDotMgr.Instance.PublishCommitted(playerId);
+        }
+
+        private static void InsertMailLocked(SqlSugarClient db, Mailmessage mail, IReadOnlyList<MailReward> rewards)
+        {
+            mail.id = db.Insertable(mail).ExecuteReturnBigIdentity();
+            if (mail.id <= 0) throw new InvalidOperationException("Mail insertion failed.");
+            InsertAttachmentsLocked(db, mail.id, rewards);
+        }
+
+        private static void InsertAttachmentsLocked(SqlSugarClient db, long mailId, IReadOnlyList<MailReward> rewards)
+        {
+            if (rewards.Count == 0) return;
+            var attachments = rewards.Select((reward, index) => new Mailattachment
+            {
+                mailId = mailId, sortOrder = index + 1, itemId = reward.ItemId, quantity = reward.Quantity
+            }).ToArray();
+            if (db.Insertable(attachments).ExecuteCommand() != attachments.Length)
+                throw new InvalidOperationException("Mail attachments insertion failed.");
         }
 
         private MailResult ReadSummary(long playerId)
@@ -170,7 +220,8 @@ namespace Game.Core.GM_MailMessage
                     ? ReconcileUnreadRedDots(db, playerId, result.Items.Select(item => item.Mail), result.ServerTime)
                     : SyncChangedRedDots(db, playerId, result);
                 db.Ado.CommitTran();
-                if (redDotChanged) GM_RedDotMgr.Instance.PublishCommitted(playerId);
+                if (redDotChanged || result.AddedIds.Count > 0 && IsUnreadRedDotEnabled())
+                    GM_RedDotMgr.Instance.PublishCommitted(playerId);
                 return result;
             }
             catch { db.Ado.RollbackTran(); throw; }
@@ -232,33 +283,79 @@ namespace Game.Core.GM_MailMessage
 
         private void ClaimRewards(SqlSugarClient db, long playerId, Mailmessage[] mails, long now, MailResult result)
         {
+            var ids = mails.Select(mail => mail.id).ToArray();
+            var attachments = db.Queryable<Mailattachment>().Where(a => ids.Contains(a.mailId))
+                .OrderBy(a => a.sortOrder).ToList().ToLookup(a => a.mailId);
             var additions = new Dictionary<int, long>();
-            try
+            var overflowMails = new List<(Mailmessage Mail, Dictionary<int, long> Rewards)>();
+            var ordinaryMails = new List<Mailmessage>();
+            foreach (var mail in mails)
             {
-                foreach (var mail in mails)
+                bool isOverflow = mail.sourceType == RewardOverflowSourceType;
+                var rewards = isOverflow ? new Dictionary<int, long>() : additions;
+                if (!attachments.Contains(mail.id)) { result.Status = MailStatus.InvalidReward; return; }
+                foreach (var attachment in attachments[mail.id])
                 {
-                    var attachments = db.Queryable<Mailattachment>().Where(a => a.mailId == mail.id).OrderBy(a => a.sortOrder).ToList();
-                    if (attachments.Count == 0) { result.Status = MailStatus.InvalidReward; return; }
-                    foreach (var a in attachments)
-                    {
-                        if (a.quantity <= 0 || ExcelUtils.GetConfigData<Item>(a.itemId.ToString()) == null)
-                        { result.Status = MailStatus.InvalidReward; return; }
-                        additions.TryGetValue(a.itemId, out long existing);
-                        additions[a.itemId] = checked(existing + a.quantity);
-                    }
+                    if (attachment.quantity <= 0 || ExcelUtils.GetConfigData<Item>(attachment.itemId.ToString()) == null)
+                    { result.Status = MailStatus.InvalidReward; return; }
+                    rewards[attachment.itemId] = checked(rewards.GetValueOrDefault(attachment.itemId) + attachment.quantity);
                 }
-                var grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, additions);
-                foreach (var mail in mails)
-                {
-                    RequireOne(db.Ado.ExecuteCommand("UPDATE mailmessage SET claimTime=@now,readTime=IF(readTime=0,@now,readTime) " +
-                        "WHERE id=@id AND toPlayerId=@pid AND claimTime=0 AND deleteTime=0 AND (expireTime=0 OR expireTime>@now)",
-                        new { now, id = mail.id, pid = playerId }));
-                    result.ChangedIds.Add(mail.id);
-                }
-                result.ItemQuantities = grant.Quantities;
-                result.GrantedBaseExperience = grant.Rewards.ContainsKey(10004);
+                if (isOverflow) overflowMails.Add((mail, rewards));
+                else ordinaryMails.Add(mail);
             }
-            catch (OverflowException) { throw; }
+
+            bool claimed = false;
+            foreach (var (mail, rewards) in overflowMails)
+            {
+                ItemGrantResult grant = Grant(rewards);
+                if (grant.Overflow.Count == 0)
+                {
+                    MarkClaimed(mail);
+                    claimed = true;
+                }
+                else if (grant.Rewards.Count > 0 || grant.Overflow.Count != rewards.Count ||
+                    grant.Overflow.Any(pair => rewards.GetValueOrDefault(pair.Key) != pair.Value))
+                {
+                    foreach (var attachment in attachments[mail.id])
+                        RequireOne(db.Ado.ExecuteCommand("DELETE FROM mailattachment WHERE mailId=@id AND sortOrder=@sortOrder",
+                            new { id = mail.id, attachment.sortOrder }));
+                    InsertAttachmentsLocked(db, mail.id, grant.Overflow.OrderBy(pair => pair.Key)
+                        .Select(pair => new MailReward { ItemId = pair.Key, Quantity = pair.Value }).ToArray());
+                    if (mail.readTime == 0) MarkRead(db, mail, now, result);
+                    else result.ChangedIds.Add(mail.id);
+                    claimed = true;
+                }
+            }
+
+            if (ordinaryMails.Count > 0)
+            {
+                ItemGrantResult grant = Grant(additions);
+                if (grant.Overflow.Count > 0)
+                    result.AddedIds.AddRange(InsertOverflowLocked(db, playerId, grant.Overflow));
+                foreach (var mail in ordinaryMails) MarkClaimed(mail);
+                claimed = true;
+            }
+            if (!claimed)
+            {
+                result.Status = MailStatus.NotAllowed;
+                result.Error = "道具已达到持有上限，请腾出背包空间后再领取。";
+            }
+
+            ItemGrantResult Grant(IReadOnlyDictionary<int, long> rewards)
+            {
+                var grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rewards, deliverOverflowByMail: false);
+                foreach (var pair in grant.Quantities) result.ItemQuantities[pair.Key] = pair.Value;
+                result.GrantedBaseExperience |= grant.Rewards.ContainsKey(10004);
+                return grant;
+            }
+
+            void MarkClaimed(Mailmessage mail)
+            {
+                RequireOne(db.Ado.ExecuteCommand("UPDATE mailmessage SET claimTime=@now,readTime=IF(readTime=0,@now,readTime) " +
+                    "WHERE id=@id AND toPlayerId=@pid AND claimTime=0 AND deleteTime=0 AND (expireTime=0 OR expireTime>@now)",
+                    new { now, id = mail.id, pid = playerId }));
+                result.ChangedIds.Add(mail.id);
+            }
         }
 
         private static void LockPlayer(SqlSugarClient db, long playerId)
@@ -275,10 +372,10 @@ namespace Game.Core.GM_MailMessage
             long now = Now();
             var mails = ReadValid(db, playerId, now);
             long[] ids = mails.Select(m => m.id).ToArray();
-            var rewards = ids.Length == 0 ? new List<Mailattachment>() : db.Queryable<Mailattachment>()
-                .Where(a => ids.Contains(a.mailId)).OrderBy(a => a.sortOrder).ToList();
+            var rewards = (ids.Length == 0 ? new List<Mailattachment>() : db.Queryable<Mailattachment>()
+                .Where(a => ids.Contains(a.mailId)).OrderBy(a => a.sortOrder).ToList()).ToLookup(a => a.mailId);
             result.Items = mails.Select(m => new MailData { Mail = m,
-                Attachments = rewards.Where(a => a.mailId == m.id).ToArray() }).ToArray();
+                Attachments = rewards[m.id].ToArray() }).ToArray();
             result.Count = mails.Length; result.UnreadCount = mails.Count(m => m.readTime == 0);
             result.ServerTime = now; result.Capacity = Capacity;
         }
@@ -300,7 +397,9 @@ namespace Game.Core.GM_MailMessage
             foreach (var mail in db.Queryable<Mailmessage>().Where(m => m.toPlayerId == playerId && m.deleteTime == 0 &&
                 m.expireTime > 0 && m.expireTime <= now).ToList()) DeleteMail(db, mail, now, 2, result);
             if (capacity)
-                foreach (var mail in ReadValid(db, playerId, now).Skip(Capacity)) DeleteMail(db, mail, now, 3, result);
+                foreach (var mail in ReadValid(db, playerId, now)
+                    .Where(mail => mail.sourceType != RewardOverflowSourceType || mail.claimTime > 0).Skip(Capacity))
+                    DeleteMail(db, mail, now, 3, result);
         }
         private static bool SameSend(SqlSugarClient db, Mailmessage m, MailSendCommand c)
         {

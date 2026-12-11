@@ -1,3 +1,5 @@
+using Framework.Core.Concurrency;
+using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
 using Game.Core.GM_RedDot;
 using Game.Datas.DBEntities;
@@ -117,15 +119,31 @@ namespace Game.Core.GM_Task
             return changed;
         }
 
-        private void ReconcileTaskRedDots(long playerId, DateTime utc)
+        internal void RefreshTaskRedDotsForCurrentPeriods(long playerId)
         {
-            if (!EnabledTaskDots().Any()) return;
-            bool changed = InTransaction(db =>
+            if (configuration == null || !EnabledTaskDots().Any()) return;
+            using var lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot)
             {
-                GM_RedDotMgr.LockPlayer(db, playerId);
-                return SyncTaskRedDots(db, playerId, utc);
-            });
-            if (changed) GM_RedDotMgr.Instance.PublishCommitted(playerId);
+                var entity = GM_EntityMgr.Instance.Get(playerId);
+                if (entity == null) return;
+
+                DateTime utc = DateTime.UtcNow;
+                var periods = GetActiveActivities(playerId, utc)
+                    .Where(activity => ActivityDot(activity.Activity.Series) != 0)
+                    .OrderBy(activity => activity.Activity.Id)
+                    .Select(activity => (activity.Activity.Id, activity.Cycle, activity.OpenDay))
+                    .ToArray();
+                if (entity.TaskRedDotPeriods?.SequenceEqual(periods) == true) return;
+
+                bool changed = InTransaction(db =>
+                {
+                    GM_RedDotMgr.LockPlayer(db, playerId);
+                    return SyncTaskRedDots(db, playerId, utc);
+                });
+                entity.TaskRedDotPeriods = periods;
+                if (changed) GM_RedDotMgr.Instance.PublishCommitted(playerId);
+            }
         }
 
         private static void PublishTaskRedDots(long playerId)

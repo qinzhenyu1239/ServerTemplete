@@ -84,13 +84,6 @@ namespace Game.Core.GM_Talent
                 return SaveLocked(command, requested, requestHash);
         }
 
-        public int CleanupExpiredOperations(int batchSize = 10000)
-        {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            return db.Ado.ExecuteCommand(
-                $"DELETE FROM player_talent_operation WHERE expires_at < UTC_TIMESTAMP(6) LIMIT {Math.Max(1, batchSize)}");
-        }
-
         private TalentSaveResult SaveLocked(
             TalentSaveCommand command,
             TalentNodeSnapshot[] requested,

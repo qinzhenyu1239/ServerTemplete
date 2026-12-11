@@ -1,5 +1,6 @@
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
+using Framework.Core.RateLimiting;
 using Game.Core.EntityMgr;
 using Game.Core.GM_GuideProgress;
 using Game.Datas.Messages;
@@ -10,6 +11,7 @@ namespace Game.Entries.Modules
     public sealed class GuideProgressModule
     {
         public static GuideProgressModule Instance { get; } = new GuideProgressModule();
+        private readonly BusinessRequestRateLimiter saveLimiter = new();
 
         public ResSaveGuideProgress Save(IdSession session, ReqSaveGuideProgress request, long playerId)
         {
@@ -25,6 +27,11 @@ namespace Game.Entries.Modules
             {
                 response.status = (int)Respones.InvalidParams;
                 response.errorMessage = "新手引导进度参数无效。";
+            }
+            else if (!saveLimiter.TryAcquire(session, playerId))
+            {
+                response.status = (int)Respones.RequestRateLimited;
+                response.errorMessage = BusinessRequestRateLimiter.ErrorMessage;
             }
             else
             {
