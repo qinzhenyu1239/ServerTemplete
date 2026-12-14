@@ -1,13 +1,93 @@
+using System.Reflection;
 using Framework.Core.Serializer;
+using Game.Core.Db;
+using Game.Core.EntityMgr;
+using Game.Core.GM_BaseProgress;
+using Game.Core.GM_PlayerProfile;
 using Game.Core.GM_Shop;
 using Game.Core.GM_Tower;
+using Game.Datas.DBEntities;
 using Game.Datas.Messages;
 using Game.Datas.Excels;
 using Game.Entries.Modules;
+using GameServerTests.Gacha;
 
 public sealed class ShopConfigurationTests
 {
     private static readonly HashSet<int> ItemIds = new() { 1001, 1002, 1003 };
+
+    [Fact]
+    public void ShopListReadsSectionCurrencyAndOnlyChecksTowerForVisibleGates()
+    {
+        const long playerId = 936901;
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var connection = typeof(DBService).GetField("connGameDataStr", privateInstance)!;
+        var configuration = typeof(GM_TowerMgr).GetField("configuration", privateInstance)!;
+        object previousConnection = connection.GetValue(DBService.Instance);
+        object previousTower = configuration.GetValue(GM_TowerMgr.Instance);
+        DateTime now = DateTime.UtcNow;
+        var season = new TowerSeasonDefinition
+        {
+            SeasonId = 2, OpenLevel = 5, StartUtc = now.AddDays(-1), EndUtc = now.AddDays(1)
+        };
+        GM_EntityMgr.Instance.Init();
+        var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId,
+            new Dictionary<int, long> { [1001] = 11, [1002] = 22, [1003] = 33 });
+        online.uPlayer.playerInfo = new Player { id = playerId, baseLevel = 5 };
+        online.uShop.isLoaded = true;
+        online.uShop.productStates = new Dictionary<int, Player_shop_product_state>();
+        online.uTower.isLoaded = true;
+        online.uTower.seasonId = 1;
+        var oldProgress = new TowerProgressSnapshot { SeasonId = 1, HighestFloor = 99 };
+        online.uTower.progress = oldProgress;
+        var regular = new ShopProductDefinition
+        {
+            ProductId = 2, ShopType = 1, Sort = 2, ShowCurrencyItemId = 1002, CostItemId = 1003,
+            OpenUtc = now.AddHours(-2), PayType = 3, RefreshType = 1
+        };
+        var first = new ShopProductDefinition
+        {
+            ProductId = 3, ShopType = 1, Sort = 1, ShowCurrencyItemId = 1001,
+            OpenUtc = now.AddHours(-2), PayType = 1, RefreshType = 1
+        };
+        ShopProductDefinition Gate(int seasonId) => new()
+        {
+            ProductId = 4, ShopType = ShopPurchaseRules.TowerShopType, TowerSeasonId = seasonId,
+            TaskType = 1, TaskValue = 7, PayType = 1, RefreshType = 1, OpenUtc = now.AddHours(-2)
+        };
+
+        try
+        {
+            GM_BaseProgressMgr.Instance.Init();
+            connection.SetValue(DBService.Instance, null);
+            configuration.SetValue(GM_TowerMgr.Instance, new TowerConfiguration { Seasons = new[] { season } });
+            ShopSnapshotResult list = GM_ShopMgr.Instance.GetSnapshot(playerId, new[] { regular, first, Gate(1) });
+            Assert.Equal(ShopStatus.Success, list.Status);
+            Assert.Equal(new[] { first.ProductId, regular.ProductId }, list.Products.Select(p => p.Definition.ProductId));
+            Assert.Equal(1001, list.DisplayCurrencyByShopType[1]);
+            Assert.Equal(11, Assert.Single(list.ItemBalances).Value);
+            Assert.Same(oldProgress, online.uTower.progress);
+
+            online.uTower.seasonId = season.SeasonId;
+            online.uTower.progress = new TowerProgressSnapshot { SeasonId = season.SeasonId, HighestFloor = 7 };
+            var profile = GM_PlayerProfileMgr.Instance.GetBasicInfo(playerId);
+            Assert.Equal(7, profile.Info.TowerHighestFloor);
+            Assert.Equal(season.SeasonId, profile.Info.TowerSeasonId);
+            Assert.Equal(ShopAvailability.Available,
+                Assert.Single(GM_ShopMgr.Instance.GetSnapshot(playerId, new[] { Gate(2) }).Products).Availability);
+
+            online.uPlayer.playerInfo.baseLevel = 4;
+            Assert.Equal(0, GM_PlayerProfileMgr.Instance.GetBasicInfo(playerId).Info.TowerHighestFloor);
+            Assert.Equal(ShopAvailability.Locked,
+                Assert.Single(GM_ShopMgr.Instance.GetSnapshot(playerId, new[] { Gate(2) }).Products).Availability);
+        }
+        finally
+        {
+            configuration.SetValue(GM_TowerMgr.Instance, previousTower);
+            connection.SetValue(DBService.Instance, previousConnection);
+            GM_EntityMgr.Instance.RemovePlayer(playerId);
+        }
+    }
 
     [Theory]
     [InlineData(1, "2026-11-22T16:00:00Z", "2026-11-23T16:00:00Z")]

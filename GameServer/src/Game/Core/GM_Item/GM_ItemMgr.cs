@@ -36,9 +36,13 @@ namespace Game.Core.GM_Item
                 ? new Dictionary<int, StaminaRecoveryConfiguration>()
                 : configurations.ToDictionary(configuration => configuration.ItemId);
 
+        // Below the cap, keep the original first-use timer or daily-only initial refill.
+        internal bool CanInitializeRecoveryAtCreation(int itemId, long quantity) =>
+            staminaConfigurations.TryGetValue(itemId, out var config) && quantity >= config.NaturalCap;
+
         public void EnsureLoaded(GM_PlayerEntity entity)
         {
-            if (entity.uItem.quantities == null)
+            if (entity.uItem.quantities == null || HasUntrackedActivityBalance(entity))
                 ReloadItemComponent(entity);
             entity.uItem.usedItemIds ??= new HashSet<int>();
         }
@@ -53,19 +57,19 @@ namespace Game.Core.GM_Item
                 item => item.item_id, item => checked((long)item.quantity));
             entity.uItem.usedItemIds = rows.Where(item => item.quantity > 0 && item.is_on_use)
                 .Select(item => item.item_id).ToHashSet();
+            entity.uItem.staminaStates = rows.Where(item => staminaConfigurations.ContainsKey(item.item_id))
+                .ToDictionary(item => item.item_id, ReadStaminaState);
+            entity.uItem.activityPointCycles = ReadActivityPointCycles(rows);
         }
 
         public Dictionary<int, long> GetQuantities(long playerId, params int[] itemIds)
         {
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot)
-            {
-                SettleActivityPointsForRead(playerId, itemIds);
-                return GetQuantitiesLocked(playerId, itemIds);
-            }
+            lock (lease.SyncRoot) return GetQuantitiesLocked(playerId, itemIds, DateTime.UtcNow);
         }
 
-        private Dictionary<int, long> GetQuantitiesLocked(long playerId, int[] itemIds)
+        // The activity manager already holds the player lock and has selected a cycle at utc.
+        internal Dictionary<int, long> GetQuantitiesLocked(long playerId, int[] itemIds, DateTime utc)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity != null)
@@ -73,14 +77,14 @@ namespace Game.Core.GM_Item
                 EnsureLoaded(entity);
                 return itemIds.ToDictionary(
                     itemId => itemId,
-                    itemId => entity.uItem.quantities.TryGetValue(itemId, out long value) ? value : 0);
+                    itemId => EffectiveQuantity(entity, itemId, utc));
             }
 
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             Dictionary<int, long> stored = db.Queryable<Player_item>()
                 .Where(item => item.player_id == playerId && item.affix_id == null && itemIds.Contains(item.item_id))
                 .ToList()
-                .ToDictionary(item => item.item_id, item => checked((long)item.quantity));
+                .ToDictionary(item => item.item_id, item => EffectiveQuantity(item, utc));
             return itemIds.ToDictionary(
                 itemId => itemId,
                 itemId => stored.TryGetValue(itemId, out long value) ? value : 0);
@@ -161,12 +165,7 @@ namespace Game.Core.GM_Item
         {
             try
             {
-                IReadOnlyDictionary<int, StaminaSettlementResult> settlements =
-                    SettleStaminaForSnapshot(playerId);
-                if (settlements.Count > 0)
-                    SyncCommittedQuantities(playerId, settlements.ToDictionary(
-                        pair => pair.Key, pair => pair.Value.Quantity));
-                SettleActivityPointsForRead(playerId, activityPointCycles.Keys);
+                SettleStaminaForSnapshot(playerId);
                 return new ItemInventoryResult
                 {
                     Status = ItemInventoryStatus.Success,
@@ -185,12 +184,13 @@ namespace Game.Core.GM_Item
         private IReadOnlyList<PlayerItemSnapshot> ReadAllItems(long playerId)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
+            DateTime utc = DateTime.UtcNow;
             if (entity != null)
             {
                 EnsureLoaded(entity);
                 List<PlayerItemSnapshot> items = entity.uItem.quantities.Select(item => new PlayerItemSnapshot
                 {
-                    ItemId = item.Key, Quantity = item.Value,
+                    ItemId = item.Key, Quantity = EffectiveQuantity(entity, item.Key, utc),
                     IsOnUse = entity.uItem.usedItemIds.Contains(item.Key)
                 }).ToList();
                 items.AddRange(GM_GemMgr.Instance.GetInstancesForInventory(playerId).Select(gem =>
@@ -213,7 +213,7 @@ namespace Game.Core.GM_Item
                 .Select(item => new PlayerItemSnapshot
                 {
                     ItemId = item.item_id,
-                    Quantity = checked((long)item.quantity),
+                    Quantity = EffectiveQuantity(item, utc),
                     IsOnUse = item.is_on_use
                 }).ToList();
             normalItems.AddRange(GM_GemMgr.Instance.GetInstancesForInventory(playerId).Select(gem =>
@@ -231,16 +231,19 @@ namespace Game.Core.GM_Item
         private static void InvalidateItemComponent(long playerId)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
-            if (entity != null) { entity.uItem.quantities = null; entity.uItem.usedItemIds = null; entity.uItem.activityPointCycles = null; }
+            if (entity != null) entity.uItem = default;
         }
 
-        private IReadOnlyDictionary<int, StaminaSettlementResult> SettleStaminaForSnapshot(
-            long playerId)
+        private void SettleStaminaForSnapshot(long playerId)
         {
+            if (staminaConfigurations.Count == 0) return;
+            GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity != null) EnsureLoaded(entity);
+            DateTime now = DateTime.UtcNow;
             StaminaRecoveryConfiguration[] configurations = staminaConfigurations.Values
+                .Where(configuration => NeedsStaminaSettlement(entity, configuration, now))
                 .OrderBy(configuration => configuration.ItemId).ToArray();
-            if (configurations.Length == 0)
-                return new Dictionary<int, StaminaSettlementResult>();
+            if (configurations.Length == 0) return;
 
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             bool transactionStarted = false;
@@ -253,18 +256,29 @@ namespace Game.Core.GM_Item
                     new { pid = playerId }).Count != 1)
                 {
                     db.Ado.CommitTran();
-                    return new Dictionary<int, StaminaSettlementResult>();
+                    return;
                 }
 
+                DateTime settlementUtc = db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single();
                 var results = new Dictionary<int, StaminaSettlementResult>();
                 foreach (StaminaRecoveryConfiguration configuration in configurations)
                 {
                     results[configuration.ItemId] = SettleConfiguredStaminaLocked(
-                        db, playerId, configuration);
+                        db, playerId, configuration, settlementUtc);
                 }
                 db.Ado.CommitTran();
                 transactionStarted = false;
-                return results;
+                if (entity == null) return;
+                entity.uItem.staminaStates ??= new Dictionary<int, StaminaSettlementState>();
+                foreach (var pair in results)
+                {
+                    SyncItemQuantity(entity, pair.Key, pair.Value.Quantity);
+                    entity.uItem.staminaStates[pair.Key] = new StaminaSettlementState
+                    {
+                        Quantity = pair.Value.Quantity,
+                        SettledAtUtc = pair.Value.SettledAtUtc
+                    };
+                }
             }
             catch
             {
@@ -278,6 +292,20 @@ namespace Game.Core.GM_Item
         }
 
         // Caller owns the player operation lock, player row lock and SQL transaction.
+        private static bool NeedsStaminaSettlement(
+            GM_PlayerEntity entity, StaminaRecoveryConfiguration configuration, DateTime now)
+        {
+            int itemId = configuration.ItemId;
+            if (entity?.uItem.staminaStates == null ||
+                !entity.uItem.staminaStates.TryGetValue(itemId, out StaminaSettlementState state) ||
+                !entity.uItem.quantities.TryGetValue(itemId, out long quantity) ||
+                quantity != state.Quantity)
+                return true;
+
+            StaminaSettlementResult next = StaminaRecoveryCalculator.SettleForSnapshot(configuration, state, now);
+            return next.Quantity != state.Quantity || next.SettledAtUtc != state.SettledAtUtc;
+        }
+
         public long SettleStaminaQuantityLocked(
             SqlSugarClient db, long playerId, int itemId)
         {
@@ -290,23 +318,26 @@ namespace Game.Core.GM_Item
         private StaminaSettlementResult SettleConfiguredStaminaLocked(
             SqlSugarClient db,
             long playerId,
-            StaminaRecoveryConfiguration configuration)
+            StaminaRecoveryConfiguration configuration,
+            DateTime? snapshotUtc = null)
         {
             Player_item row = GetOrCreateRecoveryItemLocked(db, playerId, configuration.ItemId);
-            DateTime nowUtc = db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single();
-            StaminaSettlementResult result = StaminaRecoveryCalculator.Settle(
-                configuration,
-                new StaminaSettlementState
-                {
-                    Quantity = checked((long)row.quantity),
-                    SettledAtUtc = row.stamina_settled_at
-                },
-                nowUtc);
+            StaminaSettlementState state = ReadStaminaState(row);
+            StaminaSettlementResult result = snapshotUtc.HasValue
+                ? StaminaRecoveryCalculator.SettleForSnapshot(configuration, state, snapshotUtc.Value)
+                : StaminaRecoveryCalculator.Settle(configuration, state,
+                    db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single());
 
-            if (checked((long)row.quantity) != result.Quantity || row.stamina_settled_at != result.SettledAtUtc)
+            if (state.Quantity != result.Quantity || state.SettledAtUtc != result.SettledAtUtc)
                 SaveRecoveryItem(db, row.id, result.Quantity, result.SettledAtUtc);
             return result;
         }
+
+        private static StaminaSettlementState ReadStaminaState(Player_item row) => new()
+        {
+            Quantity = checked((long)row.quantity),
+            SettledAtUtc = row.stamina_settled_at
+        };
 
         // The caller locks the player row before any recovery lookup or write.
         private static Player_item GetOrCreateRecoveryItemLocked(SqlSugarClient db, long playerId, int itemId)
@@ -348,7 +379,9 @@ namespace Game.Core.GM_Item
         public long DeductItemLocked(SqlSugarClient db, long playerId, int itemId, long amount)
         {
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
-            long current = SettleActivityPointQuantityLocked(db, playerId, itemId);
+            long current = staminaConfigurations.TryGetValue(itemId, out var configuration)
+                ? SettleConfiguredStaminaLocked(db, playerId, configuration).Quantity
+                : SettleActivityPointQuantityLocked(db, playerId, itemId);
             if (current < amount) return -1;
             int affected = db.Ado.ExecuteCommand(
                 "UPDATE player_item SET quantity=quantity-@amount WHERE player_id=@pid AND item_id=@id AND quantity>=@amount",
@@ -418,7 +451,7 @@ namespace Game.Core.GM_Item
                     current = staminaConfigurations.TryGetValue(
                         id, out StaminaRecoveryConfiguration configuration)
                         ? SettleConfiguredStaminaLocked(db, playerId, configuration).Quantity
-                        : SettleActivityPointQuantityLocked(db, playerId, id, settlementUtc);
+                        : SettleActivityPointQuantityLocked(db, playerId, id, settlementUtc, result);
                     if (current < 0) throw new ItemRewardConfigurationException("Negative stored item quantity.");
                     result.Quantities[id] = current;
                 }
@@ -525,20 +558,37 @@ namespace Game.Core.GM_Item
             }
         }
 
-        public void SyncCommittedQuantities(long playerId, IReadOnlyDictionary<int, long> quantities,
-            bool grantedBaseExperience = false, bool sentOverflowMail = false)
+        // Gem instances are not part of the ordinary item balances, including for nested rewards.
+        internal void SyncCommittedGrant(long playerId, ItemGrantResult grant, IReadOnlyDictionary<int, long> quantities)
         {
-            if (sentOverflowMail) GM_MailMsgMgr.PublishOverflowMail(playerId);
+            SyncCommittedQuantities(playerId, quantities, grant?.Rewards.ContainsKey(10004) == true,
+                grant?.Overflow.Count > 0, grant?.ActivityCycles, gemsChanged: grant?.Gems.Count > 0);
+        }
+
+        public void SyncCommittedQuantities(long playerId, IReadOnlyDictionary<int, long> quantities,
+            bool grantedBaseExperience = false, bool sentOverflowMail = false,
+            IReadOnlyDictionary<int, long> activityCycles = null, bool gemsChanged = false)
+        {
+            if (gemsChanged) GM_GemMgr.Instance.InvalidateComponent(playerId);
             if (grantedBaseExperience)
                 Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.SyncCommitted(playerId);
-            GM_GemMgr.Instance.InvalidateComponent(playerId);
             var entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity?.uItem.quantities == null) return;
             foreach (var pair in quantities)
             {
-                entity.uItem.quantities[pair.Key] = pair.Value;
-                if (pair.Value <= 0) entity.uItem.usedItemIds?.Remove(pair.Key);
+                SyncItemQuantity(entity, pair.Key, pair.Value);
+                entity.uItem.staminaStates?.Remove(pair.Key);
+                if (activityCycles != null && activityCycles.TryGetValue(pair.Key, out long cycle))
+                    (entity.uItem.activityPointCycles ??= new())[pair.Key] = cycle;
+                else
+                    entity.uItem.activityPointCycles?.Remove(pair.Key);
             }
+        }
+
+        private static void SyncItemQuantity(GM_PlayerEntity entity, int itemId, long quantity)
+        {
+            entity.uItem.quantities[itemId] = quantity;
+            if (quantity <= 0) entity.uItem.usedItemIds?.Remove(itemId);
         }
 
         public ItemUseResult UseItem(long playerId, int itemId, string operationId)
@@ -569,7 +619,7 @@ namespace Game.Core.GM_Item
                 Item item = ExcelUtils.GetConfigData<Item>(itemId.ToString()) as Item;
                 ItemUseResult result;
                 Dictionary<int, long> committedQuantities = null;
-                bool sentOverflowMail = false;
+                ItemGrantResult grant = null;
                 if (item == null || item.isusable != 1 || item.ISBox != "1" || item.type != 3 && item.type != 4)
                     result = Result(ItemUseStatus.NotAllowed);
                 else if (useConfiguration == null) result = Result(ItemUseStatus.ConfigError);
@@ -582,9 +632,8 @@ namespace Game.Core.GM_Item
                     {
                         if (db.Ado.ExecuteCommand("UPDATE player_item SET quantity=quantity-1 WHERE player_id=@pid AND item_id=@id AND quantity>0",
                             new { pid = playerId, id = itemId }) != 1) throw new InvalidOperationException("Item deduction failed.");
-                        ItemGrantResult grant = GrantRewardsLocked(
+                        grant = GrantRewardsLocked(
                             db, playerId, RollItem(item, item.type == 4));
-                        sentOverflowMail = grant.Overflow.Count > 0;
                         committedQuantities = new Dictionary<int, long>(grant.Quantities);
                         committedQuantities.TryAdd(itemId, quantity - 1);
                         result = new ItemUseResult
@@ -605,8 +654,7 @@ namespace Game.Core.GM_Item
                     db, playerId, operationId, itemId, result);
                 db.Ado.CommitTran();
                 if (committedQuantities != null)
-                    SyncCommittedQuantities(playerId, committedQuantities,
-                        result.Rewards.Any(reward => reward.ItemId == 10004), sentOverflowMail);
+                    SyncCommittedGrant(playerId, grant, committedQuantities);
                 return result;
             }
             catch (IdempotentOperationConflictException)

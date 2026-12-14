@@ -1,11 +1,13 @@
 ---
 name: csharp-game-server-feature
-description: Implement or refactor CSharpGameServer backend features with the mandatory Controller → Module → GM Manager → Entity/Component or database flow. Use for new server protocols, HTTP/TCP endpoints, gameplay features, authentication flows, SqlSugar/MySQL operations, configuration tables, rewards, inventory, account, player, or server-discovery changes in D:\CSharpGameServer.
+description: Implement or refactor CSharpGameServer backend features with the mandatory Controller → Module → GM Manager → Entity/Component or database flow. Use for new server protocols, HTTP/TCP endpoints, gameplay features, authentication flows, SqlSugar/MySQL operations, configuration tables, rewards, inventory, account, player, or server-discovery changes in D:\CSharpGameServer. Also use for GameAdmin (游戏管理后台) and its integration with the game server.
 ---
 
 # CSharpGameServer Feature Development
 
 Use `D:\CSharpGameServer` unless the user overrides it.
+
+For game administration (服务器后台、管理后台、GM 后台), use `D:\GameAdmin\GameAdmin` as the GameAdmin solution root. Start with `README.md` and `GameAdmin.sln`. The .NET 8 Blazor app lives in `GameAdmin\`, with tests in `GameAdmin.Tests\`. Follow its existing Components, Controllers, Services and Data conventions. Apply the server workflow below to CSharpGameServer changes only. When a shared API changes, check both projects for compatibility.
 
 Before designing or editing, read [references/architecture.md](references/architecture.md) completely.
 

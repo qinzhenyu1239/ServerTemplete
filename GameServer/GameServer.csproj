@@ -25,7 +25,7 @@
     <PackageReference Include="LogicLooper" Version="1.6.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="8.0.0" />
     <PackageReference Include="NLog" Version="5.3.3" />
-    <PackageReference Include="protobuf-net" Version="3.2.30" />
+    <ProjectReference Include="../tools/GameProtocolGenerator/GameProtocolGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <PackageReference Include="SqlSugarCore" Version="5.1.4.167" />
     <PackageReference Include="StackExchange.Redis" Version="2.8.12" />
     <PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.0" />

@@ -124,11 +124,12 @@ namespace Game.Core.GM_Gem
         private (IReadOnlyList<GemInstanceSnapshot>, IReadOnlyList<GemSlotSnapshot>) LoadState(
             SqlSugarClient db, long playerId)
         {
-            List<Player_item> rows = db.Queryable<Player_item>()
-                .Where(row => row.player_id == playerId && row.affix_id != null && row.quantity > 0)
-                .ToList();
-            List<Player_gem_slot> slotRows = db.Queryable<Player_gem_slot>()
-                .Where(row => row.player_id == playerId).ToList();
+            List<Player_item> rows = db.Ado.SqlQuery<Player_item>(
+                "SELECT id,item_id,affix_id FROM player_item " +
+                "WHERE player_id=@playerId AND affix_id IS NOT NULL AND quantity>0", new { playerId });
+            List<Player_gem_slot> slotRows = db.Ado.SqlQuery<Player_gem_slot>(
+                "SELECT equip_type,slot_index,gem_item_id FROM player_gem_slot WHERE player_id=@playerId",
+                new { playerId });
             HashSet<ulong> equipped = slotRows.Select(row => row.gem_item_id).ToHashSet();
             GemInstanceSnapshot[] instances = rows.Select(row => CreateSnapshot(row, equipped.Contains(row.id))).ToArray();
             GemSlotSnapshot[] slots = slotRows.Select(row => new GemSlotSnapshot
@@ -209,7 +210,6 @@ namespace Game.Core.GM_Gem
                 if (previous != null)
                 {
                     db.Ado.CommitTran();
-                    InvalidateComponent(command.PlayerId);
                     return previous;
                 }
 
@@ -230,7 +230,7 @@ namespace Game.Core.GM_Gem
                 }
                 GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result);
                 db.Ado.CommitTran();
-                InvalidateComponent(command.PlayerId);
+                if (result.Status == GemStatus.Success) InvalidateComponent(command.PlayerId);
                 return result;
             }
             catch (IdempotentOperationConflictException)
@@ -313,7 +313,6 @@ namespace Game.Core.GM_Gem
                 if (previous != null)
                 {
                     db.Ado.CommitTran();
-                    InvalidateComponent(command.PlayerId);
                     return previous;
                 }
 
@@ -325,7 +324,7 @@ namespace Game.Core.GM_Gem
                     : PutSlot(db, command);
                 GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result);
                 db.Ado.CommitTran();
-                InvalidateComponent(command.PlayerId);
+                if (result.Status == GemStatus.Success) InvalidateComponent(command.PlayerId);
                 return result;
             }
             catch (IdempotentOperationConflictException)

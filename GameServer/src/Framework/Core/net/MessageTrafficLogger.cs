@@ -1,6 +1,7 @@
 using Framework.Core.Utils;
 using Framework.Core.Serializer;
 using System;
+using System.Configuration;
 
 namespace Framework.Core.Net
 {
@@ -8,6 +9,8 @@ namespace Framework.Core.Net
     {
         private static readonly NLog.Logger SummaryLogger =
             NLog.LogManager.GetLogger("Framework.Core.Net.MessageTrafficSummary");
+        private static readonly bool SummaryEnabled =
+            !bool.TryParse(ConfigurationManager.AppSettings["MessageTrafficSummaryEnabled"], out bool enabled) || enabled;
 
         public static void Received(IdSession session, byte[] data, int offset, int count)
         {
@@ -24,14 +27,14 @@ namespace Framework.Core.Net
         {
             string summary = $"[MESSAGE] [RECV] " +
                              $"transport=HTTP remote={remote} method={method} uri={uri} bytes={count}";
-            SummaryLogger.Info(summary);
+            if (SummaryEnabled) SummaryLogger.Info(summary);
         }
 
         public static void HttpSent(string remote, int statusCode, byte[] data, int offset, int count)
         {
             string summary = $"[MESSAGE] [SEND] " +
                              $"transport=HTTP remote={remote} status={statusCode} bytes={count}";
-            SummaryLogger.Info(summary);
+            if (SummaryEnabled) SummaryLogger.Info(summary);
         }
 
         public static void HttpSent(string remote, int statusCode)
@@ -48,7 +51,7 @@ namespace Framework.Core.Net
             {
                 string invalidHeader = $"[MESSAGE] [{direction}] " +
                                        $"transport={transport} remote={remote} bytes={count} invalid-header";
-                SummaryLogger.Info(invalidHeader);
+                if (SummaryEnabled) SummaryLogger.Info(invalidHeader);
                 return;
             }
 
@@ -61,7 +64,7 @@ namespace Framework.Core.Net
                              $"transport={transport} remote={remote} module={module} cmd={cmd} " +
                              $"routeTag={routeTag} requestId={requestId} " +
                              $"logicServerId={logicServerId} bytes={count}";
-            SummaryLogger.Info(summary);
+            if (SummaryEnabled) SummaryLogger.Info(summary);
         }
 
         private static string GetRemoteAddress(IdSession session)

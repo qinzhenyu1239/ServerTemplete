@@ -497,8 +497,7 @@ namespace Game.Core.GM_SignIn
         {
             try
             {
-                GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, quantities,
-                    grant.Rewards.ContainsKey(10004), grant.Overflow.Count > 0);
+                GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, quantities);
                 GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
                 if (entity != null) ReloadSignInComponent(entity);
             }

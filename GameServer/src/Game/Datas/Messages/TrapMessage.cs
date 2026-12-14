@@ -1,57 +1,56 @@
 using System.Collections.Generic;
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 
 namespace Game.Datas.Messages;
 
-[ProtoContract]
+[WireMessage]
 public sealed class TrapItemMessage
 {
-    [ProtoMember(1)] public int itemId;
-    [ProtoMember(2)] public long quantity;
+    [WireField(1)] public int itemId;
+    [WireField(2)] public long quantity;
 }
 
-[ProtoContract]
+[WireMessage]
 public sealed class TrapStateMessage
 {
-    [ProtoMember(1)] public int trapId;
-    [ProtoMember(2)] public int level;
-    [ProtoMember(3)] public int maxLevel;
-    [ProtoMember(4)] public int chapterType;
-    [ProtoMember(5)] public int stageId;
-    [ProtoMember(6)] public bool chapterMet;
-    [ProtoMember(7)] public List<TrapItemMessage> costs = new();
+    [WireField(1)] public int trapId;
+    [WireField(2)] public int level;
+    [WireField(3)] public int maxLevel;
+    [WireField(4)] public int chapterType;
+    [WireField(5)] public int stageId;
+    [WireField(6)] public bool chapterMet;
+    [WireField(7)] public List<TrapItemMessage> costs = new();
 }
 
-[ProtoContract]
+[WireMessage]
 [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetTrapsReq)]
 public sealed class ReqGetTraps : Message { }
 
-[ProtoContract]
+[WireMessage]
 [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetTrapsRes)]
 public sealed class ResGetTraps : Message
 {
-    [ProtoMember(1)] public int status;
-    [ProtoMember(2)] public List<TrapStateMessage> traps = new();
+    [WireField(1)] public int status;
+    [WireField(2)] public List<TrapStateMessage> traps = new();
 }
 
-[ProtoContract]
+[WireMessage]
 [MessageMeta((short)Module.PLAYER, (short)Cmd.eChangeTrapReq)]
 public sealed class ReqChangeTrap : Message
 {
-    [ProtoMember(1)] public int trapId;
-    [ProtoMember(2)] public int expectedLevel;
-    [ProtoMember(3)] public int operationType;
-    [ProtoMember(4)] public string operationId;
+    [WireField(1)] public int trapId;
+    [WireField(2)] public int expectedLevel;
+    [WireField(3)] public int operationType;
+    [WireField(4)] public string operationId;
 }
 
-[ProtoContract]
+[WireMessage]
 [MessageMeta((short)Module.PLAYER, (short)Cmd.eChangeTrapRes)]
 public sealed class ResChangeTrap : Message
 {
-    [ProtoMember(1)] public int status;
-    [ProtoMember(2)] public string operationId;
-    [ProtoMember(3)] public TrapStateMessage trap;
-    [ProtoMember(4)] public List<TrapItemMessage> items = new();
+    [WireField(1)] public int status;
+    [WireField(2)] public string operationId;
+    [WireField(3)] public TrapStateMessage trap;
+    [WireField(4)] public List<TrapItemMessage> items = new();
 }

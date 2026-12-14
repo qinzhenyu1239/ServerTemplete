@@ -1,24 +1,29 @@
 using System;
+using System.Diagnostics;
+using System.Threading;
 
-namespace Framework.Core.task {
-    public abstract class AbstractDistributeTask {
-
-        public long distributeKey; // Session 哪里的唯一的key;
-        private long startMillis; // 每个任务的起始时间戳;
-        private long endMillis; // 每个任务结束的时间戳;
+namespace Framework.Core.task
+{
+    public abstract class AbstractDistributeTask
+    {
+        public long distributeKey;
+        private long startMillis;
+        private long endMillis;
+        private long queuedTimestamp;
+        internal string OperationName { get; set; }
 
         public abstract void DoAction();
 
         public string getName() => GetType().Name;
-
         public long getStartMillis() => startMillis;
-
         public long getEndMillis() => endMillis;
 
-        public void markStartMillis() => startMillis = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
+        internal void MarkQueued() => Volatile.Write(ref queuedTimestamp, Stopwatch.GetTimestamp());
 
-        public void markEndMillis() => endMillis = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
+        internal double GetQueueWaitMilliseconds(long startedAt) =>
+            Stopwatch.GetElapsedTime(Volatile.Read(ref queuedTimestamp), startedAt).TotalMilliseconds;
 
+        public void markStartMillis() => startMillis = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        public void markEndMillis() => endMillis = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     }
 }
-

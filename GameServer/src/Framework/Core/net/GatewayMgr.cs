@@ -62,7 +62,7 @@ namespace Framework.Core.Net
             if (cmd == (short)Cmd.eGuestLoginRes)
             {
                 Message msg = SerializerHelper.PbDecode(module, cmd, data, offset + ProtocolPacketLayout.HeaderLength, count - ProtocolPacketLayout.HeaderLength);
-                ResGuestLogin res = msg as ResGuestLogin;
+                if (msg is not ResGuestLogin res) return;
                 clientSession.accountId = res.accountIdOrOpenId;
                 res.accountIdOrOpenId = 0;
                 MessagePusher.PushMessage(clientSession, msg, 0, 0, requestId);
@@ -71,7 +71,7 @@ namespace Framework.Core.Net
             else if (cmd == (short)Cmd.eUserLoginRes)
             {
                 Message msg = SerializerHelper.PbDecode(module, cmd, data, offset + ProtocolPacketLayout.HeaderLength, count - ProtocolPacketLayout.HeaderLength);
-                ResUserLogin res = msg as ResUserLogin;
+                if (msg is not ResUserLogin res) return;
                 clientSession.accountId = res.accountIdOrOpenId;
                 res.accountIdOrOpenId = 0;
                 MessagePusher.PushMessage(clientSession, msg, 0, 0, requestId);
@@ -80,7 +80,7 @@ namespace Framework.Core.Net
             else if (cmd == (short)Cmd.eSelectPlayerRes)
             {
                 Message msg = SerializerHelper.PbDecode(module, cmd, data, offset + ProtocolPacketLayout.HeaderLength, count - ProtocolPacketLayout.HeaderLength);
-                ResSelectPlayer res = msg as ResSelectPlayer;
+                if (msg is not ResSelectPlayer res) return;
                 clientSession.playerId = res.playerId;
                 res.playerId = 0;
                 MessagePusher.PushMessage(clientSession, msg, 0, 0, requestId);
@@ -89,7 +89,7 @@ namespace Framework.Core.Net
             else if (cmd == (short)Cmd.ePullingPlayerDataRes)
             {
                 Message msg = SerializerHelper.PbDecode(module, cmd, data, offset + ProtocolPacketLayout.HeaderLength, count - ProtocolPacketLayout.HeaderLength);
-                ResPullingPlayerData res = msg as ResPullingPlayerData;
+                if (msg is not ResPullingPlayerData res) return;
                 clientSession.playerId = res.playerId;
                 res.playerId = 0;
                 MessagePusher.PushMessage(clientSession, msg, 0, 0, requestId);
@@ -103,7 +103,7 @@ namespace Framework.Core.Net
             else if (cmd == (short)Cmd.eExitLogicServerRes)
             { // 这里要判断是否正常离开,所以还是从GameServer传递过来;
                 Message msg = SerializerHelper.PbDecode(module, cmd, data, offset + ProtocolPacketLayout.HeaderLength, count - ProtocolPacketLayout.HeaderLength);
-                ResExitLogicServer res = msg as ResExitLogicServer;
+                if (msg is not ResExitLogicServer res) return;
                 if (res.status == (int)Respones.OK) {
                     clientSession.logicServerId = -1;
                 }

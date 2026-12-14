@@ -31,7 +31,18 @@ namespace Game.Core.GM_Item
         public static StaminaSettlementResult Settle(
             StaminaRecoveryConfiguration configuration,
             StaminaSettlementState state,
-            DateTime nowUtc)
+            DateTime nowUtc) => Settle(configuration, state, nowUtc, advanceFullCursor: true);
+
+        internal static StaminaSettlementResult SettleForSnapshot(
+            StaminaRecoveryConfiguration configuration,
+            StaminaSettlementState state,
+            DateTime nowUtc) => Settle(configuration, state, nowUtc, advanceFullCursor: false);
+
+        private static StaminaSettlementResult Settle(
+            StaminaRecoveryConfiguration configuration,
+            StaminaSettlementState state,
+            DateTime nowUtc,
+            bool advanceFullCursor)
         {
             Validate(configuration, state);
             nowUtc = AsUtc(nowUtc);
@@ -78,7 +89,8 @@ namespace Game.Core.GM_Item
                 }
             }
 
-            if (quantity >= configuration.NaturalCap)
+            // A write path advances a full balance's cursor before consuming stock.
+            if (advanceFullCursor && quantity >= configuration.NaturalCap)
                 settledAt = nowUtc;
 
             return new StaminaSettlementResult

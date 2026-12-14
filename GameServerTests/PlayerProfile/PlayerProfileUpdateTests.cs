@@ -8,6 +8,7 @@ using Game;
 using Game.Core.EntityMgr;
 using Game.Core.GM_BaseProgress;
 using Game.Core.GM_PlayerProfile;
+using Game.Core.GM_Tower;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
 using Game.Datas.Messages;
@@ -57,7 +58,7 @@ public sealed class PlayerProfileUpdateTests
     }
 
     [Fact]
-    public void BothCodecsPreserveNullableZeroJsonStringsAndLongIds()
+    public void GoogleCodecPreservesNullableZeroJsonStringsAndLongIds()
     {
         Assert.Equal(93, (int)Cmd.eUpdatePlayerBasicInfoReq);
         Assert.Equal(94, (int)Cmd.eUpdatePlayerBasicInfoRes);
@@ -69,12 +70,14 @@ public sealed class PlayerProfileUpdateTests
         using var stream = new MemoryStream();
         Assert.True(GoogleProtocolCodec.TrySerialize(expected, stream, out var error), error);
         stream.Position = 0;
-        var protobuf = ProtoBuf.Serializer.Deserialize<ReqUpdatePlayerBasicInfo>(stream);
+        var protobuf = Assert.IsType<ReqUpdatePlayerBasicInfo>(Framework.Core.Serializer.GoogleProtocolCodec.ReadPayload(typeof(ReqUpdatePlayerBasicInfo), stream));
         Assert.Equal(0, protobuf.avatarId); Assert.Null(protobuf.titleId);
         Assert.Equal(expected.displayCharacterIds, protobuf.displayCharacterIds);
         Assert.Equal(expected.updateFields, protobuf.updateFields); Assert.Equal("", protobuf.signature);
         using var packed = new MemoryStream();
-        ProtoBuf.Serializer.Serialize(packed, expected);
+        // Field 1 may also arrive in packed form.
+        packed.Write(new byte[] { 10, 3, 1, 6, 7 });
+        packed.Write(stream.ToArray().AsSpan(6));
         packed.Position = 0;
         Assert.True(GoogleProtocolCodec.TryDeserialize(typeof(ReqUpdatePlayerBasicInfo), packed, out var decoded, out error), error);
         var actual = Assert.IsType<ReqUpdatePlayerBasicInfo>(decoded);
@@ -85,11 +88,12 @@ public sealed class PlayerProfileUpdateTests
         Assert.True(GoogleProtocolCodec.TrySerialize(rename, renameStream, out error), error);
         Assert.Equal(new byte[] { 8, 8, 74 }, renameStream.ToArray().Take(3).ToArray());
         renameStream.Position = 0;
-        var decodedRename = ProtoBuf.Serializer.Deserialize<ReqUpdatePlayerBasicInfo>(renameStream);
+        var decodedRename = Assert.IsType<ReqUpdatePlayerBasicInfo>(Framework.Core.Serializer.GoogleProtocolCodec.ReadPayload(typeof(ReqUpdatePlayerBasicInfo), renameStream));
         Assert.Equal(rename.updateFields, decodedRename.updateFields);
         Assert.Equal(rename.name, decodedRename.name);
         using var packedRename = new MemoryStream();
-        ProtoBuf.Serializer.Serialize(packedRename, rename);
+        packedRename.Write(new byte[] { 10, 1, 8 });
+        packedRename.Write(renameStream.ToArray().AsSpan(2));
         packedRename.Position = 0;
         Assert.True(GoogleProtocolCodec.TryDeserialize(typeof(ReqUpdatePlayerBasicInfo), packedRename, out decoded, out error), error);
         Assert.Equal(rename.name, Assert.IsType<ReqUpdatePlayerBasicInfo>(decoded).name);
@@ -101,7 +105,7 @@ public sealed class PlayerProfileUpdateTests
             displayAchievementIds = "[1,2,0,0,0,0,0]", displayCharacterIds = expected.displayCharacterIds
         }, response, out error), error);
         response.Position = 0;
-        var updated = ProtoBuf.Serializer.Deserialize<ResUpdatePlayerBasicInfo>(response);
+        var updated = Assert.IsType<ResUpdatePlayerBasicInfo>(Framework.Core.Serializer.GoogleProtocolCodec.ReadPayload(typeof(ResUpdatePlayerBasicInfo), response));
         Assert.Equal(9000000002, updated.playerId); Assert.Equal(4, updated.avatarFrameId);
         Assert.Equal(expected.displayCharacterIds, updated.displayCharacterIds);
     }
@@ -128,6 +132,86 @@ public sealed class PlayerProfileUpdateTests
             Assert.Equal(3, entity.uPlayer.playerInfo.avatarId);
         }
         finally { players.TryRemove(id, out _); }
+    }
+
+    [DatabaseFact]
+    [Trait("Category", "Database")]
+    public async Task ProfileReadsAndEditsLeaveSeasonInitializationToTowerQuery()
+    {
+        long id = Math.Abs(GachaMySqlTestEnvironment.PlayerId(991));
+        string cs = GachaMySqlTestEnvironment.ReadConnectionString();
+        await using var connection = await GachaMySqlTestEnvironment.OpenConnectionAsync(cs);
+        GachaMySqlTestEnvironment.InitializeServerServices(cs);
+        GM_BaseProgressMgr.Instance.Init();
+        GM_AccountEntityMgr.Instance.Init();
+        var field = typeof(GM_TowerMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic);
+        var previous = GM_TowerMgr.Instance.Configuration;
+        var now = DateTime.UtcNow;
+        var season = new TowerSeasonDefinition
+        {
+            SeasonId = 2, OpenLevel = 1, StartUtc = now.AddDays(-1), EndUtc = now.AddDays(1)
+        };
+        await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
+            $"INSERT INTO player(id,accountId,name,avatarId,createTime,status,baseLevel) VALUES({id},{id},'before',1,1792000000,0,12)");
+        try
+        {
+            field.SetValue(GM_TowerMgr.Instance, new TowerConfiguration
+            {
+                Seasons = new[] { season }, Stages = new Dictionary<int, TowerStageDefinition>()
+            });
+            var entity = GachaMySqlTestEnvironment.AddOnlinePlayer(id, new Dictionary<int, long>());
+            entity.uPlayer.playerInfo = GM_AccountEntityMgr.Instance.GetPlayerById(id);
+            var session = new IdSession { accountId = id, playerId = id };
+            entity.uPlayer.s = session;
+            ResGetPlayerBasicInfo QueryProfile() =>
+                PlayerModule.Instance.HandlerGetPlayerBasicInfo(session, new ReqGetPlayerBasicInfo(), id);
+            var manager = GM_PlayerProfileMgr.Instance;
+            var rename = new PlayerProfileUpdate { Fields = new[] { ProfileField.Name }, Name = "after" };
+            var avatar = new PlayerProfileUpdate { Fields = new[] { ProfileField.Avatar }, AvatarId = 4 };
+            var cold = QueryProfile();
+            Assert.Equal((int)Respones.OK, cold.status);
+            Assert.Equal(0, cold.towerHighestFloor);
+            Assert.Equal(0, cold.towerSeasonId);
+            Assert.Equal("after", manager.UpdateBasicInfo(id, id, rename).Info.Name);
+            Assert.False(entity.uTower.isLoaded);
+            entity.uTower.isLoaded = true;
+            entity.uTower.seasonId = 1;
+            entity.uTower.progress = new TowerProgressSnapshot { SeasonId = 1, HighestFloor = 99 };
+            Assert.Equal(0, QueryProfile().towerHighestFloor);
+            var edited = manager.UpdateBasicInfo(id, id, avatar).Info;
+            Assert.Equal(4, edited.AvatarId);
+            Assert.Equal(0, edited.TowerHighestFloor);
+            Assert.Equal(1, entity.uTower.seasonId);
+            foreach (var table in new[] { "player_tower_progress", "player_tower_season_transition", "rank_settlement" })
+                Assert.Equal(0, await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
+                    $"SELECT COUNT(*) FROM {table} WHERE player_id={id}"));
+
+            // A returning player can have persisted progress before this session loads it.
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
+                $"INSERT INTO player_tower_progress(player_id,season_id,highest_floor,version,created_at,updated_at) " +
+                $"VALUES({id},2,7,1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))");
+            entity.uTower.isLoaded = false;
+            Assert.Equal(0, QueryProfile().towerHighestFloor);
+            Assert.False(entity.uTower.isLoaded);
+            var tower = TowerModule.Instance.HandlerGetProgress(session, new ReqGetTowerProgress(), id);
+            Assert.Equal((int)Respones.OK, tower.status);
+            Assert.Equal(7, tower.progress.highestFloor);
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
+                $"SELECT COUNT(*) FROM player_tower_season_transition WHERE player_id={id}"));
+            var loaded = QueryProfile();
+            Assert.Equal(2, loaded.towerSeasonId);
+            Assert.Equal(7, loaded.towerHighestFloor);
+            Assert.Equal(7, manager.UpdateBasicInfo(id, id, rename).Info.TowerHighestFloor);
+        }
+        finally
+        {
+            field.SetValue(GM_TowerMgr.Instance, previous);
+            GM_EntityMgr.Instance.RemovePlayer(id);
+            GM_AccountEntityMgr.Instance.Init();
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
+                $"DELETE FROM player_tower_season_transition WHERE player_id={id};" +
+                $"DELETE FROM player_tower_progress WHERE player_id={id};DELETE FROM player WHERE id={id}");
+        }
     }
 
     [DatabaseFact]

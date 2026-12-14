@@ -61,10 +61,11 @@ public sealed class SkillUpgradeTests
         {
             await Exec($"CREATE DATABASE `{database}` CHARACTER SET utf8mb4");
             await Exec($"USE `{database}`");
-            await Exec("CREATE TABLE player(id bigint NOT NULL PRIMARY KEY, baseLevel int NOT NULL) ENGINE=InnoDB;" +
+            await Exec("CREATE TABLE player(id bigint NOT NULL PRIMARY KEY, baseLevel int NOT NULL," +
+                "resonance_exp bigint NOT NULL DEFAULT 0,resonanceLevel int NOT NULL DEFAULT 0) ENGINE=InnoDB;" +
                 "CREATE TABLE player_item(player_id bigint NOT NULL,item_id int NOT NULL,quantity bigint unsigned NOT NULL," +
                 "affix_id int NULL, PRIMARY KEY(player_id,item_id)) ENGINE=InnoDB;" +
-                "INSERT INTO player VALUES(1,17);" +
+                "INSERT INTO player(id,baseLevel,resonance_exp) VALUES(1,17,9);" +
                 "INSERT INTO player_item(player_id,item_id,quantity) VALUES(1,10001,10000),(1,10010,1000)");
             string ddl = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261207_001_player_skill_upgrade.sql"));
             await Exec(ddl);
@@ -75,6 +76,8 @@ public sealed class SkillUpgradeTests
             manager.Configure(LoadConfiguration());
             Assert.Equal(1, manager.GetSkills(1).Skills.Single(row => row.SkillId == 6092).Level);
             Assert.Equal(SkillUpgradeStatus.Success, manager.Upgrade(Command(1)).Status);
+            Assert.Equal(10, await GachaMySqlTestEnvironment.ReadScalarAsync(admin, "SELECT resonance_exp FROM player WHERE id=1"));
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(admin, "SELECT resonanceLevel FROM player WHERE id=1"));
             Assert.Equal(SkillUpgradeStatus.LevelRequired, manager.Upgrade(Command(2)).Status);
             await Exec("UPDATE player SET baseLevel=18 WHERE id=1");
             SkillUpgradeCommand first = Command(2);
@@ -98,6 +101,7 @@ public sealed class SkillUpgradeTests
             await Exec("DROP TRIGGER fail_skill_op; UPDATE player_skill SET level=35 WHERE player_id=1 AND skill_id=6092");
             Assert.Equal(SkillUpgradeStatus.MaxLevel, manager.Upgrade(Command(35)).Status);
             Assert.Equal(7000, await Gold());
+            Assert.Equal(11, await GachaMySqlTestEnvironment.ReadScalarAsync(admin, "SELECT resonance_exp FROM player WHERE id=1"));
         }
         finally
         {

@@ -2,6 +2,7 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.GM_Auth;
 using Game.Core.GM_Gem;
+using Game.Core.GM_Item;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
@@ -364,12 +365,14 @@ namespace Game.Core.EntityMgr
                         var values = new string[batch.Length];
                         for (int index = 0; index < batch.Length; index++)
                         {
-                            values[index] = $"(@playerId,@item{index},@quantity{index})";
+                            string settledAt = GM_ItemMgr.Instance.CanInitializeRecoveryAtCreation(
+                                batch[index].Definition.id, batch[index].Quantity) ? "UTC_TIMESTAMP(6)" : "NULL";
+                            values[index] = $"(@playerId,@item{index},@quantity{index},{settledAt})";
                             parameters.Add(new SugarParameter($"@item{index}", batch[index].Definition.id));
                             parameters.Add(new SugarParameter($"@quantity{index}", batch[index].Quantity));
                         }
                         int insertedItems = db.Ado.ExecuteCommand(
-                            "INSERT INTO player_item (player_id, item_id, quantity) " +
+                            "INSERT INTO player_item (player_id, item_id, quantity, stamina_settled_at) " +
                             "VALUES " + string.Join(",", values), parameters.ToArray());
                         if (insertedItems != batch.Length)
                             throw new InvalidOperationException("Failed to insert all initial player items.");
@@ -505,6 +508,25 @@ namespace Game.Core.EntityMgr
                 if (player?.id != playerId || ReferenceEquals(player, online)) return;
                 player.baseLevel = level;
                 player.base_exp = experience;
+            }
+        }
+
+        internal void ApplyCommittedResonanceProgress(long playerId, int level, long experience)
+        {
+            Player online = GM_EntityMgr.Instance.Get(playerId)?.uPlayer.playerInfo;
+            if (online != null)
+            {
+                online.resonanceLevel = level;
+                online.resonance_exp = experience;
+            }
+            if (!accountIdsByPlayerId.TryGetValue(playerId, out long accountId) ||
+                !accounts.TryGetValue(accountId, out var account)) return;
+            lock (account.syncRoot)
+            {
+                var player = account.uPlayer.playerInfo;
+                if (player?.id != playerId || ReferenceEquals(player, online)) return;
+                player.resonanceLevel = level;
+                player.resonance_exp = experience;
             }
         }
 

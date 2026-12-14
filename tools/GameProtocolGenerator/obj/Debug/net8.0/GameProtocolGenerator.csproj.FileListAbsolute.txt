@@ -1,0 +1,13 @@
+C:\Users\24595\AppData\Local\Temp\tower-bf054637-b153-468c-b1cc-1bc02f17a1e6\new\Debug\net8.0\GameProtocolGenerator.deps.json
+C:\Users\24595\AppData\Local\Temp\tower-bf054637-b153-468c-b1cc-1bc02f17a1e6\new\Debug\net8.0\GameProtocolGenerator.dll
+C:\Users\24595\AppData\Local\Temp\tower-bf054637-b153-468c-b1cc-1bc02f17a1e6\new\Debug\net8.0\GameProtocolGenerator.pdb
+D:\CSharpGameServer\tools\GameProtocolGenerator\obj\Debug\net8.0\GameProtocolGenerator.csproj.AssemblyReference.cache
+D:\CSharpGameServer\tools\GameProtocolGenerator\obj\Debug\net8.0\GameProtocolGenerator.GeneratedMSBuildEditorConfig.editorconfig
+D:\CSharpGameServer\tools\GameProtocolGenerator\obj\Debug\net8.0\GameProtocolGenerator.AssemblyInfoInputs.cache
+D:\CSharpGameServer\tools\GameProtocolGenerator\obj\Debug\net8.0\GameProtocolGenerator.AssemblyInfo.cs
+D:\CSharpGameServer\tools\GameProtocolGenerator\obj\Debug\net8.0\GameProtocolGenerator.csproj.CoreCompileInputs.cache
+D:\CSharpGameServer\tools\GameProtocolGenerator\obj\Debug\net8.0\GameProtocolGenerator.sourcelink.json
+D:\CSharpGameServer\tools\GameProtocolGenerator\obj\Debug\net8.0\GameProtocolGenerator.dll
+D:\CSharpGameServer\tools\GameProtocolGenerator\obj\Debug\net8.0\refint\GameProtocolGenerator.dll
+D:\CSharpGameServer\tools\GameProtocolGenerator\obj\Debug\net8.0\GameProtocolGenerator.pdb
+D:\CSharpGameServer\tools\GameProtocolGenerator\obj\Debug\net8.0\ref\GameProtocolGenerator.dll

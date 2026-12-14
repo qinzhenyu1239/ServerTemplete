@@ -1,9 +1,15 @@
 using System.Configuration;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
+using Game.Core.GM_Auth;
+using Game.Core.GM_Gem;
 using Game.Core.GM_Item;
+using Game.Datas.DBEntities;
+using Game.Datas.Excels;
+using Game.Entries.Modules;
 using GameServerTests.Gacha;
 using MySqlConnector;
 
@@ -11,6 +17,54 @@ namespace GameServerTests.Inventory;
 
 public sealed class StaminaRecoveryMySqlTests
 {
+    [DatabaseFact, Trait("Category", "Database")]
+    public async Task NewPlayerStartsWithRecoveryCursorsOnlyForFullRecoveryItems()
+    {
+        string cs = GachaMySqlTestEnvironment.ReadConnectionString();
+        await using var connection = await GachaMySqlTestEnvironment.OpenConnectionAsync(cs);
+        GachaMySqlTestEnvironment.InitializeServerServices(cs);
+        var accounts = GM_AccountEntityMgr.Instance;
+        accounts.Init();
+        GM_GemMgr.Instance.Configure(ExcelUtils.GetConfigDatas<Item>(nameof(Item)),
+            ExcelUtils.GetConfigDatas<GemID>(nameof(GemID)));
+        var manager = GM_ItemMgr.Instance;
+        manager.ConfigureStamina(ItemModule.BuildStaminaConfigurations(
+            ExcelUtils.GetConfigDatas<PhysicalPower>(nameof(PhysicalPower))));
+        Player player = null;
+        try
+        {
+            Assert.False(manager.CanInitializeRecoveryAtCreation(10027, 59));
+            Assert.False(manager.CanInitializeRecoveryAtCreation(10093, 2));
+            long accountId = Math.Abs(GachaMySqlTestEnvironment.PlayerId(992));
+            Assert.Null(accounts.GetPlayerByAccountId(accountId, 1));
+            player = accounts.GetOrCreatePlayer(accountId,
+                new PlayerCreationCommand { Job = 1, Name = "recovery-start" });
+            Assert.NotNull(player);
+            await using var command = new MySqlCommand(
+                "SELECT item_id,quantity,stamina_settled_at FROM player_item " +
+                "WHERE player_id=@pid AND stamina_settled_at IS NOT NULL ORDER BY item_id", connection);
+            command.Parameters.AddWithValue("@pid", player.id);
+            await using var reader = await command.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(10027, reader.GetInt32(0));
+            Assert.Equal(60, reader.GetInt64(1));
+            DateTime created = reader.GetDateTime(2);
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(10093, reader.GetInt32(0));
+            Assert.Equal(100, reader.GetInt64(1));
+            Assert.Equal(created, reader.GetDateTime(2));
+            Assert.False(await reader.ReadAsync());
+        }
+        finally
+        {
+            manager.ConfigureStamina(null);
+            accounts.Init();
+            if (player != null)
+                await Execute(connection, $"DELETE FROM player_item WHERE player_id={player.id};" +
+                    $"DELETE FROM player WHERE id={player.id}");
+        }
+    }
+
     [DatabaseFact, Trait("Category", "Database")]
     public async Task InventorySnapshotPersistsElapsedRecovery()
     {
@@ -46,7 +100,7 @@ public sealed class StaminaRecoveryMySqlTests
                 $"VALUES({playerId},10027,20,NULL),({playerId},10100,40,UTC_TIMESTAMP(6)-INTERVAL 30 DAY);");
             await Execute(db,
                 "CREATE TRIGGER reject_reinserting_recovery_balances BEFORE INSERT ON player_item FOR EACH ROW " +
-                "BEGIN IF NEW.item_id IN (10027,10100) THEN " +
+                "BEGIN IF NEW.item_id IN (10027,10099,10100) THEN " +
                 "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Existing recovery balance was inserted again'; END IF; END");
 
             GachaMySqlTestEnvironment.InitializeServerServices(connectionBuilder.ConnectionString);
@@ -60,13 +114,15 @@ public sealed class StaminaRecoveryMySqlTests
                     DailyResetTime = TimeSpan.FromHours(4), BusinessUtcOffset = TimeSpan.FromHours(8)
                 }
             });
-            GM_ItemMgr.Instance.ConfigureActivityPoints(new Dictionary<int, int> { [10100] = 2 });
+            GM_ItemMgr.Instance.ConfigureActivityPoints(new Dictionary<int, int> { [10099] = 1, [10100] = 2 });
 
             ItemInventoryResult first = GM_ItemMgr.Instance.GetAllItems(playerId);
             Assert.Equal(ItemInventoryStatus.Success, first.Status);
             Assert.Equal(20, first.Items.Single(item => item.ItemId == 10027).Quantity);
             Assert.Equal(3, first.Items.Single(item => item.ItemId == 10093).Quantity);
             Assert.DoesNotContain(first.Items, item => item.ItemId == 10100);
+            Assert.Equal(0, GM_ItemMgr.Instance.GetQuantity(playerId, 10099));
+            Assert.Equal(0, GM_ItemMgr.Instance.GetQuantity(playerId, 10100));
             await using (var verify = new MySqlCommand(
                 $"SELECT quantity,stamina_settled_at IS NOT NULL " +
                 $"FROM player_item WHERE player_id={playerId} AND item_id=10027", db))
@@ -85,7 +141,52 @@ public sealed class StaminaRecoveryMySqlTests
             Assert.Equal(3, recovered.Items.Single(item => item.ItemId == 10093).Quantity);
             await using var activity = new MySqlCommand(
                 $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10100", db);
-            Assert.Equal(0L, Convert.ToInt64(await activity.ExecuteScalarAsync()));
+            Assert.Equal(40L, Convert.ToInt64(await activity.ExecuteScalarAsync()));
+
+            await Execute(db, $"UPDATE player_item SET quantity=60,stamina_settled_at=UTC_TIMESTAMP(6) " +
+                $"WHERE player_id={playerId} AND item_id=10027");
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long>());
+            online.uPlayer.playerInfo = new Player { id = playerId };
+            online.uItem = default;
+            var manager = GM_ItemMgr.Instance;
+            Assert.Equal(60, manager.GetAllItems(playerId).Items.Single(item => item.ItemId == 10027).Quantity);
+
+            object liveConnection = connectionField.GetValue(DBService.Instance);
+            try
+            {
+                connectionField.SetValue(DBService.Instance, null);
+                for (int i = 0; i < 2; i++)
+                {
+                    ItemInventoryResult warm = manager.GetAllItems(playerId);
+                    Assert.Equal(ItemInventoryStatus.Success, warm.Status);
+                    Assert.Equal(60, warm.Items.Single(item => item.ItemId == 10027).Quantity);
+                    Assert.DoesNotContain(warm.Items, item => item.ItemId == 10100);
+                    Assert.Equal(0, manager.GetQuantity(playerId, 10099));
+                    Assert.Equal(0, manager.GetQuantity(playerId, 10100));
+                }
+            }
+            finally
+            {
+                connectionField.SetValue(DBService.Instance, liveConnection);
+            }
+
+            await Execute(db, $"UPDATE player_item SET quantity=59,stamina_settled_at=UTC_TIMESTAMP(6) " +
+                $"WHERE player_id={playerId} AND item_id=10027");
+            manager.SyncCommittedQuantities(playerId, new Dictionary<int, long> { [10027] = 59 });
+            Assert.Equal(59, manager.GetAllItems(playerId).Items.Single(item => item.ItemId == 10027).Quantity);
+
+            await Execute(db, $"UPDATE player_item SET stamina_settled_at=UTC_TIMESTAMP(6)-INTERVAL 8 DAY " +
+                $"WHERE player_id={playerId} AND item_id IN (10027,10100);" +
+                $"UPDATE player_item SET quantity=40 WHERE player_id={playerId} AND item_id=10100;" +
+                "CREATE TRIGGER reject_recovery_update BEFORE UPDATE ON player_item FOR EACH ROW " +
+                "BEGIN IF NEW.item_id=10027 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Recovery write failed'; END IF; END");
+            manager.SyncCommittedQuantities(playerId, new Dictionary<int, long> { [10027] = 59, [10100] = 40 });
+            Assert.Equal(ItemInventoryStatus.Failed, manager.GetAllItems(playerId).Status);
+            Assert.Null(online.uItem.quantities);
+            await Execute(db, "DROP TRIGGER reject_recovery_update");
+            ItemInventoryResult retried = manager.GetAllItems(playerId);
+            Assert.Equal(60, retried.Items.Single(item => item.ItemId == 10027).Quantity);
+            Assert.DoesNotContain(retried.Items, item => item.ItemId == 10100);
         }
         finally
         {

@@ -9,6 +9,7 @@ using Framework.Core.Idempotency;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
+using Game.Core.GM_Resonance;
 using Game.Core.GM_Task;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
@@ -103,6 +104,8 @@ public sealed class GM_SkillUpgradeMgr
             int level = row?.level ?? 1;
             var state = configuration.Describe(skillId, level);
             SkillUpgradeResult result = ExecuteUpgrade(db, command, player.baseLevel, state, row != null);
+            if (result.Status == SkillUpgradeStatus.Success)
+                GM_ResonanceMgr.GrantExperienceLocked(db, player, configuration.ResonanceExperience(skillId, result.Skill.Level));
             var now = DateTime.UtcNow;
             bool taskChanged = result.Status == SkillUpgradeStatus.Success &&
                 GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, now,
@@ -125,7 +128,10 @@ public sealed class GM_SkillUpgradeMgr
             if (entity?.uSkillUpgrade != null)
                 entity.uSkillUpgrade.Levels[skillId] = result.Skill.Level;
             if (result.Status == SkillUpgradeStatus.Success)
+            {
+                GM_ResonanceMgr.SyncCommitted(player);
                 GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.Items.ToDictionary(item => item.ItemId, item => item.Quantity));
+            }
             if (taskChanged)
                 GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
             return result;

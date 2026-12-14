@@ -211,6 +211,27 @@ public sealed class StaminaRecoveryTests
         Assert.Equal(8, aboveCap.Quantity);
     }
 
+    [Fact]
+    public void FullSnapshotKeepsCursorUntilResetWhileSpendingStartsRecoveryAtDeduction()
+    {
+        DateTime fullSince = Utc(2026, 11, 19, 5);
+        DateTime spendAt = fullSince.AddHours(2);
+        var full = new StaminaSettlementState { Quantity = 60, SettledAtUtc = fullSince };
+
+        StaminaSettlementResult read = StaminaRecoveryCalculator.SettleForSnapshot(Configuration, full, spendAt);
+        Assert.Equal(fullSince, read.SettledAtUtc);
+
+        StaminaSettlementResult spend = StaminaRecoveryCalculator.Settle(Configuration, full, spendAt);
+        var spent = new StaminaSettlementState { Quantity = 59, SettledAtUtc = spend.SettledAtUtc };
+        Assert.Equal(59, StaminaRecoveryCalculator.SettleForSnapshot(Configuration, spent, spendAt.AddSeconds(719)).Quantity);
+        Assert.Equal(60, StaminaRecoveryCalculator.SettleForSnapshot(Configuration, spent, spendAt.AddSeconds(720)).Quantity);
+
+        DateTime resetAt = Utc(2026, 11, 19, 20);
+        StaminaSettlementResult reset = StaminaRecoveryCalculator.SettleForSnapshot(Configuration, full, resetAt);
+        Assert.True(reset.DailyResetApplied);
+        Assert.Equal(resetAt, reset.SettledAtUtc);
+    }
+
     private static DateTime Utc(int year, int month, int day, int hour, int minute = 0) =>
         new(year, month, day, hour, minute, 0, DateTimeKind.Utc);
 }

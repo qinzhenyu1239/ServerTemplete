@@ -33,11 +33,14 @@ public sealed class GemManagerMySqlIntegrationTests
                 $"({playerId},3007,14,1,0),({playerId},3001,4,1,0);");
             GachaMySqlTestEnvironment.InitializeServerServices(connectionString);
             ConfigureDeployedGems();
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long>());
+            online.uPlayer.playerInfo = new Game.Datas.DBEntities.Player { id = playerId };
 
             long[] ids = await ReadIds(connection, playerId);
             GemStateResult initial = GM_GemMgr.Instance.GetState(playerId);
             Assert.Equal(GemStatus.Success, initial.Status);
             Assert.Equal(6, initial.Instances.Count);
+            Assert.True(online.uGem.isLoaded);
             Assert.All(initial.Instances, gem => Assert.True(gem.InstanceUid > 0));
             Assert.Equal(5, initial.Instances.Count(gem => gem.ItemId == 3001 && gem.Rarity == 1));
 
@@ -52,10 +55,14 @@ public sealed class GemManagerMySqlIntegrationTests
             Assert.Equal(GemStatus.Success, synthesized.Status);
             Assert.Equal(3007, synthesized.ResultGem.ItemId);
             Assert.Equal(2, synthesized.ResultGem.Rarity);
+            Assert.False(online.uGem.isLoaded);
+            Assert.Contains(GM_GemMgr.Instance.GetState(playerId).Instances,
+                gem => gem.InstanceUid == synthesized.ResultGem.InstanceUid);
 
             GemOperationResult replay = GM_GemMgr.Instance.Synthesize(synthesis);
             Assert.Equal(GemStatus.Success, replay.Status);
             Assert.Equal(synthesized.ResultGem.InstanceUid, replay.ResultGem.InstanceUid);
+            Assert.True(online.uGem.isLoaded);
 
             GemOperationResult conflict = GM_GemMgr.Instance.Synthesize(new GemSynthesisCommand
             {
@@ -74,6 +81,10 @@ public sealed class GemManagerMySqlIntegrationTests
                 OperationId = "10000000000000000000000000000002"
             });
             Assert.Equal(GemStatus.Success, firstSlot.Status);
+            Assert.False(online.uGem.isLoaded);
+            var equipped = GM_GemMgr.Instance.GetState(playerId);
+            Assert.Equal(ids[3], Assert.Single(equipped.Slots).InstanceUid);
+            Assert.True(equipped.Instances.Single(gem => gem.InstanceUid == ids[3]).IsOnUse);
 
             GemOperationResult duplicateEffect = GM_GemMgr.Instance.SetSlot(new GemSlotCommand
             {
@@ -84,6 +95,7 @@ public sealed class GemManagerMySqlIntegrationTests
                 OperationId = "10000000000000000000000000000003"
             });
             Assert.Equal(GemStatus.DuplicateEffect, duplicateEffect.Status);
+            Assert.True(online.uGem.isLoaded);
 
             long[] existingIds = await ReadIds(connection, playerId);
             using (var db = DBService.Instance.GetGameInstance())
@@ -105,7 +117,13 @@ public sealed class GemManagerMySqlIntegrationTests
                     Assert.All(grant.Gems, gem => Assert.True(gem.AffixId > 0));
                     Assert.Equal(10, grant.Quantities[10001]);
                     Assert.Equal(20, grant.Quantities[10092]);
+                    Assert.True(online.uGem.isLoaded);
                     db.Ado.CommitTran();
+                    GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, grant.Quantities);
+                    Assert.False(online.uGem.isLoaded);
+                    var refreshed = GM_GemMgr.Instance.GetState(playerId);
+                    Assert.All(grant.Gems, added => Assert.Contains(refreshed.Instances,
+                        gem => gem.InstanceUid == added.InstanceUid));
 
                     long[] newIds = (await ReadIds(connection, playerId)).Except(existingIds).ToArray();
                     Assert.Equal(209, newIds.Length);

@@ -3,6 +3,7 @@ using Framework.Core.Utils;
 using Game;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
+using Game.Core.GM_Gem;
 using Game.Core.GM_Item;
 using Game.Datas.Messages;
 using Game.Entries.Modules;
@@ -29,13 +30,16 @@ public sealed class ItemInventoryTests
     {
         const long playerId = -992001;
         GM_EntityMgr.Instance.Init();
-        GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long>
+        var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long>
         {
             [30003] = 7,
             [30001] = 2,
             [30002] = 0,
             [30000] = -1
         });
+        online.uGem.instances = new Dictionary<long, GemInstanceSnapshot>();
+        online.uGem.slots = new Dictionary<int, GemSlotSnapshot>();
+        online.uGem.isLoaded = true;
 
         try
         {
@@ -107,7 +111,7 @@ public sealed class ItemInventoryTests
         using var stream = new MemoryStream(
             packet, ProtocolPacketLayout.HeaderLength,
             packet.Length - ProtocolPacketLayout.HeaderLength);
-        var decoded = ProtoBuf.Serializer.Deserialize<ResGetPlayerItems>(stream);
+        var decoded = Assert.IsType<ResGetPlayerItems>(Framework.Core.Serializer.GoogleProtocolCodec.ReadPayload(typeof(ResGetPlayerItems), stream));
         Assert.Equal((short)Cmd.eGetPlayerItemsRes, decoded.GetCmd());
         Assert.Equal(quantity, Assert.Single(decoded.items).quantity);
     }

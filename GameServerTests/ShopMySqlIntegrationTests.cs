@@ -1,5 +1,6 @@
 using System.Configuration;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
@@ -34,16 +35,16 @@ public sealed class ShopMySqlIntegrationTests
         {
             await using var db = new MySqlConnection(rootBuilder.ConnectionString);
             await db.OpenAsync();
+            string schema = await File.ReadAllTextAsync(Path.Combine(FindRoot(), "sql", "zombie_game.sql"));
+            foreach (string table in new[] { "player", "player_item", "player_shop_product_state",
+                "player_shop_purchase_operation", "player_shop_purchase_record" })
+            {
+                Match create = Regex.Match(schema, @"CREATE TABLE IF NOT EXISTS `" + table + @"`[\s\S]*?\) ENGINE=[^;]+;");
+                Assert.True(create.Success, $"Missing schema for {table}.");
+                await Execute(db, create.Value);
+            }
             await Execute(db,
-                "CREATE TABLE player(id BIGINT PRIMARY KEY,accountId BIGINT NOT NULL DEFAULT 0,name VARCHAR(64) NULL," +
-                "avatarId INT NOT NULL DEFAULT 0,createTime BIGINT NOT NULL DEFAULT 0,status INT NOT NULL DEFAULT 0," +
-                "baseLevel INT NOT NULL DEFAULT 1,mainStage INT NOT NULL DEFAULT 1,resonanceLevel INT NOT NULL DEFAULT 0);" +
-                "CREATE TABLE player_item(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,player_id BIGINT NOT NULL,item_id INT NOT NULL," +
-                "quantity BIGINT NOT NULL DEFAULT 0,is_on_use BIT NOT NULL DEFAULT 0,UNIQUE KEY uk_player_item(player_id,item_id));");
-            string root = FindRoot();
-            await Execute(db, await File.ReadAllTextAsync(Path.Combine(root, "sql", "migrations", "20261123_001_shop.sql")));
-            await Execute(db,
-                $"INSERT INTO player(id) VALUES({playerId});" +
+                $"INSERT INTO player(id,accountId,name,avatarId,createTime,status) VALUES({playerId},{playerId},'shop-test',0,0,0);" +
                 $"INSERT INTO player_item(player_id,item_id,quantity) VALUES({playerId},10001,20),({playerId},10002,0);" +
                 $"INSERT INTO player_shop_product_state(player_id,product_id,period_start_utc,period_purchase_count,lifetime_purchase_count) " +
                 $"VALUES({playerId},99,CONVERT_TZ(DATE(CONVERT_TZ(UTC_TIMESTAMP(),'+00:00','+08:00')),'+08:00','+00:00'),1,1);");
@@ -73,6 +74,7 @@ public sealed class ShopMySqlIntegrationTests
             Assert.Equal(2, await Scalar(db, $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10002"));
             Assert.Equal(1, await Scalar(db, $"SELECT COUNT(*) FROM player_shop_purchase_record WHERE player_id={playerId}"));
             Assert.Equal(15, online.uItem.quantities[10001]);
+            Assert.Equal(15, GM_ShopMgr.Instance.GetSnapshot(playerId, new[] { cacheProduct }).ItemBalances[10001]);
 
             ShopProductDefinition batch = Product(6, 3, 10001, 2, 10);
             string batchId = Guid.NewGuid().ToString("N");
@@ -157,7 +159,7 @@ public sealed class ShopMySqlIntegrationTests
 
     private static ShopProductDefinition Product(int id, int payType, int costItemId, long cost, int periodLimit, int rewardItemId = 10002) => new()
     {
-        ProductId = id, ShopType = 1, PayType = payType, CostItemId = costItemId,
+        ProductId = id, ShopType = 1, PayType = payType, CostItemId = costItemId, ShowCurrencyItemId = costItemId,
         ActualCost = cost, OriginalCost = cost, DiscountBasisPoints = 10000,
         OpenUtc = DateTime.UtcNow.AddDays(-10), RefreshType = 1, RefreshDays = 1,
         PeriodLimit = periodLimit, LifetimeLimit = periodLimit,

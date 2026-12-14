@@ -173,6 +173,7 @@ namespace Framework.Core.Net {
             }
 
             Message msg = SerializerHelper.PbDecode(module, cmd, data, offset + ProtocolPacketLayout.HeaderLength, count - ProtocolPacketLayout.HeaderLength);
+            if (msg == null) return;
 
             string key = BuildKey(module, cmd);
             MODULE_CMD_HANDLERS.TryGetValue(key, out CmdExecutor cmdExecutor);
@@ -231,6 +232,7 @@ namespace Framework.Core.Net {
             // long utag = UtilsHelper.ReadLongLE(data, offset + 4);
             /*
             Message msg = SerializerHelper.PbDecode(module, cmd, data, offset + HEAD_SIZE, count - HEAD_SIZE);
+            if (msg == null) return;
 
             string key = BuildKey(module, cmd);
             MODULE_CMD_HANDLERS.TryGetValue(key, out CmdExecutor cmdExecutor);

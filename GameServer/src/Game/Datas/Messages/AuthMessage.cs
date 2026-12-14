@@ -1,277 +1,276 @@
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 
 namespace Game.Datas.Messages
 {
-    [ProtoContract]
+    [WireMessage]
     public class AccountInfo
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string unick;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public int uface;
 
-        [ProtoMember(3, IsRequired = true)]
+        [WireField(3)]
         public int uvip;
 
-        [ProtoMember(4, IsRequired = true)]
+        [WireField(4)]
         public int isGuest;
 
     }
 
-    [ProtoContract]
+    [WireMessage]
     public class PlayerInfo
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string unick;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public int hp;
 
-        [ProtoMember(3, IsRequired = true)]
+        [WireField(3)]
         public int exp;
 
-        [ProtoMember(4, IsRequired = true)]
+        [WireField(4)]
         public int mp;
 
-        [ProtoMember(5, IsRequired = true)]
+        [WireField(5)]
         public int umoney;
 
-        [ProtoMember(6, IsRequired = true)]
+        [WireField(6)]
         public int ucion;
 
-        [ProtoMember(7, IsRequired = true)]
+        [WireField(7)]
         public int usex;
 
 
-        [ProtoMember(8, IsRequired = true)]
+        [WireField(8)]
         public int hasBonues = 0;
 
-        [ProtoMember(9, IsRequired = true)]
+        [WireField(9)]
         public int days = 0;
 
-        [ProtoMember(10, IsRequired = true)]
+        [WireField(10)]
         public int loginBonues = 0;
         // ... 根据自己的游戏来加;
         // end...
 
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eGuestLoginReq)]
     public class ReqGuestLogin : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string guestKey;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public int channal;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eGuestUpgradeReq)]
     public class ReqGuestUpgrade : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string uname;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public string upwd;
 
-        [ProtoMember(3, IsRequired = true)]
+        [WireField(3)]
         public string unick;
 
-        [ProtoMember(4)]
+        [WireField(4)]
         public string accessToken;
     }
 
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eRegisterUserReq)]
     public class ReqRegisterUser : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string uname;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public string upwd;
 
-        [ProtoMember(3, IsRequired = true)]
+        [WireField(3)]
         public int channal;
     }
     
 
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eGuestLoginRes)]
     public class ResGuestLogin : Message
     {
 
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public int status;
 
-        [ProtoMember(2)]
+        [WireField(2)]
         public AccountInfo uinfo = null;
 
-        [ProtoMember(3)]
+        [WireField(3)]
         public long accountIdOrOpenId = 0;
 
-        [ProtoMember(4)]
+        [WireField(4)]
         public string accessToken;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eGuestUpgradeRes)]
     public class ResGuestUpgrade : Message
     {
 
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public int status;
 
-        [ProtoMember(2)]
+        [WireField(2)]
         public AccountInfo uinfo = null;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eRegisterUserRes)]
     public class ResRegisterUser : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public int status;   // 成功，失败;
 
-        [ProtoMember(2)]
+        [WireField(2)]
         public string errorStr; // reason;
     }
     
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eUserLoginReq)]
     public class ReqUserLogin : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string uname;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public string upwd;
     }
     
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eUserLoginRes)]
     public class ResUserLogin : Message
     {
 
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public int status;
 
-        [ProtoMember(2)]
+        [WireField(2)]
         public AccountInfo uinfo = null;
 
-        [ProtoMember(3)]
+        [WireField(3)]
         public long accountIdOrOpenId = 0;
 
-        [ProtoMember(4)]
+        [WireField(4)]
         public string accessToken;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eIssueGameTicketReq)]
     public class ReqIssueGameTicket : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string accessToken;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public int serverId;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eIssueGameTicketRes)]
     public class ResIssueGameTicket : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public int status;
 
-        [ProtoMember(2)]
+        [WireField(2)]
         public string gameTicket;
 
-        [ProtoMember(3)]
+        [WireField(3)]
         public long expiresAtUnixSeconds;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eGameAuthenticateReq)]
     public class ReqGameAuthenticate : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string gameTicket;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public int serverId;
 
-        [ProtoMember(3)]
+        [WireField(3)]
         public string clientVersion;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eGameAuthenticateRes)]
     public class ResGameAuthenticate : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public int status;
 
-        [ProtoMember(2)]
+        [WireField(2)]
         public long accountId;
 
-        [ProtoMember(3)]
+        [WireField(3)]
         public string errorMessage;
 
-        [ProtoMember(4)]
+        [WireField(4)]
         public bool autoSignedNow;
 
-        [ProtoMember(5)]
+        [WireField(5)]
         public string signInBusinessDate;
 
-        [ProtoMember(6)]
+        [WireField(6)]
         public int lastCompletedGuideStep = -1;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eInvalidateAccountSessionReq)]
     public class ReqInvalidateAccountSession : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public long accountId;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public long sessionVersion;
 
-        [ProtoMember(3, IsRequired = true)]
+        [WireField(3)]
         public string sessionId;
 
-        [ProtoMember(4, IsRequired = true)]
+        [WireField(4)]
         public long timestamp;
 
-        [ProtoMember(5, IsRequired = true)]
+        [WireField(5)]
         public string nonce;
 
-        [ProtoMember(6, IsRequired = true)]
+        [WireField(6)]
         public string signature;
     }
 
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eUserLogoutReq)]
     public sealed class ReqUserLogout : Message
     {
-        [ProtoMember(1, IsRequired = true)] public string accessToken;
+        [WireField(1)] public string accessToken;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.AUTH, (short)Cmd.eUserLogoutRes)]
     public sealed class ResUserLogout : Message
     {
-        [ProtoMember(1, IsRequired = true)] public int status;
-        [ProtoMember(2)] public string errorMessage;
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
     }
 }

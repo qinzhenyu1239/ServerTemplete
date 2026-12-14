@@ -4,7 +4,6 @@ using System.Linq;
 using Framework.Core.Concurrency;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
-using Game.Core.GM_RedDot;
 using Game.Datas.DBEntities;
 using SqlSugar;
 
@@ -14,7 +13,6 @@ public sealed class GM_MonsterAtlasMgr
 {
     public static GM_MonsterAtlasMgr Instance { get; } = new();
     private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
-    internal const int NewAtlasNodeId = 4001;
     private MonsterAtlasConfiguration configuration;
 
     internal void Configure(MonsterAtlasConfiguration value) => configuration = value;
@@ -30,13 +28,7 @@ public sealed class GM_MonsterAtlasMgr
         try
         {
             var entries = ReadEntries(playerId);
-            if (!RedDotEnabled || entries.Length == 0) return new((int)Respones.OK, entries);
-            using var db = DBService.Instance.GetGameInstance();
-            var unseen = db.Queryable<Playerreddot>().Where(row => row.playerId == playerId &&
-                row.nodeId == NewAtlasNodeId && row.instanceId > 0 && row.isActive != 0)
-                .Select(row => row.instanceId).ToList().ToHashSet();
-            return new((int)Respones.OK,
-                entries.Select(row => row with { HasNew = unseen.Contains(row.AtlasId) }).ToArray());
+            return new((int)Respones.OK, entries);
         }
         catch (Exception error)
         {
@@ -53,7 +45,8 @@ public sealed class GM_MonsterAtlasMgr
         var entries = db.Queryable<Player_monster_atlas>().Where(row => row.player_id == playerId)
             .OrderBy(row => row.atlas_id).ToList()
             .Select(row => new MonsterAtlasEntry(row.atlas_id,
-                new DateTimeOffset(DateTime.SpecifyKind(row.unlocked_at, DateTimeKind.Utc)).ToUnixTimeSeconds())).ToArray();
+                new DateTimeOffset(DateTime.SpecifyKind(row.unlocked_at, DateTimeKind.Utc)).ToUnixTimeSeconds(),
+                row.seen_version < 1)).ToArray();
         if (entity != null) entity.uMonsterAtlas = entries;
         return entries;
     }
@@ -74,11 +67,6 @@ public sealed class GM_MonsterAtlasMgr
                 new { playerId, atlasId, utcNow });
             if (rows != 1) continue;
             added.Add(atlasId);
-            if (RedDotEnabled)
-                db.Ado.ExecuteCommand(
-                    "INSERT INTO playerreddot(playerId,nodeId,instanceId,isActive,seenVersion,updateTime) " +
-                    "VALUES(@playerId,@nodeId,@atlasId,1,0,@now)",
-                    new { playerId, nodeId = NewAtlasNodeId, atlasId, now = new DateTimeOffset(utcNow).ToUnixTimeSeconds() });
         }
         return added.ToArray();
     }
@@ -96,7 +84,8 @@ public sealed class GM_MonsterAtlasMgr
                 int changed;
                 try
                 {
-                    GM_RedDotMgr.LockPlayer(db, playerId);
+                    if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Count != 1)
+                        throw new InvalidOperationException("Player does not exist.");
                     if (!db.Queryable<Player_monster_atlas>()
                         .Any(row => row.player_id == playerId && row.atlas_id == atlasId))
                     {
@@ -104,10 +93,11 @@ public sealed class GM_MonsterAtlasMgr
                         return (int)Respones.InvalidParams;
                     }
 
-                    changed = RedDotEnabled ? db.Ado.ExecuteCommand(
-                        "UPDATE playerreddot SET isActive=0,updateTime=@now " +
-                        "WHERE playerId=@playerId AND nodeId=@nodeId AND instanceId=@atlasId AND isActive<>0",
-                        new { playerId, nodeId = NewAtlasNodeId, atlasId, now = DateTimeOffset.UtcNow.ToUnixTimeSeconds() }) : 0;
+                    const long seenVersion = 1;
+                    changed = db.Ado.ExecuteCommand(
+                        "UPDATE player_monster_atlas SET seen_version=GREATEST(seen_version,@seenVersion) " +
+                        "WHERE player_id=@playerId AND atlas_id=@atlasId AND seen_version<@seenVersion",
+                        new { playerId, atlasId, seenVersion });
                     db.Ado.CommitTran();
                 }
                 catch
@@ -115,7 +105,8 @@ public sealed class GM_MonsterAtlasMgr
                     db.Ado.RollbackTran();
                     throw;
                 }
-                if (changed > 0) GM_RedDotMgr.Instance.PublishCommitted(playerId);
+                if (changed > 0 && GM_EntityMgr.Instance.Get(playerId) is { } entity)
+                    entity.uMonsterAtlas = null;
                 return (int)Respones.OK;
             }
             catch (Exception error)
@@ -126,13 +117,10 @@ public sealed class GM_MonsterAtlasMgr
         }
     }
 
-    private static bool RedDotEnabled => GM_RedDotMgr.Instance.Catalog?.IsEnabled(NewAtlasNodeId) == true;
-
     internal static void InvalidateCommitted(long playerId, IReadOnlyList<int> added)
     {
         if (added == null || added.Count == 0) return;
         if (GM_EntityMgr.Instance.Get(playerId) is { } entity)
             entity.uMonsterAtlas = null;
-        if (RedDotEnabled) GM_RedDotMgr.Instance.PublishCommitted(playerId);
     }
 }

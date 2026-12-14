@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.GM_Resonance;
 using Game.Datas.Excels;
 
 namespace Game.Core.GM_Trap;
@@ -20,11 +21,13 @@ public sealed record TrapQueryResult(TrapStatus Status, TrapState[] Traps = null
 
 internal sealed class TrapConfiguration
 {
-    private sealed record Definition(int Quality, int ChapterType, int StageId, TrapItem[] Unlock, TrapItem[][] Levels);
+    private sealed record Definition(int Quality, int ChapterType, int StageId, TrapItem[] Unlock,
+        TrapItem[][] Levels, long[] ResonanceExperience);
     private readonly Dictionary<int, Definition> traps;
     internal IEnumerable<int> TrapIds => traps.Keys.OrderBy(id => id);
     internal bool Contains(int id) => traps.ContainsKey(id);
     internal int Quality(int id) => traps[id].Quality;
+    internal long ResonanceExperience(int id, int level) => traps[id].ResonanceExperience[level - 1];
 
     internal TrapConfiguration(IEnumerable<Trap> rows)
     {
@@ -43,7 +46,8 @@ internal sealed class TrapConfiguration
                 stageId = Positive(chapter[1]);
             }
             return new Definition(Positive(levels[0].TrapLevel), chapterType, stageId, Costs(levels[0].Unlock),
-                levels.Select(row => Costs(row.Price)).ToArray());
+                levels.Select(row => Costs(row.Price)).ToArray(),
+                levels.Select(row => GM_ResonanceMgr.ParseReward(row.ResonanceEXP)).ToArray());
         });
         if (traps.Count == 0) throw new InvalidOperationException("Trap configuration is empty.");
     }

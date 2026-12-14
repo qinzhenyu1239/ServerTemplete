@@ -21,19 +21,20 @@ namespace Game.Core.Db
 
         private ConnectionMultiplexer GetConnection()
         {
-            if (connection != null && connection.IsConnected) return connection;
+            if (connection != null) return connection;
             lock (connectionLock)
             {
-                if (connection != null && connection.IsConnected) return connection;
+                if (connection != null) return connection;
                 if (redisIpAddr == null || redisPort == null) Init();
                 if (redisIpAddr == null || redisPort == null)
                     throw new InvalidOperationException("Redis connection settings are missing.");
-                connection?.Dispose();
                 connection = ConnectionMultiplexer.Connect(new ConfigurationOptions
                 {
                     EndPoints = { { redisIpAddr.ConnectionString, int.Parse(redisPort.ConnectionString) } },
                     AbortOnConnectFail = false,
-                    ConnectRetry = 3
+                    ConnectRetry = 1,
+                    ConnectTimeout = 1000,
+                    BacklogPolicy = BacklogPolicy.FailFast
                 });
                 return connection;
             }
@@ -41,6 +42,7 @@ namespace Game.Core.Db
 
         private IDatabase GetDatabase(int database) => GetConnection().GetDatabase(database);
         public IDatabase GetAuthDatabase() => GetDatabase(4);
+        internal IDatabase GetRankDatabase() => GetDatabase(3);
         public ISubscriber GetSubscriber() => GetConnection().GetSubscriber();
 
         public void Shutdown()

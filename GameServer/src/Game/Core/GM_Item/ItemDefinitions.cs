@@ -55,6 +55,7 @@ namespace Game.Core.GM_Item
 
     public sealed class ItemGrantResult
     {
+        internal Dictionary<int, long> ActivityCycles { get; set; }
         public Dictionary<int, long> Quantities { get; } = new();
         public Dictionary<int, long> Rewards { get; } = new();
         public List<GemInstanceSnapshot> Gems { get; } = new();

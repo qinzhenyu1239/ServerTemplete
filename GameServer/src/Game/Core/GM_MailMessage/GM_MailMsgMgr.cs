@@ -3,7 +3,6 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
-using Game.Core.GM_RedDot;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
@@ -19,7 +18,6 @@ namespace Game.Core.GM_MailMessage
     {
         public static GM_MailMsgMgr Instance { get; } = new();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        internal const int UnreadRedDotNodeId = 1001;
         private const int RewardOverflowSourceType = 100004;
         private int scanning;
         public int Capacity { get; private set; }
@@ -93,9 +91,7 @@ namespace Game.Core.GM_MailMessage
                         Cleanup(db, command.PlayerId, now, result, true);
                     }
                     FillSnapshot(db, command.PlayerId, result);
-                    bool redDotChanged = SyncChangedRedDots(db, command.PlayerId, result);
                     db.Ado.CommitTran();
-                    if (redDotChanged) GM_RedDotMgr.Instance.PublishCommitted(command.PlayerId);
                     Synchronize(command.PlayerId, result);
                     return result;
                 }
@@ -117,15 +113,9 @@ namespace Game.Core.GM_MailMessage
                     sendTime = now, expireTime = 0
                 };
                 InsertMailLocked(db, mail, batch.Select(pair => new MailReward { ItemId = pair.Key, Quantity = pair.Value }).ToArray());
-                if (IsUnreadRedDotEnabled()) WriteUnreadRedDot(db, playerId, mail, now);
                 ids.Add(mail.id);
             }
             return ids;
-        }
-
-        internal static void PublishOverflowMail(long playerId)
-        {
-            if (IsUnreadRedDotEnabled()) GM_RedDotMgr.Instance.PublishCommitted(playerId);
         }
 
         private static void InsertMailLocked(SqlSugarClient db, Mailmessage mail, IReadOnlyList<MailReward> rewards)
@@ -149,20 +139,7 @@ namespace Game.Core.GM_MailMessage
         private MailResult ReadSummary(long playerId)
         {
             using var db = DBService.Instance.GetGameInstance();
-            if (!IsUnreadRedDotEnabled()) return ReadSummary(db, playerId);
-            MailResult result;
-            bool redDotChanged;
-            db.Ado.BeginTran();
-            try
-            {
-                LockPlayer(db, playerId);
-                result = ReadSummary(db, playerId);
-                redDotChanged = ReconcileUnreadRedDots(db, playerId, ReadValid(db, playerId, result.ServerTime), result.ServerTime);
-                db.Ado.CommitTran();
-            }
-            catch { db.Ado.RollbackTran(); throw; }
-            if (redDotChanged) GM_RedDotMgr.Instance.PublishCommitted(playerId);
-            return result;
+            return ReadSummary(db, playerId);
         }
 
         private MailResult ReadSummary(SqlSugarClient db, long playerId)
@@ -216,70 +193,12 @@ namespace Game.Core.GM_MailMessage
                     else ClaimRewards(db, playerId, selected, now, result);
                 }
                 FillSnapshot(db, playerId, result);
-                bool redDotChanged = action == MailAction.List && IsUnreadRedDotEnabled()
-                    ? ReconcileUnreadRedDots(db, playerId, result.Items.Select(item => item.Mail), result.ServerTime)
-                    : SyncChangedRedDots(db, playerId, result);
                 db.Ado.CommitTran();
-                if (redDotChanged || result.AddedIds.Count > 0 && IsUnreadRedDotEnabled())
-                    GM_RedDotMgr.Instance.PublishCommitted(playerId);
                 return result;
             }
             catch { db.Ado.RollbackTran(); throw; }
         }
 
-        private static bool IsUnreadRedDotEnabled() =>
-            GM_RedDotMgr.Instance.Catalog?.IsEnabled(UnreadRedDotNodeId) == true;
-
-        private static bool SyncChangedRedDots(SqlSugarClient db, long playerId, MailResult mailbox)
-        {
-            if (!IsUnreadRedDotEnabled()) return false;
-
-            var changedIds = mailbox.AddedIds.Concat(mailbox.ChangedIds).ToHashSet();
-            int affected = 0;
-            foreach (var item in mailbox.Items)
-                if (changedIds.Contains(item.Mail.id))
-                    affected += WriteUnreadRedDot(db, playerId, item.Mail, mailbox.ServerTime);
-
-            if (mailbox.DeletedIds.Count > 0)
-            {
-                var removedIds = mailbox.DeletedIds.ToArray();
-                var existing = db.Queryable<Playerreddot>()
-                    .Where(r => r.playerId == playerId && r.nodeId == UnreadRedDotNodeId && removedIds.Contains(r.instanceId))
-                    .Select(r => r.instanceId).ToList();
-                foreach (long id in existing)
-                    affected += DeleteUnreadRedDot(db, playerId, id);
-            }
-            return affected > 0;
-        }
-
-        private static bool ReconcileUnreadRedDots(SqlSugarClient db, long playerId, IEnumerable<Mailmessage> mails, long now)
-        {
-            // Summary and list repair older mailboxes. Read without locking missing keys in the red-dot index.
-            var existing = db.Queryable<Playerreddot>()
-                .Where(r => r.playerId == playerId && r.nodeId == UnreadRedDotNodeId && r.instanceId > 0)
-                .ToList().ToDictionary(r => r.instanceId, r => r.isActive != 0);
-            int affected = 0;
-            foreach (var mail in mails)
-                if (!existing.Remove(mail.id, out bool active) || active != HasUnreadRedDot(mail))
-                    affected += WriteUnreadRedDot(db, playerId, mail, now);
-            foreach (long id in existing.Keys)
-                affected += DeleteUnreadRedDot(db, playerId, id);
-            return affected > 0;
-        }
-
-        private static bool HasUnreadRedDot(Mailmessage mail) =>
-            mail.mailType == 1 ? mail.claimTime == 0 : mail.readTime == 0;
-
-        private static int WriteUnreadRedDot(SqlSugarClient db, long playerId, Mailmessage mail, long now) =>
-            db.Ado.ExecuteCommand(
-                "INSERT INTO playerreddot(playerId,nodeId,instanceId,isActive,seenVersion,updateTime) " +
-                "VALUES(@pid,@nid,@id,@active,0,@now) ON DUPLICATE KEY UPDATE " +
-                "updateTime=IF(isActive<>@active,@now,updateTime),isActive=@active",
-                new { pid = playerId, nid = UnreadRedDotNodeId, id = mail.id, active = HasUnreadRedDot(mail), now });
-
-        private static int DeleteUnreadRedDot(SqlSugarClient db, long playerId, long mailId) =>
-            db.Ado.ExecuteCommand("DELETE FROM playerreddot WHERE playerId=@pid AND nodeId=@nid AND instanceId=@id",
-                new { pid = playerId, nid = UnreadRedDotNodeId, id = mailId });
 
         private void ClaimRewards(SqlSugarClient db, long playerId, Mailmessage[] mails, long now, MailResult result)
         {
@@ -346,6 +265,7 @@ namespace Game.Core.GM_MailMessage
                 var grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rewards, deliverOverflowByMail: false);
                 foreach (var pair in grant.Quantities) result.ItemQuantities[pair.Key] = pair.Value;
                 result.GrantedBaseExperience |= grant.Rewards.ContainsKey(10004);
+                result.GrantedGems |= grant.Gems.Count > 0;
                 return grant;
             }
 
@@ -377,6 +297,7 @@ namespace Game.Core.GM_MailMessage
             result.Items = mails.Select(m => new MailData { Mail = m,
                 Attachments = rewards[m.id].ToArray() }).ToArray();
             result.Count = mails.Length; result.UnreadCount = mails.Count(m => m.readTime == 0);
+            result.HasUnreadRedDot = mails.Any(m => m.mailType == 1 ? m.claimTime == 0 : m.readTime == 0);
             result.ServerTime = now; result.Capacity = Capacity;
         }
         private static void MarkRead(SqlSugarClient db, Mailmessage mail, long now, MailResult result)
@@ -413,7 +334,8 @@ namespace Game.Core.GM_MailMessage
             // Cache synchronization cannot undo a committed transaction.
             try
             {
-                GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.ItemQuantities, result.GrantedBaseExperience);
+                GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.ItemQuantities,
+                    result.GrantedBaseExperience, gemsChanged: result.GrantedGems);
                 var entity = GM_EntityMgr.Instance.Get(playerId);
                 if (entity == null) return;
                 var c = entity.uMail;

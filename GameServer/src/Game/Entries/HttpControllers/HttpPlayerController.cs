@@ -25,7 +25,10 @@ namespace Game.Entries.HttpControllers
         private Message DecodeMessage(byte[] data, ref long openId)
         {
             String base64 = Encoding.UTF8.GetString(data); // 将字节数组转换为字符串
-            byte[] decodedBytes = Convert.FromBase64String(base64);
+            byte[] decodedBytes;
+            try { decodedBytes = Convert.FromBase64String(base64); }
+            catch (FormatException) { return null; }
+            if (decodedBytes.Length < ProtocolPacketLayout.HeaderLength) return null;
             data = decodedBytes;
             short module = UtilsHelper.ReadShortLE(data, 0); // LE的方式
             module = (short)(module & 0x00ff);
@@ -75,6 +78,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return;
             ResSelectPlayer res = null;
             if (msg is ReqSelectPlayer)
             {
@@ -115,6 +119,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return;
 
             
 
@@ -160,6 +165,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return null;
             if (!this.openIdToPlayerId.ContainsKey(openId)) {
                 return null;
             }
@@ -184,6 +190,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return null;
             if (!this.openIdToPlayerId.ContainsKey(openId))
             {
                 return null;
@@ -208,6 +215,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return null;
             if (!this.openIdToPlayerId.ContainsKey(openId))
             {
                 return null;
@@ -233,6 +241,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return null;
             if (!this.openIdToPlayerId.ContainsKey(openId))
             {
                 return null;
@@ -259,6 +268,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return null;
             if (!this.openIdToPlayerId.ContainsKey(openId))
             {
                 return null;
@@ -285,6 +295,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return null;
             if (!this.openIdToPlayerId.ContainsKey(openId))
             {
                 return null;
@@ -311,6 +322,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return null;
             if (!this.openIdToPlayerId.ContainsKey(openId))
             {
                 return null;
@@ -337,6 +349,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return null;
             if (!this.openIdToPlayerId.ContainsKey(openId))
             {
                 return null;
@@ -363,6 +376,7 @@ namespace Game.Entries.HttpControllers
 
             long openId = 0;
             Message msg = this.DecodeMessage(data, ref openId);
+            if (msg == null) return null;
             if (!this.openIdToPlayerId.ContainsKey(openId))
             {
                 return null;

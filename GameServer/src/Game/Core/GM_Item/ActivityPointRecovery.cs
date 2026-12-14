@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Game.Core.Db;
-using Game.Core.EntityMgr;
+using Game.Datas.GMEntities;
 using Game.Core.GM_Task;
+using Game.Datas.DBEntities;
 using SqlSugar;
 
 namespace Game.Core.GM_Item
@@ -20,17 +20,58 @@ namespace Game.Core.GM_Item
             activityPointCycles = new Dictionary<int, int>(cycles);
         }
 
-        // Caller owns the player lock, player row lock and transaction.
-        internal long SettleActivityPointQuantityLocked(SqlSugarClient db, long playerId, int itemId, DateTime? settlementUtc = null) =>
-            activityPointCycles.TryGetValue(itemId, out int cycle)
-                ? SettleActivityPointLocked(db, playerId, itemId, cycle, settlementUtc).Quantity
-                : LockRewardQuantities(db, playerId, new[] { itemId })[itemId];
-
-        internal long ReadEffectiveActivityPoints(SqlSugarClient db, long playerId, int itemId, DateTime utc)
+        private Dictionary<int, long> ReadActivityPointCycles(IEnumerable<Player_item> rows)
         {
-            var row = ReadStoredItem(db, playerId, itemId);
+            var batches = new Dictionary<int, long>();
+            foreach (var row in rows)
+            {
+                if (activityPointCycles.TryGetValue(row.item_id, out int cycle))
+                {
+                    // Legacy balances with no cursor start in the current cycle.
+                    batches[row.item_id] = TaskConfiguration.CycleStart(cycle,
+                        DateTime.SpecifyKind(row.stamina_settled_at ?? DateTime.UtcNow, DateTimeKind.Utc));
+                }
+            }
+            return batches;
+        }
+
+        // An invalidated positive balance needs its committed cursor. A missing item is already zero.
+        private bool HasUntrackedActivityBalance(GM_PlayerEntity entity)
+        {
+            foreach (int id in activityPointCycles.Keys)
+                if (entity.uItem.quantities.TryGetValue(id, out long value) && value > 0 &&
+                    entity.uItem.activityPointCycles?.ContainsKey(id) != true)
+                    return true;
+            return false;
+        }
+
+        private long EffectiveQuantity(GM_PlayerEntity entity, int itemId, DateTime utc)
+        {
+            if (!entity.uItem.quantities.TryGetValue(itemId, out long value) || value == 0) return 0;
+            if (activityPointCycles.TryGetValue(itemId, out int cycle) &&
+                entity.uItem.activityPointCycles[itemId] < TaskConfiguration.CycleStart(cycle, utc))
+                return 0;
+            return value;
+        }
+
+        // Only a write transaction may create a balance or advance its cycle.
+        internal long SettleActivityPointQuantityLocked(SqlSugarClient db, long playerId, int itemId,
+            DateTime? settlementUtc = null, ItemGrantResult grant = null)
+        {
+            if (!activityPointCycles.TryGetValue(itemId, out int cycle))
+                return LockRewardQuantities(db, playerId, new[] { itemId })[itemId];
+            var settled = SettleActivityPointLocked(db, playerId, itemId, cycle, settlementUtc);
+            if (grant != null) (grant.ActivityCycles ??= new())[itemId] = settled.Cycle;
+            return settled.Quantity;
+        }
+
+        internal long ReadEffectiveActivityPoints(SqlSugarClient db, long playerId, int itemId, DateTime utc) =>
+            EffectiveQuantity(ReadStoredItem(db, playerId, itemId), utc);
+
+        private long EffectiveQuantity(Player_item row, DateTime utc)
+        {
             if (row == null) return 0;
-            if (activityPointCycles.TryGetValue(itemId, out int cycle) && row.stamina_settled_at.HasValue &&
+            if (activityPointCycles.TryGetValue(row.item_id, out int cycle) && row.stamina_settled_at.HasValue &&
                 DateTime.SpecifyKind(row.stamina_settled_at.Value, DateTimeKind.Utc) <
                     DateTimeOffset.FromUnixTimeSeconds(TaskConfiguration.CycleStart(cycle, utc)).UtcDateTime)
                 return 0;
@@ -43,52 +84,9 @@ namespace Game.Core.GM_Item
             var row = GetOrCreateRecoveryItemLocked(db, playerId, itemId);
             DateTime now = DateTime.SpecifyKind(settlementUtc ?? db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single(), DateTimeKind.Utc);
             long batch = TaskConfiguration.CycleStart(cycle, now);
-            long quantity = checked((long)row.quantity);
-            // Existing balances without a cursor become the initial current-cycle balance.
-            if (row.stamina_settled_at.HasValue &&
-                DateTime.SpecifyKind(row.stamina_settled_at.Value, DateTimeKind.Utc) <
-                    DateTimeOffset.FromUnixTimeSeconds(batch).UtcDateTime)
-                quantity = 0;
+            long quantity = EffectiveQuantity(row, now);
             SaveRecoveryItem(db, row.id, quantity, now);
             return (quantity, batch);
-        }
-
-        private void SettleActivityPointsForRead(long playerId, IEnumerable<int> itemIds)
-        {
-            var entity = GM_EntityMgr.Instance.Get(playerId);
-            DateTime now = DateTime.UtcNow;
-            var due = itemIds.Distinct().Where(id => activityPointCycles.ContainsKey(id) &&
-                (entity?.uItem.activityPointCycles == null ||
-                 !entity.uItem.activityPointCycles.TryGetValue(id, out long batch) ||
-                 batch != TaskConfiguration.CycleStart(activityPointCycles[id], now))).ToArray();
-            if (due.Length == 0) return;
-            using var db = DBService.Instance.GetGameInstance();
-            var quantities = new Dictionary<int, long>();
-            var batches = new Dictionary<int, long>();
-            try
-            {
-                db.Ado.BeginTran();
-                LockItemPlayer(db, playerId);
-                foreach (int id in due)
-                {
-                    var settled = SettleActivityPointLocked(db, playerId, id, activityPointCycles[id]);
-                    quantities[id] = settled.Quantity;
-                    batches[id] = settled.Cycle;
-                }
-                db.Ado.CommitTran();
-                SyncCommittedQuantities(playerId, quantities);
-                if (entity != null)
-                {
-                    entity.uItem.activityPointCycles ??= new Dictionary<int, long>();
-                    foreach (var pair in batches) entity.uItem.activityPointCycles[pair.Key] = pair.Value;
-                }
-            }
-            catch
-            {
-                db.Ado.RollbackTran();
-                InvalidateItemComponent(playerId);
-                throw;
-            }
         }
     }
 }

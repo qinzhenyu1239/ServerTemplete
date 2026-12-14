@@ -34,5 +34,12 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public DateTime unlocked_at {get;set;}
 
+           /// <summary>
+           /// Desc:已查看的图鉴提示版本
+           /// Default:0
+           /// Nullable:False
+           /// </summary>
+           public long seen_version {get;set;}
+
     }
 }

@@ -1,80 +1,79 @@
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 using System.Collections.Generic;
 
 namespace Game.Datas.Messages
 {
-    [ProtoContract]
+    [WireMessage]
     public sealed class GemInstanceMessage
     {
-        [ProtoMember(1)] public long instanceUid;
-        [ProtoMember(2)] public int itemId;
-        [ProtoMember(3)] public int affixId;
-        [ProtoMember(4)] public int equipType;
-        [ProtoMember(5)] public int rarity;
-        [ProtoMember(6)] public bool isOnUse;
+        [WireField(1)] public long instanceUid;
+        [WireField(2)] public int itemId;
+        [WireField(3)] public int affixId;
+        [WireField(4)] public int equipType;
+        [WireField(5)] public int rarity;
+        [WireField(6)] public bool isOnUse;
     }
 
-    [ProtoContract]
+    [WireMessage]
     public sealed class GemSlotMessage
     {
-        [ProtoMember(1)] public int equipType;
-        [ProtoMember(2)] public int slotIndex;
-        [ProtoMember(3)] public long instanceUid;
+        [WireField(1)] public int equipType;
+        [WireField(2)] public int slotIndex;
+        [WireField(3)] public long instanceUid;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetGemStateReq)]
     public sealed class ReqGetGemState : Message { }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetGemStateRes)]
     public sealed class ResGetGemState : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public List<GemInstanceMessage> gems = new();
-        [ProtoMember(4)] public List<GemSlotMessage> slots = new();
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public List<GemInstanceMessage> gems = new();
+        [WireField(4)] public List<GemSlotMessage> slots = new();
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSynthesizeGemReq)]
     public sealed class ReqSynthesizeGem : Message
     {
-        [ProtoMember(1)] public List<long> instanceUids = new();
-        [ProtoMember(2)] public string operationId;
+        [WireField(1)] public List<long> instanceUids = new();
+        [WireField(2)] public string operationId;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSynthesizeGemRes)]
     public sealed class ResSynthesizeGem : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public string operationId;
-        [ProtoMember(4)] public GemInstanceMessage resultGem;
-        [ProtoMember(5)] public ResGetGemState state;
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public string operationId;
+        [WireField(4)] public GemInstanceMessage resultGem;
+        [WireField(5)] public ResGetGemState state;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSetGemSlotReq)]
     public sealed class ReqSetGemSlot : Message
     {
-        [ProtoMember(1)] public int equipType;
-        [ProtoMember(2)] public int slotIndex;
-        [ProtoMember(3)] public long instanceUid;
-        [ProtoMember(4)] public string operationId;
+        [WireField(1)] public int equipType;
+        [WireField(2)] public int slotIndex;
+        [WireField(3)] public long instanceUid;
+        [WireField(4)] public string operationId;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSetGemSlotRes)]
     public sealed class ResSetGemSlot : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public string operationId;
-        [ProtoMember(4)] public ResGetGemState state;
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public string operationId;
+        [WireField(4)] public ResGetGemState state;
     }
 
 }

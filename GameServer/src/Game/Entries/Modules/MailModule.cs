@@ -89,7 +89,8 @@ namespace Game.Entries.Modules
                 serverTime=result.ServerTime,count=result.Count,unreadCount=result.UnreadCount,capacity=result.Capacity,mailId=result.MailId,
                 items=new System.Collections.Generic.List<MailEntryMessage>(),
                 detail=result.Items.Where(d=>d.Mail.id==result.MailId).Select(d=>Entry(d,true)).FirstOrDefault(),
-                itemQuantities=result.ItemQuantities.Select(item => new PlayerItemMessage { itemId = item.Key, quantity = item.Value }).ToList() };
+                itemQuantities=result.ItemQuantities.Select(item => new PlayerItemMessage { itemId = item.Key, quantity = item.Value }).ToList(),
+                hasUnreadRedDot = result.HasUnreadRedDot };
         }
         public ResMailList HandlerGetMailList(
             IdSession session,
@@ -115,7 +116,8 @@ namespace Game.Entries.Modules
                 serverTime=result.ServerTime,count=result.Count,unreadCount=result.UnreadCount,capacity=result.Capacity,mailId=result.MailId,
                 items=result.Items.Skip(offset).Take(size).Select(d=>Entry(d,false)).ToList(),hasMore=result.Items.Count>offset+size,nextOffset=offset+size,
                 detail=result.Items.Where(d=>d.Mail.id==result.MailId).Select(d=>Entry(d,true)).FirstOrDefault(),
-                itemQuantities=result.ItemQuantities.Select(item => new PlayerItemMessage { itemId = item.Key, quantity = item.Value }).ToList() };
+                itemQuantities=result.ItemQuantities.Select(item => new PlayerItemMessage { itemId = item.Key, quantity = item.Value }).ToList(),
+                hasUnreadRedDot = result.HasUnreadRedDot };
         }
         public ResMailRead HandlerReadMail(
             IdSession session,

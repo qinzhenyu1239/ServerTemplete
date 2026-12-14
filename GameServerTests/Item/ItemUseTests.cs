@@ -19,18 +19,16 @@ namespace GameServerTests.ItemUse;
 public sealed class ItemUseTests
 {
     [Fact]
-    public void UseContractsRoundTripAcrossBothCodecs()
+    public void UseContractsPreserveLargeRewardsAndOperationId()
     {
         var response = new ResUseItem { result = new ItemUseResultMessage { status = 1, itemId = 10,
             operationId = Guid.NewGuid().ToString("N"), rewards = new() { new() { itemId = 1, quantity = long.MaxValue - 1 } } } };
         using var google = new MemoryStream();
         Assert.True(Framework.Core.Serializer.GoogleProtocolCodec.TrySerialize(response, google, out var error), error);
         google.Position = 0;
-        var proto = ProtoBuf.Serializer.Deserialize<ResUseItem>(google);
+        var proto = Assert.IsType<ResUseItem>(Framework.Core.Serializer.GoogleProtocolCodec.ReadPayload(typeof(ResUseItem), google));
         Assert.Equal(long.MaxValue - 1, Assert.Single(proto.result.rewards).quantity);
-        using var reverse = new MemoryStream(); ProtoBuf.Serializer.Serialize(reverse, response); reverse.Position = 0;
-        Assert.True(Framework.Core.Serializer.GoogleProtocolCodec.TryDeserialize(typeof(ResUseItem), reverse, out var decoded, out error), error);
-        Assert.Equal(response.result.operationId, Assert.IsType<ResUseItem>(decoded).result.operationId);
+        Assert.Equal(response.result.operationId, proto.result.operationId);
     }
     [DatabaseFact]
     public async System.Threading.Tasks.Task UseDeductsOneAndDuplicateReturnsSameResult() => await Run(async e =>

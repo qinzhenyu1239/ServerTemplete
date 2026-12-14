@@ -43,12 +43,10 @@
         public FormationComponent uFormation;
         public EquipmentComponent uEquipment;
         public GemComponent uGem;
-        public RedDotComponent uRedDot;
         public MailComponent uMail;
         public ShopComponent uShop;
         public SignInComponent uSignIn;
         internal TaskComponent uTask;
-        internal (int ActivityId, long Cycle, int OpenDay)[] TaskRedDotPeriods;
 
     }
 

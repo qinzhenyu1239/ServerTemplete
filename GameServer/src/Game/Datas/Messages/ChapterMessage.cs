@@ -1,106 +1,105 @@
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 using System.Collections.Generic;
 
 namespace Game.Datas.Messages
 {
-    [ProtoContract]
+    [WireMessage]
     public sealed class ChapterProgressMessage
     {
-        [ProtoMember(1)] public int stageId;
-        [ProtoMember(2)] public int highestWave;
-        [ProtoMember(3)] public bool isCleared;
-        [ProtoMember(4)] public long clearedAtUnix;
+        [WireField(1)] public int stageId;
+        [WireField(2)] public int highestWave;
+        [WireField(3)] public bool isCleared;
+        [WireField(4)] public long clearedAtUnix;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetChapterProgressReq)]
     public sealed class ReqGetChapterProgress : Message { }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetChapterProgressRes)]
     public sealed class ResGetChapterProgress : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public int mainStage;
-        [ProtoMember(4)] public List<ChapterProgressMessage> progress = new();
-        [ProtoMember(5)] public List<int> unlockedStageIds = new();
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public int mainStage;
+        [WireField(4)] public List<ChapterProgressMessage> progress = new();
+        [WireField(5)] public List<int> unlockedStageIds = new();
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eStartStageBattleReq)]
     public sealed class ReqStartStageBattle : Message
     {
-        [ProtoMember(1)] public string operationId;
-        [ProtoMember(2)] public int stageId;
+        [WireField(1)] public string operationId;
+        [WireField(2)] public int stageId;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eStartStageBattleRes)]
     public sealed class ResStartStageBattle : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public string operationId;
-        [ProtoMember(4)] public long battleId;
-        [ProtoMember(5)] public int stageId;
-        [ProtoMember(6)] public int staminaItemId;
-        [ProtoMember(7)] public int staminaCost;
-        [ProtoMember(8)] public long remainingStamina;
-        [ProtoMember(9)] public long expiresAtUnix;
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public string operationId;
+        [WireField(4)] public long battleId;
+        [WireField(5)] public int stageId;
+        [WireField(6)] public int staminaItemId;
+        [WireField(7)] public int staminaCost;
+        [WireField(8)] public long remainingStamina;
+        [WireField(9)] public long expiresAtUnix;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSettleStageBattleReq)]
     public sealed class ReqSettleStageBattle : Message
     {
-        [ProtoMember(1)] public string operationId;
-        [ProtoMember(2)] public long battleId;
-        [ProtoMember(3)] public int battleResult;
-        [ProtoMember(4)] public int highestWave;
-        [ProtoMember(5)] public int elapsedSeconds;
-        [ProtoMember(6)] public List<MonsterEncounterMessage> encounteredMonsters = new();
+        [WireField(1)] public string operationId;
+        [WireField(2)] public long battleId;
+        [WireField(3)] public int battleResult;
+        [WireField(4)] public int highestWave;
+        [WireField(5)] public int elapsedSeconds;
+        [WireField(6)] public List<MonsterEncounterMessage> encounteredMonsters = new();
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSettleStageBattleRes)]
     public sealed class ResSettleStageBattle : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public string operationId;
-        [ProtoMember(4)] public long battleId;
-        [ProtoMember(5)] public int battleResult;
-        [ProtoMember(6)] public int highestWave;
-        [ProtoMember(7)] public List<ItemRewardMessage> rewards = new();
-        [ProtoMember(8)] public List<PlayerItemMessage> inventoryChanges = new();
-        [ProtoMember(9)] public ChapterProgressMessage progress;
-        [ProtoMember(10)] public List<int> unlockedStageIds = new();
-        [ProtoMember(11)] public int mainStage;
-        [ProtoMember(12)] public List<int> newlyUnlockedAtlasIds = new();
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public string operationId;
+        [WireField(4)] public long battleId;
+        [WireField(5)] public int battleResult;
+        [WireField(6)] public int highestWave;
+        [WireField(7)] public List<ItemRewardMessage> rewards = new();
+        [WireField(8)] public List<PlayerItemMessage> inventoryChanges = new();
+        [WireField(9)] public ChapterProgressMessage progress;
+        [WireField(10)] public List<int> unlockedStageIds = new();
+        [WireField(11)] public int mainStage;
+        [WireField(12)] public List<int> newlyUnlockedAtlasIds = new();
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSweepChapterReq)]
     public sealed class ReqSweepChapter : Message
     {
-        [ProtoMember(1)] public string operationId;
-        [ProtoMember(2)] public int stageId;
+        [WireField(1)] public string operationId;
+        [WireField(2)] public int stageId;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSweepChapterRes)]
     public sealed class ResSweepChapter : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public string operationId;
-        [ProtoMember(4)] public int stageId;
-        [ProtoMember(5)] public int ticketItemId;
-        [ProtoMember(6)] public long remainingTickets;
-        [ProtoMember(7)] public List<ItemRewardMessage> rewards = new();
-        [ProtoMember(8)] public List<PlayerItemMessage> inventoryChanges = new();
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public string operationId;
+        [WireField(4)] public int stageId;
+        [WireField(5)] public int ticketItemId;
+        [WireField(6)] public long remainingTickets;
+        [WireField(7)] public List<ItemRewardMessage> rewards = new();
+        [WireField(8)] public List<PlayerItemMessage> inventoryChanges = new();
     }
 }

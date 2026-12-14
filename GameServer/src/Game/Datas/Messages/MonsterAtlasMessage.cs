@@ -1,50 +1,49 @@
 using System.Collections.Generic;
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 
 namespace Game.Datas.Messages
 {
-    [ProtoContract]
+    [WireMessage]
     public sealed class MonsterEncounterMessage
     {
-        [ProtoMember(1)] public int monsterId;
-        [ProtoMember(2)] public int wave;
+        [WireField(1)] public int monsterId;
+        [WireField(2)] public int wave;
     }
 
-    [ProtoContract]
+    [WireMessage]
     public sealed class MonsterAtlasEntryMessage
     {
-        [ProtoMember(1)] public int atlasId;
-        [ProtoMember(2)] public long unlockedAtUnix;
-        [ProtoMember(3)] public bool hasNew;
+        [WireField(1)] public int atlasId;
+        [WireField(2)] public long unlockedAtUnix;
+        [WireField(3)] public bool hasNew;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetMonsterAtlasReq)]
     public sealed class ReqGetMonsterAtlas : Message { }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetMonsterAtlasRes)]
     public sealed class ResGetMonsterAtlas : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public List<MonsterAtlasEntryMessage> unlockedEntries = new();
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public List<MonsterAtlasEntryMessage> unlockedEntries = new();
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eMarkMonsterAtlasViewedReq)]
     public sealed class ReqMarkMonsterAtlasViewed : Message
     {
-        [ProtoMember(1)] public int atlasId;
+        [WireField(1)] public int atlasId;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eMarkMonsterAtlasViewedRes)]
     public sealed class ResMarkMonsterAtlasViewed : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
     }
 }

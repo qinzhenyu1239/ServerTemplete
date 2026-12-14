@@ -1,43 +1,42 @@
 ﻿using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 
 namespace Game.Datas.Messages
 {
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eTestUpdateGoodsReq)]
     public class ReqTestUpdateGooods : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public int typeId; // 拉取的任务类型，-1所有任务，默认-1;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public int num; // 物品数目, > 0 增加， < 0是减少;
 
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.SCENE, (short)Cmd.eTestLogicCmdEchoReq)]
     public class ReqTestLogicCmdEcho : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string content;
     }
 
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eTestUpdateGoddsRes)]
     public class ResTestUpdateGoods : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public int status;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.SCENE, (short)Cmd.eTestLogicCmdEchoRes)]
     public class ResTestLogicCmdEcho : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string content;
     }
 }

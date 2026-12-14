@@ -1,4 +1,3 @@
-using ProtoBuf;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -40,20 +39,6 @@ namespace Game.Utils {
             }
 
             return props;
-        }
-
-        public static byte[] PbObjToBytes<T>(T objectData)
-        {
-            var stream = new MemoryStream();
-            Serializer.Serialize<T>(stream, (T)objectData);
-            byte[] data = stream.ToArray();
-            return data;
-        }
-
-        public static T BytesToPbObj<T>(byte[] data)
-        {
-            var stream = new MemoryStream(data);
-            return Serializer.Deserialize<T>(stream);
         }
 
         public static object GetFiled(object inst, string filedName, object defaultObj)

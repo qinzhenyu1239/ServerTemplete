@@ -1,77 +1,76 @@
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 
 namespace Game.Datas.Messages
 {
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.ePullingRankReq)]
     public class ReqPullingRank : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public int typeId;
     }
 
-    [ProtoContract]
+    [WireMessage]
     public class RankItem
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public string unick;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public int highestFloor;
 
-        [ProtoMember(3)]
+        [WireField(3)]
         public int uface;
 
-        [ProtoMember(4)]
+        [WireField(4)]
         public long playerId;
 
-        [ProtoMember(5)]
+        [WireField(5)]
         public long reachedAtUnix;
 
-        [ProtoMember(6)]
+        [WireField(6)]
         public int rankNo;
 
-        [ProtoIgnore] public int value { get => highestFloor; set => highestFloor = value; }
-        [ProtoIgnore] public long createTime { get => reachedAtUnix; set => reachedAtUnix = value; }
+        public int value { get => highestFloor; set => highestFloor = value; }
+        public long createTime { get => reachedAtUnix; set => reachedAtUnix = value; }
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.ePullingRankRes)]
     public class ResPullingRank : Message
     {
-        [ProtoMember(1, IsRequired = true)]
+        [WireField(1)]
         public int status;
 
-        [ProtoMember(2, IsRequired = true)]
+        [WireField(2)]
         public int selfIndex;
 
-        [ProtoMember(3)]
+        [WireField(3)]
         public RankItem[] ranks = null;
 
-        [ProtoMember(4)]
+        [WireField(4)]
         public long totalCount;
 
-        [ProtoMember(5)]
+        [WireField(5)]
         public long selfRank = -1;
 
-        [ProtoMember(6)]
+        [WireField(6)]
         public string errorMessage;
 
-        [ProtoMember(7)]
+        [WireField(7)]
         public RankItem self;
 
-        [ProtoMember(8)]
+        [WireField(8)]
         public int seasonId;
 
-        [ProtoMember(9)]
+        [WireField(9)]
         public string seasonName;
 
-        [ProtoMember(10)]
+        [WireField(10)]
         public long seasonEndAtUnix;
 
-        [ProtoMember(11)]
+        [WireField(11)]
         public long seasonRemainingSeconds;
     }
 }

@@ -21,7 +21,11 @@ namespace Game.Core.GM_PlayerProfile
         }
         private PlayerBasicInfoResult GetBasicInfoLocked(long playerId)
         {
-            try { var player = ReadPlayer(playerId); return player == null ? Result(PlayerProfileStatus.NotFound) : Success(player); }
+            try
+            {
+                var player = ReadPlayer(playerId);
+                return player == null ? Result(PlayerProfileStatus.NotFound) : Success(player);
+            }
             catch (Exception error) { logger.Error(error, "Failed to load player basic info."); return Result(PlayerProfileStatus.Failed); }
         }
         public PlayerBasicInfoResult UpdateBasicInfo(long playerId, long accountId, PlayerProfileUpdate update)
@@ -55,6 +59,7 @@ namespace Game.Core.GM_PlayerProfile
                     if (affected < 0 || affected > 1) throw new InvalidOperationException("Unexpected player update count.");
                     db.Ado.CommitTran();
                     GM_AccountEntityMgr.Instance.ApplyCommittedPlayer(player);
+                    GM_TowerMgr.Instance.RefreshRankProfile(player);
                     return Success(player);
                 }
                 catch (Exception error)
@@ -68,7 +73,10 @@ namespace Game.Core.GM_PlayerProfile
         private static PlayerBasicInfoResult Result(PlayerProfileStatus status) => new PlayerBasicInfoResult { Status = status };
         private static PlayerBasicInfoResult Success(Player player)
         {
-            TowerProgressSnapshot tower = GM_TowerMgr.Instance.GetSnapshot(player.id).Progress;
+            // Both profile operations only report progress already loaded for this season.
+            var towerManager = GM_TowerMgr.Instance;
+            var tower = towerManager.GetCachedProgressForPlayerLocked(
+                player, towerManager.GetCurrentSeason(DateTime.UtcNow));
             BaseProgress progress = GM_BaseProgressMgr.Instance.Describe(player);
             return new PlayerBasicInfoResult
             {

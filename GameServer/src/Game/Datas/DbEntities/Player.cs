@@ -90,5 +90,8 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public int last_completed_guide_step {get;set;}
 
+           /// <summary>累计共鸣经验。</summary>
+           public long resonance_exp {get;set;}
+
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.GM_Resonance;
 using Game.Datas.Excels;
 
 namespace Game.Core.GM_SkillUpgrade;
@@ -17,19 +18,21 @@ public sealed record SkillUpgradeCommand(long PlayerId, int SkillId, int Expecte
 public sealed record SkillUpgradeResult(SkillUpgradeStatus Status, SkillState Skill = null, SkillCost[] Items = null);
 public sealed record SkillQueryResult(SkillUpgradeStatus Status, SkillState[] Skills = null);
 
-internal sealed record SkillUpgradeLevel(int Level, int UnlockLevel, SkillCost[] Costs);
+internal sealed record SkillUpgradeLevel(int Level, int UnlockLevel, SkillCost[] Costs, long ResonanceExperience);
 internal sealed class SkillUpgradeConfiguration
 {
     private readonly Dictionary<int, SkillUpgradeLevel[]> skills;
     public IEnumerable<int> SkillIds => skills.Keys.OrderBy(id => id);
     public bool Contains(int id) => skills.ContainsKey(id);
+    internal long ResonanceExperience(int id, int level) => skills[id][level - 1].ResonanceExperience;
 
     public SkillUpgradeConfiguration(IEnumerable<SkillUpgrade> rows, Func<int, bool> hasItem)
     {
         skills = rows.GroupBy(row => Positive(row.SkillID)).ToDictionary(group => group.Key, group =>
         {
             var levels = group.Select(row => new SkillUpgradeLevel(
-                Positive(row.Level), Positive(row.Level_unlock), ParseCosts(row.ItemID, hasItem)))
+                Positive(row.Level), Positive(row.Level_unlock), ParseCosts(row.ItemID, hasItem),
+                GM_ResonanceMgr.ParseReward(row.ResonanceEXP)))
                 .OrderBy(row => row.Level).ToArray();
             for (int index = 0; index < levels.Length; index++)
                 if (levels[index].Level != index + 1 || (levels[index].Costs.Length == 0) != (index == levels.Length - 1))

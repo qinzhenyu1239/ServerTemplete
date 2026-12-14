@@ -36,6 +36,7 @@ namespace Game.Core.GM_MailMessage
         public long MailId { get; set; }
         public int Count { get; set; }
         public int UnreadCount { get; set; }
+        public bool HasUnreadRedDot { get; set; }
         public int Capacity { get; set; }
         public long ServerTime { get; set; }
         public long MailboxVersion { get; set; }
@@ -45,6 +46,7 @@ namespace Game.Core.GM_MailMessage
         public List<long> DeletedIds { get; } = new();
         public Dictionary<int, long> ItemQuantities { get; set; } = new();
         internal bool GrantedBaseExperience { get; set; }
+        internal bool GrantedGems { get; set; }
     }
     public static class MailRules
     {

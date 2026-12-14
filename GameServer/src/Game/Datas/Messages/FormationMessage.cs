@@ -1,73 +1,72 @@
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 using System.Collections.Generic;
 
 namespace Game.Datas.Messages
 {
-    [ProtoContract]
+    [WireMessage]
     public sealed class FormationModuleRuleMessage
     {
-        [ProtoMember(1)] public int moduleId;
-        [ProtoMember(2)] public int slotCount;
-        [ProtoMember(3)] public int minDeployCount;
-        [ProtoMember(4)] public int maxDeployCount;
+        [WireField(1)] public int moduleId;
+        [WireField(2)] public int slotCount;
+        [WireField(3)] public int minDeployCount;
+        [WireField(4)] public int maxDeployCount;
     }
 
-    [ProtoContract]
+    [WireMessage]
     public sealed class FormationSlotMessage
     {
-        [ProtoMember(1)] public int slotIndex;
-        [ProtoMember(2)] public int characterId;
+        [WireField(1)] public int slotIndex;
+        [WireField(2)] public int characterId;
     }
 
-    [ProtoContract]
+    [WireMessage]
     public sealed class PlayerFormationMessage
     {
-        [ProtoMember(1)] public int moduleId;
-        [ProtoMember(2)] public int formationId;
-        [ProtoMember(3)] public long version;
-        [ProtoMember(4)] public List<FormationSlotMessage> slots = new List<FormationSlotMessage>();
+        [WireField(1)] public int moduleId;
+        [WireField(2)] public int formationId;
+        [WireField(3)] public long version;
+        [WireField(4)] public List<FormationSlotMessage> slots = new List<FormationSlotMessage>();
     }
 
-    [ProtoContract]
+    [WireMessage]
     public sealed class OwnedCharacterBriefMessage
     {
-        [ProtoMember(1)] public int characterId;
-        [ProtoMember(2)] public int star;
+        [WireField(1)] public int characterId;
+        [WireField(2)] public int star;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetPlayerFormationsReq)]
     public sealed class ReqGetPlayerFormations : Message { }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetPlayerFormationsRes)]
     public sealed class ResGetPlayerFormations : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public List<FormationModuleRuleMessage> moduleRules = new List<FormationModuleRuleMessage>();
-        [ProtoMember(4)] public List<PlayerFormationMessage> formations = new List<PlayerFormationMessage>();
-        [ProtoMember(5)] public List<OwnedCharacterBriefMessage> characters = new List<OwnedCharacterBriefMessage>();
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public List<FormationModuleRuleMessage> moduleRules = new List<FormationModuleRuleMessage>();
+        [WireField(4)] public List<PlayerFormationMessage> formations = new List<PlayerFormationMessage>();
+        [WireField(5)] public List<OwnedCharacterBriefMessage> characters = new List<OwnedCharacterBriefMessage>();
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSavePlayerFormationReq)]
     public sealed class ReqSavePlayerFormation : Message
     {
-        [ProtoMember(1)] public int moduleId;
-        [ProtoMember(2)] public int formationId;
-        [ProtoMember(3)] public long expectedVersion;
-        [ProtoMember(4)] public List<FormationSlotMessage> slots = new List<FormationSlotMessage>();
+        [WireField(1)] public int moduleId;
+        [WireField(2)] public int formationId;
+        [WireField(3)] public long expectedVersion;
+        [WireField(4)] public List<FormationSlotMessage> slots = new List<FormationSlotMessage>();
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSavePlayerFormationRes)]
     public sealed class ResSavePlayerFormation : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public PlayerFormationMessage formation;
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public PlayerFormationMessage formation;
     }
 }

@@ -1,82 +1,81 @@
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 using System.Collections.Generic;
 
 namespace Game.Datas.Messages
 {
-    [ProtoContract]
+    [WireMessage]
     public sealed class TowerProgressMessage
     {
-        [ProtoMember(1)] public int seasonId;
-        [ProtoMember(2)] public string seasonName;
-        [ProtoMember(3)] public long seasonStartAtUnix;
-        [ProtoMember(4)] public long seasonEndAtUnix;
-        [ProtoMember(5)] public int highestFloor;
-        [ProtoMember(6)] public int nextFloor;
-        [ProtoMember(7)] public int maxFloor;
-        [ProtoMember(8)] public long highestFloorReachedAtUnix;
+        [WireField(1)] public int seasonId;
+        [WireField(2)] public string seasonName;
+        [WireField(3)] public long seasonStartAtUnix;
+        [WireField(4)] public long seasonEndAtUnix;
+        [WireField(5)] public int highestFloor;
+        [WireField(6)] public int nextFloor;
+        [WireField(7)] public int maxFloor;
+        [WireField(8)] public long highestFloorReachedAtUnix;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetTowerProgressReq)]
     public sealed class ReqGetTowerProgress : Message { }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetTowerProgressRes)]
     public sealed class ResGetTowerProgress : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public TowerProgressMessage progress;
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public TowerProgressMessage progress;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eStartTowerBattleReq)]
     public sealed class ReqStartTowerBattle : Message
     {
-        [ProtoMember(1)] public string operationId;
-        [ProtoMember(2)] public int floor;
+        [WireField(1)] public string operationId;
+        [WireField(2)] public int floor;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eStartTowerBattleRes)]
     public sealed class ResStartTowerBattle : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public string operationId;
-        [ProtoMember(4)] public long battleId;
-        [ProtoMember(5)] public int floor;
-        [ProtoMember(6)] public int seasonId;
-        [ProtoMember(7)] public long expiresAtUnix;
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public string operationId;
+        [WireField(4)] public long battleId;
+        [WireField(5)] public int floor;
+        [WireField(6)] public int seasonId;
+        [WireField(7)] public long expiresAtUnix;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSettleTowerBattleReq)]
     public sealed class ReqSettleTowerBattle : Message
     {
-        [ProtoMember(1)] public string operationId;
-        [ProtoMember(2)] public long battleId;
-        [ProtoMember(3)] public int battleResult;
-        [ProtoMember(4)] public int highestWave;
-        [ProtoMember(5)] public int elapsedSeconds;
-        [ProtoMember(6)] public List<MonsterEncounterMessage> encounteredMonsters = new();
+        [WireField(1)] public string operationId;
+        [WireField(2)] public long battleId;
+        [WireField(3)] public int battleResult;
+        [WireField(4)] public int highestWave;
+        [WireField(5)] public int elapsedSeconds;
+        [WireField(6)] public List<MonsterEncounterMessage> encounteredMonsters = new();
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eSettleTowerBattleRes)]
     public sealed class ResSettleTowerBattle : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public string operationId;
-        [ProtoMember(4)] public long battleId;
-        [ProtoMember(5)] public int battleResult;
-        [ProtoMember(6)] public int highestWave;
-        [ProtoMember(7)] public List<ItemRewardMessage> rewards = new();
-        [ProtoMember(8)] public List<PlayerItemMessage> inventoryChanges = new();
-        [ProtoMember(9)] public TowerProgressMessage progress;
-        [ProtoMember(10)] public List<int> newlyUnlockedAtlasIds = new();
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public string operationId;
+        [WireField(4)] public long battleId;
+        [WireField(5)] public int battleResult;
+        [WireField(6)] public int highestWave;
+        [WireField(7)] public List<ItemRewardMessage> rewards = new();
+        [WireField(8)] public List<PlayerItemMessage> inventoryChanges = new();
+        [WireField(9)] public TowerProgressMessage progress;
+        [WireField(10)] public List<int> newlyUnlockedAtlasIds = new();
     }
 }

@@ -1,4 +1,5 @@
 using Framework.Core.task;
+using System.Collections.Generic;
 using System.Threading;
 
 namespace GameServerTests.Concurrency;
@@ -55,6 +56,48 @@ public sealed class TaskWorkerPoolTests
         }
         finally
         {
+            pool.Stop();
+        }
+    }
+
+    [Fact]
+    public void DifferentSessionsRunInParallelWhileEachSessionRemainsSequential()
+    {
+        var pool = new TaskWorkerPool();
+        using var firstStarted = new ManualResetEventSlim(false);
+        using var releaseFirst = new ManualResetEventSlim(false);
+        using var secondCompleted = new ManualResetEventSlim(false);
+        var sameSessionOrder = new List<int>();
+        var orderGate = new object();
+
+        try
+        {
+            pool.Start(2, 8);
+            Assert.True(pool.AddTask(new ActionTask(1, () =>
+            {
+                firstStarted.Set();
+                releaseFirst.Wait();
+                lock (orderGate) sameSessionOrder.Add(1);
+            })));
+            Assert.True(firstStarted.Wait(TimeSpan.FromSeconds(2)));
+            Assert.True(pool.AddTask(new ActionTask(1, () =>
+            {
+                lock (orderGate) sameSessionOrder.Add(2);
+            })));
+            Assert.True(pool.AddTask(new ActionTask(2, secondCompleted.Set)));
+
+            Assert.True(secondCompleted.Wait(TimeSpan.FromSeconds(2)));
+            releaseFirst.Set();
+            Assert.True(SpinWait.SpinUntil(() => pool.GetMetrics().CompletedTasks == 3,
+                TimeSpan.FromSeconds(2)));
+
+            Assert.Equal(new[] { 1, 2 }, sameSessionOrder);
+            Assert.Equal(0, pool.GetMetrics().QueuedTasks);
+            Assert.Equal(0, pool.GetMetrics().ActiveTasks);
+        }
+        finally
+        {
+            releaseFirst.Set();
             pool.Stop();
         }
     }

@@ -38,13 +38,15 @@ namespace Game.Entries.Modules
 
         public ResGetShopList HandlerGetShopList(IdSession session, ReqGetShopList request, long playerId)
         {
-            if (playerId <= 0 || GM_AccountEntityMgr.Instance.GetPlayerById(playerId) == null)
+            if (playerId <= 0)
                 return ListError(Respones.AccountIsNotLogin, "Player is not logged in.");
             if (request == null || request.shopType < 0 || request.shopType > 4)
                 return ListError(Respones.InvalidParams, "Invalid shop type.");
             List<ShopProductDefinition> selected = products.Values
                 .Where(p => request.shopType == 0 || p.ShopType == request.shopType).ToList();
             ShopSnapshotResult result = GM_ShopMgr.Instance.GetSnapshot(playerId, selected);
+            if (result.Status == ShopStatus.PlayerNotFound)
+                return ListError(Respones.AccountIsNotLogin, "Player is not logged in.");
             if (result.Status != ShopStatus.Success)
                 return ListError(Respones.ShopPurchaseFailed, "Failed to query shop.");
             return new ResGetShopList
@@ -52,13 +54,16 @@ namespace Game.Entries.Modules
                 status = (int)Respones.OK,
                 serverTimeUnix = ToUnix(result.ServerUtc),
                 shops = result.Products.GroupBy(p => p.Definition.ShopType).OrderBy(g => g.Key)
-                    .Select(group => new ShopSectionMessage
+                    .Select(group =>
                     {
-                        shopType = group.Key,
-                        showCurrencyItemId = group.Select(p => p.Definition.ShowCurrencyItemId).FirstOrDefault(id => id > 0),
-                        currencyQuantity = Balance(result.ItemBalances,
-                            group.Select(p => p.Definition.ShowCurrencyItemId).FirstOrDefault(id => id > 0)),
-                        products = group.Select(MapProduct).ToList()
+                        int currencyId = result.DisplayCurrencyByShopType[group.Key];
+                        return new ShopSectionMessage
+                        {
+                            shopType = group.Key,
+                            showCurrencyItemId = currencyId,
+                            currencyQuantity = Balance(result.ItemBalances, currencyId),
+                            products = group.Select(MapProduct).ToList()
+                        };
                     }).ToList()
             };
         }

@@ -35,6 +35,14 @@ namespace Game.Core.GM_Chapter
                 type == (stage.IsNightmare ? 2 : 1);
         }
 
+        internal Func<int, int, bool> ReadCachedStageUnlocks(Player player)
+        {
+            HashSet<int> unlocked = null;
+            return (type, stageId) => configuration.Stages.TryGetValue(stageId, out var stage) &&
+                (unlocked ??= configuration.GetUnlocked(ReadCachedProgress(player.id), player.mainStage).ToHashSet()).Contains(stageId) &&
+                type == (stage.IsNightmare ? 2 : 1);
+        }
+
         internal void ReloadChapterComponent(GM_PlayerEntity entity)
         {
             if (entity?.uPlayer.playerInfo == null)
@@ -198,7 +206,7 @@ namespace Game.Core.GM_Chapter
             if (configuration == null)
                 return SettleError(Respones.StageConfigError, operationId, battleId);
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            bool sentOverflowMail = false;
+            ItemGrantResult grant = null;
             try
             {
                 db.Ado.BeginTran();
@@ -248,8 +256,7 @@ namespace Game.Core.GM_Chapter
                     }
                     Player player = db.Ado.SqlQuery<Player>(
                         "SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
-                    ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
-                    sentOverflowMail = grant.Overflow.Count > 0;
+                    grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
                     DateTime now = DateTime.UtcNow;
                     bool cleared = battleResult == 1;
                     db.Ado.ExecuteCommand(
@@ -309,8 +316,7 @@ namespace Game.Core.GM_Chapter
                 if (result.Status == (int)Respones.OK)
                 {
                     Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.InvalidateCommitted(playerId, result.NewlyUnlockedAtlasIds);
-                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.InventoryChanges,
-                        result.Rewards.ContainsKey(10004), sentOverflowMail);
+                    GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, result.InventoryChanges);
                     SyncCommittedChapterState(playerId, result.MainStage, result.Progress);
                     if (result.BattleResult == 1)
                         Game.Core.GM_Task.GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
@@ -342,7 +348,7 @@ namespace Game.Core.GM_Chapter
             if (configuration == null)
                 return SweepError(Respones.ChapterSweepConfigError, operationId, stageId);
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            bool sentOverflowMail = false;
+            ItemGrantResult grant = null;
             try
             {
                 db.Ado.BeginTran();
@@ -390,9 +396,7 @@ namespace Game.Core.GM_Chapter
 
                             IReadOnlyDictionary<int, long> rolled =
                                 GM_ItemMgr.Instance.RollConfiguredDrop(dropId);
-                            ItemGrantResult grant =
-                                GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
-                            sentOverflowMail = grant.Overflow.Count > 0;
+                            grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
                             var inventory = new Dictionary<int, long>(grant.Quantities);
                             long remainingTickets = checked((long)ticket.quantity) - 1;
                             if (inventory.TryGetValue(SweepTicketItemId, out long grantedTickets))
@@ -416,8 +420,7 @@ namespace Game.Core.GM_Chapter
                     db, playerId, operationId, result);
                 db.Ado.CommitTran();
                 if (result.Status == (int)Respones.OK)
-                    GM_ItemMgr.Instance.SyncCommittedQuantities(
-                        playerId, result.InventoryChanges, result.Rewards.ContainsKey(10004), sentOverflowMail);
+                    GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, result.InventoryChanges);
                 return result;
             }
             catch (IdempotentOperationConflictException)

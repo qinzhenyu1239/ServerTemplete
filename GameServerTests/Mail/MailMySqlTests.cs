@@ -7,7 +7,6 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_MailMessage;
-using Game.Core.GM_RedDot;
 using Game.Core.Maintenance;
 using Game.Datas.GMEntities;
 using Game.Datas.Excels;
@@ -75,7 +74,7 @@ public sealed class MailMySqlTests
         mailbox.Configure(1);
         e.Send("newer");
         Assert.Contains(mailbox.Execute(e.PlayerId, MailAction.List).Items, item => item.Mail.id == overflowId);
-        Assert.Equal(1, await e.Scalar($"SELECT isActive FROM playerreddot WHERE instanceId={overflowId}"));
+        Assert.Equal(0, await e.Scalar("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='playerreddot'"));
         await e.Sql($"UPDATE player_item SET quantity=2 WHERE player_id={e.PlayerId} AND item_id=1");
         var partial = mailbox.Execute(e.PlayerId, MailAction.Claim, overflowId);
         Assert.Equal(MailStatus.Success, partial.Status);
@@ -88,8 +87,8 @@ public sealed class MailMySqlTests
         await e.Sql($"UPDATE player_item SET quantity=2 WHERE player_id={e.PlayerId} AND item_id=1");
         Assert.Equal(MailStatus.Success, mailbox.Execute(e.PlayerId, MailAction.Claim, overflowId).Status);
         Assert.True(await e.Scalar($"SELECT claimTime FROM mailmessage WHERE id={overflowId}") > 0);
-        Assert.Equal(0, await e.Scalar($"SELECT isActive FROM playerreddot WHERE instanceId={overflowId}"));
-    }, enableRedDot: true);
+        Assert.Equal(0, await e.Scalar("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='playerreddot'"));
+    });
 
     [DatabaseFact, Trait("Category","Database")]
     public async System.Threading.Tasks.Task ClaimAllMarksOrdinaryUnreadMailAcrossPagesEvenWithoutRewards() => await Run(async e=>
@@ -443,74 +442,7 @@ public sealed class MailMySqlTests
         Assert.Equal(1, await e.Scalar($"SELECT is_on_use FROM player_item WHERE player_id={e.PlayerId} AND item_id=2001"));
     });
 
-    [DatabaseFact, Trait("Category","Database")]
-    public async Task UnreadRedDotReconcilesExistingMailAndTracksCommittedMailboxChanges() => await Run(async e =>
-    {
-        const string summaryRows = "SELECT COUNT(*) FROM playerreddot WHERE nodeId=1001 AND instanceId=0";
-        bool IsActive(long playerId) => Assert.Single(GM_RedDotMgr.Instance.Initialize(playerId).States).IsActive;
-        await e.Sql("INSERT INTO mailmessage(toPlayerId,fromPlayerId,title,msgBody,sendTime,expireTime) " +
-            "VALUES(910001,-1,'legacy unread','body',UNIX_TIMESTAMP(),UNIX_TIMESTAMP()+3600)");
-        long existing = await e.Scalar("SELECT id FROM mailmessage WHERE title='legacy unread'");
-        Assert.Equal(1, GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.Summary).UnreadCount);
-        Assert.Equal(0, await e.Scalar(summaryRows));
-        Assert.Equal(1, await e.Scalar($"SELECT isActive FROM playerreddot WHERE instanceId={existing}"));
-        var initial = RedDotModule.Instance.Initialize(e.Session, new ReqRedDotInit(), e.PlayerId);
-        Assert.True(Assert.Single(initial.states).isActive);
-        Assert.Equal(1001, Assert.Single(initial.states).nodeId);
-
-        await e.Sql("UPDATE playerreddot SET updateTime=1");
-        GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.Summary);
-        Assert.Equal(1, await e.Scalar("SELECT COUNT(*) FROM playerreddot WHERE updateTime=1"));
-
-        await e.Sql("CREATE TRIGGER reject_mail_red_dot BEFORE UPDATE ON playerreddot FOR EACH ROW " +
-            "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='mail red dot rollback'");
-        Assert.Equal(MailStatus.Failed, GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.Read, existing).Status);
-        Assert.Equal(0, await e.Scalar($"SELECT readTime FROM mailmessage WHERE id={existing}"));
-        Assert.True(IsActive(e.PlayerId));
-        Assert.Equal(1, await e.Scalar($"SELECT isActive FROM playerreddot WHERE instanceId={existing}"));
-        Assert.Equal(initial.stateVersion, e.Entity.uRedDot.StateVersion);
-        await e.Sql("DROP TRIGGER reject_mail_red_dot");
-
-        var reward = e.Send("red-dot-attachment", reward: true);
-        Assert.Equal(MailStatus.Success, reward.Status);
-        GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.Read, existing);
-        Assert.True(IsActive(e.PlayerId));
-        var openedReward = GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.Read, reward.MailId);
-        Assert.Equal(MailStatus.Success, openedReward.Status);
-        Assert.Equal(0, openedReward.UnreadCount);
-        Assert.Equal(1, await e.Scalar($"SELECT isActive FROM playerreddot WHERE instanceId={reward.MailId}"));
-        Assert.True(IsActive(e.PlayerId));
-        Assert.Equal(initial.stateVersion, e.Entity.uRedDot.StateVersion);
-        Assert.Equal(MailStatus.Success, GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.ClaimAll).Status);
-        Assert.False(IsActive(e.PlayerId));
-        Assert.Equal(initial.stateVersion + 1, e.Entity.uRedDot.StateVersion);
-        Assert.Equal(2, await e.Scalar("SELECT COUNT(*) FROM playerreddot WHERE instanceId<>0 AND isActive=0"));
-        Assert.Equal(MailStatus.Success, GM_MailMsgMgr.Instance.Execute(e.PlayerId, MailAction.Delete, existing).Status);
-        Assert.Equal(0, await e.Scalar($"SELECT COUNT(*) FROM playerreddot WHERE instanceId={existing}"));
-
-        var expiring = e.Send("red-dot-expiring");
-        Assert.True(IsActive(e.PlayerId));
-        await e.Sql($"UPDATE mailmessage SET expireTime=UNIX_TIMESTAMP()-1 WHERE id={expiring.MailId}");
-        GM_MailMsgMgr.Instance.ExpireDue();
-        Assert.False(IsActive(e.PlayerId));
-        Assert.Equal(0, await e.Scalar($"SELECT COUNT(*) FROM playerreddot WHERE instanceId={expiring.MailId}"));
-
-        var delivery = GM_MailMsgMgr.Instance.Send(new MailSendCommand
-        {
-            PlayerId = 910002, Title = "offline", Body = "body", LifetimeSeconds = 3600
-        });
-        Assert.Equal(MailStatus.Success, delivery.Status);
-        Assert.True(IsActive(910002));
-        Assert.Equal(1, await e.Scalar($"SELECT isActive FROM playerreddot WHERE playerId=910002 AND instanceId={delivery.MailId}"));
-        Assert.Equal(0, await e.Scalar(summaryRows));
-        await e.Sql("INSERT INTO playerreddot(playerId,nodeId,instanceId,isActive) VALUES(910001,1001,0,1)");
-        e.Entity.uRedDot = null;
-        Assert.False(IsActive(e.PlayerId));
-        Assert.Equal(0, await e.Scalar("SELECT COUNT(*) FROM playerreddot WHERE nodeId=1000"));
-    }, enableRedDot: true);
-
-
-    private static async System.Threading.Tasks.Task Run(Func<Environment,System.Threading.Tasks.Task> test,bool legacy=false,bool enableRedDot=false)
+    private static async System.Threading.Tasks.Task Run(Func<Environment,System.Threading.Tasks.Task> test,bool legacy=false)
     {
         string name="codex_mail_"+Guid.NewGuid().ToString("N");
         var builder=new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()){Database=""};
@@ -523,10 +455,6 @@ public sealed class MailMySqlTests
             .GetField("dataDic",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null);
         bool hadItems=configs.TryGetValue(nameof(Item),out var previousItems);
         bool playerAdded = false;
-        var redDot = GM_RedDotMgr.Instance;
-        var previousCatalog = redDot.Catalog;
-        var notificationField = typeof(GM_RedDotMgr).GetField("createNotification", BindingFlags.Instance | BindingFlags.NonPublic);
-        var previousNotification = (Func<RedDotSnapshot, Message>)notificationField.GetValue(redDot);
         try
         {
             await using var db=new MySqlConnection(builder.ConnectionString);await db.OpenAsync();
@@ -551,27 +479,10 @@ public sealed class MailMySqlTests
             var env=new Environment(db,entity,session);
             configs[nameof(Item)]=env.ItemConfigs;
             GM_MailMsgMgr.Instance.Configure(20);
-            if (enableRedDot)
-            {
-                await Command(db, await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/migrations/20261023_001_reddot.sql")));
-                await Command(db, await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/migrations/20261209_001_playerreddot_instance.sql")));
-                redDot.Configure(new RedDotCatalog(new[]
-                {
-                    new RedDotConfig { id = 1000, name = "邮箱入口", enabled = true },
-                    new RedDotConfig { id = 1001, name = "邮件未读", parentId = 1000, clearType = 1, enabled = true }
-                }), snapshot => new ResRedDotChanged
-                {
-                    configVersion = snapshot.ConfigVersion,
-                    stateVersion = snapshot.StateVersion,
-                    states = snapshot.States.Select(state => new RedDotStateMessage
-                        { nodeId = state.NodeId, isActive = state.IsActive }).ToList()
-                });
-            }
             await test(env);
         }
         finally
         {
-            if (enableRedDot) redDot.Configure(previousCatalog, previousNotification);
             MailCleanupService.Instance.Stop();
             if (playerAdded) GM_EntityMgr.Instance.RemovePlayer(910001);
             field.SetValue(DBService.Instance,old);channel.FinishAndReleaseAll();

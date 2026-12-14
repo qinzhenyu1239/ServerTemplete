@@ -72,7 +72,7 @@ public sealed class TrapTests
                 Assert.True(definition.Success, table);
                 await Execute(definition.Value);
             }
-            await Execute("INSERT INTO player(id,mainStage,baseLevel) VALUES(1,1,1);" +
+            await Execute("INSERT INTO player(id,mainStage,baseLevel,resonance_exp,resonanceLevel) VALUES(1,1,1,19,1);" +
                 "INSERT INTO player_item(player_id,item_id,quantity) VALUES(1,10001,5000),(1,10003,50)");
             string ddl = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261207_004_player_trap.sql"));
             await Execute(ddl);
@@ -89,6 +89,8 @@ public sealed class TrapTests
             var unlock = Command(0);
             Assert.Equal(TrapStatus.Success, manager.Change(unlock).Status);
             Assert.Equal(1, CurrentLevel());
+            Assert.Equal(20, await GachaMySqlTestEnvironment.ReadScalarAsync(db, "SELECT resonance_exp FROM player WHERE id=1"));
+            Assert.Equal(2, await GachaMySqlTestEnvironment.ReadScalarAsync(db, "SELECT resonanceLevel FROM player WHERE id=1"));
             Assert.Equal(3000, await Gold());
             Assert.Equal(TrapStatus.Success, manager.Change(unlock).Status);
             Assert.Equal(3000, await Gold());
@@ -112,6 +114,7 @@ public sealed class TrapTests
             Assert.Equal(TrapStatus.Failed, manager.Change(Command(2)).Status);
             Assert.Equal(2, CurrentLevel());
             Assert.Equal(2000, await Gold());
+            Assert.Equal(21, await GachaMySqlTestEnvironment.ReadScalarAsync(db, "SELECT resonance_exp FROM player WHERE id=1"));
         }
         finally
         {

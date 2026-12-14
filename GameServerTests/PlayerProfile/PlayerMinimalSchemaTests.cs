@@ -12,9 +12,10 @@ namespace GameServerTests.PlayerProfile;
 public sealed class PlayerMinimalSchemaTests
 {
     [Fact]
-    public void PlayerEntityHasTheTenProfileAndProgressColumns()
+    public void PlayerEntityHasTheProfileAndProgressColumns()
     {
-        Assert.Equal(new[] { "accountId", "avatarId", "baseLevel", "createTime", "id", "mainStage", "name", "resonanceLevel", "status" },
+        Assert.Equal(new[] { "accountId", "avatarId", "baseLevel", "base_exp", "createTime", "id", "last_completed_guide_step",
+                "mainStage", "name", "resonanceLevel", "resonance_exp", "status" },
             typeof(Player).GetProperties().Select(p => p.Name).OrderBy(x => x, StringComparer.Ordinal));
     }
 

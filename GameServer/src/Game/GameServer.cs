@@ -108,7 +108,13 @@ namespace Game
                                bool.Parse(ConfigurationManager.AppSettings["GatewayMode"]);
             bool isGateway = role == ServerRole.Gateway;
             if (gatewayMode && isGateway) GatewayMgr.Instance.Init();
-            TaskWorkerPool.Instance.Start(100);
+            int workerCount = int.TryParse(ConfigurationManager.AppSettings["TaskWorkerCount"], out int configuredWorkerCount)
+                ? configuredWorkerCount
+                : 160;
+            int queueCapacity = int.TryParse(ConfigurationManager.AppSettings["TaskWorkerQueueCapacity"], out int configuredQueueCapacity)
+                ? configuredQueueCapacity
+                : 256;
+            TaskWorkerPool.Instance.Start(workerCount, queueCapacity);
         }
 
         private void GameLogicInit()
@@ -130,6 +136,7 @@ namespace Game
 
             ConfigMgr.Instance.Init();
             Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Init();
+            Game.Core.GM_Resonance.GM_ResonanceMgr.Init();
             ItemModule.Instance.Init();
             GemModule.Instance.Init();
             EquipmentModule.Instance.Init();
@@ -139,7 +146,6 @@ namespace Game
             SkillUpgradeModule.Instance.Init();
             MonsterAtlasModule.Instance.Init();
             TrapModule.Instance.Init();
-            RedDotModule.Instance.Init();
             MailModule.Instance.Init();
             ShopModule.Instance.Init();
             SignInModule.Instance.Init();

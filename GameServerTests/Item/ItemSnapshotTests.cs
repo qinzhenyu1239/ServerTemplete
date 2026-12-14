@@ -6,6 +6,7 @@ using Framework.Core.Utils;
 using Game;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
+using Game.Core.GM_Gem;
 using Game.Core.GM_Item;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
@@ -27,7 +28,11 @@ public sealed class ItemSnapshotTests
         player.uItem.usedItemIds = new HashSet<int> { 2001, 11001 };
         try
         {
+            player.uGem.instances = new Dictionary<long, GemInstanceSnapshot>();
+            player.uGem.slots = new Dictionary<int, GemSlotSnapshot>();
+            player.uGem.isLoaded = true;
             GM_ItemMgr.Instance.SyncCommittedQuantities(-992101, new Dictionary<int, long> { [2001] = 3 });
+            Assert.True(player.uGem.isLoaded);
             var rows = GM_ItemMgr.Instance.GetAllItems(-992101).Items;
             Assert.All(rows, row => Assert.True(row.IsOnUse));
             Assert.Equal(3, rows.Single(x => x.ItemId == 2001).Quantity);
@@ -36,21 +41,21 @@ public sealed class ItemSnapshotTests
     }
 
     [Fact]
-    public void GoogleAndProtobufNetRoundTripUseStateWithoutChangingCommands()
+    public void GoogleCodecPreservesUseStateAndCommands()
     {
         var source = new ResGetPlayerItems { status = (int)Respones.OK,
             items = new() { new PlayerItemMessage { itemId = 2001, quantity = (long)int.MaxValue + 2, isOnUse = true } } };
         using var stream = new MemoryStream();
         Assert.True(GoogleProtocolCodec.TrySerialize(source, stream, out var error), error);
         stream.Position = 0;
-        var decoded = ProtoBuf.Serializer.Deserialize<ResGetPlayerItems>(stream);
+        var decoded = Assert.IsType<ResGetPlayerItems>(Framework.Core.Serializer.GoogleProtocolCodec.ReadPayload(typeof(ResGetPlayerItems), stream));
         Assert.True(Assert.Single(decoded.items).isOnUse);
         Assert.Equal(source.items[0].quantity, decoded.items[0].quantity);
         Assert.Equal(89, (int)Cmd.eGetPlayerItemsReq);
         Assert.Equal(90, (int)Cmd.eGetPlayerItemsRes);
         // A pre-upgrade item payload with only tags 1 and 2 defaults to not in use.
         using var old = new MemoryStream(new byte[] { 8, 1, 16, 2 });
-        Assert.False(ProtoBuf.Serializer.Deserialize<PlayerItemMessage>(old).isOnUse);
+        Assert.False(Assert.IsType<PlayerItemMessage>(Framework.Core.Serializer.GoogleProtocolCodec.ReadPayload(typeof(PlayerItemMessage), old)).isOnUse);
     }
 
     [Fact]
@@ -97,7 +102,7 @@ public sealed class ItemSnapshotTests
             await using var db = new MySqlConnection(connection.ConnectionString);
             await db.OpenAsync();
             string sql = await File.ReadAllTextAsync(Path.Combine(FindRoot(), "sql/zombie_game.sql"));
-            foreach (string table in new[] { "player", "player_item" })
+            foreach (string table in new[] { "player", "player_item", "player_gem_slot" })
                 await Execute(db, Regex.Match(sql, @"CREATE TABLE IF NOT EXISTS `" + table + @"`[\s\S]*?\) ENGINE=[^;]+;").Value);
             await Execute(db, "INSERT INTO player(id,accountId,name,avatarId,createTime,status) VALUES(992101,992101,'item-test',0,0,0),(992102,992102,'other',0,0,0);" +
                 "INSERT INTO player_item(player_id,item_id,quantity,is_on_use) VALUES(992101,2001,2,1),(992101,11001,1,1),(992101,10001,30,0),(992101,10002,0,0),(992102,2002,99,1);");

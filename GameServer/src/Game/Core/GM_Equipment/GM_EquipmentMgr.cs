@@ -220,7 +220,7 @@ namespace Game.Core.GM_Equipment
                 long ownedQuantity = owned == null ? 0 : checked((long)owned.quantity);
                 EquipmentDecomposeResult result;
                 Dictionary<int, long> committedQuantities = null;
-                bool sentOverflowMail = false;
+                ItemGrantResult grant = null;
                 if (owned == null || ownedQuantity <= reserved)
                 {
                     result = DecomposeFailure(EquipmentDecomposeStatus.NotEnough,
@@ -242,9 +242,8 @@ namespace Game.Core.GM_Equipment
                         throw new InvalidOperationException(
                             "Equipment decomposition deduction failed.");
 
-                    ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(
+                    grant = GM_ItemMgr.Instance.GrantRewardsLocked(
                         db, command.PlayerId, command.Definition.Rewards);
-                    sentOverflowMail = grant.Overflow.Count > 0;
                     committedQuantities = new Dictionary<int, long>(grant.Quantities);
                     committedQuantities.TryAdd(command.ItemId, ownedQuantity - 1);
                     result = new EquipmentDecomposeResult
@@ -265,8 +264,7 @@ namespace Game.Core.GM_Equipment
                     db, command.PlayerId, command.OperationId, result);
                 db.Ado.CommitTran();
                 if (committedQuantities != null)
-                    GM_ItemMgr.Instance.SyncCommittedQuantities(
-                        command.PlayerId, committedQuantities, result.Rewards.Any(reward => reward.ItemId == 10004), sentOverflowMail);
+                    GM_ItemMgr.Instance.SyncCommittedGrant(command.PlayerId, grant, committedQuantities);
                 return result;
             }
             catch (IdempotentOperationConflictException)

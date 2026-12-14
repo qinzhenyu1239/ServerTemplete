@@ -6,6 +6,7 @@ using Framework.Core.Utils;
 using Game;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
+using Game.Core.GM_BaseProgress;
 using Game.Core.GM_PlayerProfile;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
@@ -18,6 +19,9 @@ namespace GameServerTests.PlayerProfile;
 public sealed class PlayerBasicInfoTests
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+
+    public PlayerBasicInfoTests() => GM_BaseProgressMgr.Instance.Init();
+
     private static Player Player(long id) => new()
     {
         id = id, accountId = id + 1, avatarId = 4, name = "测试玩家", createTime = 1_792_000_000,
@@ -131,11 +135,11 @@ public sealed class PlayerBasicInfoTests
         Assert.Equal(9_000_000_002, UtilsHelper.ReadLongLE(packet, ProtocolPacketLayout.RequestIdOffset));
         using var body = new MemoryStream(packet, ProtocolPacketLayout.HeaderLength,
             packet.Length - ProtocolPacketLayout.HeaderLength);
-        var protobuf = ProtoBuf.Serializer.Deserialize<ResGetPlayerBasicInfo>(body);
+        var protobuf = Assert.IsType<ResGetPlayerBasicInfo>(Framework.Core.Serializer.GoogleProtocolCodec.ReadPayload(typeof(ResGetPlayerBasicInfo), body));
         Assert.Equal(response.guildId, protobuf.guildId);
         Assert.Equal(response.signature, protobuf.signature);
         using var encoded = new MemoryStream();
-        ProtoBuf.Serializer.Serialize(encoded, response);
+        Assert.True(GoogleProtocolCodec.TrySerialize(response, encoded, out var encodeError), encodeError);
         encoded.Write(new byte[] { 0xA0, 0x06, 0x01 }); // Unknown field 100.
         encoded.Position = 0;
         Assert.True(GoogleProtocolCodec.TryDeserialize(typeof(ResGetPlayerBasicInfo), encoded, out var decoded, out var error), error);

@@ -79,31 +79,6 @@ CREATE TABLE IF NOT EXISTS `loginbonues` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='登陆奖励管理';
 
--- 导出  表 zombie_game.playerreddot 结构
-CREATE TABLE IF NOT EXISTS `playerreddot` (
-  `playerId` bigint NOT NULL COMMENT '玩家ID',
-  `nodeId` int NOT NULL COMMENT '红点叶子节点ID',
-  `instanceId` bigint NOT NULL DEFAULT 0 COMMENT '实例ID，0表示汇总，邮件使用邮件ID',
-  `isActive` tinyint NOT NULL DEFAULT 0 COMMENT '0隐藏，1显示',
-  `seenVersion` bigint NOT NULL DEFAULT 0 COMMENT '已查看提示版本',
-  `updateTime` bigint NOT NULL DEFAULT 0 COMMENT '更新时间，Unix秒',
-  PRIMARY KEY (`playerId`,`nodeId`,`instanceId`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家红点状态';
-
--- Upgrade playerreddot in an existing schema.
-SET @playerreddot_instance_ddl = IF(
-  EXISTS (
-    SELECT 1 FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'playerreddot' AND COLUMN_NAME = 'instanceId'
-  ),
-  'SELECT 1',
-  'ALTER TABLE `playerreddot` ADD COLUMN `instanceId` bigint NOT NULL DEFAULT 0 COMMENT ''实例ID，0表示汇总，邮件使用邮件ID'' AFTER `nodeId`, DROP PRIMARY KEY, ADD PRIMARY KEY (`playerId`,`nodeId`,`instanceId`)'
-);
-PREPARE playerreddot_instance_stmt FROM @playerreddot_instance_ddl;
-EXECUTE playerreddot_instance_stmt;
-DEALLOCATE PREPARE playerreddot_instance_stmt;
-
-
 -- 导出  表 zombie_game.mailmessage 结构
 CREATE TABLE IF NOT EXISTS `mailmessage` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '邮件唯一ID',
@@ -219,7 +194,9 @@ CREATE TABLE IF NOT EXISTS `player` (
   `mainStage` int(11) NOT NULL DEFAULT '1' COMMENT '主线关卡章节编号',
   `resonanceLevel` int(11) NOT NULL DEFAULT '0' COMMENT '共鸣等级',
   `last_completed_guide_step` int(11) NOT NULL DEFAULT '-1' COMMENT '最后完成的新手引导步骤ID，-1表示未开始',
-  PRIMARY KEY (`id`)
+  `resonance_exp` bigint NOT NULL DEFAULT 0 COMMENT '共鸣经验',
+  PRIMARY KEY (`id`),
+  KEY `idx_player_account_id` (`accountId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
 
 
@@ -233,6 +210,17 @@ SET @guide_progress_ddl = IF(
 PREPARE guide_progress_statement FROM @guide_progress_ddl;
 EXECUTE guide_progress_statement;
 DEALLOCATE PREPARE guide_progress_statement;
+
+-- 已有玩家表缺少共鸣经验列时补列，保留已保存的共鸣经验。
+SET @resonance_exp_ddl = IF(
+  EXISTS(SELECT 1 FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player' AND COLUMN_NAME='resonance_exp'),
+  'SELECT 1',
+  'ALTER TABLE `player` ADD COLUMN `resonance_exp` bigint NOT NULL DEFAULT 0 COMMENT ''共鸣经验'''
+);
+PREPARE resonance_exp_statement FROM @resonance_exp_ddl;
+EXECUTE resonance_exp_statement;
+DEALLOCATE PREPARE resonance_exp_statement;
 
 -- Existing installations: back up player, then run migrations/20261112_001_zombie_player_minimal.sql
 -- followed by migrations/20261112_002_zombie_player_progress.sql.
@@ -254,7 +242,7 @@ CREATE TABLE IF NOT EXISTS `player_item` (
   UNIQUE KEY `uk_player_item_aggregate` (`player_id`,`aggregate_item_id`),
   UNIQUE KEY `uk_player_item_owner_id` (`player_id`,`id`),
   KEY `idx_player_item_item` (`player_id`,`item_id`),
-  KEY `idx_player_item_affix` (`player_id`,`affix_id`)
+  KEY `idx_player_item_affix` (`player_id`,`affix_id`,`item_id`,`quantity`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家道具背包';
 
 -- 每条记录表示一个怪物图鉴条目已解锁。
@@ -262,10 +250,25 @@ CREATE TABLE IF NOT EXISTS `player_monster_atlas` (
   `player_id` bigint NOT NULL COMMENT '玩家ID',
   `atlas_id` int NOT NULL COMMENT 'MonsterAtlas.ID',
   `unlocked_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '首次解锁时间',
+  `seen_version` bigint NOT NULL DEFAULT 0 COMMENT '已查看的图鉴提示版本',
   PRIMARY KEY (`player_id`,`atlas_id`),
   CONSTRAINT `fk_player_monster_atlas_player`
     FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家怪物图鉴解锁记录';
+
+-- Existing installations: add the field when this table predates seen_version.
+SET @atlas_seen_version_exists = EXISTS (
+  SELECT 1 FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'player_monster_atlas' AND COLUMN_NAME = 'seen_version'
+);
+SET @atlas_seen_version_ddl = IF(
+  @atlas_seen_version_exists,
+  'SELECT 1',
+  'ALTER TABLE `player_monster_atlas` ADD COLUMN `seen_version` bigint NOT NULL DEFAULT 0 COMMENT ''已查看的图鉴提示版本'' AFTER `unlocked_at`'
+);
+PREPARE atlas_seen_version_stmt FROM @atlas_seen_version_ddl;
+EXECUTE atlas_seen_version_stmt;
+DEALLOCATE PREPARE atlas_seen_version_stmt;
 
 -- 玩家技能等级：技能属性、升级消耗和解锁条件统一读取服务端 SkillUpgrade 配置。
 -- 未创建记录的技能按配置初始等级处理；首次查询或升级时由业务层按需初始化。
@@ -430,10 +433,35 @@ SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_
 PREPARE item_stmt FROM @item_ddl;
 EXECUTE item_stmt;
 DEALLOCATE PREPARE item_stmt;
-SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND INDEX_NAME='idx_player_item_affix'),'SELECT 1','ALTER TABLE `player_item` ADD KEY `idx_player_item_affix` (`player_id`,`affix_id`)');
-PREPARE item_stmt FROM @item_ddl;
-EXECUTE item_stmt;
-DEALLOCATE PREPARE item_stmt;
+
+-- 登录按账号找角色。宝石索引保留原前缀，InnoDB 二级索引已包含主键 id。
+SELECT COUNT(*), GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX),
+       MIN(NON_UNIQUE = 1 AND INDEX_TYPE = 'BTREE' AND SUB_PART IS NULL AND COLLATION = 'A')
+INTO @idx_parts, @idx_columns, @idx_valid
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'player' AND INDEX_NAME = 'idx_player_account_id';
+SET @lookup_ddl = IF(@idx_parts = 1 AND @idx_columns = 'accountId' AND @idx_valid = 1,
+    'SELECT 1',
+    CONCAT('ALTER TABLE `player` ',
+           IF(@idx_parts > 0, 'DROP INDEX `idx_player_account_id`, ', ''),
+           'ADD INDEX `idx_player_account_id` (`accountId`), ALGORITHM=INPLACE, LOCK=NONE'));
+PREPARE lookup_stmt FROM @lookup_ddl;
+EXECUTE lookup_stmt;
+DEALLOCATE PREPARE lookup_stmt;
+
+SELECT COUNT(*), GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX),
+       MIN(NON_UNIQUE = 1 AND INDEX_TYPE = 'BTREE' AND SUB_PART IS NULL AND COLLATION = 'A')
+INTO @idx_parts, @idx_columns, @idx_valid
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'player_item' AND INDEX_NAME = 'idx_player_item_affix';
+SET @lookup_ddl = IF(@idx_parts = 4 AND @idx_columns = 'player_id,affix_id,item_id,quantity' AND @idx_valid = 1,
+    'SELECT 1',
+    CONCAT('ALTER TABLE `player_item` ',
+           IF(@idx_parts > 0, 'DROP INDEX `idx_player_item_affix`, ', ''),
+           'ADD INDEX `idx_player_item_affix` (`player_id`,`affix_id`,`item_id`,`quantity`), ALGORITHM=INPLACE, LOCK=NONE'));
+PREPARE lookup_stmt FROM @lookup_ddl;
+EXECUTE lookup_stmt;
+DEALLOCATE PREPARE lookup_stmt;
 
 -- 玩家装备槽：每个玩家固定拥有1~6类型各一个槽位。
 -- slot_level 初始为1，最高100；equipped_item_id 为空表示未穿戴装备。

@@ -1,83 +1,82 @@
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 
 namespace Game.Datas.Messages
 {
     public enum PlayerProfileField { Avatar = 1, AvatarFrame = 2, Title = 3, Background = 4, Achievements = 5, Characters = 6, Signature = 7, Name = 8 }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetPlayerBasicInfoReq)]
     public sealed class ReqGetPlayerBasicInfo : Message { }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetPlayerBasicInfoRes)]
     public sealed class ResGetPlayerBasicInfo : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public long playerId;
-        [ProtoMember(4)] public int avatarId;
-        [ProtoMember(5)] public string name;
-        [ProtoMember(6)] public long guildId;
-        [ProtoMember(7)] public long createTime;
-        [ProtoMember(8)] public int titleId;
-        [ProtoMember(9)] public string signature;
-        [ProtoMember(10)] public int avatarFrameId;
-        [ProtoMember(11)] public int backgroundId;
-        [ProtoMember(12)] public string displayAchievementIds;
-        [ProtoMember(13)] public string displayCharacterIds;
-        [ProtoMember(14)] public int baseLevel; // 基地等级
-        [ProtoMember(15)] public int mainStage; // 主线关卡章节编号
-        [ProtoMember(16)] public int resonanceLevel; // 共鸣等级
-        [ProtoMember(17)] public int towerHighestFloor;
-        [ProtoMember(18)] public int towerSeasonId;
-        [ProtoMember(19)] public long baseExp;
-        [ProtoMember(20)] public long baseExpToNextLevel;
-        [ProtoMember(21)] public int baseMaxLevel;
-        [ProtoIgnore] public int towerStage { get => towerHighestFloor; set => towerHighestFloor = value; }
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public long playerId;
+        [WireField(4)] public int avatarId;
+        [WireField(5)] public string name;
+        [WireField(6)] public long guildId;
+        [WireField(7)] public long createTime;
+        [WireField(8)] public int titleId;
+        [WireField(9)] public string signature;
+        [WireField(10)] public int avatarFrameId;
+        [WireField(11)] public int backgroundId;
+        [WireField(12)] public string displayAchievementIds;
+        [WireField(13)] public string displayCharacterIds;
+        [WireField(14)] public int baseLevel; // 基地等级
+        [WireField(15)] public int mainStage; // 主线关卡章节编号
+        [WireField(16)] public int resonanceLevel; // 共鸣等级
+        [WireField(17)] public int towerHighestFloor;
+        [WireField(18)] public int towerSeasonId;
+        [WireField(19)] public long baseExp;
+        [WireField(20)] public long baseExpToNextLevel;
+        [WireField(21)] public int baseMaxLevel;
+        public int towerStage { get => towerHighestFloor; set => towerHighestFloor = value; }
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eUpdatePlayerBasicInfoReq)]
     public sealed class ReqUpdatePlayerBasicInfo : Message
     {
-        [ProtoMember(1)] public PlayerProfileField[] updateFields;
-        [ProtoMember(2)] public int? avatarId;
-        [ProtoMember(3)] public int? avatarFrameId;
-        [ProtoMember(4)] public int? titleId;
-        [ProtoMember(5)] public int? backgroundId;
-        [ProtoMember(6)] public string displayAchievementIds;
-        [ProtoMember(7)] public string displayCharacterIds;
-        [ProtoMember(8)] public string signature;
-        [ProtoMember(9)] public string name;
+        [WireField(1)] public PlayerProfileField[] updateFields;
+        [WireField(2)] public int? avatarId;
+        [WireField(3)] public int? avatarFrameId;
+        [WireField(4)] public int? titleId;
+        [WireField(5)] public int? backgroundId;
+        [WireField(6)] public string displayAchievementIds;
+        [WireField(7)] public string displayCharacterIds;
+        [WireField(8)] public string signature;
+        [WireField(9)] public string name;
     }
 
-    [ProtoContract]
+    [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eUpdatePlayerBasicInfoRes)]
     public sealed class ResUpdatePlayerBasicInfo : Message
     {
-        [ProtoMember(1)] public int status;
-        [ProtoMember(2)] public string errorMessage;
-        [ProtoMember(3)] public long playerId;
-        [ProtoMember(4)] public int avatarId;
-        [ProtoMember(5)] public string name;
-        [ProtoMember(6)] public long guildId;
-        [ProtoMember(7)] public long createTime;
-        [ProtoMember(8)] public int titleId;
-        [ProtoMember(9)] public string signature;
-        [ProtoMember(10)] public int avatarFrameId;
-        [ProtoMember(11)] public int backgroundId;
-        [ProtoMember(12)] public string displayAchievementIds;
-        [ProtoMember(13)] public string displayCharacterIds;
-        [ProtoMember(14)] public int baseLevel; // 基地等级
-        [ProtoMember(15)] public int mainStage; // 主线关卡章节编号
-        [ProtoMember(16)] public int resonanceLevel; // 共鸣等级
-        [ProtoMember(17)] public int towerHighestFloor;
-        [ProtoMember(18)] public int towerSeasonId;
-        [ProtoMember(19)] public long baseExp;
-        [ProtoMember(20)] public long baseExpToNextLevel;
-        [ProtoMember(21)] public int baseMaxLevel;
-        [ProtoIgnore] public int towerStage { get => towerHighestFloor; set => towerHighestFloor = value; }
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public long playerId;
+        [WireField(4)] public int avatarId;
+        [WireField(5)] public string name;
+        [WireField(6)] public long guildId;
+        [WireField(7)] public long createTime;
+        [WireField(8)] public int titleId;
+        [WireField(9)] public string signature;
+        [WireField(10)] public int avatarFrameId;
+        [WireField(11)] public int backgroundId;
+        [WireField(12)] public string displayAchievementIds;
+        [WireField(13)] public string displayCharacterIds;
+        [WireField(14)] public int baseLevel; // 基地等级
+        [WireField(15)] public int mainStage; // 主线关卡章节编号
+        [WireField(16)] public int resonanceLevel; // 共鸣等级
+        [WireField(17)] public int towerHighestFloor;
+        [WireField(18)] public int towerSeasonId;
+        [WireField(19)] public long baseExp;
+        [WireField(20)] public long baseExpToNextLevel;
+        [WireField(21)] public int baseMaxLevel;
+        public int towerStage { get => towerHighestFloor; set => towerHighestFloor = value; }
     }
 }

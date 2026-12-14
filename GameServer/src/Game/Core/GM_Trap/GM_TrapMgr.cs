@@ -4,8 +4,10 @@ using System.Linq;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Game.Core.Db;
+using Game.Core.EntityMgr;
 using Game.Core.GM_Chapter;
 using Game.Core.GM_Item;
+using Game.Core.GM_Resonance;
 using Game.Core.GM_Task;
 using Game.Datas.DBEntities;
 using SqlSugar;
@@ -27,6 +29,17 @@ public sealed class GM_TrapMgr
         {
             try
             {
+                var entity = GM_EntityMgr.Instance.Get(playerId);
+                if (entity?.uPlayer.playerInfo?.id == playerId)
+                {
+                    using var cachedDb = DBService.Instance.GetGameInstance();
+                    var cachedLevels = cachedDb.Queryable<Player_trap>().Where(row => row.player_id == playerId).ToList()
+                        .ToDictionary(row => row.trap_id, row => (int)row.level);
+                    var cachedChapterMet = GM_ChapterMgr.Instance.ReadCachedStageUnlocks(entity.uPlayer.playerInfo);
+                    return new(TrapStatus.Success, configuration.TrapIds.Select(id =>
+                        configuration.Describe(id, cachedLevels.GetValueOrDefault(id), cachedChapterMet)).ToArray());
+                }
+
                 using var db = DBService.Instance.GetGameInstance();
                 var player = db.Queryable<Player>().Where(row => row.id == playerId).Single();
                 if (player == null) return new(TrapStatus.Unauthorized);
@@ -63,10 +76,11 @@ public sealed class GM_TrapMgr
         using var db = DBService.Instance.GetGameInstance();
         TrapResult result;
         bool tasksChanged;
+        Player player;
         try
         {
             db.Ado.BeginTran();
-            var player = db.Ado.SqlQuery<Player>("SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
+            player = db.Ado.SqlQuery<Player>("SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
             var prior = db.Queryable<Player_trap_operation>().Where(row => row.player_id == playerId && row.operation_id == operationId).Single();
             if (prior != null)
             {
@@ -84,6 +98,8 @@ public sealed class GM_TrapMgr
             var state = configuration.Describe(trapId, row?.level ?? 0, chapterMet);
             var now = DateTime.UtcNow;
             result = Execute(db, command, state, chapterMet, now);
+            if (result.Status == TrapStatus.Success)
+                GM_ResonanceMgr.GrantExperienceLocked(db, player, configuration.ResonanceExperience(trapId, result.Trap.Level));
             tasksChanged = result.Status == TrapStatus.Success && ApplyTasks(db, command, result.Trap.Level, now);
             if (db.Insertable(new Player_trap_operation
                 {
@@ -105,7 +121,10 @@ public sealed class GM_TrapMgr
         }
         if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
         if (result.Status == TrapStatus.Success)
+        {
+            GM_ResonanceMgr.SyncCommitted(player);
             GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.Items.ToDictionary(item => item.ItemId, item => item.Quantity));
+        }
         return result;
     }
 

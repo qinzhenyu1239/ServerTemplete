@@ -4,7 +4,6 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
-using Game.Core.GM_PlayerProfile;
 using Game.Core.GM_Tower;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
@@ -40,27 +39,38 @@ namespace Game.Core.GM_Shop
         {
             try
             {
-                PlayerBasicInfoResult profile = GM_PlayerProfileMgr.Instance.GetBasicInfo(playerId);
-                if (profile.Status != PlayerProfileStatus.Success)
-                    return new ShopSnapshotResult { Status = ShopStatus.Failed };
+                Player player = GM_EntityMgr.Instance.Get(playerId)?.uPlayer.playerInfo;
+                if (player?.id != playerId)
+                    player = GM_AccountEntityMgr.Instance.GetPlayerById(playerId);
+                if (player == null)
+                    return new ShopSnapshotResult { Status = ShopStatus.PlayerNotFound };
+
                 DateTime now = DateTime.UtcNow;
-                int? seasonId = GM_TowerMgr.Instance.GetCurrentSeason(now)?.SeasonId;
-                int towerHighestFloor = profile.Info.TowerSeasonId == seasonId ? profile.Info.TowerHighestFloor : 0;
-                var availableProducts = products.Where(p => p.IsInSeason(seasonId) &&
-                    (!p.CloseUtc.HasValue || now < p.CloseUtc.Value)).ToList();
+                GM_TowerMgr towerManager = GM_TowerMgr.Instance;
+                TowerSeasonDefinition season = towerManager.GetCurrentSeason(now);
+                ShopProductDefinition[] availableProducts = products
+                    .Where(p => p.IsInSeason(season?.SeasonId) && (!p.CloseUtc.HasValue || now < p.CloseUtc.Value))
+                    .OrderBy(p => p.ShopType).ThenBy(p => p.Sort).ThenBy(p => p.ProductId).ToArray();
+                if (availableProducts.Length == 0)
+                    return new ShopSnapshotResult { Status = ShopStatus.Success, ServerUtc = now };
+
+                int towerHighestFloor = availableProducts.Any(p => p.TaskType == 1)
+                    ? towerManager.GetSnapshotForPlayerLocked(player, season).Progress?.HighestFloor ?? 0
+                    : 0;
                 IReadOnlyDictionary<int, Player_shop_product_state> states = ReadProductStates(playerId);
-                int[] itemIds = availableProducts.SelectMany(p => new[] { p.ShowCurrencyItemId, p.CostItemId })
-                    .Where(id => id > 0).Distinct().ToArray();
-                Dictionary<int, long> balances = GM_ItemMgr.Instance.GetQuantities(playerId, itemIds);
+                var currencyByShopType = availableProducts.GroupBy(p => p.ShopType)
+                    .ToDictionary(group => group.Key, group => group.Select(p => p.ShowCurrencyItemId).FirstOrDefault(id => id > 0));
+                int[] itemIds = currencyByShopType.Values.Where(id => id > 0).Distinct().ToArray();
                 return new ShopSnapshotResult
                 {
                     Status = ShopStatus.Success,
                     ServerUtc = now,
                     Products = availableProducts
-                        .OrderBy(p => p.ShopType).ThenBy(p => p.Sort).ThenBy(p => p.ProductId)
                         .Select(p => BuildSnapshot(p, states.TryGetValue(p.ProductId, out var state) ? state : null,
                             towerHighestFloor, now)).ToList(),
-                    ItemBalances = balances
+                    DisplayCurrencyByShopType = currencyByShopType,
+                    ItemBalances = itemIds.Length == 0 ? new Dictionary<int, long>() :
+                        GM_ItemMgr.Instance.GetQuantities(playerId, itemIds)
                 };
             }
             catch (Exception error)
@@ -210,8 +220,7 @@ namespace Game.Core.GM_Shop
                 };
                 ShopOperationRepository.Instance.Complete(db, command, result);
                 db.Ado.CommitTran(); transaction = false;
-                GM_ItemMgr.Instance.SyncCommittedQuantities(command.PlayerId, balances,
-                    result.Rewards.ContainsKey(10004), grant.Overflow.Count > 0);
+                GM_ItemMgr.Instance.SyncCommittedGrant(command.PlayerId, grant, balances);
                 SyncCommittedState(command.PlayerId, state);
                 return result;
             }

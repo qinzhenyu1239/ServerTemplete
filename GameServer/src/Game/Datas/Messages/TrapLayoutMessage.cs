@@ -1,50 +1,49 @@
 using System.Collections.Generic;
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
-using ProtoBuf;
 
 namespace Game.Datas.Messages;
 
-[ProtoContract]
+[WireMessage]
 public sealed class TrapPlacementMessage
 {
-    [ProtoMember(1)] public int trapId;
-    [ProtoMember(2, IsPacked = false)] public List<int> cellIds = new();
+    [WireField(1)] public int trapId;
+    [WireField(2)] public List<int> cellIds = new();
 }
 
-[ProtoContract]
+[WireMessage]
 public sealed class TrapLayoutMessage
 {
-    [ProtoMember(1)] public ulong version;
-    [ProtoMember(2)] public int openCells;
-    [ProtoMember(3)] public int powerLimit;
-    [ProtoMember(4)] public List<TrapPlacementMessage> placements = new();
+    [WireField(1)] public ulong version;
+    [WireField(2)] public int openCells;
+    [WireField(3)] public int powerLimit;
+    [WireField(4)] public List<TrapPlacementMessage> placements = new();
 }
 
-[ProtoContract]
+[WireMessage]
 [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetTrapLayoutReq)]
 public sealed class ReqGetTrapLayout : Message { }
 
-[ProtoContract]
+[WireMessage]
 [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetTrapLayoutRes)]
 public sealed class ResGetTrapLayout : Message
 {
-    [ProtoMember(1)] public int status;
-    [ProtoMember(2)] public TrapLayoutMessage layout;
+    [WireField(1)] public int status;
+    [WireField(2)] public TrapLayoutMessage layout;
 }
 
-[ProtoContract]
+[WireMessage]
 [MessageMeta((short)Module.PLAYER, (short)Cmd.eSaveTrapLayoutReq)]
 public sealed class ReqSaveTrapLayout : Message
 {
-    [ProtoMember(1)] public ulong expectedVersion;
-    [ProtoMember(2)] public List<TrapPlacementMessage> placements = new();
+    [WireField(1)] public ulong expectedVersion;
+    [WireField(2)] public List<TrapPlacementMessage> placements = new();
 }
 
-[ProtoContract]
+[WireMessage]
 [MessageMeta((short)Module.PLAYER, (short)Cmd.eSaveTrapLayoutRes)]
 public sealed class ResSaveTrapLayout : Message
 {
-    [ProtoMember(1)] public int status;
-    [ProtoMember(2)] public TrapLayoutMessage layout;
+    [WireField(1)] public int status;
+    [WireField(2)] public TrapLayoutMessage layout;
 }

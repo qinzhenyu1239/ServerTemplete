@@ -9,7 +9,7 @@ namespace Game.Core.GM_Shop
         public const int TowerShopType = 3;
     }
 
-    public enum ShopStatus { Success, ProductNotFound, Unavailable, Locked, LimitReached, PaymentUnsupported, CurrencyNotEnough, ConfigError, Conflict, Failed }
+    public enum ShopStatus { Success, ProductNotFound, Unavailable, Locked, LimitReached, PaymentUnsupported, CurrencyNotEnough, ConfigError, Conflict, Failed, PlayerNotFound }
     public enum ShopAvailability { Available, NotOpen, Locked, SoldOut, PaymentUnsupported }
 
     public sealed class ShopRewardDefinition { public int ItemId { get; init; } public long Quantity { get; init; } }
@@ -60,6 +60,7 @@ namespace Game.Core.GM_Shop
         public ShopStatus Status { get; init; }
         public DateTime ServerUtc { get; init; }
         public IReadOnlyList<ShopProductSnapshot> Products { get; init; } = Array.Empty<ShopProductSnapshot>();
+        public IReadOnlyDictionary<int, int> DisplayCurrencyByShopType { get; init; } = new Dictionary<int, int>();
         public IReadOnlyDictionary<int, long> ItemBalances { get; init; } = new Dictionary<int, long>();
     }
 

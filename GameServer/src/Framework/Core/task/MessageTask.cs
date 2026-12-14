@@ -37,6 +37,7 @@ namespace Framework.Core.task {
             t.routeTag = routeTag;
             t.requestId = requestId;
             t.requireActiveConnection = requireActiveConnection;
+            t.OperationName = method?.Name ?? nameof(MessageTask);
 
             return t;
         }

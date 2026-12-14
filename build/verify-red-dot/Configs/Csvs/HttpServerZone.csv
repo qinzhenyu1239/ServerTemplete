@@ -1,0 +1,5 @@
+服务器分区,服务分区,服务分区描述,服务器地址,Tcp端口,WebSocket端口,Http端口,Http站点,是否为直连模式
+int,string,string,string,int,int,int,string,int
+ID,GameZone,desic,ServerIp,TcpPort,WsPort,HttpPort,HttpWebsite,useDirectConn
+4,僵尸服务器,僵尸服务器,106.75.224.236,9080,9082,9090,http://106.75.224.236:9090/,1
+5,测试服务器,测试服务器,192.168.1.182,9080,9082,9090,http://192.168.1.182:9090/,1

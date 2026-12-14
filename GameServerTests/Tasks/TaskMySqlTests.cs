@@ -1,8 +1,9 @@
 using Game.Core.GM_Chapter;
-using Game.Core.GM_RedDot;
+using Framework.Core.Net;
 using Framework.Core.Utils;
 using Game.Core.GM_Item;
 using Game.Datas.Excels;
+using Game.Datas.DBEntities;
 using Game.Entries.Modules;
 using System.Configuration;
 using System.Reflection;
@@ -25,6 +26,131 @@ public sealed class TaskMySqlTests
 {
     [DatabaseFact]
     [Trait("Category", "Database")]
+    public async Task TaskListBatchesCurrentScopesAndDefersActivityClaims()
+    {
+        const long playerId = 52;
+        string database = "task_list_test_" + Guid.NewGuid().ToString("N");
+        var builder = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
+        await using var admin = await GachaMySqlTestEnvironment.OpenConnectionAsync(builder.ConnectionString);
+        var manager = GM_TaskMgr.Instance;
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var connection = typeof(DBService).GetField("connGameDataStr", privateInstance)!;
+        var configuration = typeof(GM_TaskMgr).GetField("configuration", privateInstance)!;
+        object previousConnection = connection.GetValue(DBService.Instance);
+        object previousTasks = configuration.GetValue(manager);
+        object previousConfig = AppContext.GetData("APP_CONFIG_FILE");
+        await Execute($"CREATE DATABASE `{database}` CHARACTER SET utf8mb4");
+        try
+        {
+            await Execute($"USE `{database}`");
+            string schema = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/zombie_game.sql"));
+            foreach (string table in new[] { "player", "player_item", "player_task_progress", "player_task_reward_claim", "player_activity_point_reward_claim" })
+            {
+                string ddl = Regex.Match(schema, $"CREATE TABLE IF NOT EXISTS `{table}` \\(.*?;", RegexOptions.Singleline).Value;
+                Assert.NotEmpty(ddl);
+                await Execute(ddl);
+            }
+
+            TaskConfiguration config = TaskTestConfiguration.Stamina();
+            var reward = config.Activities.Single().Rewards.Single();
+            long cycle = TaskConfiguration.CycleStart(1, DateTime.UtcNow);
+            long created = DateTimeOffset.UtcNow.AddDays(-7).ToUnixTimeSeconds();
+            await Execute($"INSERT INTO player(id,accountId,name,createTime) VALUES({playerId},1,'task-list',{created});" +
+                "INSERT INTO player_task_progress(player_id,task_category,period_id,cycle_start_at,task_id,progress,updated_at) VALUES " +
+                $"({playerId},5,3,{cycle - 86400},1013,59,UTC_TIMESTAMP(6)),({playerId},5,3,{cycle},1013,7,UTC_TIMESTAMP(6));" +
+                "INSERT INTO player_task_reward_claim(player_id,task_category,period_id,cycle_start_at,reward_kind,target_id,reward_snapshot_json,claimed_at) VALUES " +
+                $"({playerId},5,3,{cycle - 86400},1,1013,'[]',UTC_TIMESTAMP(6));" +
+                "INSERT INTO player_activity_point_reward_claim(player_id,activity_type,activity_period_id,cycle_start_at,reward_id,point_item_id,required_points,reward_snapshot_json,claimed_at) VALUES " +
+                $"({playerId},2,3,{cycle},{reward.Id},{reward.ItemId},{reward.Threshold},'[]',UTC_TIMESTAMP(6));");
+            builder.Database = database;
+            GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
+            configuration.SetValue(manager, config);
+            GM_ItemMgr.Instance.ConfigureActivityPoints(new Dictionary<int, int> { [10099] = 1 });
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long>());
+            online.uPlayer.playerInfo = new Player { id = playerId, baseLevel = 1, createTime = created };
+            var session = new IdSession { playerId = playerId };
+            online.uPlayer.s = session;
+            var request = new ReqGetTaskProgress { category = 5, taskId = 1013 };
+            ResGetTaskProgress Read() => TaskModule.Instance.GetTaskProgress(session, request, playerId);
+
+            var task = Assert.Single(Read().tasks);
+            Assert.Equal(7, task.progress);
+            Assert.Equal(2, task.state);
+            Assert.Equal(cycle, task.cycleStartAt);
+            var cached = online.uTask;
+            Assert.Equal(2, cached.Periods.Length);
+            Assert.Null(cached.ActivityClaims);
+
+            object liveConnection = connection.GetValue(DBService.Instance);
+            connection.SetValue(DBService.Instance, null);
+            Assert.Equal(7, Assert.Single(Read().tasks).progress);
+            Assert.Same(cached, online.uTask);
+            connection.SetValue(DBService.Instance, liveConnection);
+
+            manager.ApplyTaskProgress(playerId, new TaskProgressEvent(20, 4));
+            Assert.Null(online.uTask);
+            Assert.Equal(11, Assert.Single(Read().tasks).progress);
+            cached = online.uTask;
+            Assert.Null(cached.ActivityClaims);
+            var activity = Assert.Single(manager.GetActivities(playerId, 2, activityId: 3));
+            Assert.Equal(4, Assert.Single(activity.rewards).state);
+            Assert.Equal(0, Assert.Single(activity.rewards).points);
+            Assert.Equal(0, await GachaMySqlTestEnvironment.ReadScalarAsync(admin, "SELECT COUNT(*) FROM player_item"));
+            Assert.Same(cached, online.uTask);
+
+            manager.ApplyTaskProgress(playerId, new TaskProgressEvent(20, 60));
+            var claim = new ReqClaimTaskReward
+            {
+                category = 5, periodId = 3, cycleStartAt = cycle, taskId = 1013,
+                operationId = Guid.NewGuid().ToString("N")
+            };
+            await Execute("CREATE TRIGGER reject_claim BEFORE INSERT ON player_task_reward_claim FOR EACH ROW " +
+                "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='rollback activity points'");
+            Assert.ThrowsAny<Exception>(() => manager.ClaimTask(playerId, claim));
+            Assert.Equal(0, await GachaMySqlTestEnvironment.ReadScalarAsync(admin, "SELECT COUNT(*) FROM player_item"));
+            Assert.Equal(0, GM_ItemMgr.Instance.GetQuantity(playerId, 10099));
+            await Execute("DROP TRIGGER reject_claim");
+            manager.ClaimTask(playerId, claim);
+            manager.ClaimTask(playerId, claim);
+            Assert.Equal(10, await GachaMySqlTestEnvironment.ReadScalarAsync(admin,
+                "SELECT quantity FROM player_item WHERE item_id=10099 AND stamina_settled_at IS NOT NULL"));
+            Assert.Equal(10, Assert.Single(Assert.Single(manager.GetActivities(playerId, 2, 3)).rewards).points);
+            connection.SetValue(DBService.Instance, null);
+            Assert.Equal(10, GM_ItemMgr.Instance.GetQuantity(playerId, 10099));
+            Assert.Equal(0, GM_ItemMgr.Instance.GetQuantitiesLocked(playerId, new[] { 10099 },
+                DateTime.UtcNow.AddDays(1))[10099]);
+            connection.SetValue(DBService.Instance, liveConnection);
+
+            // Model a new day: the old balance stays stored until a new reward is granted.
+            await Execute("UPDATE player_item SET stamina_settled_at=UTC_TIMESTAMP(6)-INTERVAL 2 DAY WHERE item_id=10099;" +
+                "DELETE FROM player_task_reward_claim WHERE target_id=1013");
+            online.uItem = default;
+            manager.InvalidateTaskComponent(playerId);
+            Assert.Equal(0, Assert.Single(Assert.Single(manager.GetActivities(playerId, 2, 3)).rewards).points);
+            Assert.Equal(10, await GachaMySqlTestEnvironment.ReadScalarAsync(admin,
+                "SELECT quantity FROM player_item WHERE item_id=10099"));
+            claim.operationId = Guid.NewGuid().ToString("N");
+            manager.ClaimTask(playerId, claim);
+            Assert.Equal(10, GM_ItemMgr.Instance.GetQuantity(playerId, 10099));
+            Assert.Equal(10, await GachaMySqlTestEnvironment.ReadScalarAsync(admin,
+                "SELECT quantity FROM player_item WHERE item_id=10099"));
+        }
+        finally
+        {
+            GM_EntityMgr.Instance.RemovePlayer(playerId);
+            GM_ItemMgr.Instance.ConfigureActivityPoints(new Dictionary<int, int>());
+            configuration.SetValue(manager, previousTasks);
+            connection.SetValue(DBService.Instance, previousConnection);
+            AppContext.SetData("APP_CONFIG_FILE", previousConfig);
+            ConfigurationManager.RefreshSection("appSettings");
+            await Execute($"DROP DATABASE `{database}`");
+        }
+
+        Task Execute(string sql) => GachaMySqlTestEnvironment.ExecuteNonQueryAsync(admin, sql);
+    }
+
+    [DatabaseFact]
+    [Trait("Category", "Database")]
     public async System.Threading.Tasks.Task ProgressReplayAndRewardClaimsAreAtomic()
     {
         const long playerId = 51;
@@ -39,16 +165,12 @@ public sealed class TaskMySqlTests
         var previousChapter = chapterConfigField.GetValue(GM_ChapterMgr.Instance);
         var taskConfigField = typeof(GM_TaskMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!;
         var previousTasks = taskConfigField.GetValue(GM_TaskMgr.Instance);
-        var redDot = GM_RedDotMgr.Instance;
-        var previousCatalog = redDot.Catalog;
-        var notificationField = typeof(GM_RedDotMgr).GetField("createNotification", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var previousNotification = (Func<RedDotSnapshot, Framework.Core.Serializer.Message>)notificationField.GetValue(redDot);
         await Execute($"CREATE DATABASE `{database}` CHARACTER SET utf8mb4");
         try
         {
             await Execute($"USE `{database}`");
             string schema = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/zombie_game.sql"));
-            foreach (string table in new[] { "player", "player_item", "player_battle", "player_battle_operation", "player_chapter_progress", "playerreddot" })
+            foreach (string table in new[] { "player", "player_item", "player_battle", "player_battle_operation", "player_chapter_progress" })
             {
                 string ddl = Regex.Match(schema, $"CREATE TABLE IF NOT EXISTS `{table}` \\(.*?;", RegexOptions.Singleline).Value;
                 Assert.NotEmpty(ddl);
@@ -65,14 +187,6 @@ public sealed class TaskMySqlTests
             builder.Database = database;
             GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
             var manager = GM_TaskMgr.Instance;
-            redDot.Configure(new RedDotCatalog(new[]
-            {
-                new RedDotConfig { id = 2011, name = "daily", clearType = 1, enabled = true },
-                new RedDotConfig { id = 2012, name = "weekly", clearType = 1, enabled = true },
-                new RedDotConfig { id = 2013, name = "seven", clearType = 1, enabled = true },
-                new RedDotConfig { id = 2014, name = "completion", clearType = 1, enabled = true },
-                new RedDotConfig { id = 2015, name = "special", clearType = 1, enabled = true }
-            }), snapshot => new ResRedDotChanged { stateVersion = snapshot.StateVersion });
             typeof(GM_TaskMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, TaskTestConfiguration.Fixed());
             GM_ItemMgr.Instance.ConfigureUse(ItemModule.BuildUseConfiguration(
                 ExcelUtils.GetConfigDatas<Item>(nameof(Item)),
@@ -206,7 +320,7 @@ public sealed class TaskMySqlTests
             Assert.Equal(batch, current.cycleStartAt);
             Assert.Equal(0, current.progress);
             Assert.Equal(0, await Dot(2011, 1008));
-            Assert.Equal(0, await Scalar("SELECT COUNT(*) FROM playerreddot WHERE nodeId=2013 AND instanceId<>0"));
+            Assert.Equal(0, await Dot(2013, 0));
             Assert.Throws<TaskRequestException>(() => manager.ClaimTask(playerId,
                 new ReqClaimTaskReward { category = 5, periodId = 3, cycleStartAt = batch - 86400, taskId = 1008, operationId = Guid.NewGuid().ToString("N") }));
             Assert.Equal((int)Respones.OK, manager.UpdateTaskProgress(playerId,
@@ -318,7 +432,6 @@ public sealed class TaskMySqlTests
         {
             chapterConfigField.SetValue(GM_ChapterMgr.Instance, previousChapter);
             taskConfigField.SetValue(GM_TaskMgr.Instance, previousTasks);
-            redDot.Configure(previousCatalog, previousNotification);
             GM_ItemMgr.Instance.ConfigureActivityPoints(new Dictionary<int, int>());
             GM_ItemMgr.Instance.ConfigureUse(null);
             GM_EntityMgr.Instance.RemovePlayer(playerId);
@@ -335,8 +448,12 @@ public sealed class TaskMySqlTests
             $"VALUES({playerId},{task.category},{task.periodId},{task.cycleStartAt},{task.taskId},{task.target},UTC_TIMESTAMP(6)) " +
             $"ON DUPLICATE KEY UPDATE progress={task.target}");
 
-        Task<long> Dot(int nodeId, long instanceId) => Scalar(
-            $"SELECT isActive FROM playerreddot WHERE playerId={playerId} AND nodeId={nodeId} AND instanceId={instanceId}");
+        Task<long> Dot(int nodeId, long instanceId)
+        {
+            using var db = DBService.Instance.GetGameInstance();
+            var states = GM_TaskMgr.Instance.EvaluateTaskRedDots(db, playerId);
+            return System.Threading.Tasks.Task.FromResult(states.GetValueOrDefault(nodeId) ? 1L : 0L);
+        }
         Task<long> Balance(int itemId) => Scalar($"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id={itemId}");
     }
 }

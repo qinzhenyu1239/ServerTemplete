@@ -148,6 +148,14 @@
     },
     {
       "enabled": true,
+      "name": "ResonanceLv",
+      "workbook": "ResonanceLv.xlsx",
+      "worksheet": "Sheet1",
+      "skipCommentRows": true,
+      "outputCsv": "ResonanceLv.csv"
+    },
+    {
+      "enabled": true,
       "name": "Trap",
       "workbook": "Trap.xlsx",
       "worksheet": "Sheet1",
