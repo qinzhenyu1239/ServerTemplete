@@ -14,8 +14,8 @@ namespace Game.Entries.HttpControllers
     {
         [HttpRequestMapping("/Internal/InvalidateAccountSession")]
         public object InvalidateAccountSession(IFullHttpRequest request)
-            => GameAuthModule.Instance.HandlerSessionInvalidation(
-                ReadRequest(request) as ReqInvalidateAccountSession);
+            => ReadRequest(request) is ReqInvalidateAccountSession message
+                ? GameAuthModule.Instance.HandlerSessionInvalidation(message) : null;
 
         private static Message DecodeMessage(byte[] data)
         {

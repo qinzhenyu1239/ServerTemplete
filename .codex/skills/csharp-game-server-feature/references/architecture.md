@@ -67,15 +67,17 @@ Do not make a Manager accept `ReqFeature`, return `ResFeature`, or expose `bool`
 
 ## TCP/protobuf template
 
+Use Google.Protobuf exclusively. Mark each message and nested DTO with `[WireMessage]` and each serialized public field with its permanent `[WireField(number)]`. The GameProtocolGenerator project generates the codec at build time. Drop undecodable packets before dispatch or activity updates.
+
 ```csharp
-[ProtoContract]
+[WireMessage]
 [MessageMeta((short)Module.FEATURE, (short)Cmd.eFeatureReq)]
 public sealed class ReqFeature : Message
 {
-    [ProtoMember(1, IsRequired = true)]
+    [WireField(1)]
     public int value;
 
-    [ProtoMember(2, IsRequired = true)]
+    [WireField(2)]
     public int configId;
 }
 

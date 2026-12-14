@@ -11,6 +11,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GenExcelClass", "tools\GenE
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GameServerTests", "GameServerTests\GameServerTests.csproj", "{A6A60EAA-8D27-4F03-AB3F-8B82E69E2405}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GameProtocolGenerator", "tools\GameProtocolGenerator\GameProtocolGenerator.csproj", "{EF45A53F-D439-4841-8254-86B57B330F5B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -33,6 +35,10 @@ Global
 		{A6A60EAA-8D27-4F03-AB3F-8B82E69E2405}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A6A60EAA-8D27-4F03-AB3F-8B82E69E2405}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A6A60EAA-8D27-4F03-AB3F-8B82E69E2405}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EF45A53F-D439-4841-8254-86B57B330F5B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EF45A53F-D439-4841-8254-86B57B330F5B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EF45A53F-D439-4841-8254-86B57B330F5B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EF45A53F-D439-4841-8254-86B57B330F5B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

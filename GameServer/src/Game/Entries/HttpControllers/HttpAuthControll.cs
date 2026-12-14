@@ -35,26 +35,26 @@ namespace Game.Entries.HttpControllers
 
         [HttpRequestMapping("/ReqGuestLogin")]
         public object DoGuestLoginAction(IFullHttpRequest request) =>
-            AuthModule.Instance.HandlerReqGuestLogin(ReadRequest(request) as ReqGuestLogin);
+            ReadRequest(request) is ReqGuestLogin message ? AuthModule.Instance.HandlerReqGuestLogin(message) : null;
 
         [HttpRequestMapping("/ReqRegisterUser")]
         public object DoReqRegisterUserAction(IFullHttpRequest request) =>
-            AuthModule.Instance.HandlerReqRegisterUser(ReadRequest(request) as ReqRegisterUser);
+            ReadRequest(request) is ReqRegisterUser message ? AuthModule.Instance.HandlerReqRegisterUser(message) : null;
 
         [HttpRequestMapping("/ReqUserLogin")]
         public async Task<object> DoUserLoginAction(IFullHttpRequest request)
-            => await AuthModule.Instance.HandlerReqUserLoginAsync(ReadRequest(request) as ReqUserLogin);
+            => ReadRequest(request) is ReqUserLogin message ? await AuthModule.Instance.HandlerReqUserLoginAsync(message) : null;
 
         [HttpRequestMapping("/ReqUserLogout")]
         public async Task<object> DoUserLogout(IFullHttpRequest request) =>
-            await AuthModule.Instance.HandlerReqUserLogoutAsync(ReadRequest(request) as ReqUserLogout);
+            ReadRequest(request) is ReqUserLogout message ? await AuthModule.Instance.HandlerReqUserLogoutAsync(message) : null;
 
         [HttpRequestMapping("/ReqGuestUpgrade")]
         public object DoReqGuestUpgrade(IFullHttpRequest request) =>
-            AuthModule.Instance.HandlerReqGuestUpgrade(ReadRequest(request) as ReqGuestUpgrade);
+            ReadRequest(request) is ReqGuestUpgrade message ? AuthModule.Instance.HandlerReqGuestUpgrade(message) : null;
 
         [HttpRequestMapping("/ReqIssueGameTicket")]
         public object DoReqIssueGameTicket(IFullHttpRequest request) =>
-            AuthModule.Instance.HandlerReqIssueGameTicket(ReadRequest(request) as ReqIssueGameTicket);
+            ReadRequest(request) is ReqIssueGameTicket message ? AuthModule.Instance.HandlerReqIssueGameTicket(message) : null;
     }
 }

@@ -1,4 +1,6 @@
 Temp/
 GameServer/bin/
 GameServer/obj/
+tools/GameProtocolGenerator/bin/
+tools/GameProtocolGenerator/obj/
 .codex-tmp/

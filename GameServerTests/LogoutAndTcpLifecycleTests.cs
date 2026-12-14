@@ -59,6 +59,9 @@ public class LogoutAndTcpLifecycleTests
         receive.Invoke(dispatcher, new object[] { session, new byte[3], 0, 3 });
         Assert.True(session.IsIdle(TimeSpan.FromSeconds(60)));
         byte[] malformed = packet.Take(ProtocolPacketLayout.HeaderLength).Concat(new byte[] { 0x80 }).ToArray();
+        var heartbeat = new ReqHeartbeat();
+        Assert.Null(SerializerHelper.PbDecode(heartbeat.GetModule(), heartbeat.GetCmd(), malformed,
+            ProtocolPacketLayout.HeaderLength, 1));
         receive.Invoke(dispatcher, new object[] { session, malformed, 0, malformed.Length });
         Assert.True(session.IsIdle(TimeSpan.FromSeconds(60)));
         receive.Invoke(dispatcher, new object[] { session, packet, 0, packet.Length });
