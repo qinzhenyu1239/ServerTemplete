@@ -364,5 +364,25 @@ namespace Game.Core.GM_MailMessage
         private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         private static void RequireOne(int affected)
         { if (affected != 1) throw new InvalidOperationException("Concurrent mail update."); }
+
+        internal (Dictionary<long, Mailmessage> Mail, ILookup<long, Mailattachment> Items, HashSet<long> Purged)
+            ReadForAdmin(long playerId, long[] ids)
+        {
+            using var db = DBService.Instance.GetGameInstance();
+            var mail = ids.Length == 0 ? new Dictionary<long, Mailmessage>() : db.Queryable<Mailmessage>()
+                .Where(m => m.toPlayerId == playerId && ids.Contains(m.id)).ToList().ToDictionary(m => m.id);
+            var owned = mail.Keys.ToArray();
+            var items = owned.Length == 0 ? new List<Mailattachment>() : db.Queryable<Mailattachment>()
+                .Where(a => owned.Contains(a.mailId)).OrderBy(a => a.sortOrder).ToList();
+            var purged = new HashSet<long>();
+            if (owned.Length < ids.Length)
+            {
+                var missing = ids.Except(owned).ToHashSet();
+                var records = db.Ado.SqlQuery<long>(
+                    "SELECT mailId FROM mail_purged_source WHERE toPlayerId=@playerId", new { playerId });
+                purged.UnionWith(records.Where(missing.Contains));
+            }
+            return (mail, items.ToLookup(a => a.mailId), purged);
+        }
     }
 }

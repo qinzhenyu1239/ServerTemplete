@@ -103,7 +103,16 @@ namespace Game
                 "/GetAccountId", "/ReqGuestLogin", "/ReqRegisterUser",
                 "/ReqUserLogin", "/ReqUserLogout", "/ReqGuestUpgrade", "/ReqIssueGameTicket");
             if (role != ServerRole.Game)
-                HttpRouteDispatcher.Instance.RemoveRoutes("/Internal/GetServerStatus", "/Internal/SetServerStatus");
+                HttpRouteDispatcher.Instance.RemoveRoutes("/Internal/GetServerStatus", "/Internal/SetServerStatus",
+                    "/Internal/SearchPlayer",
+                    "/Internal/GetPlayerBasicInfo",
+                    "/Internal/GetPlayerSkills",
+                    "/Internal/GetPlayerTraps",
+                    "/Internal/GetPlayerEquipment",
+                    "/Internal/GetPlayerTower",
+                    "/Internal/GetPlayerTowerTransitions",
+                    "/Internal/GetPlayerTalents",
+                    "/Internal/GetPlayerAtlas");
             SessionMgr.Instance.Init();
 
             bool gatewayMode = role == ServerRole.Gateway ||

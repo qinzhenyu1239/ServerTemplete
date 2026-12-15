@@ -48,6 +48,15 @@ namespace Game{
         eInvalidateAccountSessionReq = 1007,
         eGetServerStatusReq = 1010,
         eSetServerStatusReq = 1011,
+        eAdminSearchPlayerReq = 1020,
+        eAdminGetPlayerBasicInfoReq = 1021,
+        eAdminGetPlayerSkillsReq = 1022,
+        eAdminGetPlayerTrapsReq = 1023,
+        eAdminGetPlayerEquipmentReq = 1024,
+        eAdminGetPlayerTowerReq = 1025,
+        eAdminGetPlayerTowerTransitionsReq = 1026,
+        eAdminGetPlayerTalentsReq = 1027,
+        eAdminGetPlayerAtlasReq = 1028,
 
         // 游客账号升级
         eGuestUpgradeReq = 7,

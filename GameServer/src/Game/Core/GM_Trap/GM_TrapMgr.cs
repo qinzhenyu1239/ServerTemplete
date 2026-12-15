@@ -167,4 +167,10 @@ public sealed class GM_TrapMgr
         return GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, command.PlayerId, now, events).Count > 0;
     }
 
+
+    internal Dictionary<int, Player_trap> ReadForAdmin(long id)
+    {
+        using var db = DBService.Instance.GetGameInstance();
+        return db.Queryable<Player_trap>().Where(t => t.player_id == id).ToList().ToDictionary(t => t.trap_id);
+    }
 }

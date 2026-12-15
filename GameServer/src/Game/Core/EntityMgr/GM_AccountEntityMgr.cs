@@ -696,5 +696,43 @@ namespace Game.Core.EntityMgr
             DBService.Instance.GetGameInstance().Updateable(loginBonues)
                 .Where(it => it.uid == loginBonues.uid)
                 .ExecuteCommand();
+
+        internal List<Player> SearchForAdmin(int mode, string keyword, int offset, int limit)
+        {
+            long.TryParse(keyword, out long number);
+            if (mode == 3)
+            {
+                using var auth = DBService.Instance.GetAuthInstance();
+                var uid = auth.Queryable<Account>().Where(x => x.uname == keyword).Select(x => x.uid).First();
+                if (uid == 0 || uid > long.MaxValue) return new List<Player>();
+                number = (long)uid;
+            }
+            using var db = DBService.Instance.GetGameInstance();
+            var query = db.Queryable<Player>();
+            query = mode switch
+            {
+                1 => query.Where(x => x.id == number),
+                2 or 3 => query.Where(x => x.accountId == number),
+                4 => query.Where(x => x.name == keyword),
+                _ => throw new ArgumentOutOfRangeException(nameof(mode))
+            };
+            return query.OrderBy(x => x.id).Skip(offset).Take(limit).ToList();
+        }
+
+        internal Player ReadForAdmin(long id)
+        {
+            var player = GM_EntityMgr.Instance.Get(id)?.uPlayer.playerInfo;
+            if (player?.id == id) return player;
+            using var db = DBService.Instance.GetGameInstance();
+            return db.Queryable<Player>().Where(p => p.id == id).First();
+        }
+
+        internal Account ReadAccountForAdmin(long id)
+        {
+            using var db = DBService.Instance.GetAuthInstance();
+            ulong uid = (ulong)id;
+            return db.Queryable<Account>().Where(a => a.uid == uid)
+                .Select(a => new Account { uname = a.uname, status = a.status, is_guest = a.is_guest }).First();
+        }
     }
 }

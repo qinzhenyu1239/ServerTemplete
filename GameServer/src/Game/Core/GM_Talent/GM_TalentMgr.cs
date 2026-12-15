@@ -348,5 +348,12 @@ namespace Game.Core.GM_Talent
         {
             try { db.Ado.RollbackTran(); } catch { }
         }
+
+        internal List<Game.Datas.DBEntities.Player_talent_node> ReadForAdmin(long id, int offset, int limit)
+        {
+            using var db = DBService.Instance.GetGameInstance();
+            return db.Queryable<Game.Datas.DBEntities.Player_talent_node>().Where(t => t.player_id == id)
+                .OrderBy("season_id DESC, tree_type, tree_id, talent_id").Skip(offset).Take(limit).ToList();
+        }
     }
 }

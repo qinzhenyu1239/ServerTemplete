@@ -148,14 +148,7 @@ namespace Game.Core.EntityMgr
             }
         }
 
-        public GM_PlayerEntity Get(long playerId) {
-            if (this.players.ContainsKey(playerId)) {
-                return this.players[playerId];
-            }
-
-
-            return null;
-        }
-
+        public GM_PlayerEntity Get(long playerId) =>
+            players.TryGetValue(playerId, out var entity) ? entity : null;
     }
 }

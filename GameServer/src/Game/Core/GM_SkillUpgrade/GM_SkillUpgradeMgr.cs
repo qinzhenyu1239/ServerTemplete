@@ -173,4 +173,16 @@ public sealed class GM_SkillUpgradeMgr
         if (updated != 1) throw new InvalidOperationException("Skill level changed during upgrade.");
         return new(SkillUpgradeStatus.Success, configuration.Describe(state.SkillId, nextLevel), remaining.ToArray());
     }
+
+    internal Dictionary<int, (int Level, DateTime? Updated)> ReadForAdmin(long id)
+    {
+        using var db = DBService.Instance.GetGameInstance();
+        var rows = db.Queryable<Player_skill>().Where(x => x.player_id == id).ToList()
+            .ToDictionary(x => x.skill_id, x => (Level: (int)x.level, Updated: (DateTime?)x.updated_at));
+        var levels = GM_EntityMgr.Instance.Get(id)?.uSkillUpgrade?.Levels;
+        if (levels != null)
+            foreach (var pair in levels)
+                rows[pair.Key] = (pair.Value, rows.GetValueOrDefault(pair.Key).Updated);
+        return rows;
+    }
 }

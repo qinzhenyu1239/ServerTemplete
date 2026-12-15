@@ -20,6 +20,10 @@ namespace Framework.Core.Net
         private readonly ConcurrentDictionary<long, IdSession> accountSessions = new();
         private readonly ConcurrentDictionary<IdSession, byte> closeAfterResponseSessions = new();
 
+        public bool IsPlayerOnline(long accountId, long playerId) =>
+            playerId > 0 && accountSessions.TryGetValue(accountId, out var session) &&
+            session.playerId == playerId && session.client?.Active == true;
+
         public int OnlinePlayerCount => accountSessions.Values
             .Where(s => s.playerId > 0 && s.client?.Active == true)
             .Select(s => s.playerId).Distinct().Count();

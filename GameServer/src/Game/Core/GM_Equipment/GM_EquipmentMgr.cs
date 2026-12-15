@@ -367,5 +367,17 @@ namespace Game.Core.GM_Equipment
             try { db.Ado.RollbackTran(); }
             catch { }
         }
+
+        internal EquipmentSlotSnapshot[] ReadForAdmin(long id)
+        {
+            var entity = GM_EntityMgr.Instance.Get(id);
+            if (entity?.uEquipment.isLoaded == true) return entity.uEquipment.slots.Values.ToArray();
+            using var db = DBService.Instance.GetGameInstance();
+            return db.Queryable<Player_equipment_slot>().Where(s => s.player_id == id)
+                .ToList().Select(s => new EquipmentSlotSnapshot
+                {
+                    SlotType = s.slot_type, SlotLevel = s.slot_level, EquippedItemId = s.equipped_item_id ?? 0
+                }).ToArray();
+        }
     }
 }

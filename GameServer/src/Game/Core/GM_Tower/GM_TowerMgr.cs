@@ -868,5 +868,29 @@ namespace Game.Core.GM_Tower
             public int highest_floor { get; set; }
             public DateTime highest_floor_reached_at { get; set; }
         }
+
+        // Never run season settlement or retry mail during inspection.
+        internal List<Player_tower_progress> ReadForAdmin(long id, int offset, int limit)
+        {
+            using var db = DBService.Instance.GetGameInstance();
+            var rows = db.Queryable<Player_tower_progress>().Where(t => t.player_id == id)
+                .OrderBy("season_id DESC").Skip(offset).Take(limit).ToList();
+            var entity = GM_EntityMgr.Instance.Get(id);
+            var cached = entity?.uTower.isLoaded == true ? entity.uTower.progress : null;
+            var row = rows.Find(r => r.season_id == cached?.SeasonId);
+            if (row != null)
+            {
+                row.highest_floor = cached.HighestFloor;
+                row.highest_floor_reached_at = cached.HighestFloorReachedAt;
+            }
+            return rows;
+        }
+
+        internal List<Player_tower_season_transition> ReadTransitionsForAdmin(long id, int offset, int limit)
+        {
+            using var db = DBService.Instance.GetGameInstance();
+            return db.Queryable<Player_tower_season_transition>().Where(t => t.player_id == id)
+                .OrderBy("target_season_id DESC").Skip(offset).Take(limit).ToList();
+        }
     }
 }
