@@ -9,16 +9,67 @@ namespace GameServerTests;
 public sealed class ServerAdminTests
 {
     [Fact]
-    public void MaintenanceRefusesNewLoginsWithoutClosingExistingPlayers()
+    public async Task MaintenanceDisconnectsOnlyAuthenticatedTcpPlayers()
+    {
+        var manager = new GM_ServerAdminMgr();
+        var previousSessions = SessionMgr.Instance;
+        var previousEntities = Game.Core.EntityMgr.GM_EntityMgr.Instance;
+        var sessions = SessionMgr.Instance = new SessionMgr();
+        Game.Core.EntityMgr.GM_EntityMgr.Instance = new Game.Core.EntityMgr.GM_EntityMgr();
+        Game.Core.EntityMgr.GM_EntityMgr.Instance.Init();
+        var first = new EmbeddedChannel(new TcpSocketServerHandler());
+        var second = new EmbeddedChannel(new TcpSocketServerHandler());
+        var websocket = new EmbeddedChannel();
+        var guest = new EmbeddedChannel();
+        try
+        {
+            var tcp1 = sessions.GetSessionBy(first);
+            var tcp2 = sessions.GetSessionBy(second);
+            var ws = sessions.CreateIdSession(websocket, true);
+            sessions.CreateIdSession(guest);
+            tcp1.playerId = 101;
+            tcp2.playerId = 102;
+            ws.playerId = 103;
+            sessions.BindAuthenticatedAccount(tcp1, 101, "first");
+            sessions.BindAuthenticatedAccount(tcp2, 102, "second");
+            sessions.BindAuthenticatedAccount(ws, 103, "ws");
+            var running = new ServerSettings(5, 1, null, null, 1);
+            await manager.ApplyCommittedAsync(running);
+            Assert.Equal(3, sessions.OnlinePlayerCount);
+
+            await manager.ApplyCommittedAsync(running with { OperationStatus = 2 });
+            first.RunPendingTasks();
+            second.RunPendingTasks();
+            Assert.False(first.Active);
+            Assert.False(second.Active);
+            Assert.False(sessions.IsCurrentConnection(tcp1));
+            Assert.False(sessions.IsCurrentConnection(tcp2));
+            Assert.True(websocket.Active && sessions.IsCurrentConnection(ws));
+            Assert.True(guest.Active);
+            Assert.Equal(1, sessions.OnlinePlayerCount);
+            await manager.ApplyCommittedAsync(running);
+            Assert.False(manager.Maintenance);
+            Assert.True(websocket.Active);
+        }
+        finally
+        {
+            first.FinishAndReleaseAll();
+            second.FinishAndReleaseAll();
+            websocket.FinishAndReleaseAll();
+            guest.FinishAndReleaseAll();
+            SessionMgr.Instance = previousSessions;
+            Game.Core.EntityMgr.GM_EntityMgr.Instance = previousEntities;
+        }
+    }
+
+    [Fact]
+    public void MaintenanceRefusesNewLoginsAndInFlightTcpBindings()
     {
         var manager = GM_ServerAdminMgr.Instance;
         var field = typeof(GM_ServerAdminMgr).GetField("current",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
         var old = manager.Current;
-        var prior = new IdSession { client = new EmbeddedChannel(), playerId = 101 };
         var incoming = new IdSession();
-        var sessions = SessionMgr.Instance;
-        sessions.BindAuthenticatedAccount(prior, 900321, "existing");
         try
         {
             int id = int.TryParse(System.Configuration.ConfigurationManager.AppSettings["ServerId"], out int n) ? n : 1;
@@ -26,15 +77,14 @@ public sealed class ServerAdminTests
             var response = GameAuthModule.Instance.HandlerReqGameAuthenticate(incoming,
                 new ReqGameAuthenticate { serverId = id, gameTicket = "not-consumed" });
             Assert.Equal("服务器维护中", response.errorMessage);
-            Assert.True(sessions.ConsumeCloseAfterNextResponse(incoming));
-            Assert.True(prior.client.Active && sessions.IsCurrentConnection(prior));
+            Assert.True(SessionMgr.Instance.ConsumeCloseAfterNextResponse(incoming));
+            Assert.False(Game.Core.GM_Auth.GM_AuthSessionMgr.Instance.TryBindAuthenticatedGameSession(
+                incoming, 900321, "in-flight", 1));
         }
         finally
         {
             field.SetValue(manager, old);
-            sessions.UnbindAuthenticatedAccount(prior);
-            sessions.ConsumeCloseAfterNextResponse(incoming);
-            prior.client.CloseAsync();
+            SessionMgr.Instance.UnbindAuthenticatedAccount(incoming);
         }
     }
 

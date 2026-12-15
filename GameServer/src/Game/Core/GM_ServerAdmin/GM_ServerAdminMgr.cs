@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Framework.Core.Net;
 using Game.Core.Db;
 using SqlSugar;
@@ -9,7 +11,7 @@ namespace Game.Core.GM_ServerAdmin
     internal sealed class GM_ServerAdminMgr
     {
         public static GM_ServerAdminMgr Instance { get; } = new();
-        private readonly object writes = new();
+        private readonly SemaphoreSlim writes = new(1, 1);
         private readonly HttpAdminAuth auth = HttpAdminAuth.Instance;
         private volatile ServerSettings current;
         public ServerSettings Current => current;
@@ -48,31 +50,48 @@ namespace Game.Core.GM_ServerAdmin
                 Convert.ToInt64(db.Ado.GetScalar("SELECT UNIX_TIMESTAMP(update_time) FROM server_status WHERE server_id=@id", new { id })));
         }
 
-        public ServerSettings Change(StatusCommand command)
+        public async Task<ServerSettings> ChangeAsync(StatusCommand command)
         {
-            lock (writes)
+            await writes.WaitAsync();
+            try
             {
-                using var db = DBService.Instance.GetGameInstance();
-                db.Ado.BeginTran();
-                try
+                var updated = await Task.Run(() => Save(command));
+                await ApplyCommittedAsync(updated);
+                return updated;
+            }
+            finally { writes.Release(); }
+        }
+
+        internal async Task ApplyCommittedAsync(ServerSettings updated)
+        {
+            var sessions = SessionMgr.Instance;
+            // Close the login gate before collecting sessions. Never wait for network I/O under BindingSync.
+            lock (sessions.BindingSync) current = updated;
+            if (updated.OperationStatus == 2)
+                await sessions.KickAllTcpPlayersAsync();
+        }
+
+        private static ServerSettings Save(StatusCommand command)
+        {
+            using var db = DBService.Instance.GetGameInstance();
+            db.Ado.BeginTran();
+            try
+            {
+                db.Ado.ExecuteCommand(@"UPDATE server_status SET operation_status=@status, maintenance_notice=@notice,
+                    maintenance_end_time=@endUtc WHERE server_id=@id", new
                 {
-                    db.Ado.ExecuteCommand(@"UPDATE server_status SET operation_status=@status, maintenance_notice=@notice,
-                        maintenance_end_time=@endUtc WHERE server_id=@id", new
-                    {
-                        id = command.ServerId, status = command.Status,
-                        notice = command.Notice.Length == 0 ? null : command.Notice,
-                        endUtc = command.EndTime == 0 ? (DateTime?)null : DateTimeOffset.FromUnixTimeSeconds(command.EndTime).UtcDateTime
-                    });
-                    var updated = Read(db, command.ServerId);
-                    db.Ado.CommitTran();
-                    lock (SessionMgr.Instance.BindingSync) current = updated;
-                    return updated;
-                }
-                catch
-                {
-                    db.Ado.RollbackTran();
-                    throw;
-                }
+                    id = command.ServerId, status = command.Status,
+                    notice = command.Notice.Length == 0 ? null : command.Notice,
+                    endUtc = command.EndTime == 0 ? (DateTime?)null : DateTimeOffset.FromUnixTimeSeconds(command.EndTime).UtcDateTime
+                });
+                var updated = Read(db, command.ServerId);
+                db.Ado.CommitTran();
+                return updated;
+            }
+            catch
+            {
+                db.Ado.RollbackTran();
+                throw;
             }
         }
     }

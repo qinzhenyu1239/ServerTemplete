@@ -46,7 +46,7 @@ namespace Game.Entries.Modules
             if (command.Status == 1) command = command with { Notice = "", EndTime = 0 };
             try
             {
-                var updated = await Task.Run(() => manager.Change(command));
+                var updated = await manager.ChangeAsync(command);
                 return Reply(updated, null, null, null);
             }
             catch (Exception ex)

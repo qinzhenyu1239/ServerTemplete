@@ -146,6 +146,21 @@ namespace Framework.Core.Net
             }
         }
 
+        public Task KickAllTcpPlayersAsync()
+        {
+            // Snapshot authenticated channels only. ChannelInactive owns session and scene cleanup.
+            var channels = accountSessions.Values
+                .Where(s => !s.isWebSocket && !ReferenceEquals(s, GatewaySession))
+                .Select(s => s.client)
+                .Where(c => c != null && (c.Active || c.Open)).Distinct().ToArray();
+            return Task.WhenAll(channels.Select(ClosePlayerAsync));
+        }
+
+        private static async Task ClosePlayerAsync(IChannel channel)
+        {
+            await channel.CloseAsync();
+        }
+
         public void KickSupersededSession(long accountId, string currentAuthSessionId)
         {
             lock (BindingSync)

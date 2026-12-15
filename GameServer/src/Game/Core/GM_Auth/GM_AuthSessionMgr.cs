@@ -365,7 +365,9 @@ namespace Game.Core.GM_Auth
                 return false;
 
             lock (gameSessionLock)
+            lock (SessionMgr.Instance.BindingSync)
             {
+                if (!connection.isWebSocket && Game.Core.GM_ServerAdmin.GM_ServerAdminMgr.Instance.Maintenance) return false;
                 if (!TryAcceptGameSession(accountId, sessionId, sessionVersion)) return false;
                 SessionMgr.Instance.BindAuthenticatedAccount(connection, accountId, sessionId);
                 return true;
