@@ -35,6 +35,14 @@ namespace Game.Entries.Modules
                 return response;
             }
 
+            if (Game.Core.GM_ServerAdmin.GM_ServerAdminMgr.Instance.Maintenance)
+            {
+                response.status = (int)Respones.AccountIsNotLogin;
+                response.errorMessage = "服务器维护中";
+                SessionMgr.Instance.CloseAfterNextResponse(session);
+                return response;
+            }
+
             GameAuthenticationResult result = GM_AuthSessionMgr.Instance.AuthenticateGameSession(
                 session,
                 request.gameTicket,

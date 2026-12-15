@@ -46,6 +46,8 @@ namespace Game{
 
         // 登录服通知游戏服淘汰旧认证会话
         eInvalidateAccountSessionReq = 1007,
+        eGetServerStatusReq = 1010,
+        eSetServerStatusReq = 1011,
 
         // 游客账号升级
         eGuestUpgradeReq = 7,

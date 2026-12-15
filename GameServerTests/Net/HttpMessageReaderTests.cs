@@ -1,0 +1,105 @@
+using System.Text;
+using DotNetty.Buffers;
+using DotNetty.Codecs.Http;
+using Framework.Core.Net;
+using Framework.Core.Serializer;
+using Game.Datas.Messages;
+using HttpMethod = DotNetty.Codecs.Http.HttpMethod;
+using HttpVersion = DotNetty.Codecs.Http.HttpVersion;
+
+namespace GameServerTests.Net;
+
+public sealed class HttpMessageReaderTests : IDisposable
+{
+    private readonly MessageFactory previous = MessageFactory.Instance;
+
+    public HttpMessageReaderTests()
+    {
+        var factory = new MessageFactory();
+        factory.InitMeesagePool();
+        MessageFactory.Instance = factory;
+    }
+
+    public void Dispose() => MessageFactory.Instance = previous;
+
+    private static DefaultFullHttpRequest Request(string body, HttpMethod method = null) =>
+        new(HttpVersion.Http11, method ?? HttpMethod.Post, "/", Unpooled.WrappedBuffer(Encoding.UTF8.GetBytes(body)));
+
+    [Fact]
+    public void PlayerPacketPreservesRouteTagAndLegacyMachineByte()
+    {
+        const long id = 9000000001;
+        var packet = MessagePusher.PackMessage(new ReqSelectPlayer(), id);
+        packet[1] = 4;
+        var request = Request(Convert.ToBase64String(packet));
+        try
+        {
+            Assert.NotNull(HttpMessageReader.Read<ReqSelectPlayer>(request, out long tag));
+            Assert.Equal(id, tag);
+            Assert.Null(HttpMessageReader.Read<ReqSelectPlayer>(request, strictModule: true));
+            Assert.Null(HttpMessageReader.Read<ReqGuestLogin>(request, out long wrongTag));
+            Assert.Equal(0, wrongTag);
+        }
+        finally { request.Release(); }
+    }
+
+    [Fact]
+    public void ManagementEnforcesPostAndSizeBeforeDecoding()
+    {
+        var packet = MessagePusher.PackMessage(new ReqGetServerStatus { serverId = 5 }, 0);
+        var body = Convert.ToBase64String(packet);
+        var post = Request(body);
+        var get = Request(body, HttpMethod.Get);
+        try
+        {
+            Assert.Equal(5, HttpMessageReader.Read<ReqGetServerStatus>(post, body.Length, true, true).serverId);
+            Assert.Null(HttpMessageReader.Read<ReqGetServerStatus>(post, body.Length - 1));
+            Assert.Null(HttpMessageReader.Read<ReqGetServerStatus>(get, postOnly: true));
+            Assert.Null(HttpMessageReader.Read<ReqInvalidateAccountSession>(post));
+        }
+        finally { post.Release(); get.Release(); }
+    }
+
+    [Fact]
+    public async Task ManagementRoutesRejectTheOtherCommand()
+    {
+        var controller = new Game.Entries.HttpControllers.HttpServerAdminController();
+        var query = Request(Convert.ToBase64String(MessagePusher.PackMessage(new ReqGetServerStatus { serverId = 5 }, 0)));
+        var update = Request(Convert.ToBase64String(MessagePusher.PackMessage(
+            new ReqSetServerStatus { serverId = 5, operationStatus = 2 }, 0)));
+        try
+        {
+            Assert.Contains("invalid", await controller.Get(update));
+            Assert.Contains("invalid", await controller.Set(query));
+            Assert.Contains("unauthorized", await controller.Get(query));
+            Assert.Contains("unauthorized", await controller.Set(update));
+        }
+        finally { query.Release(); update.Release(); }
+    }
+
+    [Fact]
+    public void LoginControllerDispatchesOnlyExpectedTicketPackets()
+    {
+        var controller = new Game.Entries.HttpControllers.HttpAuthController();
+        var ticket = Request(Convert.ToBase64String(MessagePusher.PackMessage(new ReqIssueGameTicket(), 0)));
+        var other = Request(Convert.ToBase64String(MessagePusher.PackMessage(new ReqGuestLogin(), 0)));
+        try
+        {
+            var response = Assert.IsType<ResIssueGameTicket>(controller.DoReqIssueGameTicket(ticket));
+            Assert.Equal((int)Game.Respones.InvalidParams, response.status);
+            Assert.Null(controller.DoReqIssueGameTicket(other));
+        }
+        finally { ticket.Release(); other.Release(); }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("invalid!")]
+    [InlineData("AQID")]
+    public void RejectsEmptyMalformedAndShortPackets(string body)
+    {
+        var request = Request(body);
+        try { Assert.Null(HttpMessageReader.Read<ReqUserLogin>(request)); }
+        finally { request.Release(); }
+    }
+}

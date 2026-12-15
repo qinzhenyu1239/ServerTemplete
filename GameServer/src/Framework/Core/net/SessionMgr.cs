@@ -3,6 +3,7 @@ using DotNetty.Transport.Channels;
 using System;
 using System.Configuration;
 using System.Net;
+using System.Linq;
 using System.Threading;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
@@ -18,6 +19,10 @@ namespace Framework.Core.Net
         public object BindingSync { get; } = new object();
         private readonly ConcurrentDictionary<long, IdSession> accountSessions = new();
         private readonly ConcurrentDictionary<IdSession, byte> closeAfterResponseSessions = new();
+
+        public int OnlinePlayerCount => accountSessions.Values
+            .Where(s => s.playerId > 0 && s.client?.Active == true)
+            .Select(s => s.playerId).Distinct().Count();
 
         public IdSession GatewaySession = null;
 

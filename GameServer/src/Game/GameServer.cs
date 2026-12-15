@@ -102,6 +102,8 @@ namespace Game
             HttpRouteDispatcher.Instance.RemoveRoutes(
                 "/GetAccountId", "/ReqGuestLogin", "/ReqRegisterUser",
                 "/ReqUserLogin", "/ReqUserLogout", "/ReqGuestUpgrade", "/ReqIssueGameTicket");
+            if (role != ServerRole.Game)
+                HttpRouteDispatcher.Instance.RemoveRoutes("/Internal/GetServerStatus", "/Internal/SetServerStatus");
             SessionMgr.Instance.Init();
 
             bool gatewayMode = role == ServerRole.Gateway ||
@@ -134,6 +136,8 @@ namespace Game
                 return;
             }
 
+            if (role == ServerRole.Game)
+                ServerAdminModule.Instance.Init(int.Parse(ConfigurationManager.AppSettings["ServerId"]));
             ConfigMgr.Instance.Init();
             Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Init();
             Game.Core.GM_Resonance.GM_ResonanceMgr.Init();

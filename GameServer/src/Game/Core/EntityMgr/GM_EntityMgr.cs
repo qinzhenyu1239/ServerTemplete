@@ -31,7 +31,8 @@ namespace Game.Core.EntityMgr
 
             lock (SessionMgr.Instance.BindingSync)
             {
-                if (!SessionMgr.Instance.IsCurrentConnection(session) || session.client != null && !session.client.Active)
+                if (Game.Core.GM_ServerAdmin.GM_ServerAdminMgr.Instance.Maintenance ||
+                    !SessionMgr.Instance.IsCurrentConnection(session) || session.client != null && !session.client.Active)
                     return false;
                 session.playerId = playerId;
                 session.accountIdAndJob = GM_AccountEntityMgr.Instance.PlayerKey(accountId, job);
