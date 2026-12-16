@@ -70,6 +70,7 @@ public sealed class SkillUpgradeTests
             string ddl = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261207_001_player_skill_upgrade.sql"));
             await Exec(ddl);
             await Exec(ddl);
+            await Exec(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261216_001_business_item_snapshots.sql")));
             builder.Database = database;
             field.SetValue(DBService.Instance, new ConnectionStringSettings("connGameDataStr", builder.ConnectionString));
             GM_EntityMgr.Instance.Init();
@@ -88,6 +89,9 @@ public sealed class SkillUpgradeTests
             var winner = results[0].Status == SkillUpgradeStatus.Success ? first : second;
             Assert.Equal(SkillUpgradeStatus.Success, manager.Upgrade(winner).Status);
             Assert.Equal(SkillUpgradeStatus.OperationConflict, manager.Upgrade(winner with { ExpectedLevel = 3 }).Status);
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(admin,
+                "SELECT COUNT(*) FROM player_skill_upgrade_operation WHERE JSON_LENGTH(item_changes_json)=2 " +
+                "AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-2000 AND JSON_EXTRACT(item_changes_json,'$[1].Delta')=-100"));
             Assert.Equal(7000, await Gold());
             await Exec("UPDATE player_item SET quantity=0 WHERE player_id=1 AND item_id=10010");
             Assert.Equal(SkillUpgradeStatus.InsufficientItems, manager.Upgrade(Command(3)).Status);

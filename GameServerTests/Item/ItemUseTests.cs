@@ -43,6 +43,21 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
+    public async System.Threading.Tasks.Task SameItemRewardDoesNotCancelRecordedConsumption() => await Run(async e =>
+    {
+        e.Bases[0].ItemID = "10,1,100";
+        e.Configure();
+        await e.Stock(10, 2);
+        string op = Guid.NewGuid().ToString("N");
+        Assert.Equal(1, e.Use(10, op).status);
+        Assert.Equal(1, e.Use(10, op).status);
+        Assert.Equal(2, await e.Quantity(10));
+        Assert.Equal(1, await e.Scalar("SELECT COUNT(*) FROM player_item_use_operation WHERE " +
+            "JSON_EXTRACT(item_changes_json,'$[0].ItemId')=10 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-1 " +
+            "AND JSON_EXTRACT(item_changes_json,'$[0].BeforeQuantity')=2 AND JSON_EXTRACT(item_changes_json,'$[0].AfterQuantity')=1"));
+    });
+
+    [DatabaseFact]
     public async System.Threading.Tasks.Task ConcurrentDuplicateNeverConsumesTwice() => await Run(async e =>
     {
         await e.Stock(10, 3); string op = Guid.NewGuid().ToString("N");
@@ -55,6 +70,7 @@ public sealed class ItemUseTests
     public async System.Threading.Tasks.Task QuantityChecksUnsupportedItemsAndUnconfirmedRead() => await Run(async e =>
     {
         Assert.Equal((int)Game.Respones.ItemUseNotEnough, e.Use(10).status);
+        Assert.Equal(0, await e.Scalar("SELECT COUNT(item_changes_json) FROM player_item_use_operation"));
         e.Items["1"].isusable = 1; await e.Stock(1, 3);
         Assert.Equal((int)Game.Respones.ItemUseNotAllowed, e.Use(1).status);
         Assert.Equal(3, await e.Quantity(1));
@@ -196,7 +212,7 @@ public sealed class ItemUseTests
         {
             await using var db = new MySqlConnection(builder.ConnectionString); await db.OpenAsync();
             var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root != null && !File.Exists(Path.Combine(root.FullName, "sql/zombie_game.sql"))) root = root.Parent;
+            while (root != null && !Directory.Exists(Path.Combine(root.FullName, "sql/migrations"))) root = root.Parent;
             string master = await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/zombie_game.sql"));
             await Command(db, Regex.Match(master, @"CREATE TABLE IF NOT EXISTS `player`[\s\S]*?\) ENGINE=[^;]+;").Value);
             await Command(db, "INSERT INTO player(id,accountId) VALUES(910001,910001),(910002,910002);" +
@@ -205,6 +221,9 @@ public sealed class ItemUseTests
             await Command(db, await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/migrations/20261026_001_mail.sql")));
             string migration = await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/migrations/20261117_001_item_use.sql"));
             await Command(db, migration); await Command(db, migration);
+            await Command(db, await File.ReadAllTextAsync(Path.Combine(root.FullName,
+                "sql/migrations/20261215_002_item_consumption_snapshots.sql")));
+            await Command(db, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261216_001_business_item_snapshots.sql")));
             GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
             var entity = GachaMySqlTestEnvironment.AddOnlinePlayer(910001, new Dictionary<int, long>());
             entity.uPlayer.playerInfo = new Game.Datas.DBEntities.Player { id = 910001 };

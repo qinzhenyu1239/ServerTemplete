@@ -85,7 +85,7 @@ public sealed class StaminaRecoveryMySqlTests
             await using var db = new MySqlConnection(connectionBuilder.ConnectionString);
             await db.OpenAsync();
             string schema = await File.ReadAllTextAsync(Path.Combine(FindRoot(), "sql/zombie_game.sql"));
-            foreach (string table in new[] { "player", "player_item", "player_gem_slot" })
+            foreach (string table in new[] { "player", "player_item", "player_gem_slot", "player_item_recovery_record" })
             {
                 Match create = Regex.Match(
                     schema,
@@ -141,7 +141,17 @@ public sealed class StaminaRecoveryMySqlTests
             Assert.Equal(3, recovered.Items.Single(item => item.ItemId == 10093).Quantity);
             await using var activity = new MySqlCommand(
                 $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10100", db);
-            Assert.Equal(40L, Convert.ToInt64(await activity.ExecuteScalarAsync()));
+            Assert.Equal(0L, Convert.ToInt64(await activity.ExecuteScalarAsync()));
+            async Task<long> Count(string predicate = "1=1")
+            {
+                await using var cmd = new MySqlCommand(
+                    $"SELECT COUNT(*) FROM player_item_recovery_record WHERE player_id={playerId} AND {predicate}", db);
+                return Convert.ToInt64(await cmd.ExecuteScalarAsync());
+            }
+            Assert.Equal(3, await Count());
+            Assert.Equal(1, await Count("recovery_type=1 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=2"));
+            Assert.Equal(1, await Count("recovery_type=2 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=3"));
+            Assert.Equal(1, await Count("recovery_type=4 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-40"));
 
             await Execute(db, $"UPDATE player_item SET quantity=60,stamina_settled_at=UTC_TIMESTAMP(6) " +
                 $"WHERE player_id={playerId} AND item_id=10027");
@@ -170,6 +180,7 @@ public sealed class StaminaRecoveryMySqlTests
                 connectionField.SetValue(DBService.Instance, liveConnection);
             }
 
+            Assert.Equal(3, await Count());
             await Execute(db, $"UPDATE player_item SET quantity=59,stamina_settled_at=UTC_TIMESTAMP(6) " +
                 $"WHERE player_id={playerId} AND item_id=10027");
             manager.SyncCommittedQuantities(playerId, new Dictionary<int, long> { [10027] = 59 });
@@ -178,15 +189,19 @@ public sealed class StaminaRecoveryMySqlTests
             await Execute(db, $"UPDATE player_item SET stamina_settled_at=UTC_TIMESTAMP(6)-INTERVAL 8 DAY " +
                 $"WHERE player_id={playerId} AND item_id IN (10027,10100);" +
                 $"UPDATE player_item SET quantity=40 WHERE player_id={playerId} AND item_id=10100;" +
-                "CREATE TRIGGER reject_recovery_update BEFORE UPDATE ON player_item FOR EACH ROW " +
-                "BEGIN IF NEW.item_id=10027 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Recovery write failed'; END IF; END");
+                "CREATE TRIGGER reject_recovery_update BEFORE INSERT ON player_item_recovery_record FOR EACH ROW " +
+                "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Recovery write failed'");
             manager.SyncCommittedQuantities(playerId, new Dictionary<int, long> { [10027] = 59, [10100] = 40 });
             Assert.Equal(ItemInventoryStatus.Failed, manager.GetAllItems(playerId).Status);
             Assert.Null(online.uItem.quantities);
+            Assert.Equal(3, await Count());
+            Assert.Equal(59, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+                $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10027"));
             await Execute(db, "DROP TRIGGER reject_recovery_update");
             ItemInventoryResult retried = manager.GetAllItems(playerId);
             Assert.Equal(60, retried.Items.Single(item => item.ItemId == 10027).Quantity);
             Assert.DoesNotContain(retried.Items, item => item.ItemId == 10100);
+            Assert.Equal(5, await Count());
         }
         finally
         {

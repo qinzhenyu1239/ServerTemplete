@@ -47,6 +47,8 @@ namespace Game.Core.GM_Equipment
 
     public sealed class EquipmentDecomposeResult
     {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<Game.Core.GM_Gem.GemInstanceSnapshot> GemInstances { get; init; }
         public EquipmentDecomposeStatus Status { get; init; }
         public string OperationId { get; init; }
         public int ItemId { get; init; }

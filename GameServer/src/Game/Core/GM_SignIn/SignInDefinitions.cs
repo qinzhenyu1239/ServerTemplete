@@ -84,6 +84,8 @@ namespace Game.Core.GM_SignIn
 
     public sealed class SignInOperationResult
     {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<Game.Core.GM_Gem.GemInstanceSnapshot> GemInstances { get; init; }
         public SignInStatus Status { get; init; }
         public string OperationId { get; init; }
         public IReadOnlyDictionary<int, long> Rewards { get; init; } = new Dictionary<int, long>();

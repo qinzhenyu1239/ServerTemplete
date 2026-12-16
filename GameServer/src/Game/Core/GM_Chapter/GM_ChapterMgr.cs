@@ -100,7 +100,7 @@ namespace Game.Core.GM_Chapter
                 if (stored != null) { db.Ado.CommitTran(); return stored; }
 
                 Player player = db.Ado.SqlQuery<Player>(
-                    "SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).SingleOrDefault();
+                    "SELECT id,mainStage FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).SingleOrDefault();
                 StageStartResult result;
                 Dictionary<int, long> committedStamina = null;
                 if (player == null) result = StartError(Respones.PlayerIsNotExist, operationId, stageId);
@@ -142,6 +142,8 @@ namespace Game.Core.GM_Chapter
                                 highest_wave = 0,
                                 stamina_item_id = stage.StaminaItemId,
                                 stamina_cost = checked((uint)stage.StaminaCost),
+                                item_changes_json = ItemChangeSnapshot.Cost(stage.StaminaItemId, stage.StaminaCost,
+                                    quantity - stage.StaminaCost),
                                 reward_json = null,
                                 started_at = now,
                                 settled_at = null,
@@ -255,7 +257,7 @@ namespace Game.Core.GM_Chapter
                         }
                     }
                     Player player = db.Ado.SqlQuery<Player>(
-                        "SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
+                        "SELECT id,mainStage FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
                     grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
                     DateTime now = DateTime.UtcNow;
                     bool cleared = battleResult == 1;
@@ -289,6 +291,7 @@ namespace Game.Core.GM_Chapter
                         NewlyUnlockedAtlasIds = Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.Instance.UnlockLocked(
                             db, playerId, 1, battle.stage_id, battleResult, highestWave, stage.MaxWave, encounters, now),
                         Rewards = new Dictionary<int, long>(grant.Rewards),
+                        GemInstances = grant.GemInstances,
                         InventoryChanges = new Dictionary<int, long>(grant.Quantities),
                         Progress = current,
                         UnlockedStageIds = configuration.GetUnlocked(progress, mainStage),
@@ -362,8 +365,9 @@ namespace Game.Core.GM_Chapter
                 }
 
                 ChapterSweepResult result;
+                ItemChangeSnapshot change = null;
                 Player player = db.Ado.SqlQuery<Player>(
-                    "SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId })
+                    "SELECT id,mainStage FROM player WHERE id=@playerId FOR UPDATE", new { playerId })
                     .SingleOrDefault();
                 if (player == null)
                     result = SweepError(Respones.PlayerIsNotExist, operationId, stageId);
@@ -381,10 +385,8 @@ namespace Game.Core.GM_Chapter
                         result = SweepError(Respones.ChapterSweepNotCleared, operationId, stageId);
                     else
                     {
-                        Player_item ticket = db.Ado.SqlQuery<Player_item>(
-                            "SELECT * FROM player_item WHERE player_id=@playerId AND item_id=@itemId FOR UPDATE",
-                            new { playerId, itemId = SweepTicketItemId }).SingleOrDefault();
-                        if (ticket == null || ticket.quantity < 1)
+                        long before = GM_ItemMgr.Instance.SettleStaminaQuantityLocked(db, playerId, SweepTicketItemId);
+                        if (before < 1)
                             result = SweepError(Respones.ChapterSweepTicketNotEnough, operationId, stageId);
                         else
                         {
@@ -394,11 +396,12 @@ namespace Game.Core.GM_Chapter
                                 new { playerId, itemId = SweepTicketItemId }) != 1)
                                 throw new InvalidOperationException("Sweep ticket deduction failed.");
 
+                            change = new ItemChangeSnapshot(SweepTicketItemId, before, before - 1);
                             IReadOnlyDictionary<int, long> rolled =
                                 GM_ItemMgr.Instance.RollConfiguredDrop(dropId);
                             grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
                             var inventory = new Dictionary<int, long>(grant.Quantities);
-                            long remainingTickets = checked((long)ticket.quantity) - 1;
+                            long remainingTickets = change.AfterQuantity;
                             if (inventory.TryGetValue(SweepTicketItemId, out long grantedTickets))
                                 remainingTickets = grantedTickets;
                             inventory[SweepTicketItemId] = remainingTickets;
@@ -410,6 +413,7 @@ namespace Game.Core.GM_Chapter
                                 TicketItemId = SweepTicketItemId,
                                 RemainingTickets = remainingTickets,
                                 Rewards = new Dictionary<int, long>(grant.Rewards),
+                                GemInstances = grant.GemInstances,
                                 InventoryChanges = inventory
                             };
                         }
@@ -417,7 +421,7 @@ namespace Game.Core.GM_Chapter
                 }
 
                 ChapterSweepOperationRepository.Instance.Complete(
-                    db, playerId, operationId, result);
+                    db, playerId, operationId, result, change);
                 db.Ado.CommitTran();
                 if (result.Status == (int)Respones.OK)
                     GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, result.InventoryChanges);
@@ -519,6 +523,7 @@ namespace Game.Core.GM_Chapter
             HighestWave = source.HighestWave,
             Rewards = source.Rewards,
             InventoryChanges = source.InventoryChanges,
+            GemInstances = source.GemInstances,
             NewlyUnlockedAtlasIds = source.NewlyUnlockedAtlasIds,
             Progress = source.Progress,
             UnlockedStageIds = source.UnlockedStageIds,

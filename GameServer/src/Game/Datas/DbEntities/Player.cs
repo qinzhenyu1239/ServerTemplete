@@ -90,8 +90,19 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public int last_completed_guide_step {get;set;}
 
-           /// <summary>累计共鸣经验。</summary>
+           /// <summary>
+           /// Desc:共鸣经验
+           /// Default:0
+           /// Nullable:False
+           /// </summary>           
            public long resonance_exp {get;set;}
+
+           /// <summary>
+           /// Desc:创建角色时的普通道具及宝石实例快照
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public string initial_items_json {get;set;}
 
     }
 }

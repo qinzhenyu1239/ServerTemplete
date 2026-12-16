@@ -66,6 +66,7 @@ public sealed class ChapterBattleMySqlIntegrationTests
             await Execute(db, migration);
             await Execute(db, await File.ReadAllTextAsync(Path.Combine(
                 FindRoot(), "sql", "migrations", "20261130_001_shared_battle_and_tower_progress.sql")));
+            await Execute(db, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261216_001_business_item_snapshots.sql")));
             await Execute(db,
                 "INSERT INTO player(id,mainStage) VALUES(910101,1);" +
                 "INSERT INTO player_item(player_id,item_id,quantity) VALUES(910101,10027,100),(910101,10004,77);");
@@ -98,6 +99,9 @@ public sealed class ChapterBattleMySqlIntegrationTests
             StageStartResult duplicateStart = GM_ChapterMgr.Instance.Start(910101, 1, startOperation);
             Assert.Equal((int)Respones.OK, first.Status);
             Assert.Equal(first.BattleId, duplicateStart.BattleId);
+            Assert.Equal(1, await Scalar(db, "SELECT COUNT(*) FROM player_battle WHERE " +
+                "JSON_EXTRACT(item_changes_json,'$[0].ItemId')=10027 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-10 " +
+                "AND JSON_EXTRACT(item_changes_json,'$[0].BeforeQuantity')=100 AND JSON_EXTRACT(item_changes_json,'$[0].AfterQuantity')=90"));
             Assert.Equal(90, await Scalar(db,
                 "SELECT quantity FROM player_item WHERE player_id=910101 AND item_id=10027"));
             Assert.Equal(1, await Scalar(db,

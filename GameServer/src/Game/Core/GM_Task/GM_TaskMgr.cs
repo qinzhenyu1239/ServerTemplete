@@ -104,10 +104,10 @@ namespace Game.Core.GM_Task
         {
             DateTime utc = DateTime.UtcNow;
             var scopes = ScopeTasks(ActiveActivities(ReadPlayer(db, playerId), utc), utc)
-                .Where(scope => increments.ContainsKey(scope.Task.Id) && scope.Task.Type != 20)
+                .Where(scope => increments.ContainsKey(scope.Task.Id) && scope.Task.Type is not (20 or 35 or 36))
                 .ToArray();
             if (scopes.Select(scope => scope.Task.Id).Distinct().Count() != increments.Count)
-                throw new TaskRequestException("包含无效任务或由服务端更新的体力消耗任务。");
+                throw new TaskRequestException("包含无效任务或仅由服务端更新的任务。");
 
             var periods = GetTaskPeriods(scopes);
             var progressRows = ReadProgress(db, playerId, periods);
@@ -183,7 +183,7 @@ namespace Game.Core.GM_Task
             var state = GetTaskState(playerId, scopes, activityPeriods);
             var tasks = MapTasks(scopes.Where(scope => scope.Task.Category == 5), state.Progress, state.TaskClaims);
             var itemIds = active.SelectMany(value => value.Activity.Rewards).Select(reward => reward.ItemId).Distinct().ToArray();
-            var balances = GM_ItemMgr.Instance.GetQuantitiesLocked(playerId, itemIds, now);
+            var balances = GM_ItemMgr.Instance.GetQuantitiesLocked(playerId, itemIds, now, settleExpired: true);
             return active.Select(value => new TaskActivityState
             {
                 activityId = value.Activity.Id, activityType = value.Activity.Type, periodId = value.Activity.Id, cycleStartAt = value.Cycle,
@@ -342,7 +342,19 @@ namespace Game.Core.GM_Task
                     }
                     var grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rewards, now);
                     var actual = MapRewards(grant.Rewards);
-                    string snapshot = JsonSerializer.Serialize(actual, SnapshotOptions);
+                    // Preserve the reward array shape used for idempotent claim replays.
+                    string snapshot;
+                    if (grant.Gems.Count == 0)
+                        snapshot = JsonSerializer.Serialize(actual, SnapshotOptions);
+                    else
+                    {
+                        var gems = grant.Gems.ToLookup(gem => gem.ItemId);
+                        snapshot = JsonSerializer.Serialize(actual.Select(item => new
+                        {
+                            item.itemId, item.quantity,
+                            GemInstances = gems.Contains(item.itemId) ? gems[item.itemId] : null
+                        }), ItemGrantResult.SnapshotOptions);
+                    }
                     if (activity)
                         db.Ado.ExecuteCommand(
                             "INSERT INTO player_activity_point_reward_claim(player_id,activity_type,activity_period_id,cycle_start_at,reward_id,point_item_id,required_points,reward_snapshot_json,operation_id,claimed_at) " +
@@ -496,7 +508,8 @@ namespace Game.Core.GM_Task
             items.OrderBy(item => item.Key).Select(item => new ItemRewardMessage { itemId = item.Key, quantity = item.Value }).ToList();
 
         private static Player ReadPlayer(SqlSugarClient db, long playerId) =>
-            db.Queryable<Player>().Where(player => player.id == playerId).First()
+            db.Queryable<Player>().Where(player => player.id == playerId)
+                .Select(player => new Player { id = player.id, baseLevel = player.baseLevel, createTime = player.createTime }).First()
             ?? throw new TaskRequestException("角色不存在。");
 
         private T InPlayerTransaction<T>(long playerId, Func<SqlSugarClient, T> action, Func<T, bool> changed) =>

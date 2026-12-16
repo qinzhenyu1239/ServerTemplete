@@ -35,6 +35,8 @@ public sealed class TalentMySqlIntegrationTests
             await Execute(admin, migration.Replace("USE `zombie_game`;", $"USE `{database}`;"));
             // The additive migration must also be safe to rerun.
             await Execute(admin, migration.Replace("USE `zombie_game`;", $"USE `{database}`;"));
+            await Execute(admin, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory,
+                "sql/20261215_001_item_change_snapshots.sql")));
             builder.Database = database;
             field.SetValue(DBService.Instance, new ConnectionStringSettings("connGameDataStr", builder.ConnectionString));
             GM_EntityMgr.Instance.Init();
@@ -55,6 +57,9 @@ public sealed class TalentMySqlIntegrationTests
             Assert.Equal(1, saved.Snapshot.Revision);
             Assert.Equal(0, GM_TalentMgr.Instance.Save(first).Snapshot.TalentPointBalance);
             Assert.Equal(1, await Scalar(admin, "SELECT COUNT(*) FROM player_talent_operation"));
+            Assert.Equal(1, await Scalar(admin, "SELECT COUNT(*) FROM player_talent_operation WHERE " +
+                "JSON_EXTRACT(item_changes_json,'$[0].ItemId')=9001 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-6 " +
+                "AND JSON_EXTRACT(item_changes_json,'$[0].BeforeQuantity')=6 AND JSON_EXTRACT(item_changes_json,'$[0].AfterQuantity')=0"));
             Assert.Equal(TalentStatus.Conflict, GM_TalentMgr.Instance.Save(Command(0,
                 first.Nodes.Select(node => State(node.TalentId,node.TreeType,node.TreeId,0)).ToArray(), first.OperationId)).Status);
 
@@ -72,6 +77,9 @@ public sealed class TalentMySqlIntegrationTests
                 switched.Snapshot.Nodes.Select(node => State(node.TalentId,node.TreeType,node.TreeId,0)).ToArray()));
             Assert.Equal(TalentStatus.Success, cleared.Status);
             Assert.Equal(6, cleared.Snapshot.TalentPointBalance);
+            Assert.Equal(5, await Scalar(admin, "SELECT JSON_EXTRACT(item_changes_json,'$[0].Delta') " +
+                $"FROM player_talent_operation WHERE operation_id='{cleared.OperationId}'"));
+            Assert.Equal(3, await Scalar(admin, "SELECT COUNT(item_changes_json) FROM player_talent_operation"));
             Assert.Equal(3, GM_TalentMgr.Instance.GetState(1).Snapshot.Revision);
             Assert.Equal(4, cleared.Snapshot.Nodes.Count);
 

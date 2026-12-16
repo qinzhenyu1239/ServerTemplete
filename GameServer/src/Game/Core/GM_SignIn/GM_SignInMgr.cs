@@ -122,7 +122,7 @@ namespace Game.Core.GM_SignIn
 
                 ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(
                     db, playerId, definition.Rewards);
-                InsertSignRecord(db, playerId, businessDate, false, utcNow);
+                InsertSignRecord(db, playerId, businessDate, false, utcNow, grant);
                 long lifetimeDays = CountLifetimeDays(db, playerId);
                 UnlockMilestones(db, playerId, lifetimeDays, utcNow);
                 db.Ado.CommitTran();
@@ -194,7 +194,7 @@ namespace Game.Core.GM_SignIn
                 if (costBalance < 0) return CompleteFailure(SignInStatus.CostNotEnough);
                 ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(
                     db, command.PlayerId, definition.Rewards);
-                InsertSignRecord(db, command.PlayerId, targetDate, true, utcNow);
+                InsertSignRecord(db, command.PlayerId, targetDate, true, utcNow, grant);
                 long lifetimeDays = CountLifetimeDays(db, command.PlayerId);
                 UnlockMilestones(db, command.PlayerId, lifetimeDays, utcNow);
                 var balances = new Dictionary<int, long>(grant.Quantities);
@@ -205,9 +205,12 @@ namespace Game.Core.GM_SignIn
                     Status = SignInStatus.Success,
                     OperationId = command.OperationId,
                     Rewards = new Dictionary<int, long>(grant.Rewards),
+                    GemInstances = grant.GemInstances,
                     ItemBalances = balances
                 };
-                CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow);
+                CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow,
+                    new ItemChangeSnapshot(definition.MakeUpCostItemId,
+                        checked(costBalance + definition.MakeUpCostQuantity), costBalance));
                 db.Ado.CommitTran();
                 transaction = false;
                 SyncCommitted(command.PlayerId, balances, grant);
@@ -296,6 +299,7 @@ namespace Game.Core.GM_SignIn
                     Status = SignInStatus.Success,
                     OperationId = command.OperationId,
                     Rewards = new Dictionary<int, long>(grant.Rewards),
+                    GemInstances = grant.GemInstances,
                     ItemBalances = new Dictionary<int, long>(grant.Quantities)
                 };
                 CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow);
@@ -409,19 +413,20 @@ namespace Game.Core.GM_SignIn
         }
 
         private static void InsertSignRecord(
-            SqlSugarClient db, long playerId, DateTime signDate, bool isMakeUp, DateTime utcNow)
+            SqlSugarClient db, long playerId, DateTime signDate, bool isMakeUp, DateTime utcNow, ItemGrantResult grant)
         {
             int inserted = db.Ado.ExecuteCommand(
                 "INSERT INTO player_sign_in_record(" +
                 "player_id,record_type,sign_date,month_key,is_makeup,counts_toward_lifetime," +
-                "monthly_reward_claimed,created_at) " +
-                "VALUES(@playerId,1,@signDate,@monthKey,@isMakeUp,1,1,@now)",
+                "monthly_reward_claimed,created_at,reward_snapshot_json) " +
+                "VALUES(@playerId,1,@signDate,@monthKey,@isMakeUp,1,1,@now,@snapshot)",
                 new
                 {
                     playerId,
                     signDate = signDate.Date,
                     monthKey = signDate.ToString("yyyyMM", CultureInfo.InvariantCulture),
                     isMakeUp,
+                    snapshot = grant.RewardSnapshot(),
                     now = utcNow
                 });
             if (inserted != 1) throw new InvalidOperationException("Failed to insert sign-in record.");
@@ -477,15 +482,17 @@ namespace Game.Core.GM_SignIn
 
         private static void CompleteOperation(
             SqlSugarClient db, long playerId, string operationId,
-            SignInOperationResult result, DateTime utcNow)
+            SignInOperationResult result, DateTime utcNow, ItemChangeSnapshot change = null)
         {
             int updated = db.Ado.ExecuteCommand(
-                "UPDATE player_sign_in_operation SET result_status=@status,response_json=@response,completed_at=@now " +
+                "UPDATE player_sign_in_operation SET result_status=@status,response_json=@response," +
+                "item_changes_json=@changes,completed_at=@now " +
                 "WHERE player_id=@playerId AND operation_id=@operationId",
                 new
                 {
                     status = (int)result.Status,
                     response = EconomicOperationPersistence.Serialize(result),
+                    changes = change == null ? null : EconomicOperationPersistence.Serialize(new[] { change }),
                     now = utcNow,
                     playerId,
                     operationId

@@ -354,10 +354,9 @@ namespace Game.Core.EntityMgr
                     if (db.Insertable(player).ExecuteCommand() != 1)
                         throw new InvalidOperationException("Insert player failed.");
 
-                    GM_GemMgr.Instance.CreateRandomGemsLocked(db, player.id,
+                    var initialGems = GM_GemMgr.Instance.CreateRandomGemsLocked(db, player.id,
                         initialItems.Where(item => item.Definition.type == 7)
-                            .Select(item => (item.Definition, item.Quantity)),
-                        readInstances: false);
+                            .Select(item => (item.Definition, item.Quantity)));
 
                     foreach (var batch in initialItems.Where(item => item.Definition.type != 7).Chunk(1000))
                     {
@@ -377,6 +376,17 @@ namespace Game.Core.EntityMgr
                         if (insertedItems != batch.Length)
                             throw new InvalidOperationException("Failed to insert all initial player items.");
                     }
+
+                    var snapshot = System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        Items = initialItems.Where(item => item.Definition.type != 7)
+                            .ToDictionary(item => item.Definition.id, item => item.Quantity),
+                        GemInstances = initialGems
+                    });
+                    if (db.Ado.ExecuteCommand(
+                        "UPDATE player SET initial_items_json=@snapshot WHERE id=@id AND initial_items_json IS NULL",
+                        new { snapshot, id = player.id }) != 1)
+                        throw new InvalidOperationException("Failed to record the initial inventory.");
 
                     db.Ado.CommitTran();
                     transactionStarted = false;
@@ -682,6 +692,7 @@ namespace Game.Core.EntityMgr
 
         private static int UpdatePlayerInDatabase(Player player) =>
             DBService.Instance.GetGameInstance().Updateable(player)
+                .IgnoreColumns(p => p.initial_items_json)
                 .Where(it => it.id == player.id)
                 .ExecuteCommand();
 

@@ -3,6 +3,7 @@ using Framework.Core.Idempotency;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
+using Game.Core.GM_Task;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
 using SqlSugar;
@@ -153,7 +154,11 @@ namespace Game.Core.GM_Equipment
                     new SugarParameter("@slotType", slotType)));
 
                 Dictionary<int, EquipmentSlotSnapshot> committed = LoadSlots(db, playerId);
+                bool tasksChanged = newItemId > 0 && target.equipped_item_id != newItemId &&
+                    GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, DateTime.UtcNow,
+                        new TaskProgressEvent(35, 1)).Count > 0;
                 db.Ado.CommitTran();
+                if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
                 PutCommitted(playerId, committed, target.equipped_item_id, newItemId);
                 return new EquipmentChangeResult
                 {
@@ -249,6 +254,7 @@ namespace Game.Core.GM_Equipment
                     result = new EquipmentDecomposeResult
                     {
                         Status = EquipmentDecomposeStatus.Success,
+                        GemInstances = grant.GemInstances,
                         OperationId = command.OperationId,
                         ItemId = command.ItemId,
                         Rewards = grant.Rewards.OrderBy(pair => pair.Key)
@@ -261,7 +267,9 @@ namespace Game.Core.GM_Equipment
                 }
 
                 EquipmentDecomposeOperationRepository.Instance.Complete(
-                    db, command.PlayerId, command.OperationId, result);
+                    db, command.PlayerId, command.OperationId, result,
+                    result.Status == EquipmentDecomposeStatus.Success
+                        ? new ItemChangeSnapshot(command.ItemId, ownedQuantity, ownedQuantity - 1) : null);
                 db.Ado.CommitTran();
                 if (committedQuantities != null)
                     GM_ItemMgr.Instance.SyncCommittedGrant(command.PlayerId, grant, committedQuantities);

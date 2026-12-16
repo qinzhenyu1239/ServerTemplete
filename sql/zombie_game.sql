@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS `mailmessage` (
   `sourceKey` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT '来源去重标识',
   `expireTime` bigint NOT NULL DEFAULT 0 COMMENT '到期Unix秒，0仅兼容旧邮件',
   `claimTime` bigint NOT NULL DEFAULT 0 COMMENT '附件领取Unix秒',
+  `claim_snapshot_json` longtext NULL COMMENT '逐次领取的实际奖励、宝石实例与溢出明细',
   `deleteTime` bigint NOT NULL DEFAULT 0 COMMENT '删除Unix秒',
   `deleteReason` tinyint NOT NULL DEFAULT 0 COMMENT '1玩家删除，2到期，3超容量',
   PRIMARY KEY (`id`),
@@ -215,6 +216,7 @@ CREATE TABLE IF NOT EXISTS `player` (
   `resonanceLevel` int(11) NOT NULL DEFAULT '0' COMMENT '共鸣等级',
   `last_completed_guide_step` int(11) NOT NULL DEFAULT '-1' COMMENT '最后完成的新手引导步骤ID，-1表示未开始',
   `resonance_exp` bigint NOT NULL DEFAULT 0 COMMENT '共鸣经验',
+  `initial_items_json` longtext NULL COMMENT '创建角色时的普通道具及宝石实例快照',
   PRIMARY KEY (`id`),
   KEY `idx_player_account_id` (`accountId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
@@ -316,6 +318,7 @@ CREATE TABLE IF NOT EXISTS `player_skill_upgrade_operation` (
   `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '规范化请求内容的SHA-256',
   `result_status` int(11) NOT NULL DEFAULT '-1' COMMENT '-1处理中，其他为业务结果码',
   `cost_snapshot_json` longtext NULL COMMENT '服务端实际扣除的材料快照',
+  `item_changes_json` longtext NULL COMMENT '技能升级实际材料扣除快照',
   `response_json` longtext NOT NULL COMMENT '首次执行的完整响应快照',
   `created_at` datetime(6) NOT NULL,
   `completed_at` datetime(6) NULL,
@@ -349,6 +352,7 @@ CREATE TABLE IF NOT EXISTS `player_trap_operation` (
   `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '规范化请求内容的SHA-256',
   `result_status` int(11) NOT NULL DEFAULT '-1' COMMENT '-1处理中，其他为业务结果码',
   `cost_snapshot_json` longtext NULL COMMENT '服务端实际扣除的材料快照',
+  `item_changes_json` longtext NULL COMMENT '陷阱解锁或升级实际材料扣除快照',
   `response_json` longtext NOT NULL COMMENT '首次执行的完整响应快照',
   `created_at` datetime(6) NOT NULL,
   `completed_at` datetime(6) NULL,
@@ -399,6 +403,7 @@ CREATE TABLE IF NOT EXISTS `player_talent_operation` (
   `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '规范化请求内容的SHA-256',
   `result_status` int(11) NOT NULL DEFAULT '-1' COMMENT '-1处理中，其他为领域结果',
   `response_json` longtext NOT NULL COMMENT '首次执行的响应快照',
+  `item_changes_json` longtext NULL COMMENT '天赋点变动快照（负数扣除，正数返还）',
   `created_at` datetime(6) NOT NULL,
   `completed_at` datetime(6) NULL,
   `expires_at` datetime(6) NOT NULL,
@@ -505,6 +510,7 @@ CREATE TABLE IF NOT EXISTS `player_equipment_decompose_operation` (
   `item_id` int(11) NOT NULL COMMENT '分解的Item配置表ID',
   `result_status` int(11) NOT NULL DEFAULT '-1' COMMENT '-1处理中，其他为领域结果',
   `response_json` text NOT NULL COMMENT '幂等响应快照',
+  `item_changes_json` longtext NULL COMMENT '分解装备扣除快照（发奖前）',
   `created_at` datetime(6) NOT NULL,
   `completed_at` datetime(6) NULL,
   `expires_at` datetime(6) NOT NULL,
@@ -537,6 +543,7 @@ CREATE TABLE IF NOT EXISTS `player_gem_operation` (
   `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `result_status` int(11) NOT NULL DEFAULT -1,
   `response_json` longtext NOT NULL,
+  `item_changes_json` longtext NULL COMMENT '合成消耗的宝石实例及词条快照',
   `created_at` datetime(6) NOT NULL,
   `completed_at` datetime(6) NULL,
   `expires_at` datetime(6) NOT NULL,
@@ -749,6 +756,7 @@ CREATE TABLE IF NOT EXISTS `player_sign_in_operation` (
   `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '规范化请求摘要',
   `result_status` int(11) NOT NULL DEFAULT '-1' COMMENT '领域结果状态',
   `response_json` longtext NOT NULL COMMENT '幂等响应快照',
+  `item_changes_json` longtext NULL COMMENT '补签实际扣费快照（发奖前）',
   `created_at` datetime(6) NOT NULL COMMENT '创建时间（UTC）',
   `completed_at` datetime(6) NULL COMMENT '完成时间（UTC）',
   PRIMARY KEY (`id`),
@@ -856,6 +864,7 @@ CREATE TABLE IF NOT EXISTS `player_item_use_operation` (
   `operation_id` char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `item_id` int NOT NULL,
   `response_json` longtext NOT NULL,
+  `item_changes_json` longtext NULL COMMENT '使用道具扣除快照（发奖前）',
   `created_at` datetime(6) NOT NULL,
   PRIMARY KEY (`player_id`,`operation_id`),
   KEY `idx_operation_created_at` (`created_at`)
@@ -882,6 +891,7 @@ CREATE TABLE IF NOT EXISTS `player_battle` (
   `highest_wave` smallint unsigned NOT NULL DEFAULT 0 COMMENT '本次战斗到达的最高波次',
   `stamina_item_id` int NOT NULL DEFAULT 10027 COMMENT '体力道具ID',
   `stamina_cost` int unsigned NOT NULL DEFAULT 0 COMMENT '开始战斗时实际扣除的体力快照',
+  `item_changes_json` longtext NULL COMMENT '主线开战实际体力扣除快照',
   `reward_json` longtext NULL COMMENT '服务端实际发放的奖励快照',
   `started_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '开始战斗时间',
   `settled_at` datetime(6) NULL COMMENT '结算完成时间',
@@ -950,6 +960,7 @@ CREATE TABLE IF NOT EXISTS `player_chapter_sweep_operation` (
   `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `result_status` int NOT NULL DEFAULT -1,
   `response_json` longtext NOT NULL,
+  `item_changes_json` longtext NULL COMMENT '关卡扫荡券扣除快照（发奖前）',
   `created_at` datetime(6) NOT NULL,
   `completed_at` datetime(6) NOT NULL,
   `expires_at` datetime(6) NOT NULL,
@@ -1000,8 +1011,10 @@ CREATE TABLE IF NOT EXISTS `player_shop_purchase_record` (
   `pay_type` tinyint unsigned NOT NULL COMMENT '购买时支付类型快照',
   `cost_item_id` int NOT NULL DEFAULT 0 COMMENT '消耗道具ID快照',
   `cost_quantity` bigint unsigned NOT NULL DEFAULT 0 COMMENT '实际消耗数量',
+  `item_changes_json` longtext NULL COMMENT '购买扣费快照（发奖前）',
   `payment_order_id` bigint NOT NULL DEFAULT 0 COMMENT '充值订单ID，非充值商品为0',
   `reward_json` longtext NOT NULL COMMENT '实际发放奖励快照',
+  `gem_instances_json` longtext NULL COMMENT '实际获得的宝石实例快照',
   `purchased_at` datetime(6) NOT NULL COMMENT '购买完成时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_shop_purchase_record_operation` (`player_id`,`operation_id`),
@@ -1073,3 +1086,227 @@ CREATE TABLE IF NOT EXISTS `player_activity_point_reward_claim` (
   PRIMARY KEY (`player_id`,`activity_type`,`activity_period_id`,`cycle_start_at`,`reward_id`),
   UNIQUE KEY `uk_player_activity_point_reward_operation` (`player_id`,`operation_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色活动积分达标奖励领取记录';
+
+-- Apply to the selected game database. NULL means no recorded item change.
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_gem_operation` ADD COLUMN `item_changes_json` longtext NULL COMMENT ''合成消耗的宝石实例及词条快照'' AFTER `response_json`'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='合成消耗的宝石实例及词条快照' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_gem_operation` MODIFY COLUMN `item_changes_json` longtext NULL COMMENT ''合成消耗的宝石实例及词条快照'' AFTER `response_json`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_gem_operation'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_sign_in_operation` ADD COLUMN `item_changes_json` longtext NULL COMMENT ''补签实际扣费快照（发奖前）'' AFTER `response_json`'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='补签实际扣费快照（发奖前）' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_sign_in_operation` MODIFY COLUMN `item_changes_json` longtext NULL COMMENT ''补签实际扣费快照（发奖前）'' AFTER `response_json`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_sign_in_operation'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_talent_operation` ADD COLUMN `item_changes_json` longtext NULL COMMENT ''天赋点变动快照（负数扣除，正数返还）'' AFTER `response_json`'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='天赋点变动快照（负数扣除，正数返还）' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_talent_operation` MODIFY COLUMN `item_changes_json` longtext NULL COMMENT ''天赋点变动快照（负数扣除，正数返还）'' AFTER `response_json`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_talent_operation'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+-- Apply to the selected game database. NULL means no recorded item change.
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_equipment_decompose_operation` ADD COLUMN `item_changes_json` longtext NULL COMMENT ''分解装备扣除快照（发奖前）'' AFTER `response_json`'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='分解装备扣除快照（发奖前）' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_equipment_decompose_operation` MODIFY COLUMN `item_changes_json` longtext NULL COMMENT ''分解装备扣除快照（发奖前）'' AFTER `response_json`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_equipment_decompose_operation'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_item_use_operation` ADD COLUMN `item_changes_json` longtext NULL COMMENT ''使用道具扣除快照（发奖前）'' AFTER `response_json`'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='使用道具扣除快照（发奖前）' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_item_use_operation` MODIFY COLUMN `item_changes_json` longtext NULL COMMENT ''使用道具扣除快照（发奖前）'' AFTER `response_json`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_item_use_operation'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_chapter_sweep_operation` ADD COLUMN `item_changes_json` longtext NULL COMMENT ''关卡扫荡券扣除快照（发奖前）'' AFTER `response_json`'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='关卡扫荡券扣除快照（发奖前）' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_chapter_sweep_operation` MODIFY COLUMN `item_changes_json` longtext NULL COMMENT ''关卡扫荡券扣除快照（发奖前）'' AFTER `response_json`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_chapter_sweep_operation'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+-- Select the game database before running. Existing history has no inferred balances.
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_battle` ADD COLUMN `item_changes_json` longtext NULL COMMENT ''主线开战实际体力扣除快照'' AFTER `stamina_cost`'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='主线开战实际体力扣除快照' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_battle` MODIFY COLUMN `item_changes_json` longtext NULL COMMENT ''主线开战实际体力扣除快照'' AFTER `stamina_cost`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_battle'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_shop_purchase_record` ADD COLUMN `item_changes_json` longtext NULL COMMENT ''购买扣费快照（发奖前）'' AFTER `cost_quantity`'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='购买扣费快照（发奖前）' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_shop_purchase_record` MODIFY COLUMN `item_changes_json` longtext NULL COMMENT ''购买扣费快照（发奖前）'' AFTER `cost_quantity`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_shop_purchase_record'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='gem_instances_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_shop_purchase_record` ADD COLUMN `gem_instances_json` longtext NULL COMMENT ''实际获得的宝石实例快照'' AFTER `reward_json`'
+    WHEN COUNT(CASE WHEN column_name='gem_instances_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='实际获得的宝石实例快照' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_shop_purchase_record` MODIFY COLUMN `gem_instances_json` longtext NULL COMMENT ''实际获得的宝石实例快照'' AFTER `reward_json`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_shop_purchase_record'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_skill_upgrade_operation` ADD COLUMN `item_changes_json` longtext NULL COMMENT ''技能升级实际材料扣除快照'' AFTER `cost_snapshot_json`'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='技能升级实际材料扣除快照' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_skill_upgrade_operation` MODIFY COLUMN `item_changes_json` longtext NULL COMMENT ''技能升级实际材料扣除快照'' AFTER `cost_snapshot_json`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_skill_upgrade_operation'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_trap_operation` ADD COLUMN `item_changes_json` longtext NULL COMMENT ''陷阱解锁或升级实际材料扣除快照'' AFTER `cost_snapshot_json`'
+    WHEN COUNT(CASE WHEN column_name='item_changes_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='陷阱解锁或升级实际材料扣除快照' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player_trap_operation` MODIFY COLUMN `item_changes_json` longtext NULL COMMENT ''陷阱解锁或升级实际材料扣除快照'' AFTER `cost_snapshot_json`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_trap_operation'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='initial_items_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player` ADD COLUMN `initial_items_json` longtext NULL COMMENT ''创建角色时的普通道具及宝石实例快照'''
+    WHEN COUNT(CASE WHEN column_name='initial_items_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='创建角色时的普通道具及宝石实例快照' THEN 1 END) = 0
+      THEN 'ALTER TABLE `player` MODIFY COLUMN `initial_items_json` longtext NULL COMMENT ''创建角色时的普通道具及宝石实例快照'''
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+SET @snapshot_ddl = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'SELECT 1'
+    WHEN COUNT(CASE WHEN column_name='claim_snapshot_json' THEN 1 END) = 0
+      THEN 'ALTER TABLE `mailmessage` ADD COLUMN `claim_snapshot_json` longtext NULL COMMENT ''逐次领取的实际奖励、宝石实例与溢出明细'' AFTER `claimTime`'
+    WHEN COUNT(CASE WHEN column_name='claim_snapshot_json' AND data_type='longtext'
+                   AND is_nullable='YES' AND column_comment='逐次领取的实际奖励、宝石实例与溢出明细' THEN 1 END) = 0
+      THEN 'ALTER TABLE `mailmessage` MODIFY COLUMN `claim_snapshot_json` longtext NULL COMMENT ''逐次领取的实际奖励、宝石实例与溢出明细'' AFTER `claimTime`'
+    ELSE 'SELECT 1'
+  END FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='mailmessage'
+);
+PREPARE snapshot_stmt FROM @snapshot_ddl;
+EXECUTE snapshot_stmt;
+DEALLOCATE PREPARE snapshot_stmt;
+
+CREATE TABLE IF NOT EXISTS `player_item_recovery_record` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `player_id` bigint NOT NULL COMMENT '玩家ID',
+  `recovery_type` tinyint NOT NULL COMMENT '1自然恢复 2每日补充 3每日清零 4每周清零 5每月清零',
+  `item_changes_json` longtext NOT NULL COMMENT '同类结算的实际道具变化快照',
+  `created_at` datetime(6) NOT NULL COMMENT '实际结算时间 UTC',
+  PRIMARY KEY (`id`),
+  KEY `idx_recovery_player_time` (`player_id`,`created_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='道具恢复及周期重置记录';

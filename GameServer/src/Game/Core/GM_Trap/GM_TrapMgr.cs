@@ -80,7 +80,7 @@ public sealed class GM_TrapMgr
         try
         {
             db.Ado.BeginTran();
-            player = db.Ado.SqlQuery<Player>("SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
+            player = db.Ado.SqlQuery<Player>("SELECT id,baseLevel,mainStage,resonanceLevel,resonance_exp FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
             var prior = db.Queryable<Player_trap_operation>().Where(row => row.player_id == playerId && row.operation_id == operationId).Single();
             if (prior != null)
             {
@@ -107,6 +107,9 @@ public sealed class GM_TrapMgr
                     operation_type = (short)command.Operation, expected_level = checked((ushort)command.ExpectedLevel),
                     request_hash = hash, result_status = (int)result.Status,
                     cost_snapshot_json = result.Status == TrapStatus.Success ? EconomicOperationPersistence.Serialize(state.Costs) : null,
+                    item_changes_json = result.Status == TrapStatus.Success
+                        ? ItemChangeSnapshot.Costs(state.Costs.Select(x => (x.ItemId, x.Quantity)),
+                            result.Items.Select(x => (x.ItemId, x.Quantity))) : null,
                     response_json = EconomicOperationPersistence.Serialize(result), created_at = now, completed_at = now,
                     expires_at = now.AddDays(EconomicOperationPersistence.StandardRetentionDays)
                 }).ExecuteCommand() != 1)

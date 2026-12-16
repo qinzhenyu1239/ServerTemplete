@@ -79,7 +79,7 @@ public sealed class GM_SkillUpgradeMgr
         try
         {
             db.Ado.BeginTran();
-            var player = db.Ado.SqlQuery<Player>("SELECT * FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
+            var player = db.Ado.SqlQuery<Player>("SELECT id,baseLevel,resonanceLevel,resonance_exp FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
             var previous = db.Ado.SqlQuery<Player_skill_upgrade_operation>(
                 "SELECT * FROM player_skill_upgrade_operation WHERE player_id=@playerId AND operation_id=@operationId FOR UPDATE",
                 new { playerId, operationId }).SingleOrDefault();
@@ -118,6 +118,9 @@ public sealed class GM_SkillUpgradeMgr
                 previous_level = checked((ushort)level), current_level = checked((ushort)result.Skill.Level),
                 request_hash = hash, result_status = (int)result.Status,
                 cost_snapshot_json = result.Status == SkillUpgradeStatus.Success ? JsonSerializer.Serialize(state.Costs) : null,
+                item_changes_json = result.Status == SkillUpgradeStatus.Success
+                    ? ItemChangeSnapshot.Costs(state.Costs.Select(x => (x.ItemId, x.Quantity)),
+                        result.Items.Select(x => (x.ItemId, x.Quantity))) : null,
                 response_json = JsonSerializer.Serialize(result), created_at = now, completed_at = now,
                 expires_at = now.AddDays(EconomicOperationPersistence.StandardRetentionDays)
             }).ExecuteCommand();

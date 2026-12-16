@@ -38,9 +38,10 @@ public sealed class SignInMySqlIntegrationTests
                 "CREATE TABLE player_item(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY," +
                 "player_id BIGINT NOT NULL,item_id INT NOT NULL,quantity BIGINT NOT NULL DEFAULT 0," +
                 "is_on_use BIT NOT NULL DEFAULT 0,UNIQUE KEY uk_player_item(player_id,item_id));");
-            string root = FindRoot();
             await Execute(db, await File.ReadAllTextAsync(Path.Combine(
-                root, "sql", "migrations", "20261127_002_player_sign_in.sql")));
+                AppContext.BaseDirectory, "sql/20261127_002_player_sign_in.sql")));
+            await Execute(db, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory,
+                "sql/20261215_001_item_change_snapshots.sql")));
             await Execute(db,
                 $"INSERT INTO player(id) VALUES({playerId});" +
                 $"INSERT INTO player_item(player_id,item_id,quantity) VALUES" +
@@ -76,6 +77,8 @@ public sealed class SignInMySqlIntegrationTests
             var signIns = await Task.WhenAll(calls);
             Assert.All(signIns, signIn => Assert.Equal(SignInStatus.Success, signIn.Result.Status));
             Assert.Single(signIns.Where(signIn => signIn.PlayerId == playerId && signIn.Result.Created));
+            Assert.Equal(10, await Scalar(db, "SELECT JSON_EXTRACT(reward_snapshot_json,'$.Rewards.\"10001\"') " +
+                $"FROM player_sign_in_record WHERE player_id={playerId} AND sign_date='{today:yyyy-MM-dd}'"));
             Assert.All(signIns.Where(signIn => signIn.PlayerId != playerId),
                 signIn => Assert.True(signIn.Result.Created));
             Assert.Equal(10, await Scalar(db,
@@ -99,6 +102,7 @@ public sealed class SignInMySqlIntegrationTests
 
             if (today.Day > 1)
             {
+                Assert.Equal(0, await Scalar(db, "SELECT COUNT(item_changes_json) FROM player_sign_in_operation"));
                 DateTime target = today.AddDays(-1);
                 string makeUpId = Guid.NewGuid().ToString("N");
                 var makeUp = new MakeUpSignInCommand
@@ -111,6 +115,11 @@ public sealed class SignInMySqlIntegrationTests
                 SignInOperationResult replay = GM_SignInMgr.Instance.MakeUp(makeUp);
                 Assert.Equal(SignInStatus.Success, madeUp.Status);
                 Assert.Equal(SignInStatus.Success, replay.Status);
+                Assert.Equal(1, await Scalar(db, "SELECT COUNT(*) FROM player_sign_in_operation " +
+                    $"WHERE operation_id='{makeUpId}' AND JSON_EXTRACT(item_changes_json,'$[0].ItemId')=10092 " +
+                    "AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-3 " +
+                    "AND JSON_EXTRACT(item_changes_json,'$[0].BeforeQuantity')=100 " +
+                    "AND JSON_EXTRACT(item_changes_json,'$[0].AfterQuantity')=97"));
                 Assert.Equal(20, await Scalar(db,
                     $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10001"));
                 Assert.Equal(97, await Scalar(db,
@@ -185,14 +194,6 @@ public sealed class SignInMySqlIntegrationTests
         MakeUpCostItemId = 10092,
         MakeUpCostQuantity = 3
     };
-
-    private static string FindRoot()
-    {
-        DirectoryInfo directory = new(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "sql", "zombie_game.sql")))
-            directory = directory.Parent;
-        return directory?.FullName ?? throw new DirectoryNotFoundException("Server root not found.");
-    }
 
     private static async Task Execute(MySqlConnection connection, string sql)
     {

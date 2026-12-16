@@ -47,7 +47,8 @@ namespace Game.Core.GM_Item
             return EconomicOperationPersistence.Deserialize<ItemUseResult>(stored.response_json);
         }
 
-        public void Complete(SqlSugarClient db, long playerId, string operationId, int itemId, ItemUseResult result)
+        public void Complete(SqlSugarClient db, long playerId, string operationId, int itemId,
+            ItemUseResult result, ItemChangeSnapshot change)
         {
             if (result == null || result.ItemId != itemId ||
                 !string.Equals(result.OperationId, operationId, StringComparison.Ordinal))
@@ -57,12 +58,13 @@ namespace Game.Core.GM_Item
             }
 
             int affected = db.Ado.ExecuteCommand(
-                "UPDATE player_item_use_operation SET response_json=@responseJson " +
+                "UPDATE player_item_use_operation SET response_json=@responseJson,item_changes_json=@changes " +
                 "WHERE player_id=@playerId AND operation_id=@operationId " +
                 "AND item_id=@itemId AND response_json=''",
                 new SugarParameter("@playerId", playerId),
                 new SugarParameter("@operationId", operationId),
                 new SugarParameter("@itemId", itemId),
+                new SugarParameter("@changes", change == null ? null : EconomicOperationPersistence.Serialize(new[] { change })),
                 new SugarParameter("@responseJson", EconomicOperationPersistence.Serialize(result)));
             if (affected != 1) throw new InvalidOperationException("Failed to complete item use operation.");
         }

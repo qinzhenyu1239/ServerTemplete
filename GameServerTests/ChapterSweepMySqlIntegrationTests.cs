@@ -58,6 +58,8 @@ public sealed class ChapterSweepMySqlIntegrationTests
                 root, "sql", "migrations", "20261120_001_chapter_sweep.sql"));
             await Execute(db, sweepMigration);
             await Execute(db, sweepMigration);
+            await Execute(db, await File.ReadAllTextAsync(Path.Combine(root,
+                "sql/migrations/20261215_002_item_consumption_snapshots.sql")));
             await Execute(db,
                 "INSERT INTO player(id,mainStage) VALUES(920101,2);" +
                 "INSERT INTO player_item(player_id,item_id,quantity) VALUES(920101,10093,2),(920101,10004,77);" +
@@ -102,6 +104,9 @@ public sealed class ChapterSweepMySqlIntegrationTests
                 "SELECT quantity FROM player_item WHERE player_id=920101 AND item_id=10093"));
             Assert.Equal(1, await Scalar(db,
                 "SELECT COUNT(*) FROM player_chapter_sweep_operation WHERE player_id=920101"));
+            Assert.Equal(1, await Scalar(db, "SELECT COUNT(*) FROM player_chapter_sweep_operation WHERE " +
+                "JSON_EXTRACT(item_changes_json,'$[0].ItemId')=10093 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-1 " +
+                "AND JSON_EXTRACT(item_changes_json,'$[0].BeforeQuantity')=2 AND JSON_EXTRACT(item_changes_json,'$[0].AfterQuantity')=1"));
             Assert.Equal((int)Respones.EconomicOperationConflict, conflict.Status);
             Assert.Equal(1, online.uItem.quantities[10093]);
 
@@ -113,12 +118,27 @@ public sealed class ChapterSweepMySqlIntegrationTests
                 920101, 2, Guid.NewGuid().ToString("N"));
             Assert.Equal((int)Respones.ChapterSweepTicketNotEnough, noTicket.Status);
             Assert.Equal((int)Respones.ChapterSweepNotCleared, notCleared.Status);
+            Assert.Equal(1, await Scalar(db, "SELECT COUNT(item_changes_json) FROM player_chapter_sweep_operation"));
+            await Execute(db, await File.ReadAllTextAsync(Path.Combine(root,
+                "sql/migrations/20261216_002_item_recovery_record.sql")));
+            await Execute(db, "ALTER TABLE player_item ADD COLUMN stamina_settled_at DATETIME(6) NULL, " +
+                "ADD COLUMN aggregate_item_id INT GENERATED ALWAYS AS (item_id) STORED");
+            GM_ItemMgr.Instance.ConfigureStamina(new[] { new StaminaRecoveryConfiguration
+            {
+                ItemId = 10093, NaturalCap = 3, InventoryLimit = 9999, DailyResetTime = TimeSpan.FromHours(4)
+            } });
+            var sweepId = Guid.NewGuid().ToString("N");
+            Assert.Equal(2, GM_ChapterMgr.Instance.Sweep(920101, 1, sweepId).RemainingTickets);
+            Assert.Equal(2, GM_ChapterMgr.Instance.Sweep(920101, 1, sweepId).RemainingTickets);
+            Assert.Equal(1, await Scalar(db, "SELECT COUNT(*) FROM player_item_recovery_record WHERE " +
+                "recovery_type=2 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=3"));
         }
         finally
         {
             if (playerAttached) GM_EntityMgr.Instance.RemovePlayer(920101);
             connectionField.SetValue(DBService.Instance, previousConnection);
             GM_ItemMgr.Instance.ConfigureUse(previousItems);
+            GM_ItemMgr.Instance.ConfigureStamina(null);
             chapterField.SetValue(GM_ChapterMgr.Instance, previousChapter);
             await Execute(admin, $"DROP DATABASE IF EXISTS `{database}`");
         }

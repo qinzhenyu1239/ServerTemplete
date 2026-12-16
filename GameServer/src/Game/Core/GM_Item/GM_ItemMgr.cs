@@ -65,26 +65,28 @@ namespace Game.Core.GM_Item
         public Dictionary<int, long> GetQuantities(long playerId, params int[] itemIds)
         {
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot) return GetQuantitiesLocked(playerId, itemIds, DateTime.UtcNow);
+            lock (lease.SyncRoot) return GetQuantitiesLocked(playerId, itemIds, DateTime.UtcNow, settleExpired: true);
         }
 
         // The activity manager already holds the player lock and has selected a cycle at utc.
-        internal Dictionary<int, long> GetQuantitiesLocked(long playerId, int[] itemIds, DateTime utc)
+        internal Dictionary<int, long> GetQuantitiesLocked(long playerId, int[] itemIds, DateTime utc, bool settleExpired = false)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity != null)
             {
                 EnsureLoaded(entity);
+                if (settleExpired) ResetExpiredPoints(playerId, entity, itemIds, utc);
                 return itemIds.ToDictionary(
                     itemId => itemId,
                     itemId => EffectiveQuantity(entity, itemId, utc));
             }
 
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            Dictionary<int, long> stored = db.Queryable<Player_item>()
+            var rows = db.Queryable<Player_item>()
                 .Where(item => item.player_id == playerId && item.affix_id == null && itemIds.Contains(item.item_id))
-                .ToList()
-                .ToDictionary(item => item.item_id, item => EffectiveQuantity(item, utc));
+                .ToList();
+            if (settleExpired) ResetExpiredPoints(playerId, rows, utc);
+            var stored = rows.ToDictionary(item => item.item_id, item => EffectiveQuantity(item, utc));
             return itemIds.ToDictionary(
                 itemId => itemId,
                 itemId => stored.TryGetValue(itemId, out long value) ? value : 0);
@@ -188,6 +190,7 @@ namespace Game.Core.GM_Item
             if (entity != null)
             {
                 EnsureLoaded(entity);
+                ResetExpiredPoints(playerId, entity, activityPointCycles.Keys, utc);
                 List<PlayerItemSnapshot> items = entity.uItem.quantities.Select(item => new PlayerItemSnapshot
                 {
                     ItemId = item.Key, Quantity = EffectiveQuantity(entity, item.Key, utc),
@@ -206,10 +209,10 @@ namespace Game.Core.GM_Item
             }
 
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            List<PlayerItemSnapshot> normalItems = db.Queryable<Player_item>()
-                .Where(item => item.player_id == playerId)
-                .ToList()
-                .Where(item => item.affix_id == null)
+            var rows = db.Queryable<Player_item>()
+                .Where(item => item.player_id == playerId && item.affix_id == null).ToList();
+            ResetExpiredPoints(playerId, rows, utc);
+            List<PlayerItemSnapshot> normalItems = rows
                 .Select(item => new PlayerItemSnapshot
                 {
                     ItemId = item.item_id,
@@ -261,11 +264,13 @@ namespace Game.Core.GM_Item
 
                 DateTime settlementUtc = db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single();
                 var results = new Dictionary<int, StaminaSettlementResult>();
+                var recovery = new ItemRecoveryBatch();
                 foreach (StaminaRecoveryConfiguration configuration in configurations)
                 {
                     results[configuration.ItemId] = SettleConfiguredStaminaLocked(
-                        db, playerId, configuration, settlementUtc);
+                        db, playerId, configuration, settlementUtc, recovery);
                 }
+                recovery.Save(db, playerId);
                 db.Ado.CommitTran();
                 transactionStarted = false;
                 if (entity == null) return;
@@ -319,7 +324,7 @@ namespace Game.Core.GM_Item
             SqlSugarClient db,
             long playerId,
             StaminaRecoveryConfiguration configuration,
-            DateTime? snapshotUtc = null)
+            DateTime? snapshotUtc = null, ItemRecoveryBatch recovery = null)
         {
             Player_item row = GetOrCreateRecoveryItemLocked(db, playerId, configuration.ItemId);
             StaminaSettlementState state = ReadStaminaState(row);
@@ -330,6 +335,13 @@ namespace Game.Core.GM_Item
 
             if (state.Quantity != result.Quantity || state.SettledAtUtc != result.SettledAtUtc)
                 SaveRecoveryItem(db, row.id, result.Quantity, result.SettledAtUtc);
+            if (state.Quantity != result.Quantity)
+            {
+                var batch = recovery ?? new ItemRecoveryBatch();
+                batch.Add(result.DailyResetApplied ? RecoveryType.DailyRefill : RecoveryType.Natural,
+                    configuration.ItemId, state.Quantity, result.Quantity);
+                if (recovery == null) batch.Save(db, playerId);
+            }
             return result;
         }
 
@@ -392,13 +404,22 @@ namespace Game.Core.GM_Item
 
         // Caller owns the player lock and SQL transaction. No component changes until commit.
         public ItemGrantResult GrantRewardsLocked(SqlSugarClient db, long playerId,
-            IReadOnlyDictionary<int, long> additions, DateTime? settlementUtc = null, bool deliverOverflowByMail = true)
+            IReadOnlyDictionary<int, long> additions, DateTime? settlementUtc = null, bool deliverOverflowByMail = true) =>
+            GrantBatchLocked(db, playerId, additions.Select(pair => (pair.Key, pair.Value, (ItemGrantResult)null)),
+                settlementUtc, deliverOverflowByMail);
+
+        // Keep a single inventory write batch while attributing nested drops to their source mail.
+        internal ItemGrantResult GrantBatchLocked(SqlSugarClient db, long playerId,
+            IEnumerable<(int ItemId, long Amount, ItemGrantResult Receipt)> additions,
+            DateTime? settlementUtc = null, bool deliverOverflowByMail = false)
         {
             var result = new ItemGrantResult();
-            var gemGrants = new List<(Item Item, long Quantity)>();
+            var recovery = new ItemRecoveryBatch();
+            var gemGrants = new List<(Item Item, long Quantity, ItemGrantResult Receipt)>();
             int expanded = 0;
-            foreach (var pair in additions.OrderBy(item => item.Key))
-                Grant(pair.Key, pair.Value, new HashSet<int>());
+            foreach (var entry in additions.OrderBy(item => item.ItemId))
+                Grant(entry.ItemId, entry.Amount, new HashSet<int>(), entry.Receipt);
+            recovery.Save(db, playerId);
             if (result.Rewards.TryGetValue(Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId, out long exp))
                 Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.GrantExperienceLocked(db, playerId, exp);
             foreach (var batch in result.Quantities.OrderBy(item => item.Key).Chunk(1000))
@@ -422,42 +443,64 @@ namespace Game.Core.GM_Item
             }
             if (gemGrants.Count > 0)
             {
-                result.Gems.AddRange(GM_GemMgr.Instance.CreateRandomGemsLocked(db, playerId, gemGrants));
-                foreach (var gem in result.Gems)
-                    result.Rewards[gem.ItemId] = checked(result.Rewards.GetValueOrDefault(gem.ItemId) + 1);
+                result.Gems.AddRange(GM_GemMgr.Instance.CreateRandomGemsLocked(db, playerId,
+                    gemGrants.Select(g => (g.Item, g.Quantity))));
+                // CreateRandomGemsLocked returns instances in insertion order, including across batches.
+                int index = 0;
+                foreach (var (item, quantity, receipt) in gemGrants)
+                {
+                    AddReward(item.id, quantity, receipt);
+                    for (long i = 0; i < quantity; i++)
+                    {
+                        var gem = result.Gems[index++];
+                        if (gem.ItemId != item.id) throw new InvalidOperationException("Unexpected gem grant order.");
+                        receipt?.Gems.Add(gem);
+                    }
+                }
             }
             if (deliverOverflowByMail && result.Overflow.Count > 0)
                 GM_MailMsgMgr.InsertOverflowLocked(db, playerId, result.Overflow);
             return result;
 
-            void Grant(int id, long amount, HashSet<int> path)
+            void AddReward(int id, long amount, ItemGrantResult receipt)
+            {
+                result.Rewards[id] = checked(result.Rewards.GetValueOrDefault(id) + amount);
+                if (receipt != null)
+                    receipt.Rewards[id] = checked(receipt.Rewards.GetValueOrDefault(id) + amount);
+            }
+
+            void Grant(int id, long amount, HashSet<int> path, ItemGrantResult receipt)
             {
                 if (amount <= 0) throw new ItemRewardConfigurationException("Reward quantities must be positive.");
                 var item = ExcelUtils.GetConfigData<Item>(id.ToString()) as Item ??
                     throw new ItemRewardConfigurationException($"Unknown item {id}.");
                 if (id == Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId)
                 {
-                    result.Rewards[id] = checked(result.Rewards.GetValueOrDefault(id) + amount);
+                    AddReward(id, amount, receipt);
                     return;
                 }
                 if (item.ItemMAX < 0) throw new ItemRewardConfigurationException($"Invalid ItemMAX for {id}.");
                 if (item.type == 7)
                 {
-                    gemGrants.Add((item, amount));
+                    gemGrants.Add((item, amount, receipt));
                     return;
                 }
                 if (!result.Quantities.TryGetValue(id, out long current))
                 {
                     current = staminaConfigurations.TryGetValue(
                         id, out StaminaRecoveryConfiguration configuration)
-                        ? SettleConfiguredStaminaLocked(db, playerId, configuration).Quantity
-                        : SettleActivityPointQuantityLocked(db, playerId, id, settlementUtc, result);
+                        ? SettleConfiguredStaminaLocked(db, playerId, configuration, recovery: recovery).Quantity
+                        : SettleActivityPointQuantityLocked(db, playerId, id, settlementUtc, result, recovery);
                     if (current < 0) throw new ItemRewardConfigurationException("Negative stored item quantity.");
                     result.Quantities[id] = current;
                 }
                 long accepted = item.ItemMAX == 0 ? amount : Math.Min(amount, Math.Max(0L, item.ItemMAX - current));
                 if (accepted < amount)
+                {
                     result.Overflow[id] = checked(result.Overflow.GetValueOrDefault(id) + (amount - accepted));
+                    if (receipt != null)
+                        receipt.Overflow[id] = checked(receipt.Overflow.GetValueOrDefault(id) + (amount - accepted));
+                }
                 if (item.type == 4)
                 {
                     // Even a capped-out wrapper must reference valid configuration.
@@ -466,17 +509,13 @@ namespace Game.Core.GM_Item
                     for (long unit = 0; unit < accepted; unit++)
                     {
                         if (++expanded > 10000) throw new ItemRewardConfigurationException("Automatic reward expansion exceeds 10000 units per operation.");
-                        foreach (var reward in RollItem(item, true)) Grant(reward.Key, reward.Value, path);
+                        foreach (var reward in RollItem(item, true)) Grant(reward.Key, reward.Value, path, receipt);
                     }
                     path.Remove(id);
                     return; // New automatic wrappers never become owned inventory.
                 }
                 result.Quantities[id] = checked(current + accepted);
-                if (accepted > 0)
-                {
-                    result.Rewards.TryGetValue(id, out long granted);
-                    result.Rewards[id] = checked(granted + accepted);
-                }
+                if (accepted > 0) AddReward(id, accepted, receipt);
             }
         }
 
@@ -618,6 +657,7 @@ namespace Game.Core.GM_Item
                 }
                 Item item = ExcelUtils.GetConfigData<Item>(itemId.ToString()) as Item;
                 ItemUseResult result;
+                ItemChangeSnapshot change = null;
                 Dictionary<int, long> committedQuantities = null;
                 ItemGrantResult grant = null;
                 if (item == null || item.isusable != 1 || item.ISBox != "1" || item.type != 3 && item.type != 4)
@@ -632,6 +672,7 @@ namespace Game.Core.GM_Item
                     {
                         if (db.Ado.ExecuteCommand("UPDATE player_item SET quantity=quantity-1 WHERE player_id=@pid AND item_id=@id AND quantity>0",
                             new { pid = playerId, id = itemId }) != 1) throw new InvalidOperationException("Item deduction failed.");
+                        change = new ItemChangeSnapshot(itemId, quantity, quantity - 1);
                         grant = GrantRewardsLocked(
                             db, playerId, RollItem(item, item.type == 4));
                         committedQuantities = new Dictionary<int, long>(grant.Quantities);
@@ -639,6 +680,7 @@ namespace Game.Core.GM_Item
                         result = new ItemUseResult
                         {
                             Status = ItemUseStatus.Success,
+                            GemInstances = grant.GemInstances,
                             ItemId = itemId,
                             OperationId = operationId,
                             Rewards = grant.Rewards.OrderBy(pair => pair.Key)
@@ -651,7 +693,7 @@ namespace Game.Core.GM_Item
                     }
                 }
                 ItemOperationRepository.Instance.Complete(
-                    db, playerId, operationId, itemId, result);
+                    db, playerId, operationId, itemId, result, change);
                 db.Ado.CommitTran();
                 if (committedQuantities != null)
                     SyncCommittedGrant(playerId, grant, committedQuantities);

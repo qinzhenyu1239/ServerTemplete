@@ -49,6 +49,30 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
+    public async Task BulkClaimAttributesRewardsToIndividualMails() => await Run(async e =>
+    {
+        long SendBundle(string title, int count, int gemId) => e.Send(title, true, rewards: new[]
+        {
+            new MailReward { ItemId = 1, Quantity = count },
+            new MailReward { ItemId = gemId, Quantity = 1 }
+        }).MailId;
+        long first = SendBundle("first", 2, 3001);
+        long second = SendBundle("second", 7, 3002);
+        var manager = GM_MailMsgMgr.Instance;
+        Assert.Equal(MailStatus.Success, manager.Execute(e.PlayerId, MailAction.ClaimAll).Status);
+        Assert.Equal(MailStatus.NoRewards, manager.Execute(e.PlayerId, MailAction.ClaimAll).Status);
+        foreach (var (id, expected, gemId) in new[] { (first, 2, 3001), (second, 7, 3002) })
+        {
+            Assert.Equal(expected, await e.Scalar("SELECT JSON_EXTRACT(claim_snapshot_json,'$[0].Rewards.\"1\"') " +
+                $"FROM mailmessage WHERE id={id} AND JSON_LENGTH(claim_snapshot_json)=1"));
+            Assert.Equal(1, await e.Scalar("SELECT COUNT(*) FROM mailmessage m JOIN player_item i " +
+                "ON i.player_id=m.toPlayerId AND i.id=JSON_EXTRACT(m.claim_snapshot_json,'$[0].GemInstances[0].InstanceUid') " +
+                "AND i.affix_id=JSON_EXTRACT(m.claim_snapshot_json,'$[0].GemInstances[0].AffixId') " +
+                $"WHERE m.id={id} AND i.item_id={gemId}"));
+        }
+    }, gems: true);
+
+    [DatabaseFact, Trait("Category","Database")]
     public async Task OverflowMailSurvivesCleanupAndCanBeClaimedInParts() => await Run(async e =>
     {
         ((Item)e.ItemConfigs["1"]).ItemMAX = 3;
@@ -87,6 +111,9 @@ public sealed class MailMySqlTests
         await e.Sql($"UPDATE player_item SET quantity=2 WHERE player_id={e.PlayerId} AND item_id=1");
         Assert.Equal(MailStatus.Success, mailbox.Execute(e.PlayerId, MailAction.Claim, overflowId).Status);
         Assert.True(await e.Scalar($"SELECT claimTime FROM mailmessage WHERE id={overflowId}") > 0);
+        Assert.Equal(2, await e.Scalar($"SELECT JSON_LENGTH(claim_snapshot_json) FROM mailmessage WHERE id={overflowId}"));
+        Assert.Equal(1, await e.Scalar($"SELECT JSON_EXTRACT(claim_snapshot_json,'$[0].Remaining.\"1\"') FROM mailmessage WHERE id={overflowId}"));
+        Assert.Equal(1, await e.Scalar($"SELECT JSON_EXTRACT(claim_snapshot_json,'$[1].Rewards.\"1\"') FROM mailmessage WHERE id={overflowId}"));
         Assert.Equal(0, await e.Scalar("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='playerreddot'"));
     });
 
@@ -442,7 +469,7 @@ public sealed class MailMySqlTests
         Assert.Equal(1, await e.Scalar($"SELECT is_on_use FROM player_item WHERE player_id={e.PlayerId} AND item_id=2001"));
     });
 
-    private static async System.Threading.Tasks.Task Run(Func<Environment,System.Threading.Tasks.Task> test,bool legacy=false)
+    private static async System.Threading.Tasks.Task Run(Func<Environment,System.Threading.Tasks.Task> test,bool legacy=false,bool gems=false)
     {
         string name="codex_mail_"+Guid.NewGuid().ToString("N");
         var builder=new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()){Database=""};
@@ -459,7 +486,7 @@ public sealed class MailMySqlTests
         {
             await using var db=new MySqlConnection(builder.ConnectionString);await db.OpenAsync();
             var root=new DirectoryInfo(AppContext.BaseDirectory);
-            while(root!=null && !File.Exists(Path.Combine(root.FullName,"sql/zombie_game.sql")))root=root.Parent;
+            while(root!=null && !Directory.Exists(Path.Combine(root.FullName,"sql/migrations")))root=root.Parent;
             string master=await File.ReadAllTextAsync(Path.Combine(root.FullName,"sql/zombie_game.sql"));
             await Command(db,"CREATE TABLE player(id BIGINT PRIMARY KEY);"+
                 "CREATE TABLE mailmessage(id BIGINT AUTO_INCREMENT PRIMARY KEY,fromPlayerId BIGINT NOT NULL DEFAULT -1,"+
@@ -469,6 +496,7 @@ public sealed class MailMySqlTests
                 "(-1,910001,'old-unread',0,100,-1),(-1,910001,'old-read',1,100,123),(-1,910001,'old-deleted',2,100,-1)");
             string migration=await File.ReadAllTextAsync(Path.Combine(root.FullName,"sql/migrations/20261026_001_mail.sql"));
             await Command(db,migration);await Command(db,migration);
+            await Command(db, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261216_001_business_item_snapshots.sql")));
             await Command(db,Regex.Match(master,@"CREATE TABLE IF NOT EXISTS `mail_purged_source`[\s\S]*?\) ENGINE=[^;]+;").Value);
             await Command(db,Regex.Match(master,@"CREATE TABLE IF NOT EXISTS `player_item`[\s\S]*?\) ENGINE=[^;]+;").Value);
             await Command(db,"INSERT INTO player(id) VALUES(910001),(910002)");
@@ -477,6 +505,13 @@ public sealed class MailMySqlTests
             playerAdded = true;
             var session=new IdSession{playerId=910001,accountId=910001,client=channel};entity.uPlayer.s=session;
             var env=new Environment(db,entity,session);
+            if (gems)
+            {
+                var items = ExcelUtils.GetConfigDatas<Item>(nameof(Item));
+                Game.Core.GM_Gem.GM_GemMgr.Instance.Configure(items, ExcelUtils.GetConfigDatas<GemID>(nameof(GemID)));
+                foreach (var item in items.Where(row => row.type == 7))
+                    env.ItemConfigs.Add(item.id.ToString(), item);
+            }
             configs[nameof(Item)]=env.ItemConfigs;
             GM_MailMsgMgr.Instance.Configure(20);
             await test(env);

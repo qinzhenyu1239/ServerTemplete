@@ -1,9 +1,34 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Game.Core.GM_Gem;
 
 namespace Game.Core.GM_Item
 {
+    // Balances describe the cost/refund step only, before any rewards are granted.
+    internal sealed record ItemChangeSnapshot(int ItemId, long BeforeQuantity, long AfterQuantity,
+        long? InstanceUid = null, int? AffixId = null, int? EquipType = null, int? Rarity = null)
+    {
+        public long Delta => checked(AfterQuantity - BeforeQuantity);
+
+        public static string Cost(int itemId, long amount, long remaining) =>
+            amount == 0 ? null : JsonSerializer.Serialize(new[]
+            {
+                new ItemChangeSnapshot(itemId, checked(remaining + amount), remaining)
+            });
+
+        public static string Costs(IEnumerable<(int ItemId, long Amount)> costs,
+            IEnumerable<(int ItemId, long Quantity)> balances)
+        {
+            var after = balances.ToDictionary(item => item.ItemId, item => item.Quantity);
+            var changes = costs.Where(cost => cost.Amount > 0).Select(cost =>
+                new ItemChangeSnapshot(cost.ItemId, checked(after[cost.ItemId] + cost.Amount), after[cost.ItemId])).ToArray();
+            return changes.Length == 0 ? null : JsonSerializer.Serialize(changes);
+        }
+    }
+
     internal enum BaseSkinChangeStatus { Success, NotOwned, Failed }
 
     public enum ItemInventoryStatus
@@ -46,6 +71,8 @@ namespace Game.Core.GM_Item
 
     public sealed class ItemUseResult
     {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<Game.Core.GM_Gem.GemInstanceSnapshot> GemInstances { get; init; }
         public ItemUseStatus Status { get; init; }
         public string OperationId { get; init; }
         public int ItemId { get; init; }
@@ -55,6 +82,16 @@ namespace Game.Core.GM_Item
 
     public sealed class ItemGrantResult
     {
+        internal static readonly JsonSerializerOptions SnapshotOptions = new()
+        {
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        };
+        internal List<GemInstanceSnapshot> GemInstances => Gems.Count == 0 ? null : Gems;
+        internal string RewardSnapshot() => JsonSerializer.Serialize(new
+        {
+            Rewards, GemInstances, Overflow = Overflow.Count == 0 ? null : Overflow
+        }, SnapshotOptions);
+
         internal Dictionary<int, long> ActivityCycles { get; set; }
         public Dictionary<int, long> Quantities { get; } = new();
         public Dictionary<int, long> Rewards { get; } = new();

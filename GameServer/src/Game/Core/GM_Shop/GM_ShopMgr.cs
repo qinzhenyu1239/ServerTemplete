@@ -118,7 +118,7 @@ namespace Game.Core.GM_Shop
             try
             {
                 db.Ado.BeginTran(); transaction = true;
-                Player player = db.Ado.SqlQuery<Player>("SELECT * FROM player WHERE id=@id FOR UPDATE",
+                Player player = db.Ado.SqlQuery<Player>("SELECT id FROM player WHERE id=@id FOR UPDATE",
                     new SugarParameter("@id", command.PlayerId)).SingleOrDefault();
                 if (player == null) return Rollback(ShopStatus.Failed);
                 string hash = OperationRequestHasher.Compute(command.Product.ProductId, command.PurchaseCount);
@@ -169,6 +169,7 @@ namespace Game.Core.GM_Shop
 
                 var balances = new Dictionary<int, long>();
                 long totalCost = 0;
+                string costSnapshot = null;
                 if (product.PayType == 3 || product.PayType == 4)
                 {
                     totalCost = checked(product.ActualCost * command.PurchaseCount);
@@ -176,6 +177,7 @@ namespace Game.Core.GM_Shop
                         db, command.PlayerId, product.CostItemId, totalCost);
                     if (quantity < 0) return CompleteFailure(ShopStatus.CurrencyNotEnough);
                     balances[product.CostItemId] = quantity;
+                    costSnapshot = ItemChangeSnapshot.Cost(product.CostItemId, totalCost, quantity);
                 }
 
                 Dictionary<int, long> configuredRewards = product.Rewards.ToDictionary(
@@ -199,18 +201,21 @@ namespace Game.Core.GM_Shop
                 if (updated != 1) throw new InvalidOperationException("Failed to update shop purchase state.");
 
                 long purchaseId = IdGenerator.GetNextId();
-                db.Ado.ExecuteCommand(
+                int recorded = db.Ado.ExecuteCommand(
                     "INSERT INTO player_shop_purchase_record(id,player_id,operation_id,product_id,purchase_count,shop_type,pay_type," +
-                    "cost_item_id,cost_quantity,payment_order_id,reward_json,purchased_at) " +
-                    "VALUES(@id,@playerId,@operationId,@productId,@purchaseCount,@shopType,@payType,@costItemId,@cost,0,@rewards,@now)",
+                    "cost_item_id,cost_quantity,item_changes_json,payment_order_id,reward_json,gem_instances_json,purchased_at) " +
+                    "VALUES(@id,@playerId,@operationId,@productId,@purchaseCount,@shopType,@payType,@costItemId,@cost,@changes,0,@rewards,@gems,@now)",
                     new SugarParameter("@id", purchaseId), new SugarParameter("@playerId", command.PlayerId),
                     new SugarParameter("@operationId", command.OperationId), new SugarParameter("@productId", product.ProductId),
                     new SugarParameter("@purchaseCount", command.PurchaseCount),
                     new SugarParameter("@shopType", product.ShopType), new SugarParameter("@payType", product.PayType),
                     new SugarParameter("@costItemId", product.PayType is 3 or 4 ? product.CostItemId : 0),
                     new SugarParameter("@cost", totalCost),
+                    new SugarParameter("@changes", costSnapshot),
+                    new SugarParameter("@gems", grant.Gems.Count == 0 ? null : EconomicOperationPersistence.Serialize(grant.Gems)),
                     new SugarParameter("@rewards", EconomicOperationPersistence.Serialize(grant.Rewards)),
                     new SugarParameter("@now", now));
+                if (recorded != 1) throw new InvalidOperationException("Failed to record shop purchase.");
 
                 var result = new ShopPurchaseResult
                 {

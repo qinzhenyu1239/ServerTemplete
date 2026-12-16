@@ -1,4 +1,5 @@
 using Framework.Core.Idempotency;
+using Game.Core.GM_Item;
 using Game.Datas.DBEntities;
 using SqlSugar;
 using System;
@@ -33,14 +34,16 @@ namespace Game.Core.GM_Gem
         }
 
         public void Complete(SqlSugarClient db, long playerId, string operationId,
-            GemOperationResult result)
+            GemOperationResult result, ItemChangeSnapshot[] changes = null)
         {
             int affected = db.Ado.ExecuteCommand(
-                "UPDATE player_gem_operation SET result_status=@status,response_json=@response,completed_at=UTC_TIMESTAMP(6) " +
+                "UPDATE player_gem_operation SET result_status=@status,response_json=@response," +
+                "item_changes_json=@changes,completed_at=UTC_TIMESTAMP(6) " +
                 "WHERE player_id=@playerId AND operation_id=@operationId AND result_status=-1",
                 new
                 {
                     status = (int)result.Status,
+                    changes = changes == null ? null : EconomicOperationPersistence.Serialize(changes),
                     response = EconomicOperationPersistence.Serialize(result),
                     playerId,
                     operationId

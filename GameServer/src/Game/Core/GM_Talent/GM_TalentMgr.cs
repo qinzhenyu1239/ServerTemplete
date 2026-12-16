@@ -127,6 +127,7 @@ namespace Game.Core.GM_Talent
                 long balance = GM_ItemMgr.Instance.LockRewardQuantities(
                     db, command.PlayerId, new[] { pointItemId })[pointItemId];
                 long difference = checked(newCost - oldCost);
+                long previousBalance = balance;
                 if (difference > 0)
                 {
                     long remaining = GM_ItemMgr.Instance.DeductItemLocked(
@@ -178,7 +179,8 @@ namespace Game.Core.GM_Talent
                     Snapshot = Snapshot(command.SeasonId, nextRevision, balance, pointItemId, requested)
                 };
                 TalentOperationRepository.Instance.Complete(
-                    db, command.PlayerId, command.OperationId, result);
+                    db, command.PlayerId, command.OperationId, result,
+                    difference == 0 ? null : new ItemChangeSnapshot(pointItemId, previousBalance, balance));
                 db.Ado.CommitTran();
                 InvalidateItems(command.PlayerId);
                 return result;

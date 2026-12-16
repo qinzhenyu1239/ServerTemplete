@@ -205,13 +205,12 @@ namespace Game.Core.GM_MailMessage
             var ids = mails.Select(mail => mail.id).ToArray();
             var attachments = db.Queryable<Mailattachment>().Where(a => ids.Contains(a.mailId))
                 .OrderBy(a => a.sortOrder).ToList().ToLookup(a => a.mailId);
-            var additions = new Dictionary<int, long>();
             var overflowMails = new List<(Mailmessage Mail, Dictionary<int, long> Rewards)>();
-            var ordinaryMails = new List<Mailmessage>();
+            var ordinaryMails = new List<(Mailmessage Mail, Dictionary<int, long> Rewards, ItemGrantResult Receipt)>();
             foreach (var mail in mails)
             {
                 bool isOverflow = mail.sourceType == RewardOverflowSourceType;
-                var rewards = isOverflow ? new Dictionary<int, long>() : additions;
+                var rewards = new Dictionary<int, long>();
                 if (!attachments.Contains(mail.id)) { result.Status = MailStatus.InvalidReward; return; }
                 foreach (var attachment in attachments[mail.id])
                 {
@@ -220,16 +219,17 @@ namespace Game.Core.GM_MailMessage
                     rewards[attachment.itemId] = checked(rewards.GetValueOrDefault(attachment.itemId) + attachment.quantity);
                 }
                 if (isOverflow) overflowMails.Add((mail, rewards));
-                else ordinaryMails.Add(mail);
+                else ordinaryMails.Add((mail, rewards, new ItemGrantResult()));
             }
 
             bool claimed = false;
             foreach (var (mail, rewards) in overflowMails)
             {
-                ItemGrantResult grant = Grant(rewards);
+                var grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rewards, deliverOverflowByMail: false);
+                TrackBalances(grant);
                 if (grant.Overflow.Count == 0)
                 {
-                    MarkClaimed(mail);
+                    RecordClaim(mail, grant, true);
                     claimed = true;
                 }
                 else if (grant.Rewards.Count > 0 || grant.Overflow.Count != rewards.Count ||
@@ -240,18 +240,19 @@ namespace Game.Core.GM_MailMessage
                             new { id = mail.id, attachment.sortOrder }));
                     InsertAttachmentsLocked(db, mail.id, grant.Overflow.OrderBy(pair => pair.Key)
                         .Select(pair => new MailReward { ItemId = pair.Key, Quantity = pair.Value }).ToArray());
-                    if (mail.readTime == 0) MarkRead(db, mail, now, result);
-                    else result.ChangedIds.Add(mail.id);
+                    RecordClaim(mail, grant, false);
                     claimed = true;
                 }
             }
 
             if (ordinaryMails.Count > 0)
             {
-                ItemGrantResult grant = Grant(additions);
+                var grant = GM_ItemMgr.Instance.GrantBatchLocked(db, playerId,
+                    ordinaryMails.SelectMany(m => m.Rewards.Select(pair => (pair.Key, pair.Value, m.Receipt))));
+                TrackBalances(grant);
                 if (grant.Overflow.Count > 0)
                     result.AddedIds.AddRange(InsertOverflowLocked(db, playerId, grant.Overflow));
-                foreach (var mail in ordinaryMails) MarkClaimed(mail);
+                foreach (var entry in ordinaryMails) RecordClaim(entry.Mail, entry.Receipt, true);
                 claimed = true;
             }
             if (!claimed)
@@ -260,20 +261,25 @@ namespace Game.Core.GM_MailMessage
                 result.Error = "道具已达到持有上限，请腾出背包空间后再领取。";
             }
 
-            ItemGrantResult Grant(IReadOnlyDictionary<int, long> rewards)
+            void TrackBalances(ItemGrantResult grant)
             {
-                var grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rewards, deliverOverflowByMail: false);
                 foreach (var pair in grant.Quantities) result.ItemQuantities[pair.Key] = pair.Value;
                 result.GrantedBaseExperience |= grant.Rewards.ContainsKey(10004);
                 result.GrantedGems |= grant.Gems.Count > 0;
-                return grant;
             }
 
-            void MarkClaimed(Mailmessage mail)
+            void RecordClaim(Mailmessage mail, ItemGrantResult receipt, bool complete)
             {
-                RequireOne(db.Ado.ExecuteCommand("UPDATE mailmessage SET claimTime=@now,readTime=IF(readTime=0,@now,readTime) " +
+                string entry = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    ClaimedAt = now, Complete = complete, receipt.Rewards, receipt.GemInstances,
+                    Remaining = complete ? null : receipt.Overflow,
+                    Forwarded = complete && receipt.Overflow.Count > 0 ? receipt.Overflow : null
+                }, ItemGrantResult.SnapshotOptions);
+                RequireOne(db.Ado.ExecuteCommand("UPDATE mailmessage SET claimTime=@claimedAt,readTime=IF(readTime=0,@now,readTime)," +
+                    "claim_snapshot_json=JSON_ARRAY_APPEND(COALESCE(claim_snapshot_json,'[]'),'$',JSON_EXTRACT(@entry,'$')) " +
                     "WHERE id=@id AND toPlayerId=@pid AND claimTime=0 AND deleteTime=0 AND (expireTime=0 OR expireTime>@now)",
-                    new { now, id = mail.id, pid = playerId }));
+                    new { now, claimedAt = complete ? now : 0, entry, id = mail.id, pid = playerId }));
                 result.ChangedIds.Add(mail.id);
             }
         }
@@ -285,7 +291,8 @@ namespace Game.Core.GM_MailMessage
         }
         // Mailbox writes already hold the owning player row lock for the whole transaction.
         private static Mailmessage[] ReadValid(SqlSugarClient db, long playerId, long now) => MailRules.Sort(
-            db.Ado.SqlQuery<Mailmessage>("SELECT * FROM mailmessage WHERE " + ValidWhere,
+            db.Ado.SqlQuery<Mailmessage>("SELECT id,fromPlayerId,toPlayerId,msgBody,status,sendTime,userData,readTime," +
+                "mailType,title,sourceType,sourceKey,expireTime,claimTime,deleteTime,deleteReason FROM mailmessage WHERE " + ValidWhere,
                 new { pid = playerId, now }));
         private void FillSnapshot(SqlSugarClient db, long playerId, MailResult result)
         {

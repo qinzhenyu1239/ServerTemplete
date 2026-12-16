@@ -48,6 +48,12 @@ public sealed class EquipmentManagerMySqlIntegrationTests
             EquipmentDecomposeResult reserved = GM_EquipmentMgr.Instance.Decompose(
                 DecomposeCommand(playerId, equipmentItemId, "22222222222222222222222222222222", rewardItemId));
             Assert.Equal(EquipmentDecomposeStatus.NotEnough, reserved.Status);
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
+                $"SELECT COUNT(item_changes_json) FROM player_equipment_decompose_operation WHERE player_id={playerId}"));
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
+                $"SELECT COUNT(*) FROM player_equipment_decompose_operation WHERE player_id={playerId} " +
+                "AND JSON_EXTRACT(item_changes_json,'$[0].ItemId')=2001 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-1 " +
+                "AND JSON_EXTRACT(item_changes_json,'$[0].BeforeQuantity')=2 AND JSON_EXTRACT(item_changes_json,'$[0].AfterQuantity')=1"));
 
             Assert.Equal(EquipmentStatus.Success,
                 GM_EquipmentMgr.Instance.SetEquipment(playerId, 1, null).Status);

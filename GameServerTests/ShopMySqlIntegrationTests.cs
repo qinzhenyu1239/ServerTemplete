@@ -82,6 +82,9 @@ public sealed class ShopMySqlIntegrationTests
                 Command(playerId, batch, batchId, 3));
             Assert.Equal(ShopStatus.Success, batchResult.Status);
             Assert.Equal(6, batchResult.Rewards[10002]);
+            Assert.Equal(1, await Scalar(db, $"SELECT COUNT(*) FROM player_shop_purchase_record WHERE operation_id='{batchId}' " +
+                "AND JSON_EXTRACT(item_changes_json,'$[0].ItemId')=10001 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-6 " +
+                "AND JSON_EXTRACT(item_changes_json,'$[0].BeforeQuantity')=15 AND JSON_EXTRACT(item_changes_json,'$[0].AfterQuantity')=9"));
             Assert.Equal(9, await Scalar(db,
                 $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10001"));
             Assert.Equal(8, await Scalar(db,
@@ -130,6 +133,17 @@ public sealed class ShopMySqlIntegrationTests
                 Command(playerId, free, Guid.NewGuid().ToString("N"), 99));
             Assert.Equal(ShopStatus.Success, freeBatch.Status);
             Assert.Equal(198, freeBatch.Rewards[10002]);
+
+            Game.Core.GM_Gem.GM_GemMgr.Instance.Configure(
+                ExcelUtils.GetConfigDatas<Item>(nameof(Item)), ExcelUtils.GetConfigDatas<GemID>(nameof(GemID)));
+            var gems = Command(playerId, Product(8, 1, 0, 0, 0, 3001), Guid.NewGuid().ToString("N"));
+            var purchase = GM_ShopMgr.Instance.Purchase(gems);
+            Assert.Equal(ShopStatus.Success, purchase.Status);
+            Assert.Equal(purchase.PurchaseId, GM_ShopMgr.Instance.Purchase(gems).PurchaseId);
+            Assert.Equal(2, await Scalar(db, "SELECT COUNT(*) FROM player_shop_purchase_record r " +
+                "JOIN player_item i ON i.player_id=r.player_id AND JSON_CONTAINS(r.gem_instances_json," +
+                "JSON_OBJECT('InstanceUid',i.id,'ItemId',i.item_id,'AffixId',i.affix_id)) " +
+                $"WHERE r.id={purchase.PurchaseId} AND r.item_changes_json IS NULL"));
         }
         finally
         {

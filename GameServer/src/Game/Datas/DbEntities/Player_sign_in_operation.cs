@@ -70,6 +70,13 @@ namespace Game.Datas.DBEntities
            public string response_json {get;set;}
 
            /// <summary>
+           /// Desc:补签实际扣费快照（发奖前）
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public string item_changes_json {get;set;}
+
+           /// <summary>
            /// Desc:创建时间（UTC）
            /// Default:
            /// Nullable:False

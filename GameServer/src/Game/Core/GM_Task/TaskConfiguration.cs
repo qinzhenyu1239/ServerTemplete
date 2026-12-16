@@ -98,7 +98,8 @@ namespace Game.Core.GM_Task
                 int type = Number(row.Task_Type);
                 int category = activityTasks.Contains(id) ? 5 : row.Type?.Trim() == "1" ? 2 : 0;
                 if (category == 0) continue;
-                if (category is < 1 or > 5 || (category == 5) != activityTasks.Contains(id) || type is < 1 or > 23)
+                if (category is < 1 or > 5 || (category == 5) != activityTasks.Contains(id) ||
+                    type is not (>= 1 and <= 23 or 35 or 36))
                     throw new InvalidOperationException($"Invalid Mission category or type for {id}.");
                 int[] args = Split(row.task_value, ',').Select(Number).ToArray();
                 if (args.Length == 0 || args.Any(value => value < 0))

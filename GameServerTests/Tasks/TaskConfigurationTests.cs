@@ -120,6 +120,10 @@ public sealed class TaskConfigurationTests
         Assert.All(daily.Days.Keys.Concat(weekly.Days.Keys),
             id => Assert.Contains(configuration.Tasks, task => task.Id == id && task.Category == 5));
         Assert.Contains(configuration.Tasks, task => task.Id == 2001 && task.Type == 23);
+        Assert.Contains(2004, daily.Days.Keys);
+        Assert.Contains(2005, daily.Days.Keys);
+        Assert.Contains(configuration.Tasks, task => task.Id == 2004 && task.Type == 35 && task.Target == 2);
+        Assert.Contains(configuration.Tasks, task => task.Id == 2005 && task.Type == 36 && task.Target == 3);
         Assert.Equal(1, configuration.AchievementGroups[10001]);
         Assert.Contains(configuration.AchievementGroups, pair => pair.Value == 2);
     }

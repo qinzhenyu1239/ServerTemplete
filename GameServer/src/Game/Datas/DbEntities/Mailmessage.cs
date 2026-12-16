@@ -125,5 +125,12 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public byte deleteReason {get;set;}
 
+           /// <summary>
+           /// Desc:逐次领取的实际奖励、宝石实例与溢出明细
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public string claim_snapshot_json {get;set;}
+
     }
 }

@@ -56,6 +56,13 @@ namespace Game.Datas.DBEntities
            public string response_json {get;set;}
 
            /// <summary>
+           /// Desc:天赋点变动快照（负数扣除，正数返还）
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public string item_changes_json {get;set;}
+
+           /// <summary>
            /// Desc:
            /// Default:
            /// Nullable:False

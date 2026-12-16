@@ -56,6 +56,13 @@ namespace Game.Datas.DBEntities
            public string response_json {get;set;}
 
            /// <summary>
+           /// Desc:合成消耗的宝石实例及词条快照
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public string item_changes_json {get;set;}
+
+           /// <summary>
            /// Desc:
            /// Default:
            /// Nullable:False

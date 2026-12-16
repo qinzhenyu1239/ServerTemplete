@@ -104,5 +104,12 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public DateTime expires_at {get;set;}
 
+           /// <summary>
+           /// Desc:技能升级实际材料扣除快照
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public string item_changes_json {get;set;}
+
     }
 }

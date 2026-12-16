@@ -1,4 +1,5 @@
 using Framework.Core.Idempotency;
+using Game.Core.GM_Item;
 using SqlSugar;
 using System;
 using System.Linq;
@@ -45,15 +46,17 @@ namespace Game.Core.GM_Talent
             return EconomicOperationPersistence.Deserialize<TalentSaveResult>(stored.response_json);
         }
 
-        public void Complete(SqlSugarClient db, long playerId, string operationId, TalentSaveResult result)
+        public void Complete(SqlSugarClient db, long playerId, string operationId, TalentSaveResult result,
+            ItemChangeSnapshot change = null)
         {
             int affected = db.Ado.ExecuteCommand(
                 "UPDATE player_talent_operation SET result_status=@status,response_json=@response," +
-                "completed_at=UTC_TIMESTAMP(6) WHERE player_id=@playerId AND operation_id=@operationId " +
+                "item_changes_json=@changes,completed_at=UTC_TIMESTAMP(6) WHERE player_id=@playerId AND operation_id=@operationId " +
                 "AND result_status=-1",
                 new
                 {
                     status = (int)result.Status,
+                    changes = change == null ? null : EconomicOperationPersistence.Serialize(new[] { change }),
                     response = EconomicOperationPersistence.Serialize(result),
                     playerId,
                     operationId

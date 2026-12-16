@@ -77,6 +77,7 @@ public sealed class TrapTests
             string ddl = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261207_004_player_trap.sql"));
             await Execute(ddl);
             await Execute(ddl);
+            await Execute(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261216_001_business_item_snapshots.sql")));
             builder.Database = database;
             field.SetValue(DBService.Instance, new ConnectionStringSettings("connGameDataStr", builder.ConnectionString));
             GM_EntityMgr.Instance.Init();
@@ -105,6 +106,9 @@ public sealed class TrapTests
             Assert.Equal(TrapStatus.OperationConflict, manager.Change(winner with { ExpectedLevel = 2 }).Status);
             Assert.Equal(2, CurrentLevel());
             Assert.Equal(2000, await Gold());
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+                "SELECT COUNT(*) FROM player_trap_operation WHERE JSON_LENGTH(item_changes_json)=2 " +
+                "AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-1000 AND JSON_EXTRACT(item_changes_json,'$[1].Delta')=-50"));
             Assert.Equal(TrapStatus.InsufficientItems, manager.Change(Command(2)).Status);
             Assert.Equal(2000, await Gold());
 

@@ -62,6 +62,15 @@ public sealed class GemManagerMySqlIntegrationTests
             GemOperationResult replay = GM_GemMgr.Instance.Synthesize(synthesis);
             Assert.Equal(GemStatus.Success, replay.Status);
             Assert.Equal(synthesized.ResultGem.InstanceUid, replay.ResultGem.InstanceUid);
+            await using (var query = new MySqlCommand("SELECT item_changes_json FROM player_gem_operation " +
+                $"WHERE player_id={playerId} AND operation_id='{synthesisOperation}'", connection))
+            {
+                var changes = System.Text.Json.JsonSerializer.Deserialize<ItemChangeSnapshot[]>(
+                    Assert.IsType<string>(await query.ExecuteScalarAsync()));
+                Assert.Equal(ids.Take(3).Select((uid, index) =>
+                    new ItemChangeSnapshot(3001, 1, 0, uid, index + 1, 1, 1)),
+                    changes.OrderBy(change => change.InstanceUid));
+            }
             Assert.True(online.uGem.isLoaded);
 
             GemOperationResult conflict = GM_GemMgr.Instance.Synthesize(new GemSynthesisCommand
@@ -153,6 +162,12 @@ public sealed class GemManagerMySqlIntegrationTests
                 var initialItems = ExcelUtils.GetConfigDatas<BaseInventory>(nameof(BaseInventory))
                     .Where(row => ((Item)ExcelUtils.GetConfigData<Item>(row.ItemID)).type != 7)
                     .ToDictionary(row => int.Parse(row.ItemID), row => long.Parse(row.ItemCount));
+                Assert.Equal(initialItems.Count, await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
+                    $"SELECT JSON_LENGTH(initial_items_json,'$.Items') FROM player WHERE id={created.id}"));
+                Assert.Equal(await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
+                    $"SELECT COUNT(*) FROM player_item WHERE player_id={created.id} AND affix_id IS NOT NULL"),
+                    await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
+                        $"SELECT JSON_LENGTH(initial_items_json,'$.GemInstances') FROM player WHERE id={created.id}"));
                 await using var command = new MySqlCommand(
                     $"SELECT item_id,quantity FROM player_item WHERE player_id={created.id} AND affix_id IS NULL", connection);
                 await using var inventory = await command.ExecuteReaderAsync();

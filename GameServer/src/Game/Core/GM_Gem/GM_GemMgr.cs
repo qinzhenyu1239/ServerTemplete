@@ -3,6 +3,8 @@ using Framework.Core.Idempotency;
 using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
+using Game.Core.GM_Item;
+using Game.Core.GM_Task;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
@@ -215,6 +217,7 @@ namespace Game.Core.GM_Gem
 
                 List<Player_item> rows = LockGems(db, command.PlayerId, ids);
                 GemOperationResult result;
+                ItemChangeSnapshot[] changes = null;
                 if (rows.Count != 3 || rows.Any(row => row.quantity != 1 || row.affix_id == null))
                     result = Failure(GemStatus.NotOwned, command.OperationId);
                 else if (CountEquipped(db, command.PlayerId, ids) != 0)
@@ -226,9 +229,14 @@ namespace Game.Core.GM_Gem
                         materials.Select(gem => gem.EquipType).Distinct().Count() != 1)
                         result = Failure(GemStatus.RuleMismatch, command.OperationId);
                     else
+                    {
                         result = CompleteSynthesis(db, command, rows, materials);
+                        if (result.Status == GemStatus.Success)
+                            changes = materials.Select(gem => new ItemChangeSnapshot(gem.ItemId, 1, 0,
+                                gem.InstanceUid, gem.AffixId, gem.EquipType, gem.Rarity)).ToArray();
+                    }
                 }
-                GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result);
+                GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result, changes);
                 db.Ado.CommitTran();
                 if (result.Status == GemStatus.Success) InvalidateComponent(command.PlayerId);
                 return result;
@@ -316,14 +324,19 @@ namespace Game.Core.GM_Gem
                     return previous;
                 }
 
-                db.Ado.SqlQuery<Player_gem_slot>(
+                var slots = db.Ado.SqlQuery<Player_gem_slot>(
                     "SELECT * FROM player_gem_slot WHERE player_id=@playerId AND equip_type=@equipType FOR UPDATE",
                     new { playerId = command.PlayerId, equipType = command.EquipType });
                 GemOperationResult result = command.InstanceUid == 0
                     ? RemoveSlot(db, command)
                     : PutSlot(db, command);
+                bool tasksChanged = result.Status == GemStatus.Success && command.InstanceUid > 0 &&
+                    !slots.Any(slot => slot.slot_index == command.SlotIndex && slot.gem_item_id == (ulong)command.InstanceUid) &&
+                    GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, command.PlayerId, DateTime.UtcNow,
+                        new TaskProgressEvent(36, 1)).Count > 0;
                 GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result);
                 db.Ado.CommitTran();
+                if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(command.PlayerId);
                 if (result.Status == GemStatus.Success) InvalidateComponent(command.PlayerId);
                 return result;
             }

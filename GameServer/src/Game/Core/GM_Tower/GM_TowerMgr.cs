@@ -129,7 +129,7 @@ namespace Game.Core.GM_Tower
                     operationId, GM_BattleMgr.StartOperation, 0, hash);
                 if (stored != null) { db.Ado.CommitTran(); return stored; }
 
-                Player player = db.Ado.SqlQuery<Player>("SELECT * FROM player WHERE id=@playerId FOR UPDATE",
+                Player player = db.Ado.SqlQuery<Player>("SELECT id,baseLevel FROM player WHERE id=@playerId FOR UPDATE",
                     new { playerId }).SingleOrDefault();
                 TowerStartResult result;
                 if (player == null)
@@ -300,6 +300,7 @@ namespace Game.Core.GM_Tower
                         NewlyUnlockedAtlasIds = Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.Instance.UnlockLocked(
                             db, playerId, 2, battle.stage_id, battleResult, highestWave, 20, encounters, now),
                         Rewards = rewards,
+                        GemInstances = grant?.GemInstances,
                         InventoryChanges = inventory,
                         Progress = snapshot
                     };
@@ -833,6 +834,7 @@ namespace Game.Core.GM_Tower
                 HighestWave = value.HighestWave,
                 Rewards = value.Rewards,
                 InventoryChanges = value.InventoryChanges,
+                GemInstances = value.GemInstances,
                 NewlyUnlockedAtlasIds = value.NewlyUnlockedAtlasIds,
                 Progress = value.Progress
             };

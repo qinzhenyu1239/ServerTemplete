@@ -1,5 +1,6 @@
 using Framework.Core.Idempotency;
 using Framework.Core.Utils;
+using Game.Core.GM_Item;
 using Game.Datas.DBEntities;
 using SqlSugar;
 using System;
@@ -43,13 +44,15 @@ namespace Game.Core.GM_Chapter
         }
 
         public void Complete(
-            SqlSugarClient db, long playerId, string operationId, ChapterSweepResult result)
+            SqlSugarClient db, long playerId, string operationId, ChapterSweepResult result, ItemChangeSnapshot change)
         {
             int affected = db.Ado.ExecuteCommand(
-                "UPDATE player_chapter_sweep_operation SET result_status=@status,response_json=@response,completed_at=@now " +
+                "UPDATE player_chapter_sweep_operation SET result_status=@status,response_json=@response," +
+                "item_changes_json=@changes,completed_at=@now " +
                 "WHERE player_id=@playerId AND operation_id=@operationId AND result_status=-1",
                 new SugarParameter("@status", result.Status),
                 new SugarParameter("@response", EconomicOperationPersistence.Serialize(result)),
+                new SugarParameter("@changes", change == null ? null : EconomicOperationPersistence.Serialize(new[] { change })),
                 new SugarParameter("@now", DateTime.UtcNow),
                 new SugarParameter("@playerId", playerId),
                 new SugarParameter("@operationId", operationId));

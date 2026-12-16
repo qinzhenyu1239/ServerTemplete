@@ -44,6 +44,8 @@ namespace Game.Core.GM_Chapter
 
     public sealed class StageSettleResult
     {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<Game.Core.GM_Gem.GemInstanceSnapshot> GemInstances { get; init; }
         public IReadOnlyList<int> NewlyUnlockedAtlasIds { get; init; } = Array.Empty<int>();
         public int Status { get; init; }
         public string OperationId { get; init; }
@@ -61,6 +63,8 @@ namespace Game.Core.GM_Chapter
 
     public sealed class ChapterSweepResult
     {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<Game.Core.GM_Gem.GemInstanceSnapshot> GemInstances { get; init; }
         public int Status { get; init; }
         public string OperationId { get; init; }
         public int StageId { get; init; }

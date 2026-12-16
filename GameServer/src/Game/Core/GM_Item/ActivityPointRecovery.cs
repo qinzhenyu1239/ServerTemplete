@@ -54,13 +54,67 @@ namespace Game.Core.GM_Item
             return value;
         }
 
-        // Only a write transaction may create a balance or advance its cycle.
+        // A preview (e.g. red dots) stays read-only. Only an expired positive balance needs a write.
+        private void ResetExpiredPoints(long playerId, IEnumerable<int> expired, DateTime utc,
+            Action<int, long> updateReadResult = null)
+        {
+            int[] ids = expired.OrderBy(id => id).ToArray();
+            if (ids.Length == 0) return;
+            using var db = Db.DBService.Instance.GetGameInstance();
+            var quantities = new Dictionary<int, long>();
+            var cycles = new Dictionary<int, long>();
+            var recovery = new ItemRecoveryBatch();
+            db.Ado.BeginTran();
+            try
+            {
+                if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE",
+                    new { playerId }).Count != 1)
+                    throw new InvalidOperationException("Player not found.");
+                foreach (int id in ids)
+                {
+                    // Recheck under the player lock in case a concurrent grant already advanced the cycle.
+                    var settled = SettleActivityPointLocked(db, playerId, id, activityPointCycles[id], utc, recovery);
+                    quantities[id] = settled.Quantity;
+                    cycles[id] = settled.Cycle;
+                }
+                recovery.Save(db, playerId);
+                db.Ado.CommitTran();
+            }
+            catch
+            {
+                db.Ado.RollbackTran();
+                throw;
+            }
+            SyncCommittedQuantities(playerId, quantities, activityCycles: cycles);
+            if (updateReadResult != null)
+                foreach (var pair in quantities) updateReadResult(pair.Key, pair.Value);
+        }
+
+        private void ResetExpiredPoints(long playerId, GM_PlayerEntity entity, IEnumerable<int> ids, DateTime utc)
+        {
+            if (activityPointCycles.Count == 0) return;
+            ResetExpiredPoints(playerId, ids.Where(id => activityPointCycles.ContainsKey(id) &&
+                entity.uItem.quantities.GetValueOrDefault(id) > 0 && EffectiveQuantity(entity, id, utc) == 0), utc);
+        }
+
+        private void ResetExpiredPoints(long playerId, List<Player_item> rows, DateTime utc)
+        {
+            if (activityPointCycles.Count == 0) return;
+            ResetExpiredPoints(playerId, rows.Where(row => row.quantity > 0 && EffectiveQuantity(row, utc) == 0)
+                .Select(row => row.item_id), utc, (id, quantity) =>
+                {
+                    var row = rows.Single(item => item.item_id == id);
+                    row.quantity = checked((ulong)quantity);
+                    row.stamina_settled_at = utc;
+                });
+        }
+
         internal long SettleActivityPointQuantityLocked(SqlSugarClient db, long playerId, int itemId,
-            DateTime? settlementUtc = null, ItemGrantResult grant = null)
+            DateTime? settlementUtc = null, ItemGrantResult grant = null, ItemRecoveryBatch recovery = null)
         {
             if (!activityPointCycles.TryGetValue(itemId, out int cycle))
                 return LockRewardQuantities(db, playerId, new[] { itemId })[itemId];
-            var settled = SettleActivityPointLocked(db, playerId, itemId, cycle, settlementUtc);
+            var settled = SettleActivityPointLocked(db, playerId, itemId, cycle, settlementUtc, recovery);
             if (grant != null) (grant.ActivityCycles ??= new())[itemId] = settled.Cycle;
             return settled.Quantity;
         }
@@ -79,13 +133,26 @@ namespace Game.Core.GM_Item
         }
 
         private (long Quantity, long Cycle) SettleActivityPointLocked(
-            SqlSugarClient db, long playerId, int itemId, int cycle, DateTime? settlementUtc = null)
+            SqlSugarClient db, long playerId, int itemId, int cycle, DateTime? settlementUtc, ItemRecoveryBatch recovery)
         {
             var row = GetOrCreateRecoveryItemLocked(db, playerId, itemId);
             DateTime now = DateTime.SpecifyKind(settlementUtc ?? db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single(), DateTimeKind.Utc);
             long batch = TaskConfiguration.CycleStart(cycle, now);
             long quantity = EffectiveQuantity(row, now);
-            SaveRecoveryItem(db, row.id, quantity, now);
+            if (row.stamina_settled_at == null || row.stamina_settled_at < DateTimeOffset.FromUnixTimeSeconds(batch).UtcDateTime)
+                SaveRecoveryItem(db, row.id, quantity, now);
+            if (quantity != checked((long)row.quantity))
+            {
+                var records = recovery ?? new ItemRecoveryBatch();
+                records.Add(cycle switch
+                {
+                    1 => RecoveryType.DailyReset,
+                    2 => RecoveryType.WeeklyReset,
+                    3 => RecoveryType.MonthlyReset,
+                    _ => throw new InvalidOperationException("Unexpected activity cycle.")
+                }, itemId, checked((long)row.quantity), quantity);
+                if (recovery == null) records.Save(db, playerId);
+            }
             return (quantity, batch);
         }
     }

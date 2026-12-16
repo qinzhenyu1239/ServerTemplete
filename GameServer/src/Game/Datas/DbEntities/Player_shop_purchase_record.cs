@@ -97,5 +97,19 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public DateTime purchased_at {get;set;}
 
+           /// <summary>
+           /// Desc:购买扣费快照（发奖前）
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public string item_changes_json {get;set;}
+
+           /// <summary>
+           /// Desc:实际获得的宝石实例快照
+           /// Default:
+           /// Nullable:True
+           /// </summary>           
+           public string gem_instances_json {get;set;}
+
     }
 }
