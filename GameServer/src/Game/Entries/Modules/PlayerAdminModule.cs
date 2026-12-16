@@ -51,13 +51,21 @@ internal sealed class PlayerAdminModule
         r == null ? Invalid() : Query(nameof(GetPlayerAtlas), r.serverId, r.playerId, r.filter.ToString(System.Globalization.CultureInfo.InvariantCulture), r.page,
             r.timestamp, r.nonce, r.signature, () => manager.GetPlayerAtlas(r.playerId, r.filter, r.page));
 
+    public Task<string> GetPlayerResources(ReqAdminGetPlayerResources r) =>
+        r == null ? Invalid() : Query(nameof(GetPlayerResources), r.serverId, r.playerId, r.filters, r.page,
+            r.timestamp, r.nonce, r.signature, () => manager.GetPlayerResources(r.playerId, ResourceFilter.Parse(r.filters, false), r.page));
+
+    public Task<string> GetPlayerIncome(ReqAdminGetPlayerIncome r) =>
+        r == null ? Invalid() : Query(nameof(GetPlayerIncome), r.serverId, r.playerId, r.filters, r.page,
+            r.timestamp, r.nonce, r.signature, () => manager.GetPlayerIncome(r.playerId, ResourceFilter.Parse(r.filters, true), r.page));
+
     private static Task<string> Invalid() => Task.FromResult(Error("invalid"));
     private static string Error(string error) => JsonSerializer.Serialize(new { error });
 
     private static async Task<string> Query(string action, int serverId, long id, string argument, int page,
         long timestamp, string nonce, string signature, Func<object> read)
     {
-        if (id <= 0 || page is < 1 or > 1000000 || argument == null || argument.Length > 128)
+        if (id <= 0 || page is < 1 or > 1000000 || argument == null || argument.Length > (action is nameof(GetPlayerResources) or nameof(GetPlayerIncome) ? 1024 : 128))
             return Error("invalid");
         var payload = FormattableString.Invariant($"{serverId}\n{id}\n{Convert.ToBase64String(Encoding.UTF8.GetBytes(argument))}\n{page}");
         if (!HttpAdminAuth.Instance.Verify(action, payload, timestamp, nonce, signature))
@@ -72,6 +80,7 @@ internal sealed class PlayerAdminModule
             var data = await Task.Run(read);
             return data == null ? Error("notFound") : JsonSerializer.Serialize(new { serverId, data }, Json);
         }
+        catch (InvalidResourceFilterException) { return Error("invalid"); }
         catch (Exception ex)
         {
             NLog.LogManager.GetCurrentClassLogger().Error(ex, "Player query failed {Action}", action);

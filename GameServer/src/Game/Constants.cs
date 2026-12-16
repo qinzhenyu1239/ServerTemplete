@@ -57,6 +57,8 @@ namespace Game{
         eAdminGetPlayerTowerTransitionsReq = 1026,
         eAdminGetPlayerTalentsReq = 1027,
         eAdminGetPlayerAtlasReq = 1028,
+        eAdminGetPlayerResourcesReq = 1029,
+        eAdminGetPlayerIncomeReq = 1030,
 
         // 游客账号升级
         eGuestUpgradeReq = 7,

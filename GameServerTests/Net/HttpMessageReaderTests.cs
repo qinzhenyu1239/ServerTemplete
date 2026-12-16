@@ -61,6 +61,24 @@ public sealed class HttpMessageReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task ResourceRoutesRequireAuthAndRejectSwappedCommands()
+    {
+        var controller = new Game.Entries.HttpControllers.HttpPlayerAdminController();
+        var inventory = Request(Convert.ToBase64String(MessagePusher.PackMessage(
+            new ReqAdminGetPlayerResources { serverId = 5, playerId = 31, filters = "{}", page = 1 }, 0)));
+        var income = Request(Convert.ToBase64String(MessagePusher.PackMessage(
+            new ReqAdminGetPlayerIncome { serverId = 5, playerId = 31, filters = "{}", page = 1 }, 0)));
+        try
+        {
+            Assert.Contains("invalid", await controller.GetPlayerIncome(inventory));
+            Assert.Contains("invalid", await controller.GetPlayerResources(income));
+            Assert.Contains("unauthorized", await controller.GetPlayerResources(inventory));
+            Assert.Contains("unauthorized", await controller.GetPlayerIncome(income));
+        }
+        finally { inventory.Release(); income.Release(); }
+    }
+
+    [Fact]
     public async Task ManagementRoutesRejectTheOtherCommand()
     {
         var controller = new Game.Entries.HttpControllers.HttpServerAdminController();

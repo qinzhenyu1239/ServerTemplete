@@ -19,7 +19,7 @@ namespace GameServerTests.Mail;
 public sealed class MailMySqlTests
 {
     [DatabaseFact, Trait("Category","Database")]
-    public async Task SoftDeletedMailIsPurgedAfterThirtyDaysAndSourceRemainsIdempotent() => await Run(async e =>
+    public async Task SoftDeletedMailIsPurgedAfterNinetyDaysAndSourceRemainsIdempotent() => await Run(async e =>
     {
         var mailbox = GM_MailMsgMgr.Instance;
         ((Item)e.ItemConfigs["1"]).ItemMAX = 3;
@@ -28,7 +28,7 @@ public sealed class MailMySqlTests
         long overflowId = Assert.Single(claim.AddedIds);
         Assert.Equal(MailStatus.Success, mailbox.Execute(e.PlayerId, MailAction.Delete, original.MailId).Status);
         DateTime now = DateTime.UtcNow;
-        long cutoff = new DateTimeOffset(now.AddDays(-30)).ToUnixTimeSeconds();
+        long cutoff = new DateTimeOffset(now.AddDays(-90)).ToUnixTimeSeconds();
         await e.Sql($"UPDATE mailmessage SET deleteTime={cutoff + 1} WHERE id={original.MailId};" +
             $"UPDATE mailmessage SET sendTime={cutoff - 1} WHERE id={overflowId}");
         Assert.Equal(0, mailbox.PurgeDeletedMail(now));

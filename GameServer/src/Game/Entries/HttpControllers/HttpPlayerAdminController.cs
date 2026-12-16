@@ -50,6 +50,16 @@ internal sealed class HttpPlayerAdminController
         PlayerAdminModule.Instance.GetPlayerTalents(
             HttpMessageReader.Read<ReqAdminGetPlayerTalents>(request, maxBytes: 8192, postOnly: true, strictModule: true));
 
+    [HttpRequestMapping("/Internal/GetPlayerResources")]
+    public Task<string> GetPlayerResources(IFullHttpRequest request) =>
+        PlayerAdminModule.Instance.GetPlayerResources(
+            HttpMessageReader.Read<ReqAdminGetPlayerResources>(request, maxBytes: 8192, postOnly: true, strictModule: true));
+
+    [HttpRequestMapping("/Internal/GetPlayerIncome")]
+    public Task<string> GetPlayerIncome(IFullHttpRequest request) =>
+        PlayerAdminModule.Instance.GetPlayerIncome(
+            HttpMessageReader.Read<ReqAdminGetPlayerIncome>(request, maxBytes: 8192, postOnly: true, strictModule: true));
+
     [HttpRequestMapping("/Internal/GetPlayerAtlas")]
     public Task<string> GetPlayerAtlas(IFullHttpRequest request) =>
         PlayerAdminModule.Instance.GetPlayerAtlas(

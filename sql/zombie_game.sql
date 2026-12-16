@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS `mailmessage` (
   PRIMARY KEY (`id`),
   KEY `ix_mail_recipient_active` (`toPlayerId`,`deleteTime`,`expireTime`),
   KEY `ix_mail_expiry` (`deleteTime`,`expireTime`),
+  KEY `idx_retention_claimTime` (`claimTime`),
   UNIQUE KEY `uk_mail_source` (`toPlayerId`,`sourceType`,`sourceKey`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家邮件';
 
@@ -218,6 +219,7 @@ CREATE TABLE IF NOT EXISTS `player` (
   `resonance_exp` bigint NOT NULL DEFAULT 0 COMMENT '共鸣经验',
   `initial_items_json` longtext NULL COMMENT '创建角色时的普通道具及宝石实例快照',
   PRIMARY KEY (`id`),
+  KEY `idx_retention_createTime` (`createTime`),
   KEY `idx_player_account_id` (`accountId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
 
@@ -647,6 +649,7 @@ CREATE TABLE IF NOT EXISTS `player_gacha_record` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_gacha_batch_draw` (`batch_id`,`draw_index`),
+  KEY `idx_retention_created_at` (`created_at`),
   KEY `idx_gacha_player_created_id` (`player_id`,`created_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家角色抽奖记录';
 
@@ -732,6 +735,7 @@ CREATE TABLE IF NOT EXISTS `player_sign_in_record` (
   UNIQUE KEY `uk_player_sign_in_date` (`player_id`,`record_type`,`sign_date`),
   UNIQUE KEY `uk_player_sign_in_milestone` (`player_id`,`record_type`,`period_type`,`period_key`,`milestone_id`),
   KEY `idx_player_sign_in_month` (`player_id`,`record_type`,`month_key`,`sign_date`),
+  KEY `idx_retention_created_at` (`created_at`),
   KEY `idx_player_sign_in_lifetime` (`player_id`,`record_type`,`counts_toward_lifetime`,`sign_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家签到及里程碑奖励记录';
 
@@ -760,6 +764,7 @@ CREATE TABLE IF NOT EXISTS `player_sign_in_operation` (
   `created_at` datetime(6) NOT NULL COMMENT '创建时间（UTC）',
   `completed_at` datetime(6) NULL COMMENT '完成时间（UTC）',
   PRIMARY KEY (`id`),
+  KEY `idx_retention_created_at` (`created_at`),
   UNIQUE KEY `uk_player_sign_in_operation` (`player_id`,`operation_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家签到经济操作幂等记录';
 
@@ -899,6 +904,8 @@ CREATE TABLE IF NOT EXISTS `player_battle` (
   PRIMARY KEY (`battle_id`),
   KEY `idx_battle_player` (`player_id`,`battle_type`,`started_at`),
   KEY `idx_battle_expire` (`status`,`expires_at`),
+  KEY `idx_retention_settled_at` (`settled_at`),
+  KEY `idx_retention_started_at` (`started_at`),
   KEY `idx_battle_season` (`battle_type`,`season_id`,`player_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家通用战斗记录';
 
@@ -1018,10 +1025,11 @@ CREATE TABLE IF NOT EXISTS `player_shop_purchase_record` (
   `purchased_at` datetime(6) NOT NULL COMMENT '购买完成时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_shop_purchase_record_operation` (`player_id`,`operation_id`),
+  KEY `idx_retention_purchased_at` (`purchased_at`),
   KEY `idx_shop_purchase_record_player` (`player_id`,`purchased_at`),
   KEY `idx_shop_purchase_record_product` (`product_id`,`purchased_at`),
   KEY `idx_shop_purchase_record_payment` (`payment_order_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商店购买永久流水';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商店购买流水';
 
 CREATE TABLE IF NOT EXISTS `shop_payment_order` (
   `id` bigint NOT NULL COMMENT '充值订单ID',
@@ -1069,6 +1077,7 @@ CREATE TABLE IF NOT EXISTS `player_task_reward_claim` (
   `operation_id` char(32) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT '可选的领取请求幂等ID',
   `claimed_at` datetime(6) NOT NULL COMMENT '领取成功时间（UTC）',
   PRIMARY KEY (`player_id`,`task_category`,`period_id`,`cycle_start_at`,`reward_kind`,`target_id`),
+  KEY `idx_retention_claimed_at` (`claimed_at`),
   UNIQUE KEY `uk_player_task_claim_operation` (`player_id`,`operation_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色任务和活动奖励领取记录';
 
@@ -1084,6 +1093,7 @@ CREATE TABLE IF NOT EXISTS `player_activity_point_reward_claim` (
   `operation_id` char(32) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT '可选的领取请求幂等ID',
   `claimed_at` datetime(6) NOT NULL COMMENT '领取成功时间（UTC）',
   PRIMARY KEY (`player_id`,`activity_type`,`activity_period_id`,`cycle_start_at`,`reward_id`),
+  KEY `idx_retention_claimed_at` (`claimed_at`),
   UNIQUE KEY `uk_player_activity_point_reward_operation` (`player_id`,`operation_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色活动积分达标奖励领取记录';
 
@@ -1308,5 +1318,139 @@ CREATE TABLE IF NOT EXISTS `player_item_recovery_record` (
   `item_changes_json` longtext NOT NULL COMMENT '同类结算的实际道具变化快照',
   `created_at` datetime(6) NOT NULL COMMENT '实际结算时间 UTC',
   PRIMARY KEY (`id`),
+  KEY `idx_retention_created_at` (`created_at`),
   KEY `idx_recovery_player_time` (`player_id`,`created_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='道具恢复及周期重置记录';
+
+-- Time indexes for bounded resource history cleanup. No player records are removed by this migration.
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='created_at' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `player_item_recovery_record` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_created_at`, ',''),
+                'ADD INDEX `idx_retention_created_at` (`created_at`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='player_item_recovery_record' AND index_name='idx_retention_created_at'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;
+
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='created_at' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `player_sign_in_operation` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_created_at`, ',''),
+                'ADD INDEX `idx_retention_created_at` (`created_at`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='player_sign_in_operation' AND index_name='idx_retention_created_at'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;
+
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='created_at' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `player_gacha_record` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_created_at`, ',''),
+                'ADD INDEX `idx_retention_created_at` (`created_at`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='player_gacha_record' AND index_name='idx_retention_created_at'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;
+
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='purchased_at' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `player_shop_purchase_record` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_purchased_at`, ',''),
+                'ADD INDEX `idx_retention_purchased_at` (`purchased_at`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='player_shop_purchase_record' AND index_name='idx_retention_purchased_at'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;
+
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='settled_at' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `player_battle` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_settled_at`, ',''),
+                'ADD INDEX `idx_retention_settled_at` (`settled_at`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='player_battle' AND index_name='idx_retention_settled_at'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;
+
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='started_at' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `player_battle` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_started_at`, ',''),
+                'ADD INDEX `idx_retention_started_at` (`started_at`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='player_battle' AND index_name='idx_retention_started_at'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;
+
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='createTime' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `player` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_createTime`, ',''),
+                'ADD INDEX `idx_retention_createTime` (`createTime`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='player' AND index_name='idx_retention_createTime'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;
+
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='created_at' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `player_sign_in_record` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_created_at`, ',''),
+                'ADD INDEX `idx_retention_created_at` (`created_at`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='player_sign_in_record' AND index_name='idx_retention_created_at'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;
+
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='claimed_at' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `player_task_reward_claim` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_claimed_at`, ',''),
+                'ADD INDEX `idx_retention_claimed_at` (`claimed_at`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='player_task_reward_claim' AND index_name='idx_retention_claimed_at'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;
+
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='claimed_at' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `player_activity_point_reward_claim` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_claimed_at`, ',''),
+                'ADD INDEX `idx_retention_claimed_at` (`claimed_at`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='player_activity_point_reward_claim' AND index_name='idx_retention_claimed_at'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;
+
+SET @retention_ddl = (
+  SELECT CASE
+    WHEN COUNT(*)=1 AND MAX(column_name)='claimTime' AND MAX(non_unique)=1 THEN 'SELECT 1'
+    ELSE CONCAT('ALTER TABLE `mailmessage` ', IF(COUNT(*)>0,'DROP INDEX `idx_retention_claimTime`, ',''),
+                'ADD INDEX `idx_retention_claimTime` (`claimTime`), ALGORITHM=INPLACE, LOCK=NONE')
+  END FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='mailmessage' AND index_name='idx_retention_claimTime'
+);
+PREPARE retention_stmt FROM @retention_ddl;
+EXECUTE retention_stmt;
+DEALLOCATE PREPARE retention_stmt;

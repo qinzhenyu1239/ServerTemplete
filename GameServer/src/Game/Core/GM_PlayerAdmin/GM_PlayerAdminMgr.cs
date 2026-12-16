@@ -18,7 +18,7 @@ using Game.Datas.Excels;
 
 namespace Game.Core.GM_PlayerAdmin;
 
-internal sealed class GM_PlayerAdminMgr
+internal sealed partial class GM_PlayerAdminMgr
 {
     private const int Size = 20;
     private static int Offset(int page) => (page - 1) * Size;

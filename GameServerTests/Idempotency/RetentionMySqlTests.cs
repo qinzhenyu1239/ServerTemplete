@@ -14,9 +14,10 @@ public sealed class RetentionMySqlTests
         {
             "player_battle_operation", "player_chapter_sweep_operation", "player_item_use_operation",
             "player_equipment_decompose_operation", "player_gem_operation", "player_skill_upgrade_operation",
-            "player_trap_operation", "player_character_starup_operation", "player_talent_operation"
+            "player_trap_operation", "player_character_starup_operation", "player_talent_operation",
+            "player_item_recovery_record", "player_sign_in_operation", "player_gacha_record"
         };
-        string[] otherTables = { "player_gacha_operation", "player_shop_purchase_operation", "player_sign_in_operation" };
+        string[] otherTables = { "player_gacha_operation", "player_shop_purchase_operation", "shop_payment_order" };
         string name = "codex_retention_" + Guid.NewGuid().ToString("N");
         var builder = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
         await using var admin = new MySqlConnection(builder.ConnectionString);
@@ -52,8 +53,8 @@ public sealed class RetentionMySqlTests
             await migrate.ExecuteNonQueryAsync();
             Assert.Equal(9, db.Ado.SqlQuery<int>("SELECT COUNT(*) FROM information_schema.STATISTICS " +
                 "WHERE TABLE_SCHEMA=DATABASE() AND INDEX_NAME='idx_operation_created_at'").Single());
-            var now = new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc);
-            Assert.Equal(18, EconomicOperationCleanupService.PurgeStandardOperations(db, now));
+            var now = new DateTime(2026, 11, 10, 0, 0, 0, DateTimeKind.Utc).AddDays(90);
+            Assert.Equal(standardTables.Length * 2, EconomicOperationCleanupService.PurgeStandardOperations(db, now));
             Assert.Equal(0, EconomicOperationCleanupService.PurgeStandardOperations(db, now));
             foreach (string table in standardTables)
                 Assert.Equal(3, Assert.Single(db.Ado.SqlQuery<int>($"SELECT id FROM {table}")));

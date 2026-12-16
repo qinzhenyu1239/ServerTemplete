@@ -10,7 +10,7 @@ namespace Game.Core.GM_Shop
     internal sealed class ShopOperationRepository
     {
         public static readonly ShopOperationRepository Instance = new();
-        internal static readonly TimeSpan Retention = TimeSpan.FromDays(90);
+        internal static readonly TimeSpan Retention = TimeSpan.FromDays(EconomicOperationPersistence.StandardRetentionDays);
         private ShopOperationRepository() { }
 
         public ShopPurchaseResult TryBegin(SqlSugarClient db, ShopPurchaseCommand command, string hash)

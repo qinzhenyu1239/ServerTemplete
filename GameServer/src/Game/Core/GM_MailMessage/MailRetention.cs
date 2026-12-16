@@ -1,4 +1,5 @@
 using Framework.Core.Concurrency;
+using Framework.Core.Idempotency;
 using Game.Core.Db;
 using Game.Datas.DBEntities;
 using SqlSugar;
@@ -13,8 +14,41 @@ namespace Game.Core.GM_MailMessage
 {
     public sealed partial class GM_MailMsgMgr
     {
-        private const int DeletedMailRetentionDays = 30;
         private const int DeletedMailBatchSize = 100;
+
+        // A partial claim keeps claimTime=0. A completed mail may contain claims from different days.
+        // Walk a bounded primary-key range, and never overwrite a concurrently appended receipt.
+        internal int TrimClaimReceipts(SqlSugarClient db, long cutoff, ref long cursor)
+        {
+            const int pageSize = 5000;
+            long last = db.Ado.SqlQuery<long>(
+                $"SELECT COALESCE(MAX(id),0) FROM (SELECT id FROM mailmessage WHERE id>@cursor ORDER BY id LIMIT {pageSize}) page_ids",
+                new { cursor }).Single();
+            if (last == 0) { cursor = 0; return 0; }
+            var rows = db.Ado.SqlQuery<Mailmessage>(
+                "SELECT id,claim_snapshot_json FROM mailmessage WHERE id>@cursor AND id<=@last " +
+                "AND sendTime<=@cutoff AND (claimTime=0 OR claimTime>@cutoff) AND claim_snapshot_json IS NOT NULL",
+                new { cursor, last, cutoff });
+            int changes = 0;
+            foreach (var row in rows)
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(row.claim_snapshot_json);
+                    if (doc.RootElement.ValueKind != JsonValueKind.Array) continue;
+                    var recent = doc.RootElement.EnumerateArray().Where(entry =>
+                        entry.ValueKind != JsonValueKind.Object || !entry.TryGetProperty("ClaimedAt", out var value) ||
+                        value.ValueKind != JsonValueKind.Number || !value.TryGetInt64(out long time) || time > cutoff).ToArray();
+                    if (recent.Length == doc.RootElement.GetArrayLength()) continue;
+                    changes += db.Ado.ExecuteCommand(
+                        "UPDATE mailmessage SET claim_snapshot_json=@snapshot WHERE id=@id AND BINARY claim_snapshot_json=BINARY @previous",
+                        new { row.id, snapshot = recent.Length == 0 ? null : JsonSerializer.Serialize(recent), previous = row.claim_snapshot_json });
+                }
+                catch (JsonException error) { logger.Error(error, $"Invalid claim history for mail {row.id}."); }
+            }
+            cursor = last;
+            return changes;
+        }
 
         private sealed class PurgedMailSource
         {
@@ -24,7 +58,7 @@ namespace Game.Core.GM_MailMessage
 
         internal int PurgeDeletedMail(DateTime now)
         {
-            long cutoff = new DateTimeOffset(now.AddDays(-DeletedMailRetentionDays)).ToUnixTimeSeconds();
+            long cutoff = new DateTimeOffset(now.AddDays(-EconomicOperationPersistence.StandardRetentionDays)).ToUnixTimeSeconds();
             using var db = DBService.Instance.GetGameInstance();
             var candidates = db.Ado.SqlQuery<Mailmessage>(
                 "SELECT id,toPlayerId FROM mailmessage WHERE deleteTime>0 AND deleteTime<=@cutoff " +

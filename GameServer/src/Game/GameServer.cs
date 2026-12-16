@@ -112,7 +112,9 @@ namespace Game
                     "/Internal/GetPlayerTower",
                     "/Internal/GetPlayerTowerTransitions",
                     "/Internal/GetPlayerTalents",
-                    "/Internal/GetPlayerAtlas");
+                    "/Internal/GetPlayerAtlas",
+                    "/Internal/GetPlayerResources",
+                    "/Internal/GetPlayerIncome");
             SessionMgr.Instance.Init();
 
             bool gatewayMode = role == ServerRole.Gateway ||

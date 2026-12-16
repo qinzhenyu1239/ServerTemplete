@@ -31,7 +31,7 @@ namespace Framework.Core.Idempotency
 
     public static class EconomicOperationPersistence
     {
-        public const int StandardRetentionDays = 30;
+        public const int StandardRetentionDays = 90;
 
         private static readonly JsonSerializerOptions JsonOptions = new()
         {

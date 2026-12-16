@@ -10,7 +10,7 @@ namespace Game.Core.GM_Gacha
     internal sealed class GachaOperationRepository
     {
         public static readonly GachaOperationRepository Instance = new();
-        internal static readonly TimeSpan Retention = TimeSpan.FromDays(90);
+        internal static readonly TimeSpan Retention = TimeSpan.FromDays(EconomicOperationPersistence.StandardRetentionDays);
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         private GachaOperationRepository() { }
 
