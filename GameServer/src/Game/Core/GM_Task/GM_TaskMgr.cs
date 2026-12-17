@@ -267,14 +267,16 @@ namespace Game.Core.GM_Task
             var active = ActiveActivities(ReadPlayer(db, playerId), utc).ToArray();
             var scopes = ScopeTasks(active, utc).ToArray();
             var tasks = ReadTasks(db, playerId, scopes);
+            static int ActivityNode(int type) => type switch { 1 => 2013, 2 => 2011, 3 => 2012, _ => 0 };
+            var nodes = active.ToDictionary(value => (long)value.Activity.Id, value => ActivityNode(value.Activity.Type));
             foreach (var task in tasks.Where(task => task.state == Claimable))
             {
                 if (task.category == 3) enabled[2011] = true;
                 else if (task.category == 4) enabled[2012] = true;
                 else if (task.category == 2) enabled[configuration.AchievementGroups.GetValueOrDefault(task.taskId) == 2 ? 2015 : 2014] = true;
-                else if (task.category == 5) enabled[2013] = true;
+                else if (task.category == 5 && nodes.TryGetValue(task.periodId, out int node) && node != 0) enabled[node] = true;
             }
-            var mapped = active.Where(value => value.Activity.Series == 101).ToArray();
+            var mapped = active.Where(value => value.Activity.Rewards.Count > 0 && ActivityNode(value.Activity.Type) != 0).ToArray();
             if (mapped.Length == 0) return enabled;
             var claims = ReadActivityClaims(db, playerId,
                 mapped.Select(value => ((long)value.Activity.Id, value.Cycle)).Distinct().ToArray());
@@ -282,7 +284,7 @@ namespace Game.Core.GM_Task
                 .Distinct().ToDictionary(id => id, id => GM_ItemMgr.Instance.ReadEffectiveActivityPoints(db, playerId, id, utc));
             foreach (var value in mapped)
                 if (value.Activity.Rewards.Any(reward => !claims.Contains((value.Activity.Type, (long)value.Activity.Id,
-                    value.Cycle, reward.Id)) && balances[reward.ItemId] >= reward.Threshold)) enabled[2013] = true;
+                    value.Cycle, reward.Id)) && balances[reward.ItemId] >= reward.Threshold)) enabled[ActivityNode(value.Activity.Type)] = true;
             return enabled;
         }
 
@@ -410,14 +412,11 @@ namespace Game.Core.GM_Task
         {
             DateTime created = DateTimeOffset.FromUnixTimeSeconds(player.createTime).UtcDateTime;
             int day = (TaskConfiguration.BusinessDate(utc) - TaskConfiguration.BusinessDate(created)).Days + 1;
-            return configuration.Activities.Where(activity => activity.Enabled && utc >= activity.StartsAt &&
-                    utc < activity.EndsAt && utc >= created.AddHours(activity.OpenHours) && player.baseLevel >= activity.OpenLevel)
-                .GroupBy(activity => activity.Series)
-                .Select(group =>
+            return configuration.SelectActivities(utc, created, player.baseLevel)
+                .Select(activity =>
                 {
-                    var activity = group.OrderByDescending(value => value.Id).First();
                     long cycle = TaskConfiguration.CycleStart(activity.Cycle, utc);
-                    int openDay = cycle == 0 ? Math.Clamp(day, 1, 7) :
+                    int openDay = cycle == 0 ? Math.Clamp(day, 1, activity.MaxDay) :
                         (TaskConfiguration.BusinessDate(utc) -
                             TaskConfiguration.BusinessDate(DateTimeOffset.FromUnixTimeSeconds(cycle).UtcDateTime)).Days + 1;
                     return new ActiveActivity(activity, openDay, cycle);

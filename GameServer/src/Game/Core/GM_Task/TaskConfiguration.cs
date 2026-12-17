@@ -37,7 +37,7 @@ namespace Game.Core.GM_Task
 
     public readonly record struct TaskProgressEvent(int Type, long Amount, int Variant = 0, int SubjectId = 0, int Level = 0);
     internal sealed record PointRewardDefinition(int Id, int ItemId, long Threshold, IReadOnlyDictionary<int, long> Rewards);
-    internal sealed record TaskActivityDefinition(int Id, int Series, int Type, DateTime StartsAt, DateTime EndsAt,
+    internal sealed record TaskActivityDefinition(int Id, int Group, int Type, int Priority, int MaxDay, DateTime StartsAt, DateTime EndsAt,
         int Cycle, bool Enabled, int OpenHours, int OpenLevel, IReadOnlyDictionary<int, int> Days, IReadOnlyList<PointRewardDefinition> Rewards);
 
     internal sealed class TaskConfiguration
@@ -82,13 +82,30 @@ namespace Game.Core.GM_Task
                     foreach (string task in Split(pair.Length == 2 ? pair[1] : pair[0], ','))
                         days.Add(Number(task), day);
                 }
-                int series = Number(row.Activity_ID);
-                if (series / 100 <= 0) throw new InvalidOperationException($"Invalid Activity_ID {series}.");
-                return new TaskActivityDefinition(Number(row.ID), series, series is 102 or 103 ? series - 100 : series / 100,
+                if (!int.TryParse(row.Activity_Group, out int groupId) || groupId <= 0)
+                    throw new InvalidOperationException($"Activity {row.ID}: invalid Activity_Group.");
+                int cycle = string.IsNullOrWhiteSpace(row.Activity_Cycle) ? 0 : Number(row.Activity_Cycle);
+                if (row.Activity_ID?.Trim() switch { "1" => cycle is < 1 or > 3, "2" => cycle != 0, _ => true })
+                    throw new InvalidOperationException($"Activity {row.ID}: periodic tasks require Activity_Cycle 1-3, timed tasks require 0 or blank.");
+                if (!int.TryParse(row.Activity_Priority, out int priority) || priority < 1 || days.Values.Any(day => day < 1))
+                    throw new InvalidOperationException($"Activity {row.ID}: invalid Activity_Priority or task day.");
+                // Preserve the existing wire and reward-receipt codes. Only Cycle controls resets.
+                int protocolType = cycle switch
+                {
+                    0 when row.ResourcesName == "MainQuestUI" => 4,
+                    1 => 2,
+                    2 => 3,
+                    _ => 1
+                };
+                return new TaskActivityDefinition(Number(row.ID), groupId, protocolType, priority, days.Values.DefaultIfEmpty(1).Max(),
                     ActivityDate(row.Start_Time, false), ActivityDate(row.End_Time, true),
-                    string.IsNullOrWhiteSpace(row.Activity_Cycle) ? 0 : Number(row.Activity_Cycle), Number(row.Activity_Switch) == 1, Number(row.Activity_OpenSever), Number(row.Activity_OpenLevel),
+                    cycle, Number(row.Activity_Switch) == 1, Number(row.Activity_OpenSever), Number(row.Activity_OpenLevel),
                     days, Split(data.Reward_Grades, ',').Select(id => rewards[Number(id)]).ToArray());
             }).ToArray();
+
+            foreach (var group in activities.GroupBy(activity => activity.Group))
+                if (group.Select(activity => activity.Priority).Distinct().Count() != group.Count())
+                    throw new InvalidOperationException($"Activity_Group {group.Key}: duplicate Activity_Priority.");
 
             var activityTasks = activities.SelectMany(activity => activity.Days.Keys).ToHashSet();
             var tasks = new Dictionary<int, TaskDefinition>();
@@ -127,6 +144,12 @@ namespace Game.Core.GM_Task
             }
             return new TaskConfiguration { Tasks = tasks.Values.OrderBy(task => task.Id).ToArray(), Activities = activities };
         }
+
+        internal IEnumerable<TaskActivityDefinition> SelectActivities(DateTime utc, DateTime created, int level) =>
+            Activities.Where(activity => activity.Enabled && utc >= activity.StartsAt && utc < activity.EndsAt &&
+                    utc >= created.AddHours(activity.OpenHours) && level >= activity.OpenLevel)
+                .GroupBy(activity => activity.Group)
+                .Select(group => group.MaxBy(activity => activity.Priority));
 
         internal static long Period(int category, DateTime utc)
         {

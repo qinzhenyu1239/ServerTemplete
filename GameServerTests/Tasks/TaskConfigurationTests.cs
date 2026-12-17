@@ -40,6 +40,36 @@ public sealed class TaskConfigurationTests
     }
 
     [Fact]
+    public void ActivityRulesAreIndependentOfIds()
+    {
+        var rows = new[] { "7897", "8" }.Select((id, i) => new Activity
+        {
+            ID = id, Activity_ID = "2", Activity_Group = "9", Activity_Priority = (i + 1).ToString(),
+            Activity_DataID = "701", Activity_Switch = "1", Activity_OpenSever = "0", Activity_OpenLevel = "1"
+        }).ToArray();
+        TaskConfiguration Build() => TaskConfiguration.Build(rows,
+            new[] { new Activity_Data { Activity_DataID = "701", Day_Task_IDS = "14:1008", Reward_Grades = "1" } },
+            ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral"),
+            new[] { new Mission { ID = "1008", Task_Type = "15", task_value = "1", reward_item = "10026,10" } });
+        var utc = new DateTime(2026, 12, 17, 0, 0, 0, DateTimeKind.Utc);
+        var selected = Assert.Single(Build().SelectActivities(utc, utc.AddDays(-14), 1));
+        Assert.Equal(8, selected.Id);
+        Assert.Equal(1, selected.Type);
+        Assert.Equal(14, selected.MaxDay);
+        rows[1].Activity_Switch = "0";
+        Assert.Equal(7897, Assert.Single(Build().SelectActivities(utc, utc, 1)).Id);
+        rows[1].Activity_Priority = "1";
+        Assert.Throws<InvalidOperationException>(() => Build());
+        rows[1].Activity_Priority = "2";
+        rows[1].Activity_Cycle = "3";
+        Assert.Throws<InvalidOperationException>(() => Build());
+        rows[1].Activity_ID = "1";
+        Assert.Equal(3, Build().Activities.Single(row => row.Id == 8).Cycle);
+        rows[1].Activity_Cycle = "4";
+        Assert.Throws<InvalidOperationException>(() => Build());
+    }
+
+    [Fact]
     public void DailyAndWeeklyPeriodsUseBeijingMidnight()
     {
         var sunday = new DateTime(2026, 12, 6, 15, 59, 59, DateTimeKind.Utc);
@@ -117,6 +147,15 @@ public sealed class TaskConfigurationTests
         var configuration = TaskConfiguration.Load();
         var daily = Assert.Single(configuration.Activities.Where(activity => activity.Id == 3));
         var weekly = Assert.Single(configuration.Activities.Where(activity => activity.Id == 4));
+        var now = new DateTime(2026, 12, 17, 0, 0, 0, DateTimeKind.Utc);
+        var active = configuration.SelectActivities(now, now.AddDays(-2), 10).ToArray();
+        Assert.Contains(daily, active);
+        Assert.Contains(weekly, active);
+        Assert.Contains(active, a => a.Type == 1);
+        Assert.Contains(active, a => a.Type == 4);
+        Assert.Equal(2, daily.Type);
+        Assert.Equal(3, weekly.Type);
+        Assert.Equal(4, Assert.Single(configuration.Activities.Where(activity => activity.Id == 5)).Type);
         Assert.All(daily.Days.Keys.Concat(weekly.Days.Keys),
             id => Assert.Contains(configuration.Tasks, task => task.Id == id && task.Category == 5));
         Assert.Contains(configuration.Tasks, task => task.Id == 2001 && task.Type == 23);

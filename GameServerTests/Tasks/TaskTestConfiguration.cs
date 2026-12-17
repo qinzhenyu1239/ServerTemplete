@@ -16,7 +16,7 @@ internal static class TaskTestConfiguration
     internal static TaskConfiguration Daily() => TaskConfiguration.Build(
         new[] { new Activity
         {
-            ID = "3", Activity_ID = "102", Activity_DataID = "3", Activity_Cycle = "1",
+            ID = "3", Activity_ID = "1", Activity_Group = "102", Activity_Priority = "1", Activity_DataID = "3", Activity_Cycle = "1",
             Activity_Switch = "1", Activity_OpenSever = "0", Activity_OpenLevel = "1"
         }},
         new[] { new Activity_Data { Activity_DataID = "3", Day_Task_IDS = "1008", Reward_Grades = "8" }},
@@ -26,7 +26,7 @@ internal static class TaskTestConfiguration
     internal static TaskConfiguration Stamina() => TaskConfiguration.Build(
         new[] { new Activity
         {
-            ID = "3", Activity_ID = "102", Activity_DataID = "3", Activity_Cycle = "1",
+            ID = "3", Activity_ID = "1", Activity_Group = "102", Activity_Priority = "1", Activity_DataID = "3", Activity_Cycle = "1",
             Activity_Switch = "1", Activity_OpenSever = "0", Activity_OpenLevel = "1"
         }},
         new[] { new Activity_Data { Activity_DataID = "3", Day_Task_IDS = "1013", Reward_Grades = "8" }},

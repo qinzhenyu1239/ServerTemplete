@@ -20,5 +20,7 @@ namespace Game.Datas.Excels {
 		public string Start_Time;
 		public string End_Time;
 		public string Sort_Order;
+		public string Activity_Priority;
+		public string Activity_Group;
 	}
 }
