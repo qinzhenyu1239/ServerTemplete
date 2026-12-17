@@ -24,6 +24,9 @@ namespace Framework.Core.Net
             playerId > 0 && accountSessions.TryGetValue(accountId, out var session) &&
             session.playerId == playerId && session.client?.Active == true;
 
+        public IdSession[] OnlineSessions() => accountSessions.Values
+            .Where(s => s.playerId > 0 && s.client?.Active == true).ToArray();
+
         public int OnlinePlayerCount => accountSessions.Values
             .Where(s => s.playerId > 0 && s.client?.Active == true)
             .Select(s => s.playerId).Distinct().Count();

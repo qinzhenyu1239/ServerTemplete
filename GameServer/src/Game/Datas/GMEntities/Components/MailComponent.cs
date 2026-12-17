@@ -5,6 +5,8 @@ namespace Game.Datas.GMEntities
     {
         public IdSession Session;
         public long Version;
+        internal long Generation, LoadedAt;
+        internal System.Collections.Generic.IReadOnlyList<Game.Core.GM_MailMessage.MailData> Snapshot;
         public int Count;
         public int UnreadCount;
         public static void Init(GM_PlayerEntity entity) => Reset(entity);

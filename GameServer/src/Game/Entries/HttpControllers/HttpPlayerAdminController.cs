@@ -10,6 +10,11 @@ namespace Game.Entries.HttpControllers;
 [HttpController]
 internal sealed class HttpPlayerAdminController
 {
+    [HttpRequestMapping("/Internal/MailAdmin")]
+    public Task<string> MailAdmin(IFullHttpRequest request) =>
+        MailAdminModule.Instance.Handle(HttpMessageReader.Read<ReqAdminMail>(request,
+            maxBytes: 65536, postOnly: true, strictModule: true));
+
     [HttpRequestMapping("/Internal/SearchPlayer")]
     public Task<string> SearchPlayer(IFullHttpRequest request) =>
         PlayerAdminModule.Instance.SearchPlayer(

@@ -5,7 +5,14 @@ using System.Linq;
 
 namespace Game.Core.GM_MailMessage
 {
-    public enum MailAction { Summary, List, Read, Claim, ClaimAll, Delete, DeleteRead, Cleanup }
+    internal sealed class PurgedMailSource
+    {
+        public long mailId { get; set; }
+        public string payloadHash { get; set; }
+    }
+
+    public enum MailTargetType : byte { Personal = 1, Server = 2, Global = 3 }
+    public enum MailAction { Summary, List, Read, Claim, ClaimAll, Delete, DeleteRead, Headers }
     public enum MailStatus { Success, Invalid, NotFound, NotAllowed, NoRewards, InvalidReward, SourceConflict, Failed }
     public sealed class MailReward
     {
@@ -39,6 +46,7 @@ namespace Game.Core.GM_MailMessage
         public bool HasUnreadRedDot { get; set; }
         public int Capacity { get; set; }
         public long ServerTime { get; set; }
+        internal long Generation;
         public long MailboxVersion { get; set; }
         public IReadOnlyList<MailData> Items { get; set; } = Array.Empty<MailData>();
         public List<long> AddedIds { get; } = new();

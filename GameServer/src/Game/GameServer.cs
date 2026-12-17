@@ -6,6 +6,7 @@ using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Auth;
 using Game.Core.Maintenance;
+using Game.Core.GM_MailMessage;
 using Game.Core.GM_Backpack;
 using Game.Core.GM_Bonues;
 using Game.Core.GM_Trading;
@@ -104,7 +105,7 @@ namespace Game
                 "/ReqUserLogin", "/ReqUserLogout", "/ReqGuestUpgrade", "/ReqIssueGameTicket");
             if (role != ServerRole.Game)
                 HttpRouteDispatcher.Instance.RemoveRoutes("/Internal/GetServerStatus", "/Internal/SetServerStatus",
-                    "/Internal/SearchPlayer",
+                    "/Internal/MailAdmin", "/Internal/SearchPlayer",
                     "/Internal/GetPlayerBasicInfo",
                     "/Internal/GetPlayerSkills",
                     "/Internal/GetPlayerTraps",
@@ -182,7 +183,7 @@ namespace Game
             LogicServerFactory.Instance.Init();
             if (role == ServerRole.Game)
             {
-                MailCleanupService.Instance.Start();
+                GM_MailMsgMgr.Instance.Start();
                 EconomicOperationCleanupService.Instance.Start();
             }
         }
@@ -208,7 +209,7 @@ namespace Game
             if (role == ServerRole.ServerZone) return;
 
             EconomicOperationCleanupService.Instance.Stop();
-            MailCleanupService.Instance.Stop();
+            GM_MailMsgMgr.Instance.Stop();
             RedisService.Instance.Shutdown();
             if (role == ServerRole.Login) return;
             LogicWorkerPool.Instance.Stop();

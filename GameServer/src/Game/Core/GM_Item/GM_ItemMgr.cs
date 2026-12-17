@@ -1,18 +1,20 @@
-using Game.Core.Db;
-using Game.Core.EntityMgr;
-using Game.Datas.DBEntities;
-using Game.Datas.GMEntities;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Framework.Core.Utils;
-using Game.Datas.Excels;
+using Game.Core.Db;
+using Game.Core.EntityMgr;
 using Game.Core.GM_Gem;
 using Game.Core.GM_MailMessage;
+using Game.Core.GM_Task;
+using Game.Datas.DBEntities;
+using Game.Datas.Excels;
+using Game.Datas.GMEntities;
 using SqlSugar;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text.Json;
+using System;
 
 namespace Game.Core.GM_Item
 {
@@ -20,7 +22,7 @@ namespace Game.Core.GM_Item
     /// Owns shared inventory loading, item-use transactions and reward application.
     /// Other gameplay managers may apply rewards inside their own player transaction.
     /// </summary>
-    public sealed partial class GM_ItemMgr
+    public sealed class GM_ItemMgr
     {
         public static readonly GM_ItemMgr Instance = new GM_ItemMgr();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
@@ -608,6 +610,7 @@ namespace Game.Core.GM_Item
             bool grantedBaseExperience = false, bool sentOverflowMail = false,
             IReadOnlyDictionary<int, long> activityCycles = null, bool gemsChanged = false)
         {
+            if (sentOverflowMail) GM_MailMsgMgr.Instance.OverflowCommitted(playerId);
             if (gemsChanged) GM_GemMgr.Instance.InvalidateComponent(playerId);
             if (grantedBaseExperience)
                 Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.SyncCommitted(playerId);
@@ -648,7 +651,7 @@ namespace Game.Core.GM_Item
             {
                 db.Ado.BeginTran();
                 LockItemPlayer(db, playerId);
-                ItemUseResult previous = ItemOperationRepository.Instance.TryBegin(
+                ItemUseResult previous = TryBeginItemUse(
                     db, playerId, operationId, itemId);
                 if (previous != null)
                 {
@@ -692,7 +695,7 @@ namespace Game.Core.GM_Item
                         };
                     }
                 }
-                ItemOperationRepository.Instance.Complete(
+                CompleteItemUse(
                     db, playerId, operationId, itemId, result, change);
                 db.Ado.CommitTran();
                 if (committedQuantities != null)
@@ -722,5 +725,271 @@ namespace Game.Core.GM_Item
                 throw new InvalidOperationException("Player not found.");
         }
 
+        private sealed class StoredUse
+        {
+            public int item_id { get; set; }
+            public string response_json { get; set; }
+        }
+
+        private ItemUseResult TryBeginItemUse(
+            SqlSugarClient db, long playerId, string operationId, int itemId)
+        {
+            int inserted = db.Ado.ExecuteCommand(
+                "INSERT IGNORE INTO player_item_use_operation " +
+                "(player_id,operation_id,item_id,response_json,created_at) " +
+                "VALUES(@playerId,@operationId,@itemId,'',UTC_TIMESTAMP(6))",
+                new SugarParameter("@playerId", playerId),
+                new SugarParameter("@operationId", operationId),
+                new SugarParameter("@itemId", itemId));
+            if (inserted == 1) return null;
+
+            StoredUse stored = db.Ado.SqlQuery<StoredUse>(
+                    "SELECT item_id,response_json FROM player_item_use_operation " +
+                    "WHERE player_id=@playerId AND operation_id=@operationId FOR UPDATE",
+                    new SugarParameter("@playerId", playerId),
+                    new SugarParameter("@operationId", operationId))
+                .SingleOrDefault() ?? throw new InvalidOperationException(
+                    "Failed to load duplicate item use operation.");
+            if (stored.item_id != itemId)
+            {
+                logger.Warn($"idempotency_conflict operation=item_use playerId={playerId} operationId={operationId}");
+                throw new IdempotentOperationConflictException(operationId);
+            }
+            logger.Info($"idempotency_hit operation=item_use playerId={playerId} operationId={operationId}");
+            return EconomicOperationPersistence.Deserialize<ItemUseResult>(stored.response_json);
+        }
+
+        private static void CompleteItemUse(SqlSugarClient db, long playerId, string operationId, int itemId,
+            ItemUseResult result, ItemChangeSnapshot change)
+        {
+            if (result == null || result.ItemId != itemId ||
+                !string.Equals(result.OperationId, operationId, StringComparison.Ordinal))
+            {
+                throw new ArgumentException(
+                    "Item use result does not match the pending operation.", nameof(result));
+            }
+
+            int affected = db.Ado.ExecuteCommand(
+                "UPDATE player_item_use_operation SET response_json=@responseJson,item_changes_json=@changes " +
+                "WHERE player_id=@playerId AND operation_id=@operationId " +
+                "AND item_id=@itemId AND response_json=''",
+                new SugarParameter("@playerId", playerId),
+                new SugarParameter("@operationId", operationId),
+                new SugarParameter("@itemId", itemId),
+                new SugarParameter("@changes", change == null ? null : EconomicOperationPersistence.Serialize(new[] { change })),
+                new SugarParameter("@responseJson", EconomicOperationPersistence.Serialize(result)));
+            if (affected != 1) throw new InvalidOperationException("Failed to complete item use operation.");
+        }
+
+        private IReadOnlyDictionary<int, int> activityPointCycles = new Dictionary<int, int>();
+
+        public void ConfigureActivityPoints(IReadOnlyDictionary<int, int> cycles)
+        {
+            if (cycles.Any(pair => pair.Key <= 0 || pair.Value is < 1 or > 3 ||
+                staminaConfigurations.ContainsKey(pair.Key)))
+                throw new InvalidOperationException("Invalid or conflicting activity point configuration.");
+            activityPointCycles = new Dictionary<int, int>(cycles);
+        }
+
+        private Dictionary<int, long> ReadActivityPointCycles(IEnumerable<Player_item> rows)
+        {
+            var batches = new Dictionary<int, long>();
+            foreach (var row in rows)
+            {
+                if (activityPointCycles.TryGetValue(row.item_id, out int cycle))
+                {
+                    // Legacy balances with no cursor start in the current cycle.
+                    batches[row.item_id] = TaskConfiguration.CycleStart(cycle,
+                        DateTime.SpecifyKind(row.stamina_settled_at ?? DateTime.UtcNow, DateTimeKind.Utc));
+                }
+            }
+            return batches;
+        }
+
+        // An invalidated positive balance needs its committed cursor. A missing item is already zero.
+        private bool HasUntrackedActivityBalance(GM_PlayerEntity entity)
+        {
+            foreach (int id in activityPointCycles.Keys)
+                if (entity.uItem.quantities.TryGetValue(id, out long value) && value > 0 &&
+                    entity.uItem.activityPointCycles?.ContainsKey(id) != true)
+                    return true;
+            return false;
+        }
+
+        private long EffectiveQuantity(GM_PlayerEntity entity, int itemId, DateTime utc)
+        {
+            if (!entity.uItem.quantities.TryGetValue(itemId, out long value) || value == 0) return 0;
+            if (activityPointCycles.TryGetValue(itemId, out int cycle) &&
+                entity.uItem.activityPointCycles[itemId] < TaskConfiguration.CycleStart(cycle, utc))
+                return 0;
+            return value;
+        }
+
+        // A preview (e.g. red dots) stays read-only. Only an expired positive balance needs a write.
+        private void ResetExpiredPoints(long playerId, IEnumerable<int> expired, DateTime utc,
+            Action<int, long> updateReadResult = null)
+        {
+            int[] ids = expired.OrderBy(id => id).ToArray();
+            if (ids.Length == 0) return;
+            using var db = Db.DBService.Instance.GetGameInstance();
+            var quantities = new Dictionary<int, long>();
+            var cycles = new Dictionary<int, long>();
+            var recovery = new ItemRecoveryBatch();
+            db.Ado.BeginTran();
+            try
+            {
+                if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE",
+                    new { playerId }).Count != 1)
+                    throw new InvalidOperationException("Player not found.");
+                foreach (int id in ids)
+                {
+                    // Recheck under the player lock in case a concurrent grant already advanced the cycle.
+                    var settled = SettleActivityPointLocked(db, playerId, id, activityPointCycles[id], utc, recovery);
+                    quantities[id] = settled.Quantity;
+                    cycles[id] = settled.Cycle;
+                }
+                recovery.Save(db, playerId);
+                db.Ado.CommitTran();
+            }
+            catch
+            {
+                db.Ado.RollbackTran();
+                throw;
+            }
+            SyncCommittedQuantities(playerId, quantities, activityCycles: cycles);
+            if (updateReadResult != null)
+                foreach (var pair in quantities) updateReadResult(pair.Key, pair.Value);
+        }
+
+        private void ResetExpiredPoints(long playerId, GM_PlayerEntity entity, IEnumerable<int> ids, DateTime utc)
+        {
+            if (activityPointCycles.Count == 0) return;
+            ResetExpiredPoints(playerId, ids.Where(id => activityPointCycles.ContainsKey(id) &&
+                entity.uItem.quantities.GetValueOrDefault(id) > 0 && EffectiveQuantity(entity, id, utc) == 0), utc);
+        }
+
+        private void ResetExpiredPoints(long playerId, List<Player_item> rows, DateTime utc)
+        {
+            if (activityPointCycles.Count == 0) return;
+            ResetExpiredPoints(playerId, rows.Where(row => row.quantity > 0 && EffectiveQuantity(row, utc) == 0)
+                .Select(row => row.item_id), utc, (id, quantity) =>
+                {
+                    var row = rows.Single(item => item.item_id == id);
+                    row.quantity = checked((ulong)quantity);
+                    row.stamina_settled_at = utc;
+                });
+        }
+
+        internal long SettleActivityPointQuantityLocked(SqlSugarClient db, long playerId, int itemId,
+            DateTime? settlementUtc = null, ItemGrantResult grant = null, ItemRecoveryBatch recovery = null)
+        {
+            if (!activityPointCycles.TryGetValue(itemId, out int cycle))
+                return LockRewardQuantities(db, playerId, new[] { itemId })[itemId];
+            var settled = SettleActivityPointLocked(db, playerId, itemId, cycle, settlementUtc, recovery);
+            if (grant != null) (grant.ActivityCycles ??= new())[itemId] = settled.Cycle;
+            return settled.Quantity;
+        }
+
+        internal long ReadEffectiveActivityPoints(SqlSugarClient db, long playerId, int itemId, DateTime utc) =>
+            EffectiveQuantity(ReadStoredItem(db, playerId, itemId), utc);
+
+        private long EffectiveQuantity(Player_item row, DateTime utc)
+        {
+            if (row == null) return 0;
+            if (activityPointCycles.TryGetValue(row.item_id, out int cycle) && row.stamina_settled_at.HasValue &&
+                DateTime.SpecifyKind(row.stamina_settled_at.Value, DateTimeKind.Utc) <
+                    DateTimeOffset.FromUnixTimeSeconds(TaskConfiguration.CycleStart(cycle, utc)).UtcDateTime)
+                return 0;
+            return checked((long)row.quantity);
+        }
+
+        private (long Quantity, long Cycle) SettleActivityPointLocked(
+            SqlSugarClient db, long playerId, int itemId, int cycle, DateTime? settlementUtc, ItemRecoveryBatch recovery)
+        {
+            var row = GetOrCreateRecoveryItemLocked(db, playerId, itemId);
+            DateTime now = DateTime.SpecifyKind(settlementUtc ?? db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single(), DateTimeKind.Utc);
+            long batch = TaskConfiguration.CycleStart(cycle, now);
+            long quantity = EffectiveQuantity(row, now);
+            if (row.stamina_settled_at == null || row.stamina_settled_at < DateTimeOffset.FromUnixTimeSeconds(batch).UtcDateTime)
+                SaveRecoveryItem(db, row.id, quantity, now);
+            if (quantity != checked((long)row.quantity))
+            {
+                var records = recovery ?? new ItemRecoveryBatch();
+                records.Add(cycle switch
+                {
+                    1 => RecoveryType.DailyReset,
+                    2 => RecoveryType.WeeklyReset,
+                    3 => RecoveryType.MonthlyReset,
+                    _ => throw new InvalidOperationException("Unexpected activity cycle.")
+                }, itemId, checked((long)row.quantity), quantity);
+                if (recovery == null) records.Save(db, playerId);
+            }
+            return (quantity, batch);
+        }
+
+        // Scoped to one player's settlement. Always flush before the balance transaction commits.
+        internal sealed class ItemRecoveryBatch
+        {
+            private Dictionary<RecoveryType, List<ItemChangeSnapshot>> changes;
+
+            public void Add(RecoveryType type, int itemId, long before, long after)
+            {
+                if (before == after) return;
+                changes ??= new();
+                if (!changes.TryGetValue(type, out var items))
+                    changes[type] = items = new();
+                items.Add(new ItemChangeSnapshot(itemId, before, after));
+            }
+
+            public void Save(SqlSugarClient db, long playerId)
+            {
+                if (changes == null) return;
+                foreach (var pair in changes)
+                {
+                    if (db.Ado.ExecuteCommand(
+                        "INSERT INTO player_item_recovery_record (player_id,recovery_type,item_changes_json,created_at) " +
+                        "VALUES (@playerId,@type,@json,UTC_TIMESTAMP(6))",
+                        new { playerId, type = (byte)pair.Key, json = JsonSerializer.Serialize(pair.Value) }) != 1)
+                        throw new InvalidOperationException("Failed to record item recovery.");
+                }
+                changes = null;
+            }
+        }
+
+        // Caller holds the player lock. Preview reset/recovery without advancing any cursor.
+        internal IEnumerable<PlayerItemSnapshot> PreviewBalancesLocked(long playerId, DateTime now)
+        {
+            var entity = GM_EntityMgr.Instance.Get(playerId);
+            Dictionary<int, StaminaSettlementState> stamina;
+            if (entity != null)
+            {
+                EnsureLoaded(entity);
+                if (staminaConfigurations.Keys.Any(id => entity.uItem.quantities.ContainsKey(id) &&
+                    entity.uItem.staminaStates?.ContainsKey(id) != true))
+                    ReloadItemComponent(entity);
+                stamina = entity.uItem.staminaStates ?? new();
+                foreach (var id in entity.uItem.quantities.Keys)
+                    if (!staminaConfigurations.ContainsKey(id))
+                        yield return new PlayerItemSnapshot { ItemId = id, Quantity = EffectiveQuantity(entity, id, now),
+                            IsOnUse = entity.uItem.usedItemIds.Contains(id) };
+            }
+            else
+            {
+                using var db = DBService.Instance.GetGameInstance();
+                stamina = new();
+                foreach (var row in db.Queryable<Player_item>().Where(x => x.player_id == playerId && x.affix_id == null).ToList())
+                {
+                    if (staminaConfigurations.ContainsKey(row.item_id)) stamina[row.item_id] = ReadStaminaState(row);
+                    else yield return new PlayerItemSnapshot { ItemId = row.item_id, Quantity = EffectiveQuantity(row, now),
+                        IsOnUse = row.is_on_use };
+                }
+            }
+            foreach (var config in staminaConfigurations.Values)
+            {
+                var state = stamina.GetValueOrDefault(config.ItemId) ?? new StaminaSettlementState();
+                yield return new PlayerItemSnapshot { ItemId = config.ItemId,
+                    Quantity = StaminaRecoveryCalculator.SettleForSnapshot(config, state, now).Quantity };
+            }
+        }
     }
 }

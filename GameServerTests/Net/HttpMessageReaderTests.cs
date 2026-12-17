@@ -26,6 +26,20 @@ public sealed class HttpMessageReaderTests : IDisposable
         new(HttpVersion.Http11, method ?? HttpMethod.Post, "/", Unpooled.WrappedBuffer(Encoding.UTF8.GetBytes(body)));
 
     [Fact]
+    public async Task MailAdminRejectsUnsignedOperationsBeforePersistence()
+    {
+        var packet = MessagePusher.PackMessage(new ReqAdminMail { serverId = 5, payload = "{}" }, 0);
+        var request = Request(Convert.ToBase64String(packet));
+        try
+        {
+            var controller = new Game.Entries.HttpControllers.HttpPlayerAdminController();
+            var response = await controller.MailAdmin(request);
+            Assert.Contains("error", response);
+        }
+        finally { request.Release(); }
+    }
+
+    [Fact]
     public void PlayerPacketPreservesRouteTagAndLegacyMachineByte()
     {
         const long id = 9000000001;

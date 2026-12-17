@@ -16,6 +16,17 @@ namespace GameServerTests;
 public class ResourceAdminTests
 {
     [Fact]
+    public void MailAttachmentOptionsUseTheSameCatalogAsInventory()
+    {
+        var option = Assert.Single(GM_PlayerAdminMgr.GetItemOptions(), x => x.Id == 10001);
+        Assert.True(GM_PlayerAdminMgr.HasItem(option.Id));
+        Assert.Equal(GM_PlayerAdminMgr.FindItem(option.Id).name_cn, option.Name);
+        var json = JsonSerializer.SerializeToElement(option);
+        Assert.Equal(10001, json.GetProperty("Id").GetInt32());
+        Assert.Equal(option.Name, json.GetProperty("Name").GetString());
+    }
+
+    [Fact]
     public void OnlinePreviewGroupsGemsAndDoesNotMutateCachedBalances()
     {
         var previous = GM_EntityMgr.Instance;
@@ -88,7 +99,7 @@ public class ResourceAdminTests
                 "player_chapter_sweep_operation", "player_shop_purchase_record", "player_gacha_record",
                 "player_equipment_decompose_operation", "player_item_use_operation", "player_gem_operation",
                 "player_sign_in_record", "player_sign_in_operation", "player_task_reward_claim",
-                "player_activity_point_reward_claim", "mailmessage", "player_talent_operation", "player_item_recovery_record" })
+                "player_activity_point_reward_claim", "mailmessage", "mailrecord", "player_talent_operation", "player_item_recovery_record" })
             {
                 await Execute(Regex.Match(schema, "CREATE TABLE IF NOT EXISTS `" + table + "` .*?\\) ENGINE=[^;]+;",
                     RegexOptions.Singleline).Value);

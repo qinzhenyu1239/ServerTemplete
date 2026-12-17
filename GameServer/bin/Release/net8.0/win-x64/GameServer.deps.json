@@ -24,7 +24,6 @@
           "SqlSugarCore": "5.1.4.167",
           "StackExchange.Redis": "2.8.12",
           "System.Configuration.ConfigurationManager": "8.0.0",
-          "protobuf-net": "3.2.30",
           "runtimepack.Microsoft.NETCore.App.Runtime.win-x64": "8.0.34",
           "runtimepack.Microsoft.AspNetCore.App.Runtime.win-x64": "8.0.34"
         },
@@ -1338,7 +1337,7 @@
           "DotNetty.Buffers": "0.7.6",
           "DotNetty.Common": "0.7.6",
           "DotNetty.Transport": "0.7.6",
-          "System.Collections.Immutable": "7.0.0"
+          "System.Collections.Immutable": "1.5.0"
         },
         "runtime": {
           "lib/net6.0/DotNetty.Codecs.dll": {
@@ -1711,28 +1710,6 @@
           }
         }
       },
-      "protobuf-net/3.2.30": {
-        "dependencies": {
-          "protobuf-net.Core": "3.2.30"
-        },
-        "runtime": {
-          "lib/net6.0/protobuf-net.dll": {
-            "assemblyVersion": "3.0.0.0",
-            "fileVersion": "3.2.30.709"
-          }
-        }
-      },
-      "protobuf-net.Core/3.2.30": {
-        "dependencies": {
-          "System.Collections.Immutable": "7.0.0"
-        },
-        "runtime": {
-          "lib/net6.0/protobuf-net.Core.dll": {
-            "assemblyVersion": "3.0.0.0",
-            "fileVersion": "3.2.30.709"
-          }
-        }
-      },
       "runtime.any.System.Collections/4.3.0": {
         "dependencies": {
           "System.Runtime": "4.3.1"
@@ -1857,7 +1834,7 @@
           "runtime.any.System.Collections": "4.3.0"
         }
       },
-      "System.Collections.Immutable/7.0.0": {},
+      "System.Collections.Immutable/1.5.0": {},
       "System.Configuration.ConfigurationManager/8.0.0": {
         "dependencies": {
           "System.Diagnostics.EventLog": "8.0.0",
@@ -2420,20 +2397,6 @@
       "path": "pipelines.sockets.unofficial/2.2.8",
       "hashPath": "pipelines.sockets.unofficial.2.2.8.nupkg.sha512"
     },
-    "protobuf-net/3.2.30": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-C/UTlmxEJHAHpqm8xQK1UyJKaIynVCSNG4mVrbLgnZ7ccH28nN49O8iMJvKEodTgVbnimvy+3mIiAdW6mATwnw==",
-      "path": "protobuf-net/3.2.30",
-      "hashPath": "protobuf-net.3.2.30.nupkg.sha512"
-    },
-    "protobuf-net.Core/3.2.30": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-v2ZxxYrz+X212ukSx+uqkLuPu414bvmSAnTyf+PBUKR9ENJxO4P/csorA/27456MCp1JNoMssDj/f91RDiwBfQ==",
-      "path": "protobuf-net.core/3.2.30",
-      "hashPath": "protobuf-net.core.3.2.30.nupkg.sha512"
-    },
     "runtime.any.System.Collections/4.3.0": {
       "type": "package",
       "serviceable": true,
@@ -2567,12 +2530,12 @@
       "path": "system.collections/4.3.0",
       "hashPath": "system.collections.4.3.0.nupkg.sha512"
     },
-    "System.Collections.Immutable/7.0.0": {
+    "System.Collections.Immutable/1.5.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-dQPcs0U1IKnBdRDBkrCTi1FoajSTBzLcVTpjO4MBCMC7f4pDOIPzgBoX8JjG7X6uZRJ8EBxsi8+DR1JuwjnzOQ==",
-      "path": "system.collections.immutable/7.0.0",
-      "hashPath": "system.collections.immutable.7.0.0.nupkg.sha512"
+      "sha512": "sha512-EXKiDFsChZW0RjrZ4FYHu9aW6+P4MCgEDCklsVseRfhoO0F+dXeMSsMRAlVXIo06kGJ/zv+2w1a2uc2+kxxSaQ==",
+      "path": "system.collections.immutable/1.5.0",
+      "hashPath": "system.collections.immutable.1.5.0.nupkg.sha512"
     },
     "System.Configuration.ConfigurationManager/8.0.0": {
       "type": "package",

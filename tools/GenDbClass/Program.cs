@@ -7,6 +7,12 @@ namespace GenDbClass
     {
         static void Main(string[] args)
         {
+            if (args.Length == 1 && args[0] == "--mail-from-sql")
+            {
+                MailSchema.Generate();
+                return;
+            }
+
             // step1: 创建连接
             var db = new SqlSugarClient(new ConnectionConfig()
             {

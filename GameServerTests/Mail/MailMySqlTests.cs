@@ -1,3 +1,4 @@
+using Game.Core.GM_MailAdmin;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using DotNetty.Transport.Channels.Embedded;
@@ -7,7 +8,6 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_MailMessage;
-using Game.Core.Maintenance;
 using Game.Datas.GMEntities;
 using Game.Datas.Excels;
 using Game.Datas.Messages;
@@ -18,6 +18,37 @@ using MySqlConnector;
 namespace GameServerTests.Mail;
 public sealed class MailMySqlTests
 {
+    [DatabaseFact, Trait("Category","Database")]
+    public async Task SharedMailIsLazyAndEachRecipientClaimsIndependently() => await Run(async e =>
+    {
+        var mgr = GM_MailMsgMgr.Instance;
+        var draft = new MailDraft("send", 3, 0, "活动", "福利", 0, 7, true,
+            Guid.NewGuid().ToString("N"), new[] { new MailPrize(1, 5) }, Actor: "test");
+        GM_MailAdminMgr.Instance.Send(draft);
+        GM_MailAdminMgr.Instance.Send(draft);
+        Assert.Equal(1, await e.Scalar("SELECT COUNT(*) FROM mailmessage WHERE targetType=3"));
+        long id = await e.Scalar("SELECT id FROM mailmessage WHERE targetType=3");
+        Assert.Equal(1, mgr.Execute(e.PlayerId, MailAction.Summary).Count);
+        Assert.Equal(0, await e.Scalar("SELECT COUNT(*) FROM mailrecord"));
+        Assert.Equal(MailStatus.Success, mgr.Execute(e.PlayerId, MailAction.Claim, id).Status);
+        Assert.Equal(MailStatus.Success, mgr.Execute(e.PlayerId, MailAction.Claim, id).Status);
+        Assert.Equal(1, await e.Scalar("SELECT COUNT(*) FROM mailrecord WHERE claimTime>0"));
+        Assert.Equal(0, await e.Scalar($"SELECT claimTime FROM mailmessage WHERE id={id}"));
+        Assert.Equal(1, mgr.Execute(e.PlayerId+1, MailAction.Summary).UnreadCount);
+        GM_MailAdminMgr.Instance.Revoke(draft with { Action="revoke", MailId=id });
+        Assert.Equal(MailStatus.NotFound, mgr.Execute(e.PlayerId+1, MailAction.Claim,id).Status);
+    });
+
+    [DatabaseFact, Trait("Category","Database")]
+    public async Task CapacityPreservesUnclaimedRewards() => await Run(async e =>
+    {
+        GM_MailMsgMgr.Instance.Configure(1);
+        var reward = e.Send("reward",true);
+        e.Send("new");
+        Assert.Equal(0, await e.Scalar($"SELECT deleteTime FROM mailmessage WHERE id={reward.MailId}"));
+        Assert.Equal(MailStatus.Success, GM_MailMsgMgr.Instance.Execute(e.PlayerId,MailAction.Claim,reward.MailId).Status);
+    });
+
     [DatabaseFact, Trait("Category","Database")]
     public async Task SoftDeletedMailIsPurgedAfterNinetyDaysAndSourceRemainsIdempotent() => await Run(async e =>
     {
@@ -172,9 +203,16 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async System.Threading.Tasks.Task MailChangesReturnStateThroughResponsesWithoutPushing() => await Run(async e=>
+    public async System.Threading.Tasks.Task NewMailPushesOnceAndPlayerActionsUseResponses() => await Run(async e=>
     {
         var channel = Assert.IsType<EmbeddedChannel>(e.Session.client);
+        void ExpectPush()
+        {
+            channel.RunPendingTasks();
+            var packet = Assert.IsAssignableFrom<DotNetty.Buffers.IByteBuffer>(channel.ReadOutbound<object>());
+            try { Assert.Equal((short)Game.Cmd.eMailChangedRes, packet.GetShortLE(2)); }
+            finally { packet.Release(); }
+        }
         void NoPush()
         {
             channel.RunPendingTasks();
@@ -184,7 +222,7 @@ public sealed class MailMySqlTests
         var initial = MailModule.Instance.HandlerGetMailSummary(e.Session, new ReqMailSummary(), e.PlayerId);
         var sent = e.Send("manual-refresh-reward", true);
         Assert.Equal(MailStatus.Success, sent.Status);
-        NoPush();
+        ExpectPush();
 
         var summary = MailModule.Instance.HandlerGetMailSummary(e.Session, new ReqMailSummary(), e.PlayerId);
         Assert.Equal(1, summary.count);
@@ -215,9 +253,9 @@ public sealed class MailMySqlTests
         NoPush();
 
         var expired = e.Send("manual-refresh-expired", true);
+        ExpectPush();
         await e.Sql($"UPDATE mailmessage SET expireTime=UNIX_TIMESTAMP()-1 WHERE id={expired.MailId}");
-        GM_MailMsgMgr.Instance.ExpireDue();
-        Assert.Equal(2, await e.Scalar($"SELECT deleteReason FROM mailmessage WHERE id={expired.MailId}"));
+        Assert.Equal(0, await e.Scalar($"SELECT deleteTime FROM mailmessage WHERE id={expired.MailId}"));
         Assert.Equal(0, MailModule.Instance.HandlerGetMailSummary(e.Session, new ReqMailSummary(), e.PlayerId).count);
         NoPush();
     });
@@ -262,23 +300,23 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async System.Threading.Tasks.Task ExpiryWorkerCleansExpiredMailWithoutManualScan() => await Run(async e=>
+    public async Task ExpiredMailNeedsNoSoftDeleteAndRetainsItsSource() => await Run(async e =>
     {
-        var expired = e.Send("worker-expired", true);
-        var valid = e.Send("worker-valid");
-        await e.Sql($"UPDATE mailmessage SET expireTime=UNIX_TIMESTAMP()-1 WHERE id={expired.MailId}");
-        MailCleanupService.Instance.Start();
-        try
-        {
-            var deadline = System.Diagnostics.Stopwatch.StartNew();
-            while (await e.Scalar($"SELECT deleteTime FROM mailmessage WHERE id={expired.MailId}") == 0 &&
-                deadline.Elapsed < TimeSpan.FromSeconds(10))
-                await System.Threading.Tasks.Task.Delay(100);
-        }
-        finally { MailCleanupService.Instance.Stop(); }
-        Assert.Equal(2, await e.Scalar($"SELECT deleteReason FROM mailmessage WHERE id={expired.MailId}"));
-        Assert.Equal(0, await e.Scalar($"SELECT deleteTime FROM mailmessage WHERE id={valid.MailId}"));
-        Assert.Equal(0, await e.Scalar($"SELECT claimTime FROM mailmessage WHERE id={expired.MailId}"));
+        var mailbox = GM_MailMsgMgr.Instance;
+        var expired = e.Send("expired", true, "expiry-retry");
+        var permanent = e.Send("permanent");
+        var now = DateTime.UtcNow;
+        long cutoff = new DateTimeOffset(now.AddDays(-90)).ToUnixTimeSeconds();
+        await e.Sql($"UPDATE mailmessage SET expireTime=0 WHERE id={permanent.MailId};" +
+            $"UPDATE mailmessage SET sendTime={cutoff-3599},expireTime={cutoff+1} WHERE id={expired.MailId}");
+        Assert.Equal(permanent.MailId, Assert.Single(mailbox.Execute(e.PlayerId, MailAction.List).Items).Mail.id);
+        Assert.Equal(MailStatus.NotFound, mailbox.Execute(e.PlayerId, MailAction.Claim, expired.MailId).Status);
+        Assert.Equal(0, await e.Scalar($"SELECT deleteTime FROM mailmessage WHERE id={expired.MailId}"));
+        Assert.Equal(0, mailbox.PurgeDeletedMail(now));
+        Assert.Equal(1, mailbox.PurgeDeletedMail(now.AddSeconds(1)));
+        Assert.Equal(0, await e.Scalar($"SELECT COUNT(*) FROM mailattachment WHERE mailId={expired.MailId}"));
+        Assert.Equal(expired.MailId, e.Send("expired", true, "expiry-retry").MailId);
+        Assert.Equal(1, await e.Scalar($"SELECT COUNT(*) FROM mailmessage WHERE id={permanent.MailId}"));
     });
 
     [DatabaseFact, Trait("Category","Database")]
@@ -417,10 +455,10 @@ public sealed class MailMySqlTests
     });
 
     [DatabaseFact, Trait("Category","Database")]
-    public async System.Threading.Tasks.Task ExpiryAndCapacityCleanUnreadUnclaimedMailAndReadsStayIdempotent() => await Run(async e=>
+    public async System.Threading.Tasks.Task ExpiryAndCapacityCleanOrdinaryMailAndReadsStayIdempotent() => await Run(async e=>
     {
         GM_MailMsgMgr.Instance.Configure(2);
-        var a=e.Send("old",true);var b=e.Send("new");var c=e.Send("newest");
+        var a=e.Send("old");var b=e.Send("new");var c=e.Send("newest");
         Assert.Equal(3,await e.Scalar($"SELECT deleteReason FROM mailmessage WHERE id={a.MailId}"));
         var list=GM_MailMsgMgr.Instance.Execute(e.PlayerId,MailAction.List);
         Assert.Equal(new[]{c.MailId,b.MailId},list.Items.Select(d=>d.Mail.id));
@@ -430,8 +468,7 @@ public sealed class MailMySqlTests
         Assert.Equal(read,await e.Scalar($"SELECT readTime FROM mailmessage WHERE id={b.MailId}"));
         await e.Sql($"UPDATE mailmessage SET expireTime=UNIX_TIMESTAMP()-1 WHERE id={c.MailId}");
         Assert.Equal(0,GM_MailMsgMgr.Instance.Execute(e.PlayerId,MailAction.Summary).UnreadCount);
-        GM_MailMsgMgr.Instance.ExpireDue();
-        Assert.Equal(2,await e.Scalar($"SELECT deleteReason FROM mailmessage WHERE id={c.MailId}"));
+        Assert.Equal(0,await e.Scalar($"SELECT deleteTime FROM mailmessage WHERE id={c.MailId}"));
         Assert.Equal(MailStatus.NotFound,GM_MailMsgMgr.Instance.Execute(e.PlayerId,MailAction.Claim,a.MailId).Status);
         var legacy=MailModule.Instance.HandlerReqPullingMailMsg(e.Session,new ReqPullingMailMsg(),e.PlayerId);
         Assert.Equal(1,legacy.status);Assert.Equal(b.MailId,Assert.Single(legacy.mailMessages).msgId);
@@ -488,7 +525,7 @@ public sealed class MailMySqlTests
             var root=new DirectoryInfo(AppContext.BaseDirectory);
             while(root!=null && !Directory.Exists(Path.Combine(root.FullName,"sql/migrations")))root=root.Parent;
             string master=await File.ReadAllTextAsync(Path.Combine(root.FullName,"sql/zombie_game.sql"));
-            await Command(db,"CREATE TABLE player(id BIGINT PRIMARY KEY);"+
+            await Command(db,"CREATE TABLE player(id BIGINT PRIMARY KEY, createTime BIGINT NOT NULL DEFAULT 0);"+
                 "CREATE TABLE mailmessage(id BIGINT AUTO_INCREMENT PRIMARY KEY,fromPlayerId BIGINT NOT NULL DEFAULT -1,"+
                 "toPlayerId BIGINT NOT NULL,msgBody VARCHAR(256) NOT NULL,status INT NOT NULL DEFAULT 0,"+
                 "sendTime INT NOT NULL DEFAULT 0,userData BIGINT NOT NULL DEFAULT 0,readTime INT NOT NULL DEFAULT 0);");
@@ -497,6 +534,9 @@ public sealed class MailMySqlTests
             string migration=await File.ReadAllTextAsync(Path.Combine(root.FullName,"sql/migrations/20261026_001_mail.sql"));
             await Command(db,migration);await Command(db,migration);
             await Command(db, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261216_001_business_item_snapshots.sql")));
+            string unified = await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/migrations/20261216_004_unified_mail.sql"));
+            await Command(db, unified);
+            await Command(db, unified);
             await Command(db,Regex.Match(master,@"CREATE TABLE IF NOT EXISTS `mail_purged_source`[\s\S]*?\) ENGINE=[^;]+;").Value);
             await Command(db,Regex.Match(master,@"CREATE TABLE IF NOT EXISTS `player_item`[\s\S]*?\) ENGINE=[^;]+;").Value);
             await Command(db,"INSERT INTO player(id) VALUES(910001),(910002)");
@@ -518,7 +558,6 @@ public sealed class MailMySqlTests
         }
         finally
         {
-            MailCleanupService.Instance.Stop();
             if (playerAdded) GM_EntityMgr.Instance.RemovePlayer(910001);
             field.SetValue(DBService.Instance,old);channel.FinishAndReleaseAll();
             if(hadItems)configs[nameof(Item)]=previousItems;else configs.Remove(nameof(Item));
@@ -538,7 +577,7 @@ public sealed class MailMySqlTests
             new MailSendCommand{PlayerId=PlayerId,Title=title,Body="body-"+title,LifetimeSeconds=3600,
                 MailType=reward?1:0,SourceType=1,SourceKey=source,
                 Rewards=rewards ?? (reward?new[]{new MailReward{ItemId=1,Quantity=5}}:Array.Empty<MailReward>())});
-        public System.Threading.Tasks.Task Sql(string sql)=>Command(Db,sql);
+        public async Task Sql(string sql) { await Command(Db,sql); MailComponent.Reset(Entity); }
         public async Task<long> Scalar(string sql){using var c=new MySqlCommand(sql,Db);return Convert.ToInt64(await c.ExecuteScalarAsync());}
     }
     private static async System.Threading.Tasks.Task Command(MySqlConnection db,string sql){using var c=new MySqlCommand(sql,db);await c.ExecuteNonQueryAsync();}

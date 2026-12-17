@@ -59,6 +59,7 @@ namespace Game{
         eAdminGetPlayerAtlasReq = 1028,
         eAdminGetPlayerResourcesReq = 1029,
         eAdminGetPlayerIncomeReq = 1030,
+        eAdminMailReq = 1031,
 
         // 游客账号升级
         eGuestUpgradeReq = 7,
@@ -297,6 +298,7 @@ namespace Game{
         eSaveGuideProgressRes = 193,
         eMarkMonsterAtlasViewedReq = 194,
         eMarkMonsterAtlasViewedRes = 195,
+        eMailChangedRes = 196,
         
     }
 

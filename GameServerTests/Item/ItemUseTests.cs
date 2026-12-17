@@ -7,7 +7,6 @@ using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
 using Game.Core.GM_MailMessage;
-using Game.Core.Maintenance;
 using Game.Datas.Excels;
 using Game.Datas.Messages;
 using Game.Entries.Modules;
@@ -224,6 +223,9 @@ public sealed class ItemUseTests
             await Command(db, await File.ReadAllTextAsync(Path.Combine(root.FullName,
                 "sql/migrations/20261215_002_item_consumption_snapshots.sql")));
             await Command(db, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261216_001_business_item_snapshots.sql")));
+            string unified = await File.ReadAllTextAsync(Path.Combine(root.FullName, "sql/migrations/20261216_004_unified_mail.sql"));
+            await Command(db, unified);
+            await Command(db, unified);
             GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
             var entity = GachaMySqlTestEnvironment.AddOnlinePlayer(910001, new Dictionary<int, long>());
             entity.uPlayer.playerInfo = new Game.Datas.DBEntities.Player { id = 910001 };
@@ -233,7 +235,7 @@ public sealed class ItemUseTests
         }
         finally
         {
-            MailCleanupService.Instance.Stop(); GM_EntityMgr.Instance.RemovePlayer(910001); field.SetValue(DBService.Instance, previous);
+            GM_EntityMgr.Instance.RemovePlayer(910001); field.SetValue(DBService.Instance, previous);
             if (hadItems) cache[nameof(Item)] = oldItems; else cache.Remove(nameof(Item));
             GM_ItemMgr.Instance.ConfigureUse(oldConfig); channel.FinishAndReleaseAll(); await Command(admin, $"DROP DATABASE `{database}`");
         }

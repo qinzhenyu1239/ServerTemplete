@@ -7,6 +7,11 @@ using Game.Core.GM_Gem;
 
 namespace Game.Core.GM_Item
 {
+    internal enum RecoveryType : byte
+    {
+        Natural = 1, DailyRefill = 2, DailyReset = 3, WeeklyReset = 4, MonthlyReset = 5
+    }
+
     // Balances describe the cost/refund step only, before any rewards are granted.
     internal sealed record ItemChangeSnapshot(int ItemId, long BeforeQuantity, long AfterQuantity,
         long? InstanceUid = null, int? AffixId = null, int? EquipType = null, int? Rarity = null)

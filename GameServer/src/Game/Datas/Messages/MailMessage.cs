@@ -23,6 +23,11 @@ namespace Game.Datas.Messages
         [WireField(8)] public long claimTime;
         [WireField(9)] public List<MailAttachmentMessage> attachments = new List<MailAttachmentMessage>();
     }
+    // Server push only. Request ID is zero. Fetch the current summary or visible list.
+    [WireMessage]
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eMailChangedRes)]
+    public sealed class ResMailChanged : Message { }
+
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eMailSummaryReq)]
     public sealed class ReqMailSummary : Message {    }

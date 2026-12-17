@@ -2,6 +2,7 @@ using Framework.Core.Idempotency;
 using Framework.Core.task;
 using Game.Core.Db;
 using Game.Core.GM_Gacha;
+using Game.Core.GM_MailAdmin;
 using Game.Core.GM_MailMessage;
 using Game.Core.GM_Shop;
 using SqlSugar;
@@ -69,6 +70,7 @@ namespace Game.Core.Maintenance
             PurgeResourceHistory(db, now);
             snapshots.Purge(db, now);
             GM_MailMsgMgr.Instance.PurgeDeletedMail(now);
+            GM_MailAdminMgr.Instance.PurgeAdminMail(db, now);
         }
 
         internal static int PurgeResourceHistory(SqlSugarClient db, DateTime now)
@@ -94,6 +96,7 @@ namespace Game.Core.Maintenance
                 DateTime cutoff = now.AddDays(-EconomicOperationPersistence.StandardRetentionDays);
                 long seconds = new DateTimeOffset(cutoff).ToUnixTimeSeconds();
                 int changed = Clear("player", "createTime", seconds, "initial_items_json", "NULL", "AND createTime>0");
+                changed += Clear("mailrecord", "claimTime", seconds, "claim_snapshot_json", "NULL", "AND claimTime>0");
                 changed += Clear("mailmessage", "claimTime", seconds, "claim_snapshot_json", "NULL", "AND claimTime>0");
                 try { changed += GM_MailMsgMgr.Instance.TrimClaimReceipts(db, seconds, ref mailCursor); }
                 catch (Exception ex) { Logger.Error(ex, "Failed to trim partial mail receipts."); }

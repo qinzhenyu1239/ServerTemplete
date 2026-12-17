@@ -111,7 +111,7 @@ namespace Game.Entries.Modules
 
             int offset = request.offset;
             int size = request.pageSize;
-            MailResult result = GM_MailMsgMgr.Instance.Execute(playerId, MailAction.List, 0);
+            MailResult result = GM_MailMsgMgr.Instance.Execute(playerId, MailAction.Headers, 0);
             return new ResMailList {status=Code(result),errorMessage=result.Error ?? result.Status.ToString(),mailboxVersion=result.MailboxVersion,
                 serverTime=result.ServerTime,count=result.Count,unreadCount=result.UnreadCount,capacity=result.Capacity,mailId=result.MailId,
                 items=result.Items.Skip(offset).Take(size).Select(d=>Entry(d,false)).ToList(),hasMore=result.Items.Count>offset+size,nextOffset=offset+size,
