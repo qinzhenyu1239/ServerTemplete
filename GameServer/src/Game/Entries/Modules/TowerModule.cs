@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
 using Framework.Core.RateLimiting;
@@ -22,18 +23,22 @@ namespace Game.Entries.Modules
 
         private TowerModule() { }
 
-        public void Init()
+        public void Init() => GM_TowerMgr.Instance.Configure(Build());
+
+        internal void BuildConfiguration() => GM_ConfigMgr.Instance.Writable.Tower = Build();
+
+        private static TowerConfiguration Build()
         {
             TowerConfiguration configuration = TowerConfiguration.Build(
-                ExcelUtils.GetConfigDatas<TowerSeason>(nameof(TowerSeason)),
-                ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),
-                ExcelUtils.GetConfigDatas<Stagedrop>(nameof(Stagedrop)),
+                GM_ConfigMgr.Instance.GetAll<TowerSeason>(),
+                GM_ConfigMgr.Instance.GetAll<ChapterOverall>(),
+                GM_ConfigMgr.Instance.GetAll<Stagedrop>(),
                 GM_ItemMgr.Instance.HasConfiguredDrop,
                 GM_ItemMgr.Instance.GetConfiguredDropItemIds,
-                ExcelUtils.GetConfigDatas<RankReward>(nameof(RankReward)),
-                itemId => ExcelUtils.GetConfigData<Item>(itemId.ToString()) != null,
-                ExcelUtils.GetConfigDatas<Item>(nameof(Item)));
-            GM_TowerMgr.Instance.Configure(configuration);
+                GM_ConfigMgr.Instance.GetAll<RankReward>(),
+                itemId => GM_ConfigMgr.Instance.Get<Item>(itemId.ToString()) != null,
+                GM_ConfigMgr.Instance.GetAll<Item>());
+            return configuration;
         }
 
         public ResGetTowerProgress HandlerGetProgress(

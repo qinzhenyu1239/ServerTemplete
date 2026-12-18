@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Net;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
@@ -20,18 +21,19 @@ namespace Game.Entries.Modules
     {
         public static readonly GachaModule Instance = new GachaModule();
         private readonly BusinessRequestRateLimiter playerDrawLimiter = new();
-        private IReadOnlyDictionary<int, GachaPoolDefinition> pools;
+        private IReadOnlyDictionary<int, GachaPoolDefinition> pools
+        { get => GM_ConfigMgr.Instance.Current.GachaPools; set => GM_ConfigMgr.Instance.Writable.GachaPools = value; }
 
         private GachaModule() { }
 
         public void Init()
         {
-            List<GachaPoolRewardConfig> poolConfigs =
-                ExcelUtils.GetConfigDatas<GachaPoolRewardConfig>(nameof(GachaPoolRewardConfig));
-            List<GachaPoolConfig> rewardConfigs =
-                ExcelUtils.GetConfigDatas<GachaPoolConfig>(nameof(GachaPoolConfig));
+            var poolConfigs =
+                GM_ConfigMgr.Instance.GetAll<GachaPoolRewardConfig>();
+            var rewardConfigs =
+                GM_ConfigMgr.Instance.GetAll<GachaPoolConfig>();
             List<KeyValuePair<int, int>> characterPieceValues =
-                ExcelUtils.GetConfigDatas<Character>(nameof(Character))
+                GM_ConfigMgr.Instance.GetAll<Character>()
                     .Select(ParseCharacterPiece)
                     .ToList();
             if (characterPieceValues.Select(pair => pair.Key).Distinct().Count() != characterPieceValues.Count)
@@ -39,7 +41,7 @@ namespace Game.Entries.Modules
             Dictionary<int, int> characterPieces = characterPieceValues.ToDictionary(
                 pair => pair.Key, pair => pair.Value);
             var itemIds = new HashSet<int>(
-                ExcelUtils.GetConfigDatas<Item>(nameof(Item)).Select(item => item.id));
+                GM_ConfigMgr.Instance.GetAll<Item>().Select(item => item.id));
 
             pools = BuildPools(poolConfigs, rewardConfigs, characterPieces, itemIds);
         }

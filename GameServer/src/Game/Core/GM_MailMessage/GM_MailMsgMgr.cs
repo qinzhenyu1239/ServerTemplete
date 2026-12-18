@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
@@ -67,7 +68,7 @@ namespace Game.Core.GM_MailMessage
             if (Capacity <= 0) return new MailResult { Status = MailStatus.Failed };
             if (!MailRules.ValidSend(command) || command.SourceType is RewardOverflowSourceType or AdminSource)
                 return new MailResult { Status = MailStatus.Invalid };
-            if (command.Rewards.Any(r => ExcelUtils.GetConfigData<Item>(r.ItemId.ToString()) == null))
+            if (command.Rewards.Any(r => GM_ConfigMgr.Instance.Get<Item>(r.ItemId.ToString()) == null))
                 return new MailResult { Status = MailStatus.InvalidReward };
             using var lease = PlayerOperationLock.Acquire(command.PlayerId);
             lock (lease.SyncRoot)
@@ -223,7 +224,7 @@ namespace Game.Core.GM_MailMessage
                 if (!attachments.Contains(mail.id)) { result.Status = MailStatus.InvalidReward; return; }
                 foreach (var attachment in attachments[mail.id])
                 {
-                    if (attachment.quantity <= 0 || ExcelUtils.GetConfigData<Item>(attachment.itemId.ToString()) == null)
+                    if (attachment.quantity <= 0 || GM_ConfigMgr.Instance.Get<Item>(attachment.itemId.ToString()) == null)
                     { result.Status = MailStatus.InvalidReward; return; }
                     rewards[attachment.itemId] = checked(rewards.GetValueOrDefault(attachment.itemId) + attachment.quantity);
                 }

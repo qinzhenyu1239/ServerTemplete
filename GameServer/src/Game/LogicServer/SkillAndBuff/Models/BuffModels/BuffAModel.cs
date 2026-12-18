@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using System.Collections;
@@ -13,7 +14,7 @@ namespace Game.LogicServer {
         [BuffProcesser("BuffTime", -1)]
         public static void DefaultBuffTime(BuffNode node)
         {
-            BuffAConfig config = (BuffAConfig) ExcelUtils.GetConfigData<BuffAConfig>(node.buffId.ToString());
+            BuffAConfig config = (BuffAConfig) GM_ConfigMgr.Instance.Get<BuffAConfig>(node.buffId.ToString());
             if (config == null)
             {
                 return;
@@ -26,7 +27,7 @@ namespace Game.LogicServer {
         [BuffProcesser("Defense", -1)]
         public static void DefaultCalcPropDefense(int buffId, FightCalcResult ret)
         {
-            BuffAConfig config = (BuffAConfig)ExcelUtils.GetConfigData<BuffAConfig>(buffId.ToString());
+            BuffAConfig config = (BuffAConfig)GM_ConfigMgr.Instance.Get<BuffAConfig>(buffId.ToString());
             if (config == null)
             {
                 return;
@@ -38,7 +39,7 @@ namespace Game.LogicServer {
         [BuffProcesser("Attack", -1)]
         public static void DefaultCalcPropAttack(int buffId, FightCalcResult ret)
         {
-            BuffAConfig config = (BuffAConfig) ExcelUtils.GetConfigData<BuffAConfig>(buffId.ToString());
+            BuffAConfig config = (BuffAConfig) GM_ConfigMgr.Instance.Get<BuffAConfig>(buffId.ToString());
             if (config == null)
             {
                 return;

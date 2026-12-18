@@ -22,7 +22,7 @@ public sealed class ShopConfigurationTests
         const long playerId = 936901;
         const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
         var connection = typeof(DBService).GetField("connGameDataStr", privateInstance)!;
-        var configuration = typeof(GM_TowerMgr).GetField("configuration", privateInstance)!;
+        var configuration = typeof(GM_TowerMgr).GetProperty("configuration", privateInstance)!;
         object previousConnection = connection.GetValue(DBService.Instance);
         object previousTower = configuration.GetValue(GM_TowerMgr.Instance);
         DateTime now = DateTime.UtcNow;

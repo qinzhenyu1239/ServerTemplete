@@ -34,10 +34,10 @@ public sealed class ChapterBattleMySqlIntegrationTests
         FieldInfo connectionField = typeof(DBService).GetField(
             "connGameDataStr", BindingFlags.Instance | BindingFlags.NonPublic);
         object previousConnection = connectionField.GetValue(DBService.Instance);
-        FieldInfo itemField = typeof(GM_ItemMgr).GetField(
+        PropertyInfo itemField = typeof(GM_ItemMgr).GetProperty(
             "useConfiguration", BindingFlags.Instance | BindingFlags.NonPublic);
         var previousItems = (ItemUseConfiguration)itemField.GetValue(GM_ItemMgr.Instance);
-        FieldInfo chapterField = typeof(GM_ChapterMgr).GetField(
+        PropertyInfo chapterField = typeof(GM_ChapterMgr).GetProperty(
             "configuration", BindingFlags.Instance | BindingFlags.NonPublic);
         var previousChapter = (ChapterConfiguration)chapterField.GetValue(GM_ChapterMgr.Instance);
 

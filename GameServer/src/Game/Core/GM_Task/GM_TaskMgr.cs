@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Game.Core.Db;
@@ -23,7 +24,8 @@ namespace Game.Core.GM_Task
         private const short ReportOperation = 3;
         private const int Locked = 1, InProgress = 2, Claimable = 3, Claimed = 4;
         private static readonly JsonSerializerOptions SnapshotOptions = new() { IncludeFields = true };
-        private TaskConfiguration configuration;
+        private TaskConfiguration configuration
+        { get => GM_ConfigMgr.Instance.Current.Tasks; set => GM_ConfigMgr.Instance.Writable.Tasks = value; }
 
         internal void Init() => configuration = TaskConfiguration.Load();
 

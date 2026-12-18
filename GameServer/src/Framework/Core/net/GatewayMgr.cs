@@ -173,7 +173,7 @@ namespace Framework.Core.Net
 
         IEventLoopGroup gatewayGroup = null;
         Bootstrap bootStrap = null;
-        private List<GatewayConfig> configs = null;
+        private IReadOnlyList<GatewayConfig> configs;
 
         
 
@@ -185,7 +185,7 @@ namespace Framework.Core.Net
         private Dictionary<long, IdSession> accountIdMap = null;
         private Dictionary<long, IdSession> playerIdMap = null;
 
-        public void Init() {
+        public void Init(IReadOnlyList<GatewayConfig> gatewayConfigs) {
             this.autoId = 0;
             this.httpPlayerServerUrl = $"{ConfigurationManager.AppSettings["HttpAuthAndPlayerWebsite"]}GetPlayerId";
 
@@ -194,7 +194,7 @@ namespace Framework.Core.Net
             this.playerIdMap = new Dictionary<long, IdSession>();
 
             this.machineSet = new Dictionary<int, IdSession>();
-            this.configs = ExcelUtils.GetConfigDatas<GatewayConfig>(null);
+            this.configs = gatewayConfigs;
             // 加载机器配置表, 连接到其他的GameServer
             for (int i = 0; i < this.configs.Count; i++) {
                 GatewayConfig config = this.configs[i];

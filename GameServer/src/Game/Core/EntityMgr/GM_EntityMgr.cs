@@ -1,5 +1,4 @@
 using Framework.Core.Net;
-using Game.Core.Configs;
 using Game.Core.GM_MailMessage;
 using Game.Datas.GMEntities;
 using Game.LogicServer;

@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Framework.Core.Utils;
@@ -158,7 +159,7 @@ namespace Game.Core.GM_Shop
                 {
                     foreach (var reward in product.Rewards)
                     {
-                        if (Framework.Core.Utils.ExcelUtils.GetConfigData<Game.Datas.Excels.Item>(reward.ItemId.ToString())
+                        if (GM_ConfigMgr.Instance.Get<Game.Datas.Excels.Item>(reward.ItemId.ToString())
                             is not Game.Datas.Excels.Item { type: 5 }) continue;
                         if (GM_ItemMgr.Instance.ReadStoredItem(db, command.PlayerId, reward.ItemId)?.quantity > 0)
                             return CompleteFailure(ShopStatus.LimitReached);

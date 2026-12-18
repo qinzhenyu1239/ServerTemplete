@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Framework.Core.Utils;
@@ -26,9 +27,10 @@ namespace Game.Core.GM_Item
     {
         public static readonly GM_ItemMgr Instance = new GM_ItemMgr();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private ItemUseConfiguration useConfiguration;
-        private IReadOnlyDictionary<int, StaminaRecoveryConfiguration> staminaConfigurations =
-            new Dictionary<int, StaminaRecoveryConfiguration>();
+        private ItemUseConfiguration useConfiguration
+        { get => GM_ConfigMgr.Instance.Current.ItemUse; set => GM_ConfigMgr.Instance.Writable.ItemUse = value; }
+        private IReadOnlyDictionary<int, StaminaRecoveryConfiguration> staminaConfigurations
+        { get => GM_ConfigMgr.Instance.Current.Stamina; set => GM_ConfigMgr.Instance.Writable.Stamina = value; }
 
         private GM_ItemMgr() { }
 
@@ -474,7 +476,7 @@ namespace Game.Core.GM_Item
             void Grant(int id, long amount, HashSet<int> path, ItemGrantResult receipt)
             {
                 if (amount <= 0) throw new ItemRewardConfigurationException("Reward quantities must be positive.");
-                var item = ExcelUtils.GetConfigData<Item>(id.ToString()) as Item ??
+                var item = GM_ConfigMgr.Instance.Get<Item>(id.ToString()) as Item ??
                     throw new ItemRewardConfigurationException($"Unknown item {id}.");
                 if (id == Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId)
                 {
@@ -658,7 +660,7 @@ namespace Game.Core.GM_Item
                     db.Ado.CommitTran();
                     return previous;
                 }
-                Item item = ExcelUtils.GetConfigData<Item>(itemId.ToString()) as Item;
+                Item item = GM_ConfigMgr.Instance.Get<Item>(itemId.ToString()) as Item;
                 ItemUseResult result;
                 ItemChangeSnapshot change = null;
                 Dictionary<int, long> committedQuantities = null;
@@ -781,7 +783,8 @@ namespace Game.Core.GM_Item
             if (affected != 1) throw new InvalidOperationException("Failed to complete item use operation.");
         }
 
-        private IReadOnlyDictionary<int, int> activityPointCycles = new Dictionary<int, int>();
+        private IReadOnlyDictionary<int, int> activityPointCycles
+        { get => GM_ConfigMgr.Instance.Current.ActivityPointCycles; set => GM_ConfigMgr.Instance.Writable.ActivityPointCycles = value; }
 
         public void ConfigureActivityPoints(IReadOnlyDictionary<int, int> cycles)
         {

@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Framework.Core.Utils;
@@ -21,7 +22,8 @@ namespace Game.Core.GM_Chapter
         private const int MinimumSettlementSeconds = 5;
         private const int SweepTicketItemId = 10093;
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private ChapterConfiguration configuration;
+        private ChapterConfiguration configuration
+        { get => GM_ConfigMgr.Instance.Current.Chapters; set => GM_ConfigMgr.Instance.Writable.Chapters = value; }
 
         private GM_ChapterMgr() { }
         public void Configure(ChapterConfiguration value) =>

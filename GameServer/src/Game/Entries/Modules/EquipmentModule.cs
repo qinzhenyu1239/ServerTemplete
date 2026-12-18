@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Net;
 using Framework.Core.RateLimiting;
 using Framework.Core.Utils;
@@ -18,14 +19,14 @@ namespace Game.Entries.Modules
         public static readonly EquipmentModule Instance = new EquipmentModule();
         private readonly BusinessRequestRateLimiter setLimiter = new();
         private readonly BusinessRequestRateLimiter decomposeLimiter = new();
-        private IReadOnlyDictionary<int, EquipmentDecomposeDefinition> decomposeDefinitions =
-            new Dictionary<int, EquipmentDecomposeDefinition>();
+        private IReadOnlyDictionary<int, EquipmentDecomposeDefinition> decomposeDefinitions
+        { get => GM_ConfigMgr.Instance.Current.Decomposition; set => GM_ConfigMgr.Instance.Writable.Decomposition = value; }
         private EquipmentModule() { }
 
         public void Init()
         {
             decomposeDefinitions = BuildDecomposeDefinitions(
-                ExcelUtils.GetConfigDatas<Item>(nameof(Item)));
+                GM_ConfigMgr.Instance.GetAll<Item>());
         }
 
         public ResGetEquipmentSlots HandlerGet(
@@ -59,7 +60,7 @@ namespace Game.Entries.Modules
             EquipmentDefinition definition = null;
             if (request.itemId > 0)
             {
-                Item item = ExcelUtils.GetConfigData<Item>(request.itemId.ToString()) as Item;
+                Item item = GM_ConfigMgr.Instance.Get<Item>(request.itemId.ToString()) as Item;
                 if (item == null || item.type != 6 || item.EquipTypeNum != request.slotType)
                     return SetError(Respones.EquipmentTypeMismatch,
                         "The item is not equipment for the requested slot type.");

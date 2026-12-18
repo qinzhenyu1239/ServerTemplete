@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Backpack;
@@ -18,7 +19,7 @@ namespace Game.Core.GM_Trading
         [RuleProcesser("CanExchange", -1)]
         static int DefaultCanExchange(GM_PlayerEntity player, int productId)
         {
-            ExchangeTrading config = (ExchangeTrading)ExcelUtils.GetConfigData<ExchangeTrading>(productId.ToString());
+            ExchangeTrading config = (ExchangeTrading)GM_ConfigMgr.Instance.Get<ExchangeTrading>(productId.ToString());
             if (config == null) {
                 return (int)Respones.InvalidParams;
             }

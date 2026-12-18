@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Framework.Core.Utils;
@@ -20,12 +21,12 @@ namespace Game.Core.GM_Gem
     {
         public static readonly GM_GemMgr Instance = new();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private IReadOnlyDictionary<int, GemAffixDefinition> affixes =
-            new Dictionary<int, GemAffixDefinition>();
-        private IReadOnlyDictionary<(int EquipType, int Rarity), GemAffixDefinition[]> affixPools =
-            new Dictionary<(int, int), GemAffixDefinition[]>();
-        private IReadOnlyDictionary<(int EquipType, int Rarity), Item> gemItems =
-            new Dictionary<(int, int), Item>();
+        private IReadOnlyDictionary<int, GemAffixDefinition> affixes
+        { get => GM_ConfigMgr.Instance.Current.Affixes; set => GM_ConfigMgr.Instance.Writable.Affixes = value; }
+        private IReadOnlyDictionary<(int EquipType, int Rarity), GemAffixDefinition[]> affixPools
+        { get => GM_ConfigMgr.Instance.Current.AffixPools; set => GM_ConfigMgr.Instance.Writable.AffixPools = value; }
+        private IReadOnlyDictionary<(int EquipType, int Rarity), Item> gemItems
+        { get => GM_ConfigMgr.Instance.Current.GemItems; set => GM_ConfigMgr.Instance.Writable.GemItems = value; }
 
         private GM_GemMgr() { }
 

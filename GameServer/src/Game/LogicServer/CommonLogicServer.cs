@@ -1,4 +1,5 @@
-﻿
+﻿using Game.Core.GM_Config;
+
 
 using Framework.Core.Net;
 using Framework.Core.Serializer;
@@ -30,7 +31,7 @@ namespace Game
             {
                 int zid = zones[i];  // zid ===> ZoneConfig配置;
 
-                ZoneConfig zConfig = (ZoneConfig)ExcelUtils.GetConfigData<ZoneConfig>(zid.ToString());
+                ZoneConfig zConfig = (ZoneConfig)GM_ConfigMgr.Instance.Get<ZoneConfig>(zid.ToString());
                 this.zoneSet.Add(zid, zConfig);
             }
         }

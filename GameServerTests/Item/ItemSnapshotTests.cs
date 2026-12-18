@@ -59,31 +59,18 @@ public sealed class ItemSnapshotTests
     }
 
     [Fact]
-    public void ZombieItemCsvLoadsAllFieldsThroughExistingExcelUtils()
+    public void ZombieItemCsvLoadsAllFieldsThroughConfigManager()
     {
-        var root = FindRoot();
-        string oldDirectory = System.Environment.CurrentDirectory;
-        var cache = (Dictionary<string, Dictionary<string, object>>)typeof(ExcelUtils)
-            .GetField("dataDic", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
-        bool existed = cache.Remove(nameof(Item), out var previous);
-        try
-        {
-            System.Environment.CurrentDirectory = Path.Combine(root, "GameServer");
-            var items = ExcelUtils.GetConfigDatas<Item>(nameof(Item));
-            Assert.Equal(202, items.Count);
-            Assert.Equal("金币", items.Single(x => x.id == 10001).name_cn);
-            Item sweepTicket = items.Single(x => x.id == 10093);
-            Assert.Equal("扫荡券", sweepTicket.name_cn);
-            Assert.Equal(9999, sweepTicket.ItemMAX);
-            Assert.False(string.IsNullOrEmpty(items.Single(x => x.id == 2001).RateValue));
-            Assert.Equal("2", items.Single(x => x.id == 11001).SkinID);
-        }
-        finally
-        {
-            System.Environment.CurrentDirectory = oldDirectory;
-            cache.Remove(nameof(Item));
-            if (existed) cache[nameof(Item)] = previous!;
-        }
+        var csv = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Configs", "Csvs", "Item.csv"));
+        var snapshot = new Game.Core.GM_Config.ConfigSnapshot(1, _ => csv);
+        var items = snapshot.GetAll<Item>();
+        Assert.Equal(new CsvReaderByString(csv).RowCount - 3, items.Count);
+        Assert.Equal("金币", items.Single(x => x.id == 10001).name_cn);
+        Item sweepTicket = items.Single(x => x.id == 10093);
+        Assert.Equal("扫荡券", sweepTicket.name_cn);
+        Assert.Equal(9999, sweepTicket.ItemMAX);
+        Assert.False(string.IsNullOrEmpty(items.Single(x => x.id == 2001).RateValue));
+        Assert.Equal("2", items.Single(x => x.id == 11001).SkinID);
     }
 
     [DatabaseFact, Trait("Category", "Database")]

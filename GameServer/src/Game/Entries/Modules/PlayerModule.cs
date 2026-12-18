@@ -281,7 +281,6 @@ namespace Game.Entries.Modules
 
 
             // ����, ÿ�ε�¼������ҽ���180�����
-            // Game.Datas.Excels.BonuesRuleA configItem = (Game.Datas.Excels.BonuesRuleA)ExcelUtils.GetConfigData<Game.Datas.Excels.BonuesRuleA>("100002");
             // GM_BonuesMgr.Instance.GenBonuesToPlayer(s.playerId, configItem.ID, configItem.value);
             // end
 
@@ -340,7 +339,6 @@ namespace Game.Entries.Modules
 
 
             // ����, ÿ�ε�¼������ҽ���180�����
-            // Game.Datas.Excels.BonuesRuleA configItem = (Game.Datas.Excels.BonuesRuleA)ExcelUtils.GetConfigData<Game.Datas.Excels.BonuesRuleA>("100002");
             // GM_BonuesMgr.Instance.GenBonuesToPlayer(s.playerId, configItem.ID, configItem.value);
             // end
 

@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
@@ -21,7 +22,7 @@ namespace Game.LogicServer {
         [SkillProcesser("Init", -1)] // default;
         public static void DefaultInitProcesser(GM_PlayerEntity sender, int skillId, object udata)
         {
-            SkillAConfig config = (SkillAConfig)ExcelUtils.GetConfigData<SkillAConfig>(skillId.ToString());
+            SkillAConfig config = (SkillAConfig)GM_ConfigMgr.Instance.Get<SkillAConfig>(skillId.ToString());
             if (!config.SkillEffectName.Equals("default"))
             {
                 // GM_EffectMgr.Instance.PlayerSkillEffectAt(config.SkillEffectName, sender.transform.parent, sender.transform.position);
@@ -38,7 +39,7 @@ namespace Game.LogicServer {
         public static void DefaultCalcProcesser(GM_PlayerEntity e, int skillId, object udata)
         {
             // logger.Info($"DefaultCalcProcesser Skill ID: {skillId}");
-            SkillAConfig config = (SkillAConfig)ExcelUtils.GetConfigData<SkillAConfig>(skillId.ToString());
+            SkillAConfig config = (SkillAConfig)GM_ConfigMgr.Instance.Get<SkillAConfig>(skillId.ToString());
             FightCalcResult calcResult = new FightCalcResult();
             calcResult.attackR = config.AttackR;
             SkillWrapper.CalcBuffsWithProp(e, "AttackR", calcResult); // sender 如果带N个buff,每个buff都有attackR,那么就可以都累加;
@@ -88,7 +89,7 @@ namespace Game.LogicServer {
         {
             ParseTimeLineRet ret = new ParseTimeLineRet();
 
-            SkillAConfig config = (SkillAConfig)ExcelUtils.GetConfigData<SkillAConfig>(skillId.ToString());
+            SkillAConfig config = (SkillAConfig)GM_ConfigMgr.Instance.Get<SkillAConfig>(skillId.ToString());
             if (config == null)
             {
                 return null;

@@ -1,4 +1,4 @@
-using Game.Core.Configs;
+using Game.Core.GM_Config;
 using Game.Core.Db;
 using Game.Datas.DBEntities;
 using SqlSugar;
@@ -20,7 +20,7 @@ namespace Game.Core.GM_Tower
 
         private TowerRankResult ReadRedisRank(TowerSeasonDefinition season, long playerId, int limit)
         {
-            if (!ConfigMgr.Instance.useRedis) return null;
+            if (!GM_ConfigMgr.Instance.UseRedis) return null;
             lock (rankGate)
             {
                 if (Environment.TickCount64 < retryRankAfter) return null;
@@ -63,7 +63,7 @@ namespace Game.Core.GM_Tower
 
         private void UpdateBoard(long playerId, TowerProgressSnapshot progress, Player player)
         {
-            if (!ConfigMgr.Instance.useRedis) return;
+            if (!GM_ConfigMgr.Instance.UseRedis) return;
             lock (rankGate)
             {
                 if (activeRankKey == null) return;

@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Auth;
@@ -19,12 +20,12 @@ namespace Game.Entries.Modules
     {
         public static AuthModule Instance { get; } = new AuthModule();
 
-        private IReadOnlyDictionary<int, string> gameSessionNotificationUrls;
+        private IReadOnlyDictionary<int, string> gameSessionNotificationUrls => GM_ConfigMgr.Instance.Current.NotificationUrls;
 
         public void Init()
         {
             var urls = new Dictionary<int, string>();
-            foreach (HttpServerZone zone in ExcelUtils.GetConfigDatas<HttpServerZone>(nameof(HttpServerZone)))
+            foreach (HttpServerZone zone in GM_ConfigMgr.Instance.GetAll<HttpServerZone>())
             {
                 if (zone.ID <= 0 || string.IsNullOrWhiteSpace(zone.HttpWebsite) ||
                     !Uri.TryCreate(zone.HttpWebsite, UriKind.Absolute, out Uri website) ||
@@ -50,8 +51,7 @@ namespace Game.Entries.Modules
                     "HttpServerZone must contain at least one game server for session invalidation.");
             }
 
-            gameSessionNotificationUrls = urls;
-            GM_AuthSessionMgr.Instance.Init(gameSessionNotificationUrls);
+            GM_AuthSessionMgr.Instance.Init(urls);
         }
 
         private static void CopyAccountInfo(Account account, AccountInfo accountInfo)

@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
 using Framework.Core.RateLimiting;
@@ -9,7 +10,6 @@ using Game.Datas.Messages;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 
 namespace Game.Entries.Modules
@@ -28,24 +28,17 @@ namespace Game.Entries.Modules
         public void Init()
         {
             GM_ItemMgr.Instance.ConfigureStamina(BuildStaminaConfigurations(
-                ExcelUtils.GetConfigDatas<PhysicalPower>(nameof(PhysicalPower))));
+                GM_ConfigMgr.Instance.GetAll<PhysicalPower>()));
 
             GM_ItemMgr.Instance.ConfigureActivityPoints(BuildActivityPointCycles(
-                ExcelUtils.GetConfigDatas<Activity>(nameof(Activity)),
-                ExcelUtils.GetConfigDatas<Activity_Data>(nameof(Activity_Data)),
-                ExcelUtils.GetConfigDatas<SevenIntegral>(nameof(SevenIntegral))));
+                GM_ConfigMgr.Instance.GetAll<Activity>(),
+                GM_ConfigMgr.Instance.GetAll<Activity_Data>(),
+                GM_ConfigMgr.Instance.GetAll<SevenIntegral>()));
 
-            if (!File.Exists("Configs/Csvs/Dropgroup.csv") ||
-                !File.Exists("Configs/Csvs/Dropbase.csv"))
-            {
-                GM_ItemMgr.Instance.ConfigureUse(null);
-                return;
-            }
-
-            List<Dropgroup> groups =
-                ExcelUtils.GetConfigDatas<Dropgroup>(nameof(Dropgroup));
-            List<Dropbase> bases =
-                ExcelUtils.GetConfigDatas<Dropbase>(nameof(Dropbase));
+            var groups =
+                GM_ConfigMgr.Instance.GetAll<Dropgroup>();
+            var bases =
+                GM_ConfigMgr.Instance.GetAll<Dropbase>();
             if (groups.Count == 0 && bases.Count == 0)
             {
                 GM_ItemMgr.Instance.ConfigureUse(null);
@@ -55,7 +48,7 @@ namespace Game.Entries.Modules
             }
 
             GM_ItemMgr.Instance.ConfigureUse(BuildUseConfiguration(
-                ExcelUtils.GetConfigDatas<Item>(nameof(Item)), groups, bases));
+                GM_ConfigMgr.Instance.GetAll<Item>(), groups, bases));
         }
 
         internal static IReadOnlyDictionary<int, int> BuildActivityPointCycles(
@@ -75,7 +68,7 @@ namespace Game.Entries.Modules
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 {
                     int itemId = int.Parse(rewardsById[rewardId].ItemID, CultureInfo.InvariantCulture);
-                    if (ExcelUtils.GetConfigData<Item>(itemId.ToString(CultureInfo.InvariantCulture)) == null)
+                    if (GM_ConfigMgr.Instance.Get<Item>(itemId.ToString(CultureInfo.InvariantCulture)) == null)
                         throw new InvalidOperationException($"Unknown activity point item {itemId}.");
                     if (result.TryGetValue(itemId, out int existing) && existing != cycle)
                         throw new InvalidOperationException($"Activity point item {itemId} has conflicting cycles.");
@@ -164,7 +157,7 @@ namespace Game.Entries.Modules
 
             if (!skinLimiter.TryAcquire(session, playerId))
                 return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
-            var skins = ExcelUtils.GetConfigDatas<Item>(nameof(Item))
+            var skins = GM_ConfigMgr.Instance.GetAll<Item>()
                 .Where(item => item.type == 5 && int.TryParse(item.SkinID, out int skinId) && skinId > 1)
                 .ToArray();
             int targetItemId = 0;

@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +14,8 @@ public sealed class GM_MonsterAtlasMgr
 {
     public static GM_MonsterAtlasMgr Instance { get; } = new();
     private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
-    private MonsterAtlasConfiguration configuration;
+    private MonsterAtlasConfiguration configuration
+    { get => GM_ConfigMgr.Instance.Current.MonsterAtlas; set => GM_ConfigMgr.Instance.Writable.MonsterAtlas = value; }
 
     internal void Configure(MonsterAtlasConfiguration value) => configuration = value;
 

@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Net;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
@@ -20,16 +21,17 @@ namespace Game.Entries.Modules
     {
         public static readonly CharacterStarUpModule Instance = new CharacterStarUpModule();
         private readonly BusinessRequestRateLimiter playerStarUpLimiter = new();
-        private IReadOnlyDictionary<int, CharacterStarUpDefinition> definitions;
+        private IReadOnlyDictionary<int, CharacterStarUpDefinition> definitions
+        { get => GM_ConfigMgr.Instance.Current.StarUp; set => GM_ConfigMgr.Instance.Writable.StarUp = value; }
 
         private CharacterStarUpModule() { }
 
         public void Init()
         {
             definitions = BuildDefinitions(
-                ExcelUtils.GetConfigDatas<Character>(nameof(Character)),
-                ExcelUtils.GetConfigDatas<StarLevel>(nameof(StarLevel)),
-                ExcelUtils.GetConfigDatas<Item>(nameof(Item)));
+                GM_ConfigMgr.Instance.GetAll<Character>(),
+                GM_ConfigMgr.Instance.GetAll<StarLevel>(),
+                GM_ConfigMgr.Instance.GetAll<Item>());
         }
 
         public ResGetCharacterInfo HandlerGetCharacterInfo(

@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,7 +22,8 @@ public sealed class GM_SkillUpgradeMgr
 {
     public static GM_SkillUpgradeMgr Instance { get; } = new();
     private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
-    private SkillUpgradeConfiguration configuration;
+    private SkillUpgradeConfiguration configuration
+    { get => GM_ConfigMgr.Instance.Current.SkillUpgrades; set => GM_ConfigMgr.Instance.Writable.SkillUpgrades = value; }
 
     internal void Configure(SkillUpgradeConfiguration value) => configuration = value;
 

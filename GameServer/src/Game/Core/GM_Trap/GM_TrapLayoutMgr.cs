@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using System;
 using System.Linq;
 using Framework.Core.Concurrency;
@@ -12,7 +13,8 @@ public sealed class GM_TrapLayoutMgr
 {
     public static GM_TrapLayoutMgr Instance { get; } = new();
     private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
-    private TrapLayoutConfiguration configuration;
+    private TrapLayoutConfiguration configuration
+    { get => GM_ConfigMgr.Instance.Current.TrapLayout; set => GM_ConfigMgr.Instance.Writable.TrapLayout = value; }
 
     internal void Configure(TrapLayoutConfiguration value) => configuration = value;
 

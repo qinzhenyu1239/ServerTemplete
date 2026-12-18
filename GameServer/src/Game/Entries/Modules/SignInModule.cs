@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
 using Framework.Core.RateLimiting;
@@ -22,10 +23,10 @@ namespace Game.Entries.Modules
 
         public void Init()
         {
-            HashSet<int> itemIds = ExcelUtils.GetConfigDatas<Item>(nameof(Item))
+            HashSet<int> itemIds = GM_ConfigMgr.Instance.GetAll<Item>()
                 .Select(item => item.id).ToHashSet();
             var daily = new Dictionary<int, Dictionary<int, DailySignInDefinition>>();
-            foreach (SignReward row in ExcelUtils.GetConfigDatas<SignReward>(nameof(SignReward)))
+            foreach (SignReward row in GM_ConfigMgr.Instance.GetAll<SignReward>())
             {
                 int id = ParsePositive(row.ID, "SignReward.ID");
                 int template = ParsePositive(row.Month, $"SignReward[{id}].Month");
@@ -63,7 +64,7 @@ namespace Game.Entries.Modules
             }
 
             var milestones = new Dictionary<int, TotalSignInDefinition>();
-            foreach (TotalSignIn row in ExcelUtils.GetConfigDatas<TotalSignIn>(nameof(TotalSignIn)))
+            foreach (TotalSignIn row in GM_ConfigMgr.Instance.GetAll<TotalSignIn>())
             {
                 int id = ParsePositive(row.ID, "TotalSignIn.ID");
                 var definition = new TotalSignInDefinition

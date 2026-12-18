@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -37,8 +38,8 @@ namespace Game.Core.GM_Auth
         private byte[] ticketHmacKey;
         private long processStartedAtUnixSeconds;
         private long nextCleanupAtUnixSeconds;
-        private IReadOnlyDictionary<int, string> gameSessionNotificationUrls =
-            new Dictionary<int, string>();
+        private IReadOnlyDictionary<int, string> gameSessionNotificationUrls
+        { get => GM_ConfigMgr.Instance.Current.NotificationUrls; set => GM_ConfigMgr.Instance.Writable.NotificationUrls = value; }
 
         private sealed class LoginSession
         {
@@ -79,9 +80,8 @@ namespace Game.Core.GM_Auth
             }
 
             ticketHmacKey = Encoding.UTF8.GetBytes(secret);
-            gameSessionNotificationUrls = notificationUrls == null
-                ? new Dictionary<int, string>()
-                : new Dictionary<int, string>(notificationUrls);
+            if (notificationUrls != null || GM_ConfigMgr.Instance.Current.Version == 0)
+                gameSessionNotificationUrls = notificationUrls ?? new Dictionary<int, string>();
             processStartedAtUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             nextCleanupAtUnixSeconds = processStartedAtUnixSeconds + 60;
             StartLogoutNotificationRetryLoop();

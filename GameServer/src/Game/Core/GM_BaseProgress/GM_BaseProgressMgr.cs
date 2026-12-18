@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,9 +18,10 @@ public sealed class GM_BaseProgressMgr
     public const int ExperienceItemId = 10004;
     public static GM_BaseProgressMgr Instance { get; } = new();
     private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
-    private long[] thresholds = Array.Empty<long>();
+    private long[] thresholds
+    { get => GM_ConfigMgr.Instance.Current.BaseThresholds; set => GM_ConfigMgr.Instance.Writable.BaseThresholds = value; }
 
-    public void Init() => Configure(ExcelUtils.GetConfigDatas<LevelRole>(nameof(LevelRole)));
+    public void Init() => Configure(GM_ConfigMgr.Instance.GetAll<LevelRole>());
 
     internal void Configure(IEnumerable<LevelRole> rows)
     {

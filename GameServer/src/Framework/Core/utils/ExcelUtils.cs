@@ -95,14 +95,20 @@ namespace Framework.Core.Utils {
 
             string path = "Configs/Csvs/" + fileName + ".csv";
             string getString = File.ReadAllText(path);
-            CsvReaderByString csr = new CsvReaderByString(getString);
+            dataDic.Add(fileName, Parse(t, getString, hasPriKey));
+        }
+
+        public static Dictionary<string, object> Parse(Type t, string text, bool hasPriKey = true)
+        {
+            CsvReaderByString csr = new CsvReaderByString(text);
 
             Dictionary<string, object> objDic = new Dictionary<string, object>();
 
             FieldInfo[] fis = new FieldInfo[csr.ColCount];
             for (int colNum = 1; colNum < csr.ColCount + 1; colNum++)
             {
-                fis[colNum - 1] = t.GetField(csr[3, colNum]);
+                var name = csr[3, colNum];
+                fis[colNum - 1] = t.GetField(name) ?? throw new InvalidDataException($"Unknown field {t.Name}.{name}");
             }
 
             int index = 0;
@@ -157,82 +163,10 @@ namespace Framework.Core.Utils {
                 }
                 index++;
             }
-            dataDic.Add(fileName, objDic);    //可以作为参数
+            return objDic;
         }
 
-        public static void ReadConfigData<T>(string fileName = null, bool hasPriKey = true)
-		{
-			if (fileName == null)
-			{
-				fileName = typeof(T).Name;
-			}
-
-			string path = "Configs/Csvs/" + fileName + ".csv";
-			string getString = File.ReadAllText(path);
-			CsvReaderByString csr = new CsvReaderByString(getString);
-
-			Dictionary<string, object> objDic = new Dictionary<string, object>();
-
-			FieldInfo[] fis = new FieldInfo[csr.ColCount];
-			for (int colNum = 1; colNum < csr.ColCount + 1; colNum++)
-			{
-				fis[colNum - 1] = typeof(T).GetField(csr[3, colNum]);
-			}
-
-			int index = 0;
-			for (int rowNum = 4; rowNum < csr.RowCount + 1; rowNum++)
-			{
-				T configObj = Activator.CreateInstance<T>();
-				for (int i = 0; i < fis.Length; i++)
-				{
-					string fieldValue = csr[rowNum, i + 1];
-					object setValue = new object();
-
-					switch (fis[i].FieldType.ToString())
-					{
-						case "System.Boolean":
-							setValue = bool.Parse(fieldValue);
-							break;
-						case "System.Int32":
-							setValue = int.Parse(fieldValue);
-							break;
-						case "System.Int64":
-							setValue = long.Parse(fieldValue);
-							break;
-						case "System.String":
-							setValue = fieldValue;
-							break;
-						case "System.Single":
-							try
-							{
-								setValue = float.Parse(fieldValue);
-							}
-							catch (System.Exception)
-							{
-								setValue = 0.0f;
-							}
-
-							break;
-						default:
-							logger.Error("error data type: " + fis[i].FieldType.ToString());
-							break;
-					}
-					fis[i].SetValue(configObj, setValue);
-					if (hasPriKey && (fis[i].Name == "key" || fis[i].Name == "ID" || fis[i].Name == "id"))
-					{
-						//只检测key和id的值，然后添加到objDic 中
-						objDic.Add(setValue.ToString(), configObj);
-					}
-				}
-
-				if (!hasPriKey)
-				{
-					objDic.Add(index.ToString(), configObj);
-				}
-				index++;
-			}
-			dataDic.Add(fileName, objDic);    //可以作为参数
-		}
-	}
-
+        public static void ReadConfigData<T>(string fileName = null, bool hasPriKey = true) =>
+            ReadConfigData(typeof(T), fileName, hasPriKey);
+    }
 }

@@ -202,10 +202,6 @@ public sealed class ItemUseTests
         await using var admin = new MySqlConnection(builder.ConnectionString); await admin.OpenAsync();
         await Command(admin, $"CREATE DATABASE `{database}` CHARACTER SET utf8mb4"); builder.Database = database;
         var field = typeof(DBService).GetField("connGameDataStr", BindingFlags.Instance | BindingFlags.NonPublic); var previous = field.GetValue(DBService.Instance);
-        var cache = (Dictionary<string, Dictionary<string, object>>)typeof(ExcelUtils).GetField("dataDic", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
-        bool hadItems = cache.TryGetValue(nameof(Item), out var oldItems);
-        var configField = typeof(GM_ItemMgr).GetField("useConfiguration", BindingFlags.Instance | BindingFlags.NonPublic);
-        var oldConfig = (ItemUseConfiguration)configField.GetValue(GM_ItemMgr.Instance);
         var channel = new EmbeddedChannel();
         try
         {
@@ -230,14 +226,15 @@ public sealed class ItemUseTests
             var entity = GachaMySqlTestEnvironment.AddOnlinePlayer(910001, new Dictionary<int, long>());
             entity.uPlayer.playerInfo = new Game.Datas.DBEntities.Player { id = 910001 };
             var session = new IdSession { playerId = 910001, accountId = 910001, client = channel }; entity.uPlayer.s = session;
-            var env = new Environment(db, session); cache[nameof(Item)] = env.Items.ToDictionary(pair => pair.Key, pair => (object)pair.Value);
+            var env = new Environment(db, session);
+            using var configs = Game.Core.GM_Config.GM_ConfigMgr.Instance.Use(new Game.Core.GM_Config.ConfigSnapshot(
+                typeof(Item), env.Items.ToDictionary(pair => pair.Key, pair => (object)pair.Value)));
             env.Configure(); GM_MailMsgMgr.Instance.Configure(20); await test(env);
         }
         finally
         {
             GM_EntityMgr.Instance.RemovePlayer(910001); field.SetValue(DBService.Instance, previous);
-            if (hadItems) cache[nameof(Item)] = oldItems; else cache.Remove(nameof(Item));
-            GM_ItemMgr.Instance.ConfigureUse(oldConfig); channel.FinishAndReleaseAll(); await Command(admin, $"DROP DATABASE `{database}`");
+            channel.FinishAndReleaseAll(); await Command(admin, $"DROP DATABASE `{database}`");
         }
     }
     private sealed class Environment

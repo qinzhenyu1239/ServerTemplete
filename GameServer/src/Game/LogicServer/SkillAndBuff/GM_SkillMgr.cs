@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using System;
 using System.Collections;
@@ -217,7 +218,7 @@ namespace Game.LogicServer {
 
             for (int i = 0; i < this.allSkillConfigType.Count; i++)
             {
-                config = ExcelUtils.GetConfigData(this.allSkillConfigType[i], skillId.ToString());
+                config = GM_ConfigMgr.Instance.Get(this.allSkillConfigType[i], skillId.ToString());
                 if (config != null)
                 {
                     return config;

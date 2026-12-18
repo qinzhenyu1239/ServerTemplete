@@ -17,7 +17,7 @@ public sealed class ChapterConfigurationTests
         ChapterConfiguration configuration = ChapterConfiguration.Build(
             new[] { Chapter(1, 10001) },
             Drops(1, 1).Concat(Drops(10001, 101).Append(
-                new Stagedrop { ID = "999", Stage_ID = "10001", WaveID = "6", Drop_ID = "999" }))
+                new Stagedrop { ID = "999", Type = "1", Stage_ID = "10001", WaveID = "6", Drop_ID = "999" }))
                 .ToArray(),
             _ => true);
 
@@ -72,7 +72,7 @@ public sealed class ChapterConfigurationTests
     public void GetSnapshot_UsesLoadedOnlineChapterComponentBeforeDatabase()
     {
         const long playerId = -930001;
-        var configurationField = typeof(GM_ChapterMgr).GetField(
+        var configurationField = typeof(GM_ChapterMgr).GetProperty(
             "configuration",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         object previousConfiguration = configurationField.GetValue(GM_ChapterMgr.Instance);
@@ -125,7 +125,7 @@ public sealed class ChapterConfigurationTests
         for (int index = 0; index < waves.Length; index++)
             yield return new Stagedrop
             {
-                ID = $"{stageId}-{index}", Stage_ID = stageId.ToString(),
+                ID = $"{stageId}-{index}", Type = "1", Stage_ID = stageId.ToString(),
                 WaveID = waves[index].ToString(), Drop_ID = (dropBase + waves[index]).ToString()
             };
     }

@@ -1,7 +1,10 @@
+using Game.Core.GM_Config;
+using Game.Core.GM_BaseProgress;
+using Game.Core.GM_Resonance;
+using Game.Core.GM_Tower;
 using Framework.Core.Net;
 using Framework.Core.Serializer;
 using Framework.Core.task;
-using Game.Core.Configs;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Auth;
@@ -82,6 +85,7 @@ namespace Game
         {
             LogManager.Configuration = new XmlLoggingConfiguration("nlog.config");
             role = ServerRoleConfig.Current;
+            MessageTask.BeginRequest = GM_ConfigMgr.Instance.Pin;
 
             if (role == ServerRole.ServerZone)
             {
@@ -121,7 +125,7 @@ namespace Game
             bool gatewayMode = role == ServerRole.Gateway ||
                                bool.Parse(ConfigurationManager.AppSettings["GatewayMode"]);
             bool isGateway = role == ServerRole.Gateway;
-            if (gatewayMode && isGateway) GatewayMgr.Instance.Init();
+            if (gatewayMode && isGateway) GatewayMgr.Instance.Init(GM_ConfigMgr.Instance.GetAll<Game.Datas.Excels.GatewayConfig>());
             int workerCount = int.TryParse(ConfigurationManager.AppSettings["TaskWorkerCount"], out int configuredWorkerCount)
                 ? configuredWorkerCount
                 : 160;
@@ -129,6 +133,31 @@ namespace Game
                 ? configuredQueueCapacity
                 : 256;
             TaskWorkerPool.Instance.Start(workerCount, queueCapacity);
+        }
+
+        internal static void ReloadConfiguration(System.Func<System.Type, string> readCsv = null) =>
+            GM_ConfigMgr.Instance.Reload(BuildModuleConfigurations, readCsv);
+
+        // Only rebuild in-memory configuration here. Startup side effects belong in GameLogicInit.
+        private static void BuildModuleConfigurations()
+        {
+            GM_BaseProgressMgr.Instance.Init();
+            GM_ResonanceMgr.Init();
+            ItemModule.Instance.Init();
+            GemModule.Instance.Init();
+            EquipmentModule.Instance.Init();
+            ChapterModule.Instance.Init();
+            TowerModule.Instance.BuildConfiguration();
+            TalentModule.Instance.Init();
+            SkillUpgradeModule.Instance.Init();
+            MonsterAtlasModule.Instance.Init();
+            TrapModule.Instance.Init();
+            ShopModule.Instance.Init();
+            SignInModule.Instance.Init();
+            TaskModule.Instance.Init();
+            // Gacha and character star-up are disabled in this server role.
+            ServerZoneModule.Instance.Init();
+            ServerDirectConnModule.Instance.Init();
         }
 
         private void GameLogicInit()
@@ -150,26 +179,10 @@ namespace Game
 
             if (role == ServerRole.Game)
                 ServerAdminModule.Instance.Init(int.Parse(ConfigurationManager.AppSettings["ServerId"]));
-            ConfigMgr.Instance.Init();
-            Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Init();
-            Game.Core.GM_Resonance.GM_ResonanceMgr.Init();
-            ItemModule.Instance.Init();
-            GemModule.Instance.Init();
-            EquipmentModule.Instance.Init();
-            ChapterModule.Instance.Init();
-            TowerModule.Instance.Init();
-            TalentModule.Instance.Init();
-            SkillUpgradeModule.Instance.Init();
-            MonsterAtlasModule.Instance.Init();
-            TrapModule.Instance.Init();
+            GM_ConfigMgr.Instance.Init();
+            ReloadConfiguration();
+            GM_TowerMgr.Instance.EnsureSeasonActivities();
             MailModule.Instance.Init();
-            ShopModule.Instance.Init();
-            SignInModule.Instance.Init();
-            TaskModule.Instance.Init();
-            // CharacterStarUpModule.Instance.Init(); // Temporarily disabled: this server does not use character star-up.
-            // GachaModule.Instance.Init(); // Temporarily disabled: this server does not use gacha.
-            ServerZoneModule.Instance.Init();
-            ServerDirectConnModule.Instance.Init();
             RuleProcesserFactory.Init();
             GM_EntityMgr.Instance.Init();
             GM_SkillMgr.Instance.Init();

@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using LitJson;
@@ -11,12 +12,13 @@ namespace Game.Entries.Modules
     {
         public static ServerZoneModule Instance { get; } = new ServerZoneModule();
 
-        private string serverZoneJson;
+        private string serverZoneJson
+        { get => GM_ConfigMgr.Instance.Current.ServerZones; set => GM_ConfigMgr.Instance.Writable.ServerZones = value; }
 
         public void Init()
         {
-            List<HttpServerZone> serverZones =
-                ExcelUtils.GetConfigDatas<HttpServerZone>(nameof(HttpServerZone));
+            var serverZones =
+                GM_ConfigMgr.Instance.GetAll<HttpServerZone>();
 
             var root = new JsonData();
             var array = new JsonData();

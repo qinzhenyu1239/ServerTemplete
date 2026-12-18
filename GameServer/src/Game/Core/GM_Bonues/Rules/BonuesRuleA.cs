@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Utils;
@@ -47,7 +48,7 @@ namespace Game.Core.GM_Bonues.Rules
             bonues.time = (int)UtilsHelper.Timestamp();
             bonues.endTime = -1;
 
-            Game.Datas.Excels.BonuesRuleA configItem = (Game.Datas.Excels.BonuesRuleA)ExcelUtils.GetConfigData<Game.Datas.Excels.BonuesRuleA>(typeId.ToString());
+            Game.Datas.Excels.BonuesRuleA configItem = (Game.Datas.Excels.BonuesRuleA)GM_ConfigMgr.Instance.Get<Game.Datas.Excels.BonuesRuleA>(typeId.ToString());
             // 来自于这个配置文件,  typeId  {获取到了金币的奖励}
             bonues.bonues1 = (int)param; // typeId 100001:  170,    100002 = 10个
             bonues.bonuesDesic = String.Format(configItem.desicFormat, bonues.bonues1); 
@@ -70,7 +71,7 @@ namespace Game.Core.GM_Bonues.Rules
             // 来自于这个配置文件,  typeId  {获取到了金币的奖励}
             bonues.bonues1 = (int)param; // typeId 100001:  170,    100002 = 10个
 
-            Game.Datas.Excels.BonuesRuleA configItem = (Game.Datas.Excels.BonuesRuleA)ExcelUtils.GetConfigData<Game.Datas.Excels.BonuesRuleA>(typeId.ToString());
+            Game.Datas.Excels.BonuesRuleA configItem = (Game.Datas.Excels.BonuesRuleA)GM_ConfigMgr.Instance.Get<Game.Datas.Excels.BonuesRuleA>(typeId.ToString());
             bonues.bonuesDesic = String.Format(configItem.desicFormat, bonues.bonues1);
 
             return bonues;

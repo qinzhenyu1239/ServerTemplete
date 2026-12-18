@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
 using Framework.Core.RateLimiting;
@@ -25,11 +26,11 @@ namespace Game.Entries.Modules
         public void Init()
         {
             ChapterConfiguration configuration = ChapterConfiguration.Build(
-                ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),
-                ExcelUtils.GetConfigDatas<Stagedrop>(nameof(Stagedrop)),
-                ExcelUtils.GetConfigDatas<Sweepdrop>(nameof(Sweepdrop)),
+                GM_ConfigMgr.Instance.GetAll<ChapterOverall>(),
+                GM_ConfigMgr.Instance.GetAll<Stagedrop>(),
+                GM_ConfigMgr.Instance.GetAll<Sweepdrop>(),
                 GM_ItemMgr.Instance.HasConfiguredDrop);
-            if (ExcelUtils.GetConfigData<Item>("10093") == null)
+            if (GM_ConfigMgr.Instance.Get<Item>("10093") == null)
                 throw new InvalidOperationException("Sweep ticket item 10093 is unavailable.");
             GM_ChapterMgr.Instance.Configure(configuration);
         }

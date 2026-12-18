@@ -1,4 +1,5 @@
-﻿using Framework.Core.Utils;
+﻿using Game.Core.GM_Config;
+using Framework.Core.Utils;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
 using Game.Datas.Messages;
@@ -81,7 +82,7 @@ namespace Game.LogicServer
             spawnIndex = (spawnIndex == -1) ? 0 : (spawnIndex % this.mapData.roles.Length);
             RoleConfig roleConfig = this.mapData.roles[spawnIndex];
 
-            CharactorConfig config = (CharactorConfig)ExcelUtils.GetConfigData<CharactorConfig>(roleConfig.typeId.ToString());
+            CharactorConfig config = (CharactorConfig)GM_ConfigMgr.Instance.Get<CharactorConfig>(roleConfig.typeId.ToString());
             // 在RVO世界里面，我们要创建一个Atent;
             e.uRvo.agentId = RvoNavSystem.CreateAgent(this.simulator, roleConfig.pos, config.raduis);
             

@@ -37,7 +37,7 @@ public sealed class TaskMySqlTests
         var manager = GM_TaskMgr.Instance;
         const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
         var connection = typeof(DBService).GetField("connGameDataStr", privateInstance)!;
-        var configuration = typeof(GM_TaskMgr).GetField("configuration", privateInstance)!;
+        var configuration = typeof(GM_TaskMgr).GetProperty("configuration", privateInstance)!;
         object previousConnection = connection.GetValue(DBService.Instance);
         object previousTasks = configuration.GetValue(manager);
         object previousConfig = AppContext.GetData("APP_CONFIG_FILE");
@@ -139,7 +139,7 @@ public sealed class TaskMySqlTests
         var manager = GM_TaskMgr.Instance;
         const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
         var connection = typeof(DBService).GetField("connGameDataStr", privateInstance)!;
-        var configuration = typeof(GM_TaskMgr).GetField("configuration", privateInstance)!;
+        var configuration = typeof(GM_TaskMgr).GetProperty("configuration", privateInstance)!;
         object previousConnection = connection.GetValue(DBService.Instance);
         object previousTasks = configuration.GetValue(manager);
         object previousConfig = AppContext.GetData("APP_CONFIG_FILE");
@@ -267,9 +267,9 @@ public sealed class TaskMySqlTests
         var connectionField = typeof(DBService).GetField("connGameDataStr", BindingFlags.Instance | BindingFlags.NonPublic)!;
         object previous = connectionField.GetValue(DBService.Instance);
         object previousConfig = AppContext.GetData("APP_CONFIG_FILE");
-        var chapterConfigField = typeof(GM_ChapterMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var chapterConfigField = typeof(GM_ChapterMgr).GetProperty("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!;
         var previousChapter = chapterConfigField.GetValue(GM_ChapterMgr.Instance);
-        var taskConfigField = typeof(GM_TaskMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var taskConfigField = typeof(GM_TaskMgr).GetProperty("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!;
         var previousTasks = taskConfigField.GetValue(GM_TaskMgr.Instance);
         await Execute($"CREATE DATABASE `{database}` CHARACTER SET utf8mb4");
         try
@@ -293,7 +293,7 @@ public sealed class TaskMySqlTests
             builder.Database = database;
             GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
             var manager = GM_TaskMgr.Instance;
-            typeof(GM_TaskMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, TaskTestConfiguration.Fixed());
+            typeof(GM_TaskMgr).GetProperty("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, TaskTestConfiguration.Fixed());
             GM_ItemMgr.Instance.ConfigureUse(ItemModule.BuildUseConfiguration(
                 ExcelUtils.GetConfigDatas<Item>(nameof(Item)),
                 ExcelUtils.GetConfigDatas<Dropgroup>(nameof(Dropgroup)),
@@ -416,7 +416,7 @@ public sealed class TaskMySqlTests
             Assert.Equal(0, await Balance(40001));
             Assert.Contains(manager.GetTasks(playerId, 2), task => task.taskId == 10004 && task.progress == 0);
             Assert.Equal(4, await Scalar("SELECT COUNT(*) FROM player_task_reward_claim"));
-            typeof(GM_TaskMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, TaskTestConfiguration.Daily());
+            typeof(GM_TaskMgr).GetProperty("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, TaskTestConfiguration.Daily());
             manager.InvalidateTaskComponent(playerId);
             GM_ItemMgr.Instance.ConfigureActivityPoints(new Dictionary<int, int> { [10099] = 1, [10100] = 2 });
             long batch = TaskConfiguration.CycleStart(1, DateTime.UtcNow);
@@ -462,7 +462,7 @@ public sealed class TaskMySqlTests
             Assert.Equal(0, GM_ItemMgr.Instance.GetQuantity(playerId, 10099));
             Assert.Equal(0, GM_ItemMgr.Instance.GetQuantity(playerId, 10099));
 
-            typeof(GM_TaskMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, TaskTestConfiguration.Stamina());
+            typeof(GM_TaskMgr).GetProperty("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, TaskTestConfiguration.Stamina());
             manager.InvalidateTaskComponent(playerId);
             GM_ChapterMgr.Instance.Configure(ChapterConfiguration.Build(
                 ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),

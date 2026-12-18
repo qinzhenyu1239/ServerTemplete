@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using System;
 using System.Linq;
 using Framework.Core.Idempotency;
@@ -17,8 +18,8 @@ public sealed class SkillUpgradeModule
     private readonly BusinessRequestRateLimiter upgradeLimiter = new();
 
     public void Init() => GM_SkillUpgradeMgr.Instance.Configure(new SkillUpgradeConfiguration(
-        ExcelUtils.GetConfigDatas<SkillUpgrade>(nameof(SkillUpgrade)),
-        id => ExcelUtils.GetConfigData<Item>(id.ToString()) != null));
+        GM_ConfigMgr.Instance.GetAll<SkillUpgrade>(),
+        id => GM_ConfigMgr.Instance.Get<Item>(id.ToString()) != null));
 
     public ResGetSkillUpgrade GetSkills(IdSession session, ReqGetSkillUpgrade request, long playerId)
     {

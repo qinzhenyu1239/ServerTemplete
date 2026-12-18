@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,9 +18,9 @@ public sealed class MonsterAtlasModule
     private readonly BusinessRequestRateLimiter markViewedLimiter = new();
 
     public void Init() => GM_MonsterAtlasMgr.Instance.Configure(new MonsterAtlasConfiguration(
-        ExcelUtils.GetConfigDatas<MonsterAtlas>(nameof(MonsterAtlas)),
-        ExcelUtils.GetConfigDatas<EnemyStageData>(nameof(EnemyStageData)),
-        ExcelUtils.GetConfigDatas<Monster>(nameof(Monster))));
+        GM_ConfigMgr.Instance.GetAll<MonsterAtlas>(),
+        GM_ConfigMgr.Instance.GetAll<EnemyStageData>(),
+        GM_ConfigMgr.Instance.GetAll<Monster>()));
 
     public ResGetMonsterAtlas Get(IdSession session, ReqGetMonsterAtlas request, long playerId)
     {

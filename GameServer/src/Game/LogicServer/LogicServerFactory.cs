@@ -1,4 +1,5 @@
-﻿using Framework.Core.task;
+﻿using Game.Core.GM_Config;
+using Framework.Core.task;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using System;
@@ -20,7 +21,7 @@ namespace Game
 
 
         public void Init() {
-            List<LogicServerInst> configs = ExcelUtils.GetConfigDatas<LogicServerInst>(null);
+            var configs = GM_ConfigMgr.Instance.GetAll<LogicServerInst>();
             for (int i = 0; i < configs.Count; i++) {
                 LogicServerInst config = configs[i];
                 if (config.enabled == 1) {

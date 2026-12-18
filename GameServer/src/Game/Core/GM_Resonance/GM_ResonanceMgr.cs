@@ -1,5 +1,7 @@
+using Game.Core.GM_Config;
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using Framework.Core.Utils;
 using Game.Core.EntityMgr;
 using Game.Datas.DBEntities;
@@ -10,9 +12,9 @@ namespace Game.Core.GM_Resonance;
 
 internal static class GM_ResonanceMgr
 {
-    private static readonly Lazy<long[]> Thresholds = new(LoadThresholds);
+    private static long[] Thresholds => GM_ConfigMgr.Instance.Current.ResonanceThresholds.Value;
 
-    internal static void Init() => _ = Thresholds.Value;
+    internal static void Init() => _ = Thresholds;
 
     internal static long ParseReward(string value) =>
         string.IsNullOrWhiteSpace(value) ? 0 : ParseExperience(value);
@@ -21,7 +23,7 @@ internal static class GM_ResonanceMgr
     {
         long experience = checked(player.resonance_exp + earned);
         int level = 0;
-        long[] thresholds = Thresholds.Value;
+        long[] thresholds = Thresholds;
         while (level + 1 < thresholds.Length && experience >= thresholds[level])
             level++;
 
@@ -36,9 +38,9 @@ internal static class GM_ResonanceMgr
     internal static void SyncCommitted(Player player) =>
         GM_AccountEntityMgr.Instance.ApplyCommittedResonanceProgress(player.id, player.resonanceLevel, player.resonance_exp);
 
-    private static long[] LoadThresholds()
+    internal static long[] LoadThresholds(IReadOnlyList<ResonanceLv> rows)
     {
-        var levels = ExcelUtils.GetConfigDatas<ResonanceLv>(nameof(ResonanceLv))
+        var levels = rows
             .Select(row => (Level: int.Parse(row.ID), Experience: ParseExperience(row.ResonanceEXP)))
             .OrderBy(row => row.Level).ToArray();
         if (levels.Length == 0) throw new InvalidOperationException("ResonanceLv configuration is empty.");

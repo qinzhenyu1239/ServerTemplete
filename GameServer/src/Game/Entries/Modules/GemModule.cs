@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
 using Framework.Core.RateLimiting;
@@ -18,8 +19,8 @@ namespace Game.Entries.Modules
         private GemModule() { }
 
         public void Init() => GM_GemMgr.Instance.Configure(
-            ExcelUtils.GetConfigDatas<Item>(nameof(Item)),
-            ExcelUtils.GetConfigDatas<GemID>(nameof(GemID)));
+            GM_ConfigMgr.Instance.GetAll<Item>(),
+            GM_ConfigMgr.Instance.GetAll<GemID>());
 
         public ResGetGemState HandleGet(IdSession session, ReqGetGemState request, long playerId)
         {

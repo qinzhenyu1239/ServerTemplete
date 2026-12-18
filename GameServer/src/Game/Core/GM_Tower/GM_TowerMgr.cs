@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Framework.Core.Utils;
@@ -34,7 +35,8 @@ namespace Game.Core.GM_Tower
         private const int RankRewardFailed = 3;
         private const long RankRewardMailLifetimeSeconds = 30 * 86400L;
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private TowerConfiguration configuration;
+        private TowerConfiguration configuration
+        { get => GM_ConfigMgr.Instance.Current.Tower; set => GM_ConfigMgr.Instance.Writable.Tower = value; }
 
         public TowerConfiguration Configuration => configuration;
 
@@ -523,7 +525,7 @@ namespace Game.Core.GM_Tower
             return snapshot;
         }
 
-        private void EnsureSeasonActivities()
+        internal void EnsureSeasonActivities()
         {
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             DateTime now = DateTime.UtcNow;

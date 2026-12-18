@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Framework.Core.Utils;
@@ -21,11 +22,12 @@ namespace Game.Core.GM_SignIn
         private static readonly TimeSpan ChinaOffset = TimeSpan.FromHours(8);
         public static readonly GM_SignInMgr Instance = new();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private IReadOnlyDictionary<int, IReadOnlyDictionary<int, DailySignInDefinition>> dailyByTemplate =
-            new Dictionary<int, IReadOnlyDictionary<int, DailySignInDefinition>>();
-        private IReadOnlyDictionary<int, TotalSignInDefinition> milestones =
-            new Dictionary<int, TotalSignInDefinition>();
-        private bool usesLegacyTemplates;
+        private IReadOnlyDictionary<int, IReadOnlyDictionary<int, DailySignInDefinition>> dailyByTemplate
+        { get => GM_ConfigMgr.Instance.Current.SignDays; set => GM_ConfigMgr.Instance.Writable.SignDays = value; }
+        private IReadOnlyDictionary<int, TotalSignInDefinition> milestones
+        { get => GM_ConfigMgr.Instance.Current.SignMilestones; set => GM_ConfigMgr.Instance.Writable.SignMilestones = value; }
+        private bool usesLegacyTemplates
+        { get => GM_ConfigMgr.Instance.Current.LegacySignTemplates; set => GM_ConfigMgr.Instance.Writable.LegacySignTemplates = value; }
 
         private GM_SignInMgr() { }
 

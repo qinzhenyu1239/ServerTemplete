@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.GM_Auth;
@@ -598,8 +599,8 @@ namespace Game.Core.EntityMgr
 
         private static IReadOnlyList<InitialPlayerItem> LoadInitialPlayerItems()
         {
-            List<BaseInventory> configs =
-                ExcelUtils.GetConfigDatas<BaseInventory>(nameof(BaseInventory));
+            var configs =
+                GM_ConfigMgr.Instance.GetAll<BaseInventory>();
             if (configs.Count == 0)
                 throw new InvalidOperationException("BaseInventory config is empty.");
 
@@ -618,7 +619,7 @@ namespace Game.Core.EntityMgr
                     throw new InvalidOperationException(
                         $"BaseInventory contains duplicate ItemID {itemId}.");
 
-                Item definition = ExcelUtils.GetConfigData<Item>(itemId.ToString()) as Item ??
+                Item definition = GM_ConfigMgr.Instance.Get<Item>(itemId.ToString()) as Item ??
                     throw new InvalidOperationException($"BaseInventory references unknown ItemID {itemId}.");
                 result.Add(new InitialPlayerItem(definition, quantity));
             }

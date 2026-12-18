@@ -59,7 +59,7 @@ public sealed class TrapTests
         await db.OpenAsync();
         var field = typeof(DBService).GetField("connGameDataStr", BindingFlags.Instance | BindingFlags.NonPublic)!;
         object oldConnection = field.GetValue(DBService.Instance);
-        var chapterField = typeof(GM_ChapterMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var chapterField = typeof(GM_ChapterMgr).GetProperty("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!;
         object oldChapter = chapterField.GetValue(GM_ChapterMgr.Instance);
         var manager = GM_TrapMgr.Instance;
         try

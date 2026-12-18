@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using System.Linq;
 using Framework.Core.Net;
 using Framework.Core.RateLimiting;
@@ -17,10 +18,10 @@ public sealed class TrapModule
 
     public void Init()
     {
-        var traps = ExcelUtils.GetConfigDatas<Trap>(nameof(Trap));
+        var traps = GM_ConfigMgr.Instance.GetAll<Trap>();
         GM_TrapMgr.Instance.Configure(new TrapConfiguration(traps));
-        GM_TrapLayoutMgr.Instance.Configure(new TrapLayoutConfiguration(ExcelUtils.GetConfigDatas<TrapGrid>(nameof(TrapGrid)),
-            ExcelUtils.GetConfigDatas<LevelRole>(nameof(LevelRole)), traps));
+        GM_TrapLayoutMgr.Instance.Configure(new TrapLayoutConfiguration(GM_ConfigMgr.Instance.GetAll<TrapGrid>(),
+            GM_ConfigMgr.Instance.GetAll<LevelRole>(), traps));
     }
 
     public ResGetTrapLayout GetLayout(IdSession session, long playerId)

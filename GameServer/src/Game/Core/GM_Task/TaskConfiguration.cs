@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using System;
@@ -51,11 +52,11 @@ namespace Game.Core.GM_Task
         internal static TaskConfiguration Load()
         {
             var config = Build(
-                ExcelUtils.GetConfigDatas<Activity>("Activity"),
-                ExcelUtils.GetConfigDatas<Activity_Data>("Activity_Data"),
-                ExcelUtils.GetConfigDatas<SevenIntegral>("SevenIntegral"),
-                ExcelUtils.GetConfigDatas<Mission>("Mission"));
-            config.AchievementGroups = ExcelUtils.GetConfigDatas<AchievementConfig>(null)
+                GM_ConfigMgr.Instance.GetAll<Activity>(),
+                GM_ConfigMgr.Instance.GetAll<Activity_Data>(),
+                GM_ConfigMgr.Instance.GetAll<SevenIntegral>(),
+                GM_ConfigMgr.Instance.GetAll<Mission>());
+            config.AchievementGroups = GM_ConfigMgr.Instance.GetAll<AchievementConfig>()
                 .Where(row => row.Achievement_Type?.Trim() is "1" or "2")
                 .SelectMany(row => Split(row.Task, ',').Select(id => (Id: Number(id), Group: Number(row.Achievement_Type))))
                 .Distinct().ToDictionary(row => row.Id, row => row.Group);
@@ -215,7 +216,7 @@ namespace Game.Core.GM_Task
                 var pair = Split(entry, ',');
                 if (pair.Length != 2) throw new InvalidOperationException($"Invalid task reward: {entry}");
                 int itemId = Number(pair[0]);
-                if (ExcelUtils.GetConfigData<Item>(itemId.ToString(CultureInfo.InvariantCulture)) == null)
+                if (GM_ConfigMgr.Instance.Get<Item>(itemId.ToString(CultureInfo.InvariantCulture)) == null)
                     throw new InvalidOperationException($"Unknown task reward item {itemId}.");
                 result[itemId] = checked(result.GetValueOrDefault(itemId) + Positive(pair[1]));
             }

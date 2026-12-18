@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Game.Core.Db;
@@ -24,8 +25,10 @@ namespace Game.Core.GM_Talent
 
         public static readonly GM_TalentMgr Instance = new();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
-        private TalentConfiguration configuration;
-        private Func<DateTime, int?> currentSeason;
+        private TalentConfiguration configuration
+        { get => GM_ConfigMgr.Instance.Current.Talents; set => GM_ConfigMgr.Instance.Writable.Talents = value; }
+        private Func<DateTime, int?> currentSeason
+        { get => GM_ConfigMgr.Instance.Current.CurrentSeason; set => GM_ConfigMgr.Instance.Writable.CurrentSeason = value; }
         private GM_TalentMgr() { }
 
         public void Configure(TalentConfiguration value, Func<DateTime, int?> seasonProvider)

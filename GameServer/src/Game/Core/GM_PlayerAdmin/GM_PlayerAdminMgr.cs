@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,16 +29,7 @@ internal sealed class GM_PlayerAdminMgr
     private static int Offset(int page) => (page - 1) * Size;
     private static long? Unix(DateTime? value) => value.HasValue
         ? new DateTimeOffset(DateTime.SpecifyKind(value.Value, DateTimeKind.Utc)).ToUnixTimeSeconds() : null;
-    private static List<T> Config<T>() => ExcelUtils.GetConfigDatas<T>(typeof(T).Name);
     private static int Number(string value) => int.TryParse(value, out int n) ? n : 0;
-    private static readonly Lazy<Dictionary<int, SkillUpgrade[]>> Skills = new(() =>
-        Config<SkillUpgrade>().GroupBy(x => Number(x.SkillID)).ToDictionary(g => g.Key, g => g.ToArray()));
-    private static readonly Lazy<Dictionary<int, Trap[]>> Traps = new(() =>
-        Config<Trap>().GroupBy(x => Number(x.TrapID)).ToDictionary(g => g.Key, g => g.ToArray()));
-    private static readonly Lazy<Dictionary<(int, int), string>> Talents = new(() =>
-        Config<TalentTree>().ToDictionary(t => (Number(t.Season), Number(t.TalentID)), t => t.Name));
-    private static readonly Lazy<Dictionary<int, string>> Atlas = new(() =>
-        Config<MonsterAtlas>().ToDictionary(a => Number(a.ID), a => a.Name_cn));
 
     private static object Page<T>(IEnumerable<T> source, int skip = 0)
     {
@@ -74,24 +66,26 @@ internal sealed class GM_PlayerAdminMgr
     public object GetPlayerSkills(long id, int page) => Inspect(id, _ =>
     {
         var saved = GM_SkillUpgradeMgr.Instance.ReadForAdmin(id);
-        return Page(Skills.Value.Keys.Union(saved.Keys).OrderBy(k => k).Select(key =>
+        var skills = GM_ConfigMgr.Instance.Current.SkillsById.Value;
+        return Page(skills.Keys.Union(saved.Keys).OrderBy(k => k).Select(key =>
         {
-            var config = Skills.Value.GetValueOrDefault(key);
+            var config = skills.GetValueOrDefault(key);
             var (level, updated) = saved.GetValueOrDefault(key, (1, null));
-            return new { id = key, name = config?.First().Name_CN, level, maxLevel = config?.Length, updated = Unix(updated) };
+            return new { id = key, name = config?.First().Name_CN, level, maxLevel = config?.Count, updated = Unix(updated) };
         }), Offset(page));
     });
 
     public object GetPlayerTraps(long id, int page) => Inspect(id, _ =>
     {
         var saved = GM_TrapMgr.Instance.ReadForAdmin(id);
-        return Page(Traps.Value.Keys.Union(saved.Keys).OrderBy(k => k).Select(key =>
+        var traps = GM_ConfigMgr.Instance.Current.TrapsById.Value;
+        return Page(traps.Keys.Union(saved.Keys).OrderBy(k => k).Select(key =>
         {
-            var config = Traps.Value.GetValueOrDefault(key);
+            var config = traps.GetValueOrDefault(key);
             var row = saved.GetValueOrDefault(key);
             var level = row?.level ?? 0;
             var def = config?.FirstOrDefault(x => Number(x.Level) == level) ?? config?.First();
-            return new { id = key, name = def?.Name_CN ?? def?.TrapName, level, maxLevel = config?.Length,
+            return new { id = key, name = def?.Name_CN ?? def?.TrapName, level, maxLevel = config?.Count,
                 unlocked = Unix(row?.unlocked_at), updated = Unix(row?.updated_at) };
         }), Offset(page));
     });
@@ -151,7 +145,7 @@ internal sealed class GM_PlayerAdminMgr
         {
             seasonId = t.season_id, season = GM_TowerMgr.Instance.Configuration.GetSeason(t.season_id)?.Name,
             treeType = t.tree_type, treeId = t.tree_id, id = t.talent_id, t.level, selected = Unix(t.created_at),
-            name = Talents.Value.GetValueOrDefault((t.season_id, t.talent_id))
+            name = GM_ConfigMgr.Instance.Current.TalentNames.Value.GetValueOrDefault((t.season_id, t.talent_id))
         })));
 
     public object GetPlayerAtlas(long id, int filter, int page) => Inspect(id, _ =>
@@ -159,18 +153,19 @@ internal sealed class GM_PlayerAdminMgr
         var result = GM_MonsterAtlasMgr.Instance.Get(id);
         if (result.Status != (int)Respones.OK) throw new InvalidOperationException("Atlas query failed");
         var saved = result.Entries.ToDictionary(x => x.AtlasId);
-        var all = Atlas.Value.Keys.Union(saved.Keys).OrderBy(k => k).ToArray();
+        var atlas = GM_ConfigMgr.Instance.Current.AtlasNames.Value;
+        var all = atlas.Keys.Union(saved.Keys).OrderBy(k => k).ToArray();
         var rows = all.Where(k => filter == 0 || saved.ContainsKey(k) == (filter == 1))
             .Skip(Offset(page)).Take(Size + 1).ToArray();
         return new { total = all.Length, unlocked = saved.Count, more = rows.Length > Size,
-            rows = rows.Take(Size).Select(k => new { id = k, name = Atlas.Value.GetValueOrDefault(k),
+            rows = rows.Take(Size).Select(k => new { id = k, name = atlas.GetValueOrDefault(k),
                 unlocked = saved.GetValueOrDefault(k)?.UnlockedAtUnix }).ToArray() };
     });
 
-    internal static Item FindItem(int id) => ExcelUtils.GetConfigData<Item>(id.ToString()) as Item;
+    internal static Item FindItem(int id) => GM_ConfigMgr.Instance.Get<Item>(id.ToString()) as Item;
     internal static bool HasItem(int id) => FindItem(id) != null;
     internal static IReadOnlyList<ItemOption> GetItemOptions() =>
-        ExcelUtils.GetConfigDatas<Item>(nameof(Item)).ConvertAll(x => new ItemOption(x.id, x.name_cn ?? x.name));
+        GM_ConfigMgr.Instance.GetAll<Item>().Select(x => new ItemOption(x.id, x.name_cn ?? x.name)).ToArray();
 
     private static IEnumerable<PlayerItemSnapshot> PreviewInventoryLocked(long playerId, DateTime now)
     {

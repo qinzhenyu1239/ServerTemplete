@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using LitJson;
@@ -11,12 +12,13 @@ namespace Game.Entries.Modules
     {
         public static ServerDirectConnModule Instance { get; } = new ServerDirectConnModule();
 
-        private string directConnJson;
+        private string directConnJson
+        { get => GM_ConfigMgr.Instance.Current.DirectConnections; set => GM_ConfigMgr.Instance.Writable.DirectConnections = value; }
 
         public void Init()
         {
-            List<ServerDirectConnConfig> logicServers =
-                ExcelUtils.GetConfigDatas<ServerDirectConnConfig>(nameof(ServerDirectConnConfig));
+            var logicServers =
+                GM_ConfigMgr.Instance.GetAll<ServerDirectConnConfig>();
 
             var root = new JsonData();
             var array = new JsonData();

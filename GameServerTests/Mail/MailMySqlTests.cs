@@ -515,9 +515,6 @@ public sealed class MailMySqlTests
         builder.Database=name;
         var field=typeof(DBService).GetField("connGameDataStr",BindingFlags.Instance|BindingFlags.NonPublic);
         var old=field.GetValue(DBService.Instance);var channel=new EmbeddedChannel();
-        var configs=(Dictionary<string,Dictionary<string,object>>)typeof(ExcelUtils)
-            .GetField("dataDic",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null);
-        bool hadItems=configs.TryGetValue(nameof(Item),out var previousItems);
         bool playerAdded = false;
         try
         {
@@ -552,7 +549,8 @@ public sealed class MailMySqlTests
                 foreach (var item in items.Where(row => row.type == 7))
                     env.ItemConfigs.Add(item.id.ToString(), item);
             }
-            configs[nameof(Item)]=env.ItemConfigs;
+            using var configs = Game.Core.GM_Config.GM_ConfigMgr.Instance.Use(
+                new Game.Core.GM_Config.ConfigSnapshot(typeof(Item), env.ItemConfigs));
             GM_MailMsgMgr.Instance.Configure(20);
             await test(env);
         }
@@ -560,7 +558,6 @@ public sealed class MailMySqlTests
         {
             if (playerAdded) GM_EntityMgr.Instance.RemovePlayer(910001);
             field.SetValue(DBService.Instance,old);channel.FinishAndReleaseAll();
-            if(hadItems)configs[nameof(Item)]=previousItems;else configs.Remove(nameof(Item));
             await Command(admin,$"DROP DATABASE `{name}`");
         }
     }

@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
@@ -39,7 +40,7 @@ namespace Game.LogicServer {
         {
             ParseTimeLineRet ret = new ParseTimeLineRet();
 
-            SkillBConfig config = (SkillBConfig) ExcelUtils.GetConfigData<SkillBConfig>(skillId.ToString());
+            SkillBConfig config = (SkillBConfig) GM_ConfigMgr.Instance.Get<SkillBConfig>(skillId.ToString());
             if (config == null)
             {
                 return null;

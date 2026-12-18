@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
 using Framework.Core.RateLimiting;
@@ -23,7 +24,7 @@ namespace Game.Entries.Modules
         {
             TowerConfiguration towerConfig = GM_TowerMgr.Instance.Configuration;
             TalentConfiguration configuration = TalentConfiguration.Build(
-                ExcelUtils.GetConfigDatas<Game.Datas.Excels.TalentTree>(nameof(Game.Datas.Excels.TalentTree)),
+                GM_ConfigMgr.Instance.GetAll<Game.Datas.Excels.TalentTree>(),
                 towerConfig.Seasons);
             GM_TalentMgr.Instance.Configure(configuration,
                 utcNow => towerConfig.GetCurrentSeason(utcNow)?.SeasonId);

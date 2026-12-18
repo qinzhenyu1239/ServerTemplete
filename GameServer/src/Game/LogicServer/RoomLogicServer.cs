@@ -1,4 +1,5 @@
-﻿using Enyim.Caching.Memcached.Protocol.Binary;
+﻿using Game.Core.GM_Config;
+using Enyim.Caching.Memcached.Protocol.Binary;
 using Framework.Core.Net;
 using Framework.Core.task;
 using Framework.Core.Utils;
@@ -92,7 +93,7 @@ namespace Game.LogicServer
             this.onlinePlayers ++;
 
             // 加入逻辑服管理列表
-            ZoneConfig zConfig = (ZoneConfig)ExcelUtils.GetConfigData<ZoneConfig>(zid.ToString());
+            ZoneConfig zConfig = (ZoneConfig)GM_ConfigMgr.Instance.Get<ZoneConfig>(zid.ToString());
             if (zConfig == null) {
                 return (int)Respones.InvalidParams;
             }

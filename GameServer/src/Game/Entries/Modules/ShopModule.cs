@@ -1,3 +1,4 @@
+using Game.Core.GM_Config;
 using Framework.Core.Idempotency;
 using Framework.Core.Net;
 using Framework.Core.RateLimiting;
@@ -17,14 +18,14 @@ namespace Game.Entries.Modules
     {
         public static readonly ShopModule Instance = new();
         private readonly BusinessRequestRateLimiter purchaseLimiter = new();
-        private IReadOnlyDictionary<int, ShopProductDefinition> products =
-            new Dictionary<int, ShopProductDefinition>();
+        private IReadOnlyDictionary<int, ShopProductDefinition> products
+        { get => GM_ConfigMgr.Instance.Current.Products; set => GM_ConfigMgr.Instance.Writable.Products = value; }
         private ShopModule() { }
 
         public void Init()
         {
-            List<Shop> rows = ExcelUtils.GetConfigDatas<Shop>(nameof(Shop));
-            HashSet<int> itemIds = ExcelUtils.GetConfigDatas<Item>(nameof(Item)).Select(i => i.id).ToHashSet();
+            var rows = GM_ConfigMgr.Instance.GetAll<Shop>();
+            HashSet<int> itemIds = GM_ConfigMgr.Instance.GetAll<Item>().Select(i => i.id).ToHashSet();
             var all = new Dictionary<int, ShopProductDefinition>();
             foreach (Shop row in rows)
             {

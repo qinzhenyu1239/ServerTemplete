@@ -144,7 +144,7 @@ public sealed class PlayerProfileUpdateTests
         GachaMySqlTestEnvironment.InitializeServerServices(cs);
         GM_BaseProgressMgr.Instance.Init();
         GM_AccountEntityMgr.Instance.Init();
-        var field = typeof(GM_TowerMgr).GetField("configuration", BindingFlags.Instance | BindingFlags.NonPublic);
+        var field = typeof(GM_TowerMgr).GetProperty("configuration", BindingFlags.Instance | BindingFlags.NonPublic);
         var previous = GM_TowerMgr.Instance.Configuration;
         var now = DateTime.UtcNow;
         var season = new TowerSeasonDefinition
