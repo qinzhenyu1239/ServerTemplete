@@ -29,12 +29,19 @@ internal sealed class TrapConfiguration
     internal int Quality(int id) => traps[id].Quality;
     internal long ResonanceExperience(int id, int level) => traps[id].ResonanceExperience[level - 1];
 
+    internal IReadOnlyDictionary<int, IReadOnlyList<Trap>> RowsById { get; }
+
+    private static IReadOnlyDictionary<int, IReadOnlyList<Trap>> GroupRows(IEnumerable<Trap> rows) =>
+        rows.GroupBy(row => Positive(row.TrapID)).ToDictionary(group => group.Key,
+            group => (IReadOnlyList<Trap>)Array.AsReadOnly(group.OrderBy(row => Positive(row.Level)).ToArray()));
+
     internal TrapConfiguration(IEnumerable<Trap> rows)
     {
-        traps = rows.GroupBy(row => Positive(row.TrapID)).ToDictionary(group => group.Key, group =>
+        RowsById = GroupRows(rows);
+        traps = RowsById.ToDictionary(group => group.Key, group =>
         {
-            var levels = group.OrderBy(row => Positive(row.Level)).ToArray();
-            for (int index = 0; index < levels.Length; index++)
+            var levels = group.Value;
+            for (int index = 0; index < levels.Count; index++)
                 if (Positive(levels[index].Level) != index + 1)
                     throw new InvalidOperationException($"Trap {group.Key} must have unique consecutive levels.");
             string[] chapter = (levels[0].Chapter ?? "").Trim().Split(',');

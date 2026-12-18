@@ -25,8 +25,6 @@ namespace Game.Entries.Modules
 
         public void Init() => GM_TowerMgr.Instance.Configure(Build());
 
-        internal void BuildConfiguration() => GM_ConfigMgr.Instance.Writable.Tower = Build();
-
         private static TowerConfiguration Build()
         {
             TowerConfiguration configuration = TowerConfiguration.Build(

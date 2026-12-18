@@ -84,6 +84,7 @@ public sealed class TrapTests
             GM_ChapterMgr.Instance.Configure(ChapterConfiguration.Build(
                 ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),
                 ExcelUtils.GetConfigDatas<Stagedrop>(nameof(Stagedrop)), _ => true));
+            Game.Entries.Modules.ResonanceModule.Instance.Init();
             manager.Configure(LoadConfiguration());
 
             Assert.Equal(0, CurrentLevel());

@@ -60,6 +60,10 @@ namespace Game{
         eAdminGetPlayerResourcesReq = 1029,
         eAdminGetPlayerIncomeReq = 1030,
         eAdminMailReq = 1031,
+        eAdminConfigReq = 1032,
+        eConfigVersionReq = 201,
+        eConfigVersionRes = 202,
+        eConfigChanged = 205,
 
         // 游客账号升级
         eGuestUpgradeReq = 7,

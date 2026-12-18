@@ -1,0 +1,42 @@
+{
+  "1": {
+    "ID": "1",
+    "Predabs": "base_001",
+    "Name": "30001",
+    "Imager": "L0",
+    "Icon": "L0",
+    "Description": "30001",
+    "RateValue": "",
+    "Lock": "True"
+  },
+  "2": {
+    "ID": "2",
+    "Predabs": "base_002",
+    "Name": "30002",
+    "Imager": "基地卡片-基地1",
+    "Icon": "描边基地1",
+    "Description": "30002",
+    "RateValue": "3,10",
+    "Lock": "False"
+  },
+  "3": {
+    "ID": "3",
+    "Predabs": "base_003",
+    "Name": "30003",
+    "Imager": "基地卡片-基地2",
+    "Icon": "描边基地2",
+    "Description": "30003",
+    "RateValue": "2,10",
+    "Lock": "False"
+  },
+  "4": {
+    "ID": "4",
+    "Predabs": "base_004",
+    "Name": "30004",
+    "Imager": "基地卡片-基地3",
+    "Icon": "描边基地3",
+    "Description": "30004",
+    "RateValue": "1,10",
+    "Lock": "False"
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Server Configuration"
+  short_description: "Unify CSV loading, module initialization and hot reload"
+  default_prompt: "Use $csharp-config-initialization to add or review a server configuration module."

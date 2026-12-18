@@ -8,6 +8,11 @@ namespace Game.Datas.Excels {
 	public class Character
 	{
 		public string ID;
+        public string RoleLevel;
+        public string Class;
+        public string Side;
+        public string NameImager;
+        public string SkillPool;
 		public string CardID;
 		public string Name;
 		public string PieceId;

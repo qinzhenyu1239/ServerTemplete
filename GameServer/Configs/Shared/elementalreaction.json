@@ -1,0 +1,130 @@
+{
+  "1": {
+    "ID": "1",
+    "BuffID": "203",
+    "Description": "初级缓速（水）",
+    "Property": "2",
+    "SkillID": "5008",
+    "Chance": "20"
+  },
+  "2": {
+    "ID": "2",
+    "BuffID": "203",
+    "Description": "中级缓速（水）",
+    "Property": "2",
+    "SkillID": "5008",
+    "Chance": "20"
+  },
+  "3": {
+    "ID": "3",
+    "BuffID": "203",
+    "Description": "高级缓速（水）",
+    "Property": "2",
+    "SkillID": "5008",
+    "Chance": "20"
+  },
+  "4": {
+    "ID": "4",
+    "BuffID": "205",
+    "Description": "冻结（水）",
+    "Property": "2",
+    "SkillID": "5008",
+    "Chance": "20"
+  },
+  "5": {
+    "ID": "5",
+    "BuffID": "201",
+    "Description": "麻痹1（电）",
+    "Property": "5",
+    "SkillID": "5003",
+    "Chance": "20"
+  },
+  "6": {
+    "ID": "6",
+    "BuffID": "201",
+    "Description": "麻痹1（电）",
+    "Property": "5",
+    "SkillID": "5003",
+    "Chance": "20"
+  },
+  "7": {
+    "ID": "7",
+    "BuffID": "201",
+    "Description": "麻痹1（电）",
+    "Property": "5",
+    "SkillID": "5003",
+    "Chance": "20"
+  },
+  "8": {
+    "ID": "8",
+    "BuffID": "201",
+    "Description": "麻痹2（电）",
+    "Property": "5",
+    "SkillID": "5003",
+    "Chance": "20"
+  },
+  "9": {
+    "ID": "9",
+    "BuffID": "206",
+    "Description": "撕裂-物火（风）",
+    "Property": "4",
+    "SkillID": "5005",
+    "Chance": "20"
+  },
+  "10": {
+    "ID": "10",
+    "BuffID": "206",
+    "Description": "撕裂-物火（风）",
+    "Property": "4",
+    "SkillID": "5005",
+    "Chance": "20"
+  },
+  "11": {
+    "ID": "11",
+    "BuffID": "207",
+    "Description": "风压易损（风）",
+    "Property": "4",
+    "SkillID": "5005",
+    "Chance": "20"
+  },
+  "12": {
+    "ID": "12",
+    "BuffID": "208",
+    "Description": "高级地刺-致命毒素（毒）",
+    "Property": "0",
+    "SkillID": "5004",
+    "Chance": "20"
+  },
+  "13": {
+    "ID": "13",
+    "BuffID": "208",
+    "Description": "高级地刺-致命毒素（毒）",
+    "Property": "1",
+    "SkillID": "5006",
+    "Chance": "20"
+  },
+  "14": {
+    "ID": "14",
+    "BuffID": "209",
+    "Description": "高级喷火器-高级燃烧",
+    "Property": "4",
+    "SkillID": "5001",
+    "Chance": "20"
+  },
+  "15": {
+    "ID": "15",
+    "BuffID": "209",
+    "Description": "高级喷火器-高级燃烧",
+    "Property": "0",
+    "SkillID": "5002",
+    "Chance": "20"
+  },
+  "16": {
+    "ID": "16",
+    "BuffID": "206",
+    "Description": "高级栅栏-撕裂-物火（风）",
+    "Property": "4",
+    "SkillID": "5005",
+    "Chance": "20"
+  }
+}

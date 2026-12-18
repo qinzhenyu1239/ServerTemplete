@@ -1,0 +1,28 @@
+{
+  "1": {
+    "ID": "1",
+    "SeasonID": "1",
+    "SeasonName": "陷阱赛季",
+    "Icon": "icon_SevenDays",
+    "ResourcesName": "SevenDaysActivityUI",
+    "Activity_OpenSever": "0",
+    "Activity_OpenLevel": "1",
+    "Start_Time": "2026.12.1",
+    "End_Time": "2026.12.2",
+    "Sort_Order": "1",
+    "ItemID": "10097"
+  },
+  "2": {
+    "ID": "2",
+    "SeasonID": "2",
+    "SeasonName": "技能赛季",
+    "Icon": "icon_SevenDays",
+    "ResourcesName": "SevenDaysActivityUI",
+    "Activity_OpenSever": "0",
+    "Activity_OpenLevel": "1",
+    "Start_Time": "2026.12.3",
+    "End_Time": "2077.7.7",
+    "Sort_Order": "2",
+    "ItemID": "10098"
+  }
+}

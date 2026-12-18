@@ -1,0 +1,82 @@
+{
+  "101": {
+    "ID": "101",
+    "IsDebuff": false
+  },
+  "102": {
+    "ID": "102",
+    "IsDebuff": false
+  },
+  "201": {
+    "ID": "201",
+    "IsDebuff": true
+  },
+  "202": {
+    "ID": "202",
+    "IsDebuff": true
+  },
+  "203": {
+    "ID": "203",
+    "IsDebuff": true
+  },
+  "204": {
+    "ID": "204",
+    "IsDebuff": true
+  },
+  "205": {
+    "ID": "205",
+    "IsDebuff": true
+  },
+  "206": {
+    "ID": "206",
+    "IsDebuff": true
+  },
+  "207": {
+    "ID": "207",
+    "IsDebuff": true
+  },
+  "208": {
+    "ID": "208",
+    "IsDebuff": true
+  },
+  "209": {
+    "ID": "209",
+    "IsDebuff": true
+  },
+  "210": {
+    "ID": "210",
+    "IsDebuff": true
+  },
+  "211": {
+    "ID": "211",
+    "IsDebuff": true
+  },
+  "212": {
+    "ID": "212",
+    "IsDebuff": true
+  },
+  "213": {
+    "ID": "213",
+    "IsDebuff": true
+  },
+  "214": {
+    "ID": "214",
+    "IsDebuff": true
+  },
+  "215": {
+    "ID": "215",
+    "IsDebuff": true
+  },
+  "216": {
+    "ID": "216",
+    "IsDebuff": true
+  },
+  "217": {
+    "ID": "217",
+    "IsDebuff": true
+  },
+  "218": {
+    "ID": "218",
+    "IsDebuff": true
+  }
+}

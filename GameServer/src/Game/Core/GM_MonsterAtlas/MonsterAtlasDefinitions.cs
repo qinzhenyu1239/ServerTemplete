@@ -11,12 +11,15 @@ public sealed record MonsterAtlasQueryResult(int Status, IReadOnlyList<MonsterAt
 
 internal sealed class MonsterAtlasConfiguration
 {
+    internal IReadOnlyDictionary<int, string> Names { get; }
     private readonly Dictionary<int, int[]> atlasByMonster;
     private readonly HashSet<(int Type, int StageId, int Wave, int MonsterId)> spawns = new();
 
     internal MonsterAtlasConfiguration(IEnumerable<MonsterAtlas> atlas, IEnumerable<EnemyStageData> enemies, IEnumerable<Monster> monsters)
     {
-        atlasByMonster = atlas.GroupBy(row => int.Parse(row.MonsterID))
+        var rows = atlas.ToArray();
+        Names = rows.ToDictionary(row => int.Parse(row.ID), row => row.Name_cn);
+        atlasByMonster = rows.GroupBy(row => int.Parse(row.MonsterID))
             .ToDictionary(group => group.Key, group => group.Select(row => int.Parse(row.ID)).Distinct().OrderBy(id => id).ToArray());
         var byStatsId = monsters.ToDictionary(row => row.ID, row => row.MonsterID);
         foreach (var row in enemies)

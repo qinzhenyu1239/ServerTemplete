@@ -1,0 +1,114 @@
+{
+  "1": {
+    "ID": "1",
+    "Name": "效果1",
+    "Description": "每次普攻有1%概率不进入冷却",
+    "Chance": "5",
+    "TriggerEvent": "1,1"
+  },
+  "2": {
+    "ID": "2",
+    "Name": "效果2",
+    "Description": "普攻击杀敌人时，有X%概率重置普攻冷却",
+    "Chance": "5",
+    "TriggerEvent": "13,1"
+  },
+  "3": {
+    "ID": "3",
+    "Name": "效果3",
+    "Description": "普攻的冷却缩短X%，伤害降低X%",
+    "Chance": "100",
+    "TriggerEvent": "2,0.3|3,-0.3"
+  },
+  "4": {
+    "ID": "4",
+    "Name": "效果4",
+    "Description": "普攻的冷却延长X%，伤害提高X%",
+    "Chance": "100",
+    "TriggerEvent": "2,-0.3|3,0.3"
+  },
+  "5": {
+    "ID": "5",
+    "Name": "效果5",
+    "Description": "普攻对处于负面状态的敌人造成伤害+X%",
+    "Chance": "100",
+    "TriggerEvent": "14,0.3"
+  },
+  "6": {
+    "ID": "6",
+    "Name": "效果6",
+    "Description": "普攻对处于负面状态的敌人暴击率提升X%",
+    "Chance": "100",
+    "TriggerEvent": "4,0.3"
+  },
+  "7": {
+    "ID": "7",
+    "Name": "效果7",
+    "Description": "普攻对处于负面状态的敌人造成伤害+X%，每有X个不同的负面状态增加伤害（不超过200%）",
+    "Chance": "100",
+    "TriggerEvent": "14,0.3|11,1,0.1,2"
+  },
+  "8": {
+    "ID": "8",
+    "Name": "效果8",
+    "Description": "每第X次普攻额外发射X颗子弹，但伤害降低X%",
+    "Chance": "100",
+    "TriggerEvent": "5,2,1,-0.5"
+  },
+  "9": {
+    "ID": "9",
+    "Name": "效果9",
+    "Description": "每第X次普攻额外发射X颗子弹",
+    "Chance": "100",
+    "TriggerEvent": "5,3,1"
+  },
+  "10": {
+    "ID": "10",
+    "Name": "效果10",
+    "Description": "普攻命中后，有X%概率弹射至最近另一名敌人造成X%伤害",
+    "Chance": "50",
+    "TriggerEvent": "6,1,0.5"
+  },
+  "11": {
+    "ID": "11",
+    "Name": "效果11",
+    "Description": "每有X种不同元素的技能，普攻伤害提高X%",
+    "Chance": "100",
+    "TriggerEvent": "12,1,0.2"
+  },
+  "12": {
+    "ID": "12",
+    "Name": "效果12",
+    "Description": "普攻有X%概率额外造成X%伤害",
+    "Chance": "10",
+    "TriggerEvent": "3,1"
+  },
+  "13": {
+    "ID": "13",
+    "Name": "效果13",
+    "Description": "普攻命中后，有X%概率使下X次普攻伤害提高X%",
+    "Chance": "10",
+    "TriggerEvent": "7,1,1"
+  },
+  "14": {
+    "ID": "14",
+    "Name": "效果14",
+    "Description": "普攻有X%概率无视敌人防御",
+    "Chance": "10",
+    "TriggerEvent": "8"
+  },
+  "15": {
+    "ID": "15",
+    "Name": "效果15",
+    "Description": "普攻对护盾伤害提高X%",
+    "Chance": "100",
+    "TriggerEvent": "9,0.3"
+  },
+  "16": {
+    "ID": "16",
+    "Name": "效果16",
+    "Description": "普攻命中时回复X%最大生命，每X秒最多触发X次",
+    "Chance": "100",
+    "TriggerEvent": "10,2,10,1"
+  }
+}

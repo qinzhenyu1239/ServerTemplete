@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Framework.Core.Net;
 using Game.Core.EntityMgr;
+using Game.Core.GM_Config;
 using Game.Core.GM_Equipment;
 using Game.Core.GM_MonsterAtlas;
 using Game.Core.GM_PlayerAdmin;
@@ -47,6 +48,8 @@ public sealed class PlayerAdminTests
     [Fact]
     public void CachedEquipmentAndAtlasAreReadWithoutFillingSlotsOrMarkingEntries()
     {
+        var config = GM_ConfigMgr.Instance;
+        using var scope = config.Use(config.Build(MonsterAtlasModule.Instance.Init, null, publish: false, beforeCommit: null));
         var previous = GM_EntityMgr.Instance;
         try
         {

@@ -1,0 +1,41 @@
+{
+  "11001": {
+    "ID": "11001",
+    "Name": "30002",
+    "Name_CN": "机动路障栅",
+    "Text": "HP+10%",
+    "Text_CN": "生命值+10%",
+    "Achievement_Type": "Body",
+    "IsGet": "",
+    "ItemID": "10029",
+    "HpDamage": "3000",
+    "Tips": "Did u want bug Mobile Barrier by 3000 Achieve Points？",
+    "Tips_CN": "是否消耗3000成就积分兑换机动路障栅？"
+  },
+  "11002": {
+    "ID": "11002",
+    "Name": "30003",
+    "Name_CN": "仓储防爆墙",
+    "Text": "DEF+10%",
+    "Text_CN": "防御力+10%",
+    "Achievement_Type": "Body",
+    "IsGet": "",
+    "ItemID": "10029",
+    "HpDamage": "6000",
+    "Tips": "Did u want bug Blast Storage Wall by 6000 Achieve Points？",
+    "Tips_CN": "是否消耗6000成就积分兑换仓储防爆墙？"
+  },
+  "11003": {
+    "ID": "11003",
+    "Name": "30004",
+    "Name_CN": "战备警戒壁垒",
+    "Text": "ATK+10%",
+    "Text_CN": "攻击力+10%",
+    "Achievement_Type": "Barrel",
+    "IsGet": "",
+    "ItemID": "10029",
+    "HpDamage": "10000",
+    "Tips": "Did u want bug War Rampart by 10000 Achieve Points？",
+    "Tips_CN": "是否消耗10000成就积分兑换战备警戒壁垒？"
+  }
+}

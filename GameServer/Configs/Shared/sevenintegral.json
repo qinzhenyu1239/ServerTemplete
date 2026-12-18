@@ -1,0 +1,121 @@
+{
+  "1": {
+    "ID": "1",
+    "Integral": "80",
+    "ItemID": "10026",
+    "Activity_Reward": "10001,10000|10027,30",
+    "IsGet": ""
+  },
+  "2": {
+    "ID": "2",
+    "Integral": "160",
+    "ItemID": "10026",
+    "Activity_Reward": "10001,10000|10006,20",
+    "IsGet": ""
+  },
+  "3": {
+    "ID": "3",
+    "Integral": "240",
+    "ItemID": "10026",
+    "Activity_Reward": "10001,10000|30001,50",
+    "IsGet": ""
+  },
+  "4": {
+    "ID": "4",
+    "Integral": "320",
+    "ItemID": "10026",
+    "Activity_Reward": "10001,10000|10003,100|10010,100",
+    "IsGet": ""
+  },
+  "5": {
+    "ID": "5",
+    "Integral": "400",
+    "ItemID": "10026",
+    "Activity_Reward": "10001,10000|10005,10",
+    "IsGet": ""
+  },
+  "6": {
+    "ID": "6",
+    "Integral": "480",
+    "ItemID": "10026",
+    "Activity_Reward": "10001,10000|30001,50",
+    "IsGet": ""
+  },
+  "7": {
+    "ID": "7",
+    "Integral": "560",
+    "ItemID": "10026",
+    "Activity_Reward": "10001,10000|10002,5",
+    "IsGet": ""
+  },
+  "8": {
+    "ID": "8",
+    "Integral": "20",
+    "ItemID": "10099",
+    "Activity_Reward": "10027,30",
+    "IsGet": ""
+  },
+  "9": {
+    "ID": "9",
+    "Integral": "40",
+    "ItemID": "10099",
+    "Activity_Reward": "10006,20",
+    "IsGet": ""
+  },
+  "10": {
+    "ID": "10",
+    "Integral": "60",
+    "ItemID": "10099",
+    "Activity_Reward": "30001,50",
+    "IsGet": ""
+  },
+  "11": {
+    "ID": "11",
+    "Integral": "80",
+    "ItemID": "10099",
+    "Activity_Reward": "10003,100|10010,100",
+    "IsGet": ""
+  },
+  "12": {
+    "ID": "12",
+    "Integral": "100",
+    "ItemID": "10099",
+    "Activity_Reward": "10005,10",
+    "IsGet": ""
+  },
+  "13": {
+    "ID": "13",
+    "Integral": "20",
+    "ItemID": "10100",
+    "Activity_Reward": "10001,10000|10027,30",
+    "IsGet": ""
+  },
+  "14": {
+    "ID": "14",
+    "Integral": "40",
+    "ItemID": "10100",
+    "Activity_Reward": "10001,10000|10006,20",
+    "IsGet": ""
+  },
+  "15": {
+    "ID": "15",
+    "Integral": "60",
+    "ItemID": "10100",
+    "Activity_Reward": "10001,10000|30001,50",
+    "IsGet": ""
+  },
+  "16": {
+    "ID": "16",
+    "Integral": "80",
+    "ItemID": "10100",
+    "Activity_Reward": "10001,10000|10003,100|10010,100",
+    "IsGet": ""
+  },
+  "17": {
+    "ID": "17",
+    "Integral": "100",
+    "ItemID": "10100",
+    "Activity_Reward": "10001,10000|10005,10",
+    "IsGet": ""
+  }
+}

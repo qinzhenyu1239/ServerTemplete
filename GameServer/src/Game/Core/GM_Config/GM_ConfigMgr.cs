@@ -53,64 +53,89 @@ public sealed class GM_ConfigMgr
         UseRedis = bool.Parse(ConfigurationManager.AppSettings["useRedis"]);
     }
 
-    // Construct the full candidate off the live read path. No DB writes, network calls or timers here.
-    internal void Reload(Action buildModuleConfigurations, Func<Type, string> readCsv = null)
+    internal ConfigSnapshot Live => Volatile.Read(ref current);
+    internal object Publication => publication;
+
+    internal void Reload(Action buildModuleConfigurations, Func<Type, string> readCsv = null, long minimumVersion = 1) =>
+        Build(buildModuleConfigurations, readCsv, true, null, minimumVersion);
+
+    // Build and validate off the live read path. Only the commit callback may change disk.
+    internal ConfigSnapshot Build(Action buildModuleConfigurations, Func<Type, string> readCsv,
+        bool publish, Action<ConfigSnapshot> beforeCommit, long minimumVersion = 1, SharedPackage package = null)
     {
         ArgumentNullException.ThrowIfNull(buildModuleConfigurations);
         lock (publication)
         {
             if (building != null) throw new InvalidOperationException("Nested configuration build.");
-            var next = new ConfigSnapshot(current.Version + 1, readCsv);
+            var next = new ConfigSnapshot(Math.Max(current.Version + 1, minimumVersion), readCsv,
+                package ?? SharedPackage.FromDisk(current.Shared));
             using (Use(next))
             {
                 building = next;
                 try
                 {
-                    LoadTables();
+                    LoadTables(package == null ? null : current);
+                    next.FinishTableLoading();
                     buildModuleConfigurations();
-                    next.Seal();
                 }
                 finally { building = null; }
             }
-            Interlocked.Exchange(ref current, next);
+            beforeCommit?.Invoke(next);
+            if (publish) Interlocked.Exchange(ref current, next);
+            return next;
         }
     }
 
-    private void LoadTables()
+    private void LoadTables(ConfigSnapshot serverSource)
     {
-        _ = GetAll<BonuesRuleA>();
-        _ = GetAll<ExchangeTrading>();
-        _ = GetAll<OrderTrading>();
-        _ = GetAll<LogicServerInst>();
-        if (current.HasTable<GatewayConfig>()) _ = GetAll<GatewayConfig>();
-        _ = GetAll<BuffAConfig>();
-        _ = GetAll<BaseInventory>();
-        _ = GetAll<CharactorConfig>();
-        _ = GetAll<Character>();
-        _ = GetAll<GachaPoolConfig>();
-        _ = GetAll<GachaPoolRewardConfig>();
-        _ = GetAll<Item>();
-        _ = GetAll<Mission>();
-        _ = GetAll<AchievementConfig>();
-        _ = GetAll<GemID>();
-        _ = GetAll<Shop>();
-        _ = GetAll<ChapterOverall>();
-        _ = GetAll<Stagedrop>();
-        _ = GetAll<Sweepdrop>();
-        _ = GetAll<Dropgroup>();
-        _ = GetAll<Dropbase>();
-        _ = GetAll<StarLevel>();
-        _ = GetAll<MapConfig>();
-        _ = GetAll<MedicineGoods>();
-        _ = GetAll<SkillAConfig>();
-        _ = GetAll<SkillBConfig>();
-        _ = GetAll<SkillUpgrade>();
-        _ = GetAll<WeaponGoods>();
-        _ = GetAll<WearGoods>();
-        _ = GetAll<ZoneConfig>();
-        _ = GetAll<RedDotConfig>();
-        _ = GetAll<SignReward>();
-        _ = GetAll<TotalSignIn>();
-        _ = GetAll<RankReward>();
+        building.LoadServer<BonuesRuleA>(serverSource);
+        building.LoadServer<ExchangeTrading>(serverSource);
+        building.LoadServer<OrderTrading>(serverSource);
+        building.LoadServer<LogicServerInst>(serverSource);
+        if (current.HasTable<GatewayConfig>()) building.LoadServer<GatewayConfig>(serverSource);
+        building.LoadServer<BuffAConfig>(serverSource);
+        building.LoadShared<BaseInventory>(current);
+        building.LoadShared<LevelRole>(current);
+        building.LoadShared<ResonanceLv>(current);
+        building.LoadServer<CharactorConfig>(serverSource);
+        building.LoadShared<Character>(current);
+        building.LoadServer<GachaPoolConfig>(serverSource);
+        building.LoadServer<GachaPoolRewardConfig>(serverSource);
+        building.LoadShared<Item>(current);
+        building.LoadShared<PhysicalPower>(current);
+        building.LoadShared<Activity>(current);
+        building.LoadShared<Activity_Data>(current);
+        building.LoadShared<SevenIntegral>(current);
+        building.LoadShared<Mission>(current);
+        building.LoadShared<AchievementConfig>(current);
+        building.LoadShared<GemID>(current);
+        building.LoadShared<Shop>(current);
+        building.LoadShared<ChapterOverall>(current);
+        building.LoadShared<Stagedrop>(current);
+        building.LoadShared<Sweepdrop>(current);
+        building.LoadShared<Dropgroup>(current);
+        building.LoadShared<Dropbase>(current);
+        building.LoadServer<StarLevel>(serverSource);
+        building.LoadServer<MapConfig>(serverSource);
+        building.LoadServer<MedicineGoods>(serverSource);
+        building.LoadServer<SkillAConfig>(serverSource);
+        building.LoadServer<SkillBConfig>(serverSource);
+        building.LoadShared<SkillUpgrade>(current);
+        building.LoadServer<WeaponGoods>(serverSource);
+        building.LoadServer<WearGoods>(serverSource);
+        building.LoadServer<ZoneConfig>(serverSource);
+        building.LoadShared<RedDotConfig>(current);
+        building.LoadShared<SignReward>(current);
+        building.LoadShared<TotalSignIn>(current);
+        building.LoadShared<RankReward>(current);
+        building.LoadShared<TowerSeason>(current);
+        building.LoadShared<TalentTree>(current);
+        building.LoadShared<MonsterAtlas>(current);
+        building.LoadServer<EnemyStageData>(serverSource);
+        building.LoadShared<Monster>(current);
+        building.LoadShared<Trap>(current);
+        building.LoadServer<TrapGrid>(serverSource);
+        building.LoadServer<HttpServerZone>(serverSource);
+        building.LoadServer<ServerDirectConnConfig>(serverSource);
     }
 }

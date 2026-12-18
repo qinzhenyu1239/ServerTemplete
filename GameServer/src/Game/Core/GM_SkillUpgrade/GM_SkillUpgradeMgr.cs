@@ -22,10 +22,14 @@ public sealed class GM_SkillUpgradeMgr
 {
     public static GM_SkillUpgradeMgr Instance { get; } = new();
     private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
-    private SkillUpgradeConfiguration configuration
-    { get => GM_ConfigMgr.Instance.Current.SkillUpgrades; set => GM_ConfigMgr.Instance.Writable.SkillUpgrades = value; }
+    private SkillUpgradeConfiguration configuration => GM_ConfigMgr.Instance.Current.SkillUpgrades;
 
-    internal void Configure(SkillUpgradeConfiguration value) => configuration = value;
+    internal void Configure(SkillUpgradeConfiguration value)
+    {
+        var snapshot = GM_ConfigMgr.Instance.Writable;
+        snapshot.SkillUpgrades = value;
+        snapshot.RegisterGroups(value.RowsById);
+    }
 
     public SkillQueryResult GetSkills(long playerId)
     {

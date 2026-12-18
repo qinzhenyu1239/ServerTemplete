@@ -1,0 +1,126 @@
+using Game.Core.GM_Config;
+using Game.Datas.Excels;
+using System.Reflection;
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+
+public class ConfigPublicationTests
+{
+    internal static SharedPackage Change(SharedPackage source, string activity)
+    {
+        var files = new Dictionary<string,byte[]>(source.Files) { ["activity.json"] = Encoding.UTF8.GetBytes(activity) };
+        var tables = new SortedDictionary<string,string>(source.Hashes, StringComparer.Ordinal)
+            { ["activity.json"] = SharedPackage.Hash(files["activity.json"]) };
+        string version = SharedPackage.Hash(Encoding.UTF8.GetBytes(string.Concat(tables.Select(x => $"{x.Key}:{x.Value}\n"))));
+        files[SharedPackage.Manifest] = JsonSerializer.SerializeToUtf8Bytes(new { Version = version, Tables = tables });
+        return new SharedPackage(files, source);
+    }
+
+    internal static string Pack(Dictionary<string,byte[]> files)
+    {
+        using var output = new MemoryStream();
+        using (var zip = new ZipArchive(output, ZipArchiveMode.Create, true))
+            foreach (var file in files)
+            {
+                using var stream = zip.CreateEntry(file.Key).Open();
+                stream.Write(file.Value);
+            }
+        return Convert.ToBase64String(output.ToArray());
+    }
+
+    [Fact]
+    public void PreviewPublishRetryRollbackAndCrashRecovery()
+    {
+        string cwd = Directory.GetCurrentDirectory();
+        var original = GM_ConfigMgr.Instance.Current;
+        string temp = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            string csv = Path.Combine(temp, "Configs", "Csvs");
+            Directory.CreateDirectory(csv);
+            foreach (var path in Directory.GetFiles("Configs/Csvs", "*.csv"))
+                File.Copy(path, Path.Combine(csv, Path.GetFileName(path)));
+            string shared = Directory.CreateDirectory(Path.Combine(temp, SharedPackage.DirectoryPath)).FullName;
+            foreach (var path in Directory.GetFiles(SharedPackage.DirectoryPath, "*.json"))
+                File.Copy(path, Path.Combine(shared, Path.GetFileName(path)));
+            Directory.SetCurrentDirectory(temp);
+            Game.GameServer.ReloadConfiguration();
+            var mgr = GM_ConfigAdminMgr.Instance;
+            var config = GM_ConfigMgr.Instance;
+            var before = config.Current;
+            Assert.True(Game.Entries.Modules.ConfigModule.Version(1, before.SharedVersion).matched);
+            Assert.False(Game.Entries.Modules.ConfigModule.Version(1, "old").matched);
+            Assert.False(Game.Entries.Modules.ConfigModule.Version(0, before.SharedVersion).matched);
+            Assert.Equal(before.Shared.Counts["mission.json"], before.GetAll<Mission>().Count);
+            Assert.NotNull(before.Get<Mission>(1));
+            string file = Path.Combine(shared, "activity.json");
+            var raw = File.ReadAllText(file);
+            string id = Guid.NewGuid().ToString("N");
+            ConfigCommand Upload(string text) => new(id, Package: Pack(Change(before.Shared, text).Files));
+            var same = JsonSerializer.SerializeToElement(mgr.Execute("ValidateConfig",
+                new ConfigCommand(Package: Pack(before.Shared.Files))));
+            Assert.Empty(same.GetProperty("Changes").EnumerateArray());
+            Assert.Equal(before.SharedVersion, same.GetProperty("TargetVersion").GetString());
+            var bad = new Dictionary<string,byte[]>(before.Shared.Files);
+            bad["../outside.json"] = "{}"u8.ToArray();
+            Assert.Throws<InvalidDataException>(() => mgr.Execute("ValidateConfig", new ConfigCommand(Package: Pack(bad))));
+            bad.Remove("../outside.json");
+            bad.Remove("mission.json");
+            Assert.Throws<InvalidDataException>(() => mgr.Execute("ValidateConfig", new ConfigCommand(Package: Pack(bad))));
+            bad["mission.json"] = "{}"u8.ToArray();
+            Assert.Throws<InvalidDataException>(() => mgr.Execute("ValidateConfig", new ConfigCommand(Package: Pack(bad))));
+            ConfigCommand Preview(ConfigCommand cmd) => cmd with
+            {
+                Token = JsonSerializer.SerializeToElement(mgr.Execute("ValidateConfig", cmd)).GetProperty("Token").GetString()!
+            };
+            Assert.Throws<InvalidDataException>(() => Preview(Upload(raw.Replace("ActivityName", "BadHeader"))));
+            // A deployment may have unrelated edits on disk. Never publish them with a shared package.
+            string originalCsv = File.ReadAllText(Path.Combine(csv, "TrapGrid.csv"));
+            File.WriteAllText(Path.Combine(csv, "TrapGrid.csv"), "unrelated");
+            var publish = Preview(Upload(raw.Replace("SevenActivity", "Changed")));
+            Assert.Same(before, config.Current);
+            Assert.Equal(raw, File.ReadAllText(file));
+            Assert.Throws<InvalidDataException>(() => mgr.Execute("PublishConfig", publish with { Token = "" }));
+            var competing = publish with { Operation = Guid.NewGuid().ToString("N") };
+            var outcomes = new[] { publish, competing }.AsParallel().Select(command =>
+            {
+                try { return (Publication)mgr.Execute("PublishConfig", command); }
+                catch (InvalidDataException) { return null; }
+            }).ToArray();
+            var result = Assert.Single(outcomes, x => x != null)!;
+            id = result.Operation;
+            publish = publish with { Operation = id };
+            File.WriteAllText(Path.Combine(csv, "TrapGrid.csv"), originalCsv);
+            Assert.Single(result.Names);
+            Assert.False(Game.Entries.Modules.ConfigModule.Version(1, before.SharedVersion).matched);
+            Assert.True(Game.Entries.Modules.ConfigModule.Version(1, result.SharedVersion).matched);
+            Assert.Same(before.GetAll<Item>(), config.GetAll<Item>());
+            Assert.Same(before.GetAll<TrapGrid>(), config.GetAll<TrapGrid>());
+            Assert.NotSame(before.GetAll<Activity>(), config.GetAll<Activity>());
+            Assert.Equal(result.SharedVersion, SharedPackage.FromDisk().Version);
+            Assert.Equal("Changed", config.Get<Activity>(2).ActivityName);
+            Assert.Equal(result.Version, ((Publication)mgr.Execute("PublishConfig", publish)).Version);
+            Assert.Throws<InvalidDataException>(() => mgr.Execute("PublishConfig", publish with { Operation = Guid.NewGuid().ToString("N") }));
+            var rollback = Preview(new(Guid.NewGuid().ToString("N"), id));
+            var restored = (Publication)mgr.Execute("RollbackConfig", rollback);
+            Assert.Equal(restored.Version, mgr.Recover());
+            Assert.Equal(before.SharedVersion, config.Current.SharedVersion);
+            Assert.Equal(raw, File.ReadAllText(file));
+            Game.GameServer.ReloadConfiguration();
+            Assert.Equal("SevenActivity", config.Get<Activity>(2).ActivityName);
+            File.WriteAllText(Path.Combine("ConfigHistory", id, "manifest.json"),
+                JsonSerializer.Serialize(result with { Status = "pending" }));
+            File.WriteAllText(file, "corrupt");
+            mgr.Recover();
+            Assert.Equal(raw, File.ReadAllText(file));
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(cwd);
+            typeof(GM_ConfigMgr).GetField("current", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .SetValue(GM_ConfigMgr.Instance, original);
+            Directory.Delete(temp, true);
+        }
+    }
+}

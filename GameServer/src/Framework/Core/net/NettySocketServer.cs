@@ -200,7 +200,7 @@ namespace Framework.Core.Net {
             }
         }
 
-        public async Task StartHttpServer(int port, bool IsSsl = false) {
+        public async Task StartHttpServer(int port, bool IsSsl = false, int maxBodyBytes = 65536) {
             if (port <= 1024) {
                 return;
             }
@@ -232,7 +232,7 @@ namespace Framework.Core.Net {
                         }
                         pipeline.AddLast("encoder", new HttpResponseEncoder());
                         pipeline.AddLast("decoder", new HttpRequestDecoder(4096, 8192, 8192, false));
-                        pipeline.AddLast(new HttpObjectAggregator(65536));
+                        pipeline.AddLast(new HttpObjectAggregator(maxBodyBytes));
                         pipeline.AddLast("handler", new HttpServerHandler());
                     }));
 

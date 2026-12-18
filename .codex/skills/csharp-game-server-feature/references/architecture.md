@@ -182,8 +182,7 @@ public sealed class GM_FeatureMgr
 
 ## Configuration initialization
 
-- Preload raw tables with `ExcelUtils.ReadConfigData<T>()` in `ConfigMgr.Init()` when the role uses `ConfigMgr`.
-- Use `ExcelUtils.GetConfigData<T>(id)` for direct lookup.
+- Follow [csharp-config-initialization](../../csharp-config-initialization/SKILL.md) for snapshot builds. Register raw tables with `LoadShared<T>` (Luban JSON) or `LoadServer<T>` (private CSV) in `GM_ConfigMgr.LoadTables()` and use `GM_ConfigMgr.Instance.Get<T>(id)` for snapshot lookups.
 - Build joins, groups, parsed weights, response JSON, and derived indexes in `FeatureModule.Init()`.
 - Initialize the Module after raw configuration loading.
 - For roles that do not initialize `ConfigMgr`, explicitly initialize the required read-only Module; `ExcelUtils` may lazy-load its table.

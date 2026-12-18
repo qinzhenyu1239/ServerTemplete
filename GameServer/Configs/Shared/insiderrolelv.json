@@ -1,0 +1,202 @@
+{
+  "1": {
+    "ID": "1",
+    "Grade": "0",
+    "Shanghai": "10",
+    "RankexperienceUP": "15",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "2": {
+    "ID": "2",
+    "Grade": "1",
+    "Shanghai": "10",
+    "RankexperienceUP": "20",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "3": {
+    "ID": "3",
+    "Grade": "2",
+    "Shanghai": "10",
+    "RankexperienceUP": "25",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "4": {
+    "ID": "4",
+    "Grade": "3",
+    "Shanghai": "10",
+    "RankexperienceUP": "30",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "5": {
+    "ID": "5",
+    "Grade": "4",
+    "Shanghai": "10",
+    "RankexperienceUP": "35",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "6": {
+    "ID": "6",
+    "Grade": "5",
+    "Shanghai": "10",
+    "RankexperienceUP": "40",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "7": {
+    "ID": "7",
+    "Grade": "6",
+    "Shanghai": "10",
+    "RankexperienceUP": "45",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "8": {
+    "ID": "8",
+    "Grade": "7",
+    "Shanghai": "10",
+    "RankexperienceUP": "50",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "9": {
+    "ID": "9",
+    "Grade": "8",
+    "Shanghai": "10",
+    "RankexperienceUP": "55",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "10": {
+    "ID": "10",
+    "Grade": "9",
+    "Shanghai": "10",
+    "RankexperienceUP": "60",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "11": {
+    "ID": "11",
+    "Grade": "10",
+    "Shanghai": "10",
+    "RankexperienceUP": "65",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "12": {
+    "ID": "12",
+    "Grade": "11",
+    "Shanghai": "10",
+    "RankexperienceUP": "70",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "13": {
+    "ID": "13",
+    "Grade": "12",
+    "Shanghai": "10",
+    "RankexperienceUP": "75",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "14": {
+    "ID": "14",
+    "Grade": "13",
+    "Shanghai": "10",
+    "RankexperienceUP": "80",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "15": {
+    "ID": "15",
+    "Grade": "14",
+    "Shanghai": "10",
+    "RankexperienceUP": "85",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "16": {
+    "ID": "16",
+    "Grade": "15",
+    "Shanghai": "10",
+    "RankexperienceUP": "90",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "17": {
+    "ID": "17",
+    "Grade": "16",
+    "Shanghai": "10",
+    "RankexperienceUP": "95",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "18": {
+    "ID": "18",
+    "Grade": "17",
+    "Shanghai": "10",
+    "RankexperienceUP": "100",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "19": {
+    "ID": "19",
+    "Grade": "18",
+    "Shanghai": "10",
+    "RankexperienceUP": "105",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  },
+  "20": {
+    "ID": "20",
+    "Grade": "19",
+    "Shanghai": "10",
+    "RankexperienceUP": "110",
+    "HPUP": "2000",
+    "HP": "2000",
+    "Shield": "1000",
+    "ShieldUP": "1000"
+  }
+}

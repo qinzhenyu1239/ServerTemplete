@@ -26,14 +26,20 @@ internal sealed class SkillUpgradeConfiguration
     public bool Contains(int id) => skills.ContainsKey(id);
     internal long ResonanceExperience(int id, int level) => skills[id][level - 1].ResonanceExperience;
 
+    internal IReadOnlyDictionary<int, IReadOnlyList<SkillUpgrade>> RowsById { get; }
+
+    private static IReadOnlyDictionary<int, IReadOnlyList<SkillUpgrade>> GroupRows(IEnumerable<SkillUpgrade> rows) =>
+        rows.GroupBy(row => Positive(row.SkillID)).ToDictionary(group => group.Key,
+            group => (IReadOnlyList<SkillUpgrade>)Array.AsReadOnly(group.OrderBy(row => Positive(row.Level)).ToArray()));
+
     public SkillUpgradeConfiguration(IEnumerable<SkillUpgrade> rows, Func<int, bool> hasItem)
     {
-        skills = rows.GroupBy(row => Positive(row.SkillID)).ToDictionary(group => group.Key, group =>
+        RowsById = GroupRows(rows);
+        skills = RowsById.ToDictionary(group => group.Key, group =>
         {
-            var levels = group.Select(row => new SkillUpgradeLevel(
+            var levels = group.Value.Select(row => new SkillUpgradeLevel(
                 Positive(row.Level), Positive(row.Level_unlock), ParseCosts(row.ItemID, hasItem),
-                GM_ResonanceMgr.ParseReward(row.ResonanceEXP)))
-                .OrderBy(row => row.Level).ToArray();
+                GM_ResonanceMgr.ParseReward(row.ResonanceEXP))).ToArray();
             for (int index = 0; index < levels.Length; index++)
                 if (levels[index].Level != index + 1 || (levels[index].Costs.Length == 0) != (index == levels.Length - 1))
                     throw new InvalidOperationException($"Invalid skill upgrade configuration for skill {group.Key}, level {index + 1}.");

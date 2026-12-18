@@ -1,6 +1,4 @@
 using Game.Core.GM_Config;
-using Game.Core.GM_BaseProgress;
-using Game.Core.GM_Resonance;
 using Game.Core.GM_Tower;
 using Framework.Core.Net;
 using Framework.Core.Serializer;
@@ -68,7 +66,7 @@ namespace Game
             if (!gatewayMode)
             {
                 server.StartSterverAt(tcpPort, wsPort, isSsl).Wait();
-                server.StartHttpServer(httpPort, isSsl).Wait();
+                server.StartHttpServer(httpPort, isSsl, isGameServer ? 16 * 1024 * 1024 : 65536).Wait();
                 return;
             }
 
@@ -109,6 +107,8 @@ namespace Game
                 "/ReqUserLogin", "/ReqUserLogout", "/ReqGuestUpgrade", "/ReqIssueGameTicket");
             if (role != ServerRole.Game)
                 HttpRouteDispatcher.Instance.RemoveRoutes("/Internal/GetServerStatus", "/Internal/SetServerStatus",
+                    "/Internal/GetConfigList", "/Internal/GetConfigData", "/Internal/ValidateConfig",
+                    "/Internal/PublishConfig", "/Internal/RollbackConfig", "/Internal/GetConfigOperation",
                     "/Internal/MailAdmin", "/Internal/SearchPlayer",
                     "/Internal/GetPlayerBasicInfo",
                     "/Internal/GetPlayerSkills",
@@ -139,15 +139,15 @@ namespace Game
             GM_ConfigMgr.Instance.Reload(BuildModuleConfigurations, readCsv);
 
         // Only rebuild in-memory configuration here. Startup side effects belong in GameLogicInit.
-        private static void BuildModuleConfigurations()
+        internal static void BuildModuleConfigurations()
         {
-            GM_BaseProgressMgr.Instance.Init();
-            GM_ResonanceMgr.Init();
+            BaseProgressModule.Instance.Init();
+            ResonanceModule.Instance.Init();
             ItemModule.Instance.Init();
             GemModule.Instance.Init();
             EquipmentModule.Instance.Init();
             ChapterModule.Instance.Init();
-            TowerModule.Instance.BuildConfiguration();
+            TowerModule.Instance.Init();
             TalentModule.Instance.Init();
             SkillUpgradeModule.Instance.Init();
             MonsterAtlasModule.Instance.Init();
@@ -180,7 +180,8 @@ namespace Game
             if (role == ServerRole.Game)
                 ServerAdminModule.Instance.Init(int.Parse(ConfigurationManager.AppSettings["ServerId"]));
             GM_ConfigMgr.Instance.Init();
-            ReloadConfiguration();
+            long version = GM_ConfigAdminMgr.Instance.Recover();
+            GM_ConfigMgr.Instance.Reload(BuildModuleConfigurations, minimumVersion: version);
             GM_TowerMgr.Instance.EnsureSeasonActivities();
             MailModule.Instance.Init();
             RuleProcesserFactory.Init();

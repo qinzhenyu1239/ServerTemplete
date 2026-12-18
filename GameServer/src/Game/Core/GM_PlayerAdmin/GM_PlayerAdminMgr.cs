@@ -66,7 +66,7 @@ internal sealed class GM_PlayerAdminMgr
     public object GetPlayerSkills(long id, int page) => Inspect(id, _ =>
     {
         var saved = GM_SkillUpgradeMgr.Instance.ReadForAdmin(id);
-        var skills = GM_ConfigMgr.Instance.Current.SkillsById.Value;
+        var skills = GM_ConfigMgr.Instance.Current.SkillUpgrades.RowsById;
         return Page(skills.Keys.Union(saved.Keys).OrderBy(k => k).Select(key =>
         {
             var config = skills.GetValueOrDefault(key);
@@ -78,7 +78,7 @@ internal sealed class GM_PlayerAdminMgr
     public object GetPlayerTraps(long id, int page) => Inspect(id, _ =>
     {
         var saved = GM_TrapMgr.Instance.ReadForAdmin(id);
-        var traps = GM_ConfigMgr.Instance.Current.TrapsById.Value;
+        var traps = GM_ConfigMgr.Instance.Current.Traps.RowsById;
         return Page(traps.Keys.Union(saved.Keys).OrderBy(k => k).Select(key =>
         {
             var config = traps.GetValueOrDefault(key);
@@ -145,7 +145,7 @@ internal sealed class GM_PlayerAdminMgr
         {
             seasonId = t.season_id, season = GM_TowerMgr.Instance.Configuration.GetSeason(t.season_id)?.Name,
             treeType = t.tree_type, treeId = t.tree_id, id = t.talent_id, t.level, selected = Unix(t.created_at),
-            name = GM_ConfigMgr.Instance.Current.TalentNames.Value.GetValueOrDefault((t.season_id, t.talent_id))
+            name = GM_ConfigMgr.Instance.Current.Talents.GetSeason(t.season_id)?.GetValueOrDefault(t.talent_id)?.Name
         })));
 
     public object GetPlayerAtlas(long id, int filter, int page) => Inspect(id, _ =>
@@ -153,7 +153,7 @@ internal sealed class GM_PlayerAdminMgr
         var result = GM_MonsterAtlasMgr.Instance.Get(id);
         if (result.Status != (int)Respones.OK) throw new InvalidOperationException("Atlas query failed");
         var saved = result.Entries.ToDictionary(x => x.AtlasId);
-        var atlas = GM_ConfigMgr.Instance.Current.AtlasNames.Value;
+        var atlas = GM_ConfigMgr.Instance.Current.MonsterAtlas.Names;
         var all = atlas.Keys.Union(saved.Keys).OrderBy(k => k).ToArray();
         var rows = all.Where(k => filter == 0 || saved.ContainsKey(k) == (filter == 1))
             .Skip(Offset(page)).Take(Size + 1).ToArray();

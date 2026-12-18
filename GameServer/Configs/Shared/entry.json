@@ -1,0 +1,52 @@
+{
+  "10001": {
+    "ID": "10001",
+    "EntryName": "11330",
+    "EntryName_CN": "暴走",
+    "Description": "11335",
+    "Description_cn": "大幅提升30%僵尸移动速度。",
+    "ResourcesName": "暴走Ⅰ",
+    "IncreaseCondition": "6",
+    "ValueData": "0.3"
+  },
+  "10002": {
+    "ID": "10002",
+    "EntryName": "11331",
+    "EntryName_CN": "硬化皮肤",
+    "Description": "11336",
+    "Description_cn": "提升20%僵尸防御力。",
+    "ResourcesName": "硬化皮肤Ⅰ",
+    "IncreaseCondition": "4",
+    "ValueData": "0.2"
+  },
+  "10003": {
+    "ID": "10003",
+    "EntryName": "11332",
+    "EntryName_CN": "暴力打击",
+    "Description": "11337",
+    "Description_cn": "大幅提升30%僵尸攻击力。",
+    "ResourcesName": "暴力打击Ⅰ",
+    "IncreaseCondition": "3",
+    "ValueData": "0.3"
+  },
+  "10004": {
+    "ID": "10004",
+    "EntryName": "11333",
+    "EntryName_CN": "快速打击",
+    "Description": "11338",
+    "Description_cn": "提升25%僵尸攻击速度。",
+    "ResourcesName": "快速打击Ⅰ",
+    "IncreaseCondition": "5",
+    "ValueData": "0.25"
+  },
+  "10005": {
+    "ID": "10005",
+    "EntryName": "11334",
+    "EntryName_CN": "生命变异",
+    "Description": "11339",
+    "Description_cn": "大幅提升30%僵尸血量。",
+    "ResourcesName": "生命变异Ⅰ",
+    "IncreaseCondition": "1",
+    "ValueData": "0.3"
+  }
+}

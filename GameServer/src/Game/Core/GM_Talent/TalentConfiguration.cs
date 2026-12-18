@@ -66,6 +66,7 @@ namespace Game.Core.GM_Talent
                 definitions.AddRange(byId.Values.Select(node => new TalentNodeDefinition
                 {
                     SeasonId = node.SeasonId,
+                    Name = node.Name,
                     TreeType = node.TreeType,
                     TreeId = node.TreeId,
                     TalentType = node.TalentType,
@@ -103,6 +104,7 @@ namespace Game.Core.GM_Talent
             int talentType = ParseInt(row.TalentType, "TalentTree.TalentType");
             return new TalentNodeDefinition
             {
+                Name = row.Name,
                 SeasonId = ParseInt(row.Season, "TalentTree.Season"),
                 TreeType = ParseInt(row.TreeType, "TalentTree.TreeType"),
                 TreeId = ParseInt(row.TreeID, "TalentTree.TreeID"),

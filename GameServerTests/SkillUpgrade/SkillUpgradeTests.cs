@@ -74,6 +74,7 @@ public sealed class SkillUpgradeTests
             builder.Database = database;
             field.SetValue(DBService.Instance, new ConnectionStringSettings("connGameDataStr", builder.ConnectionString));
             GM_EntityMgr.Instance.Init();
+            Game.Entries.Modules.ResonanceModule.Instance.Init();
             manager.Configure(LoadConfiguration());
             Assert.Equal(1, manager.GetSkills(1).Skills.Single(row => row.SkillId == 6092).Level);
             Assert.Equal(SkillUpgradeStatus.Success, manager.Upgrade(Command(1)).Status);

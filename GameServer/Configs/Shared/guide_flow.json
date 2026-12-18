@@ -1,0 +1,212 @@
+{
+  "1": {
+    "ID": "1",
+    "Task_Set": "1",
+    "Step_ID": "1",
+    "Trigger_Type": "1",
+    "Trigger_Param": "Start",
+    "Next_Step_ID": "2",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "2": {
+    "ID": "2",
+    "Task_Set": "1",
+    "Step_ID": "2",
+    "Trigger_Type": "2",
+    "Trigger_Param": "TrapSelectsUI",
+    "Next_Step_ID": "3",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "3": {
+    "ID": "3",
+    "Task_Set": "1",
+    "Step_ID": "3",
+    "Trigger_Type": "2",
+    "Trigger_Param": "UPdateTrapUI",
+    "Next_Step_ID": "4",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "4": {
+    "ID": "4",
+    "Task_Set": "1",
+    "Step_ID": "4",
+    "Trigger_Type": "2",
+    "Trigger_Param": "UPdateTrapUI",
+    "Next_Step_ID": "5",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "5": {
+    "ID": "5",
+    "Task_Set": "1",
+    "Step_ID": "5",
+    "Trigger_Type": "2",
+    "Trigger_Param": "UIMgr",
+    "Next_Step_ID": "6",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "6": {
+    "ID": "6",
+    "Task_Set": "1",
+    "Step_ID": "6",
+    "Trigger_Type": "2",
+    "Trigger_Param": "TrapUI",
+    "Next_Step_ID": "7",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "7": {
+    "ID": "7",
+    "Task_Set": "1",
+    "Step_ID": "7",
+    "Trigger_Type": "2",
+    "Trigger_Param": "TrapUI",
+    "Next_Step_ID": "8",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "8": {
+    "ID": "8",
+    "Task_Set": "2",
+    "Step_ID": "8",
+    "Trigger_Type": "1",
+    "Trigger_Param": "Start",
+    "Next_Step_ID": "9",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "9": {
+    "ID": "9",
+    "Task_Set": "2",
+    "Step_ID": "9",
+    "Trigger_Type": "2",
+    "Trigger_Param": "TrapUI",
+    "Next_Step_ID": "10",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "10": {
+    "ID": "10",
+    "Task_Set": "2",
+    "Step_ID": "10",
+    "Trigger_Type": "2",
+    "Trigger_Param": "UIPanel_Game",
+    "Next_Step_ID": "17",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "17": {
+    "ID": "17",
+    "Task_Set": "4",
+    "Step_ID": "17",
+    "Trigger_Type": "1",
+    "Trigger_Param": "Start",
+    "Next_Step_ID": "18",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "18": {
+    "ID": "18",
+    "Task_Set": "4",
+    "Step_ID": "18",
+    "Trigger_Type": "2",
+    "Trigger_Param": "BaseBGUI",
+    "Next_Step_ID": "19",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "19": {
+    "ID": "19",
+    "Task_Set": "4",
+    "Step_ID": "19",
+    "Trigger_Type": "2",
+    "Trigger_Param": "UpgradeEffect",
+    "Next_Step_ID": "20",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "20": {
+    "ID": "20",
+    "Task_Set": "4",
+    "Step_ID": "20",
+    "Trigger_Type": "2",
+    "Trigger_Param": "BaseBGUI",
+    "Next_Step_ID": "21",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "21": {
+    "ID": "21",
+    "Task_Set": "4",
+    "Step_ID": "21",
+    "Trigger_Type": "2",
+    "Trigger_Param": "TrapBattle",
+    "Next_Step_ID": "22",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "22": {
+    "ID": "22",
+    "Task_Set": "4",
+    "Step_ID": "22",
+    "Trigger_Type": "2",
+    "Trigger_Param": "UpgraderSkill",
+    "Next_Step_ID": "23",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "23": {
+    "ID": "23",
+    "Task_Set": "4",
+    "Step_ID": "23",
+    "Trigger_Type": "2",
+    "Trigger_Param": "UpgraderSkill",
+    "Next_Step_ID": "24",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "24": {
+    "ID": "24",
+    "Task_Set": "4",
+    "Step_ID": "24",
+    "Trigger_Type": "2",
+    "Trigger_Param": "UIMgr",
+    "Next_Step_ID": "25",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "25": {
+    "ID": "25",
+    "Task_Set": "5",
+    "Step_ID": "25",
+    "Trigger_Type": "2",
+    "Trigger_Param": "MainInterface ",
+    "Next_Step_ID": "26",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "26": {
+    "ID": "26",
+    "Task_Set": "5",
+    "Step_ID": "26",
+    "Trigger_Type": "2",
+    "Trigger_Param": "TrapSelectsUI",
+    "Next_Step_ID": "27",
+    "IsOver": "",
+    "IsSkip": ""
+  },
+  "27": {
+    "ID": "27",
+    "Task_Set": "5",
+    "Step_ID": "27",
+    "Trigger_Type": "2",
+    "Trigger_Param": "UPdateTrapUI",
+    "Next_Step_ID": "-1",
+    "IsOver": "",
+    "IsSkip": ""
+  }
+}

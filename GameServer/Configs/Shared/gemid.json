@@ -1,0 +1,4946 @@
+{
+  "1": {
+    "ID": 1,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16000",
+    "Type": "1",
+    "RateValue": "1,20,0"
+  },
+  "2": {
+    "ID": 2,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16001",
+    "Type": "5",
+    "RateValue": "5,1,0"
+  },
+  "3": {
+    "ID": 3,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16002",
+    "Type": "6",
+    "RateValue": "6,0.1,0"
+  },
+  "4": {
+    "ID": 4,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16003",
+    "Type": "13",
+    "RateValue": "13,0.03,0"
+  },
+  "5": {
+    "ID": 5,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16004",
+    "Type": "14",
+    "RateValue": "14,0.03,0"
+  },
+  "6": {
+    "ID": 6,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16005",
+    "Type": "17",
+    "RateValue": "17,0.03,0"
+  },
+  "7": {
+    "ID": 7,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16006",
+    "Type": "8",
+    "RateValue": "8,0.03,0"
+  },
+  "8": {
+    "ID": 8,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16007",
+    "Type": "9",
+    "RateValue": "9,0.03,0"
+  },
+  "9": {
+    "ID": 9,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16008",
+    "Type": "10",
+    "RateValue": "10,0.03,0"
+  },
+  "10": {
+    "ID": 10,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16009",
+    "Type": "25",
+    "RateValue": "25,1,1,0.14,0"
+  },
+  "11": {
+    "ID": 11,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16010",
+    "Type": "21",
+    "RateValue": "21,6001,0.05,0"
+  },
+  "12": {
+    "ID": 12,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16011",
+    "Type": "28",
+    "RateValue": "21,6050,0.05,0"
+  },
+  "13": {
+    "ID": 13,
+    "Desc": "1",
+    "Rarity": 1,
+    "Description": "16012",
+    "Type": "29",
+    "RateValue": "21,6085,0.05,0"
+  },
+  "14": {
+    "ID": 14,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16013",
+    "Type": "1",
+    "RateValue": "1,50,0"
+  },
+  "15": {
+    "ID": 15,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16014",
+    "Type": "5",
+    "RateValue": "5,2,0"
+  },
+  "16": {
+    "ID": 16,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16015",
+    "Type": "6",
+    "RateValue": "6,0.2,0"
+  },
+  "17": {
+    "ID": 17,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16016",
+    "Type": "13",
+    "RateValue": "13,0.06,0"
+  },
+  "18": {
+    "ID": 18,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16017",
+    "Type": "14",
+    "RateValue": "14,0.06,0"
+  },
+  "19": {
+    "ID": 19,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16018",
+    "Type": "17",
+    "RateValue": "17,0.06,0"
+  },
+  "20": {
+    "ID": 20,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16019",
+    "Type": "8",
+    "RateValue": "8,0.06,0"
+  },
+  "21": {
+    "ID": 21,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16020",
+    "Type": "9",
+    "RateValue": "9,0.06,0"
+  },
+  "22": {
+    "ID": 22,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16021",
+    "Type": "10",
+    "RateValue": "10,0.06,0"
+  },
+  "23": {
+    "ID": 23,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16022",
+    "Type": "25",
+    "RateValue": "25,1,1,0.18,0"
+  },
+  "24": {
+    "ID": 24,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16023",
+    "Type": "21",
+    "RateValue": "21,6001,0.1,0"
+  },
+  "25": {
+    "ID": 25,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16024",
+    "Type": "28",
+    "RateValue": "21,6050,0.1,0"
+  },
+  "26": {
+    "ID": 26,
+    "Desc": "1",
+    "Rarity": 2,
+    "Description": "16025",
+    "Type": "29",
+    "RateValue": "21,6085,0.1,0"
+  },
+  "27": {
+    "ID": 27,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16026",
+    "Type": "1",
+    "RateValue": "1,90,0"
+  },
+  "28": {
+    "ID": 28,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16027",
+    "Type": "5",
+    "RateValue": "5,3,0"
+  },
+  "29": {
+    "ID": 29,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16028",
+    "Type": "6",
+    "RateValue": "6,0.3,0"
+  },
+  "30": {
+    "ID": 30,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16029",
+    "Type": "13",
+    "RateValue": "13,0.09,0"
+  },
+  "31": {
+    "ID": 31,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16030",
+    "Type": "14",
+    "RateValue": "14,0.09,0"
+  },
+  "32": {
+    "ID": 32,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16031",
+    "Type": "17",
+    "RateValue": "17,0.09,0"
+  },
+  "33": {
+    "ID": 33,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16032",
+    "Type": "8",
+    "RateValue": "8,0.09,0"
+  },
+  "34": {
+    "ID": 34,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16033",
+    "Type": "9",
+    "RateValue": "9,0.09,0"
+  },
+  "35": {
+    "ID": 35,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16034",
+    "Type": "10",
+    "RateValue": "10,0.09,0"
+  },
+  "36": {
+    "ID": 36,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16035",
+    "Type": "25",
+    "RateValue": "25,1,1,0.22,0"
+  },
+  "37": {
+    "ID": 37,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16036",
+    "Type": "21",
+    "RateValue": "21,6001,0.15,0"
+  },
+  "38": {
+    "ID": 38,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16037",
+    "Type": "28",
+    "RateValue": "21,6050,0.15,0"
+  },
+  "39": {
+    "ID": 39,
+    "Desc": "1",
+    "Rarity": 3,
+    "Description": "16038",
+    "Type": "29",
+    "RateValue": "21,6085,0.15,0"
+  },
+  "40": {
+    "ID": 40,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16039",
+    "Type": "1",
+    "RateValue": "1,140,0"
+  },
+  "41": {
+    "ID": 41,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16040",
+    "Type": "5",
+    "RateValue": "5,4,0"
+  },
+  "42": {
+    "ID": 42,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16041",
+    "Type": "6",
+    "RateValue": "6,0.4,0"
+  },
+  "43": {
+    "ID": 43,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16042",
+    "Type": "13",
+    "RateValue": "13,0.12,0"
+  },
+  "44": {
+    "ID": 44,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16043",
+    "Type": "14",
+    "RateValue": "14,0.12,0"
+  },
+  "45": {
+    "ID": 45,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16044",
+    "Type": "17",
+    "RateValue": "17,0.12,0"
+  },
+  "46": {
+    "ID": 46,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16045",
+    "Type": "8",
+    "RateValue": "8,0.12,0"
+  },
+  "47": {
+    "ID": 47,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16046",
+    "Type": "9",
+    "RateValue": "9,0.12,0"
+  },
+  "48": {
+    "ID": 48,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16047",
+    "Type": "10",
+    "RateValue": "10,0.12,0"
+  },
+  "49": {
+    "ID": 49,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16048",
+    "Type": "25",
+    "RateValue": "25,1,1,0.26,0"
+  },
+  "50": {
+    "ID": 50,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16049",
+    "Type": "21",
+    "RateValue": "21,6001,0.2,0"
+  },
+  "51": {
+    "ID": 51,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16050",
+    "Type": "28",
+    "RateValue": "21,6050,0.2,0"
+  },
+  "52": {
+    "ID": 52,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16051",
+    "Type": "29",
+    "RateValue": "21,6085,0.2,0"
+  },
+  "53": {
+    "ID": 53,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16052",
+    "Type": "33",
+    "RateValue": "21,6008,0.2,0"
+  },
+  "54": {
+    "ID": 54,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16053",
+    "Type": "37",
+    "RateValue": "21,6092,0.2,0"
+  },
+  "55": {
+    "ID": 55,
+    "Desc": "1",
+    "Rarity": 4,
+    "Description": "16054",
+    "Type": "35",
+    "RateValue": "21,6120,0.2,0"
+  },
+  "56": {
+    "ID": 56,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16055",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "57": {
+    "ID": 57,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16056",
+    "Type": "5",
+    "RateValue": "5,5,0"
+  },
+  "58": {
+    "ID": 58,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16057",
+    "Type": "6",
+    "RateValue": "6,0.5,0"
+  },
+  "59": {
+    "ID": 59,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16058",
+    "Type": "13",
+    "RateValue": "13,0.15,0"
+  },
+  "60": {
+    "ID": 60,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16059",
+    "Type": "14",
+    "RateValue": "14,0.15,0"
+  },
+  "61": {
+    "ID": 61,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16060",
+    "Type": "17",
+    "RateValue": "17,0.15,0"
+  },
+  "62": {
+    "ID": 62,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16061",
+    "Type": "8",
+    "RateValue": "8,0.15,0"
+  },
+  "63": {
+    "ID": 63,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16062",
+    "Type": "9",
+    "RateValue": "9,0.15,0"
+  },
+  "64": {
+    "ID": 64,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16063",
+    "Type": "10",
+    "RateValue": "10,0.15,0"
+  },
+  "65": {
+    "ID": 65,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16064",
+    "Type": "25",
+    "RateValue": "25,1,1,0.3,0"
+  },
+  "66": {
+    "ID": 66,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16065",
+    "Type": "21",
+    "RateValue": "21,6001,0.25,0"
+  },
+  "67": {
+    "ID": 67,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16066",
+    "Type": "28",
+    "RateValue": "21,6050,0.25,0"
+  },
+  "68": {
+    "ID": 68,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16067",
+    "Type": "29",
+    "RateValue": "21,6085,0.25,0"
+  },
+  "69": {
+    "ID": 69,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16068",
+    "Type": "33",
+    "RateValue": "21,6008,0.25,0"
+  },
+  "70": {
+    "ID": 70,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16069",
+    "Type": "37",
+    "RateValue": "21,6092,0.25,0"
+  },
+  "71": {
+    "ID": 71,
+    "Desc": "1",
+    "Rarity": 5,
+    "Description": "16070",
+    "Type": "35",
+    "RateValue": "21,6120,0.25,0"
+  },
+  "72": {
+    "ID": 72,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16055",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "73": {
+    "ID": 73,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16056",
+    "Type": "5",
+    "RateValue": "5,5,0"
+  },
+  "74": {
+    "ID": 74,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16057",
+    "Type": "6",
+    "RateValue": "6,0.5,0"
+  },
+  "75": {
+    "ID": 75,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16058",
+    "Type": "13",
+    "RateValue": "13,0.15,0"
+  },
+  "76": {
+    "ID": 76,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16059",
+    "Type": "14",
+    "RateValue": "14,0.15,0"
+  },
+  "77": {
+    "ID": 77,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16060",
+    "Type": "17",
+    "RateValue": "17,0.15,0"
+  },
+  "78": {
+    "ID": 78,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16061",
+    "Type": "8",
+    "RateValue": "8,0.15,0"
+  },
+  "79": {
+    "ID": 79,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16062",
+    "Type": "9",
+    "RateValue": "9,0.15,0"
+  },
+  "80": {
+    "ID": 80,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16063",
+    "Type": "10",
+    "RateValue": "10,0.15,0"
+  },
+  "81": {
+    "ID": 81,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16064",
+    "Type": "25",
+    "RateValue": "25,1,1,0.3,0"
+  },
+  "82": {
+    "ID": 82,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16065",
+    "Type": "21",
+    "RateValue": "21,6001,0.25,0"
+  },
+  "83": {
+    "ID": 83,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16066",
+    "Type": "28",
+    "RateValue": "21,6050,0.25,0"
+  },
+  "84": {
+    "ID": 84,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16067",
+    "Type": "29",
+    "RateValue": "21,6085,0.25,0"
+  },
+  "85": {
+    "ID": 85,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16068",
+    "Type": "33",
+    "RateValue": "21,6008,0.25,0"
+  },
+  "86": {
+    "ID": 86,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16069",
+    "Type": "37",
+    "RateValue": "21,6092,0.25,0"
+  },
+  "87": {
+    "ID": 87,
+    "Desc": "1",
+    "Rarity": 6,
+    "Description": "16070",
+    "Type": "35",
+    "RateValue": "21,6120,0.25,0"
+  },
+  "88": {
+    "ID": 88,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16055",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "89": {
+    "ID": 89,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16056",
+    "Type": "5",
+    "RateValue": "5,5,0"
+  },
+  "90": {
+    "ID": 90,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16057",
+    "Type": "6",
+    "RateValue": "6,0.5,0"
+  },
+  "91": {
+    "ID": 91,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16058",
+    "Type": "13",
+    "RateValue": "13,0.15,0"
+  },
+  "92": {
+    "ID": 92,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16059",
+    "Type": "14",
+    "RateValue": "14,0.15,0"
+  },
+  "93": {
+    "ID": 93,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16060",
+    "Type": "17",
+    "RateValue": "17,0.15,0"
+  },
+  "94": {
+    "ID": 94,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16061",
+    "Type": "8",
+    "RateValue": "8,0.15,0"
+  },
+  "95": {
+    "ID": 95,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16062",
+    "Type": "9",
+    "RateValue": "9,0.15,0"
+  },
+  "96": {
+    "ID": 96,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16063",
+    "Type": "10",
+    "RateValue": "10,0.15,0"
+  },
+  "97": {
+    "ID": 97,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16064",
+    "Type": "25",
+    "RateValue": "25,1,1,0.3,0"
+  },
+  "98": {
+    "ID": 98,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16065",
+    "Type": "21",
+    "RateValue": "21,6001,0.25,0"
+  },
+  "99": {
+    "ID": 99,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16066",
+    "Type": "28",
+    "RateValue": "21,6050,0.25,0"
+  },
+  "100": {
+    "ID": 100,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16067",
+    "Type": "29",
+    "RateValue": "21,6085,0.25,0"
+  },
+  "101": {
+    "ID": 101,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16068",
+    "Type": "33",
+    "RateValue": "21,6008,0.25,0"
+  },
+  "102": {
+    "ID": 102,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16069",
+    "Type": "37",
+    "RateValue": "21,6092,0.25,0"
+  },
+  "103": {
+    "ID": 103,
+    "Desc": "1",
+    "Rarity": 7,
+    "Description": "16070",
+    "Type": "35",
+    "RateValue": "21,6120,0.25,0"
+  },
+  "104": {
+    "ID": 104,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16071",
+    "Type": "1",
+    "RateValue": "1,20,0"
+  },
+  "105": {
+    "ID": 105,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16072",
+    "Type": "5",
+    "RateValue": "5,1,0"
+  },
+  "106": {
+    "ID": 106,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16073",
+    "Type": "6",
+    "RateValue": "6,0.1,0"
+  },
+  "107": {
+    "ID": 107,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16074",
+    "Type": "13",
+    "RateValue": "13,0.03,0"
+  },
+  "108": {
+    "ID": 108,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16075",
+    "Type": "14",
+    "RateValue": "14,0.03,0"
+  },
+  "109": {
+    "ID": 109,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16076",
+    "Type": "18",
+    "RateValue": "18,0.03,0"
+  },
+  "110": {
+    "ID": 110,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16077",
+    "Type": "7",
+    "RateValue": "7,0.03,0"
+  },
+  "111": {
+    "ID": 111,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16078",
+    "Type": "8",
+    "RateValue": "8,0.03,0"
+  },
+  "112": {
+    "ID": 112,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16079",
+    "Type": "11",
+    "RateValue": "11,0.03,0"
+  },
+  "113": {
+    "ID": 113,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16080",
+    "Type": "26",
+    "RateValue": "25,0.8,0.99,0.12,0"
+  },
+  "114": {
+    "ID": 114,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16081",
+    "Type": "21",
+    "RateValue": "21,6001,0.05,0"
+  },
+  "115": {
+    "ID": 115,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16082",
+    "Type": "30",
+    "RateValue": "21,6022,0.05,0"
+  },
+  "116": {
+    "ID": 116,
+    "Desc": "2",
+    "Rarity": 1,
+    "Description": "16083",
+    "Type": "32",
+    "RateValue": "21,6113,0.05,0"
+  },
+  "117": {
+    "ID": 117,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16084",
+    "Type": "1",
+    "RateValue": "1,50,0"
+  },
+  "118": {
+    "ID": 118,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16085",
+    "Type": "5",
+    "RateValue": "5,2,0"
+  },
+  "119": {
+    "ID": 119,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16086",
+    "Type": "6",
+    "RateValue": "6,0.2,0"
+  },
+  "120": {
+    "ID": 120,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16087",
+    "Type": "13",
+    "RateValue": "13,0.06,0"
+  },
+  "121": {
+    "ID": 121,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16088",
+    "Type": "14",
+    "RateValue": "14,0.06,0"
+  },
+  "122": {
+    "ID": 122,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16089",
+    "Type": "18",
+    "RateValue": "18,0.06,0"
+  },
+  "123": {
+    "ID": 123,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16090",
+    "Type": "7",
+    "RateValue": "7,0.06,0"
+  },
+  "124": {
+    "ID": 124,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16091",
+    "Type": "8",
+    "RateValue": "8,0.06,0"
+  },
+  "125": {
+    "ID": 125,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16092",
+    "Type": "11",
+    "RateValue": "11,0.06,0"
+  },
+  "126": {
+    "ID": 126,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16093",
+    "Type": "26",
+    "RateValue": "25,0.8,0.99,0.14,0"
+  },
+  "127": {
+    "ID": 127,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16094",
+    "Type": "21",
+    "RateValue": "21,6001,0.1,0"
+  },
+  "128": {
+    "ID": 128,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16095",
+    "Type": "30",
+    "RateValue": "21,6022,0.1,0"
+  },
+  "129": {
+    "ID": 129,
+    "Desc": "2",
+    "Rarity": 2,
+    "Description": "16096",
+    "Type": "32",
+    "RateValue": "21,6113,0.1,0"
+  },
+  "130": {
+    "ID": 130,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16097",
+    "Type": "1",
+    "RateValue": "1,90,0"
+  },
+  "131": {
+    "ID": 131,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16098",
+    "Type": "5",
+    "RateValue": "5,3,0"
+  },
+  "132": {
+    "ID": 132,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16099",
+    "Type": "6",
+    "RateValue": "6,0.3,0"
+  },
+  "133": {
+    "ID": 133,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16100",
+    "Type": "13",
+    "RateValue": "13,0.09,0"
+  },
+  "134": {
+    "ID": 134,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16101",
+    "Type": "14",
+    "RateValue": "14,0.09,0"
+  },
+  "135": {
+    "ID": 135,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16102",
+    "Type": "18",
+    "RateValue": "18,0.09,0"
+  },
+  "136": {
+    "ID": 136,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16103",
+    "Type": "7",
+    "RateValue": "7,0.09,0"
+  },
+  "137": {
+    "ID": 137,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16104",
+    "Type": "8",
+    "RateValue": "8,0.09,0"
+  },
+  "138": {
+    "ID": 138,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16105",
+    "Type": "11",
+    "RateValue": "11,0.09,0"
+  },
+  "139": {
+    "ID": 139,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16106",
+    "Type": "26",
+    "RateValue": "25,0.8,0.99,0.16,0"
+  },
+  "140": {
+    "ID": 140,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16107",
+    "Type": "21",
+    "RateValue": "21,6001,0.15,0"
+  },
+  "141": {
+    "ID": 141,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16108",
+    "Type": "30",
+    "RateValue": "21,6022,0.15,0"
+  },
+  "142": {
+    "ID": 142,
+    "Desc": "2",
+    "Rarity": 3,
+    "Description": "16109",
+    "Type": "32",
+    "RateValue": "21,6113,0.15,0"
+  },
+  "143": {
+    "ID": 143,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16110",
+    "Type": "1",
+    "RateValue": "1,140,0"
+  },
+  "144": {
+    "ID": 144,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16111",
+    "Type": "5",
+    "RateValue": "5,4,0"
+  },
+  "145": {
+    "ID": 145,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16112",
+    "Type": "6",
+    "RateValue": "6,0.4,0"
+  },
+  "146": {
+    "ID": 146,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16113",
+    "Type": "13",
+    "RateValue": "13,0.12,0"
+  },
+  "147": {
+    "ID": 147,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16114",
+    "Type": "14",
+    "RateValue": "14,0.12,0"
+  },
+  "148": {
+    "ID": 148,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16115",
+    "Type": "18",
+    "RateValue": "18,0.12,0"
+  },
+  "149": {
+    "ID": 149,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16116",
+    "Type": "7",
+    "RateValue": "7,0.12,0"
+  },
+  "150": {
+    "ID": 150,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16117",
+    "Type": "8",
+    "RateValue": "8,0.12,0"
+  },
+  "151": {
+    "ID": 151,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16118",
+    "Type": "11",
+    "RateValue": "11,0.12,0"
+  },
+  "152": {
+    "ID": 152,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16119",
+    "Type": "26",
+    "RateValue": "25,0.8,0.99,0.18,0"
+  },
+  "153": {
+    "ID": 153,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16120",
+    "Type": "21",
+    "RateValue": "21,6001,0.2,0"
+  },
+  "154": {
+    "ID": 154,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16121",
+    "Type": "30",
+    "RateValue": "21,6022,0.2,0"
+  },
+  "155": {
+    "ID": 155,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16122",
+    "Type": "32",
+    "RateValue": "21,6113,0.2,0"
+  },
+  "156": {
+    "ID": 156,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16123",
+    "Type": "33",
+    "RateValue": "21,6008,0.2,0"
+  },
+  "157": {
+    "ID": 157,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16124",
+    "Type": "34",
+    "RateValue": "21,6140,0.2,0"
+  },
+  "158": {
+    "ID": 158,
+    "Desc": "2",
+    "Rarity": 4,
+    "Description": "16125",
+    "Type": "38",
+    "RateValue": "21,6078,0.2,0"
+  },
+  "159": {
+    "ID": 159,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16126",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "160": {
+    "ID": 160,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16127",
+    "Type": "5",
+    "RateValue": "5,5,0"
+  },
+  "161": {
+    "ID": 161,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16128",
+    "Type": "6",
+    "RateValue": "6,0.5,0"
+  },
+  "162": {
+    "ID": 162,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16129",
+    "Type": "13",
+    "RateValue": "13,0.15,0"
+  },
+  "163": {
+    "ID": 163,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16130",
+    "Type": "14",
+    "RateValue": "14,0.15,0"
+  },
+  "164": {
+    "ID": 164,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16131",
+    "Type": "18",
+    "RateValue": "18,0.15,0"
+  },
+  "165": {
+    "ID": 165,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16132",
+    "Type": "7",
+    "RateValue": "7,0.15,0"
+  },
+  "166": {
+    "ID": 166,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16133",
+    "Type": "8",
+    "RateValue": "8,0.15,0"
+  },
+  "167": {
+    "ID": 167,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16134",
+    "Type": "11",
+    "RateValue": "11,0.15,0"
+  },
+  "168": {
+    "ID": 168,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16135",
+    "Type": "26",
+    "RateValue": "25,0.8,0.99,0.2,0"
+  },
+  "169": {
+    "ID": 169,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16136",
+    "Type": "21",
+    "RateValue": "21,6001,0.25,0"
+  },
+  "170": {
+    "ID": 170,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16137",
+    "Type": "30",
+    "RateValue": "21,6022,0.25,0"
+  },
+  "171": {
+    "ID": 171,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16138",
+    "Type": "32",
+    "RateValue": "21,6113,0.25,0"
+  },
+  "172": {
+    "ID": 172,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16139",
+    "Type": "33",
+    "RateValue": "21,6008,0.25,0"
+  },
+  "173": {
+    "ID": 173,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16140",
+    "Type": "34",
+    "RateValue": "21,6140,0.25,0"
+  },
+  "174": {
+    "ID": 174,
+    "Desc": "2",
+    "Rarity": 5,
+    "Description": "16141",
+    "Type": "38",
+    "RateValue": "21,6078,0.25,0"
+  },
+  "175": {
+    "ID": 175,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16126",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "176": {
+    "ID": 176,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16127",
+    "Type": "5",
+    "RateValue": "5,5,0"
+  },
+  "177": {
+    "ID": 177,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16128",
+    "Type": "6",
+    "RateValue": "6,0.5,0"
+  },
+  "178": {
+    "ID": 178,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16129",
+    "Type": "13",
+    "RateValue": "13,0.15,0"
+  },
+  "179": {
+    "ID": 179,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16130",
+    "Type": "14",
+    "RateValue": "14,0.15,0"
+  },
+  "180": {
+    "ID": 180,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16131",
+    "Type": "18",
+    "RateValue": "18,0.15,0"
+  },
+  "181": {
+    "ID": 181,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16132",
+    "Type": "7",
+    "RateValue": "7,0.15,0"
+  },
+  "182": {
+    "ID": 182,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16133",
+    "Type": "8",
+    "RateValue": "8,0.15,0"
+  },
+  "183": {
+    "ID": 183,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16134",
+    "Type": "11",
+    "RateValue": "11,0.15,0"
+  },
+  "184": {
+    "ID": 184,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16135",
+    "Type": "26",
+    "RateValue": "25,0.8,0.99,0.2,0"
+  },
+  "185": {
+    "ID": 185,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16136",
+    "Type": "21",
+    "RateValue": "21,6001,0.25,0"
+  },
+  "186": {
+    "ID": 186,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16137",
+    "Type": "30",
+    "RateValue": "21,6022,0.25,0"
+  },
+  "187": {
+    "ID": 187,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16138",
+    "Type": "32",
+    "RateValue": "21,6113,0.25,0"
+  },
+  "188": {
+    "ID": 188,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16139",
+    "Type": "33",
+    "RateValue": "21,6008,0.25,0"
+  },
+  "189": {
+    "ID": 189,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16140",
+    "Type": "34",
+    "RateValue": "21,6140,0.25,0"
+  },
+  "190": {
+    "ID": 190,
+    "Desc": "2",
+    "Rarity": 6,
+    "Description": "16141",
+    "Type": "38",
+    "RateValue": "21,6078,0.25,0"
+  },
+  "191": {
+    "ID": 191,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16126",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "192": {
+    "ID": 192,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16127",
+    "Type": "5",
+    "RateValue": "5,5,0"
+  },
+  "193": {
+    "ID": 193,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16128",
+    "Type": "6",
+    "RateValue": "6,0.5,0"
+  },
+  "194": {
+    "ID": 194,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16129",
+    "Type": "13",
+    "RateValue": "13,0.15,0"
+  },
+  "195": {
+    "ID": 195,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16130",
+    "Type": "14",
+    "RateValue": "14,0.15,0"
+  },
+  "196": {
+    "ID": 196,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16131",
+    "Type": "18",
+    "RateValue": "18,0.15,0"
+  },
+  "197": {
+    "ID": 197,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16132",
+    "Type": "7",
+    "RateValue": "7,0.15,0"
+  },
+  "198": {
+    "ID": 198,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16133",
+    "Type": "8",
+    "RateValue": "8,0.15,0"
+  },
+  "199": {
+    "ID": 199,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16134",
+    "Type": "11",
+    "RateValue": "11,0.15,0"
+  },
+  "200": {
+    "ID": 200,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16135",
+    "Type": "26",
+    "RateValue": "25,0.8,0.99,0.2,0"
+  },
+  "201": {
+    "ID": 201,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16136",
+    "Type": "21",
+    "RateValue": "21,6001,0.25,0"
+  },
+  "202": {
+    "ID": 202,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16137",
+    "Type": "30",
+    "RateValue": "21,6022,0.25,0"
+  },
+  "203": {
+    "ID": 203,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16138",
+    "Type": "32",
+    "RateValue": "21,6113,0.25,0"
+  },
+  "204": {
+    "ID": 204,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16139",
+    "Type": "33",
+    "RateValue": "21,6008,0.25,0"
+  },
+  "205": {
+    "ID": 205,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16140",
+    "Type": "34",
+    "RateValue": "21,6140,0.25,0"
+  },
+  "206": {
+    "ID": 206,
+    "Desc": "2",
+    "Rarity": 7,
+    "Description": "16141",
+    "Type": "38",
+    "RateValue": "21,6078,0.25,0"
+  },
+  "207": {
+    "ID": 207,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16142",
+    "Type": "1",
+    "RateValue": "1,20,0"
+  },
+  "208": {
+    "ID": 208,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16143",
+    "Type": "5",
+    "RateValue": "5,1,0"
+  },
+  "209": {
+    "ID": 209,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16144",
+    "Type": "6",
+    "RateValue": "6,0.1,0"
+  },
+  "210": {
+    "ID": 210,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16145",
+    "Type": "13",
+    "RateValue": "13,0.03,0"
+  },
+  "211": {
+    "ID": 211,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16146",
+    "Type": "15",
+    "RateValue": "15,0.03,0"
+  },
+  "212": {
+    "ID": 212,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16147",
+    "Type": "17",
+    "RateValue": "17,0.03,0"
+  },
+  "213": {
+    "ID": 213,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16148",
+    "Type": "7",
+    "RateValue": "7,0.03,0"
+  },
+  "214": {
+    "ID": 214,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16149",
+    "Type": "9",
+    "RateValue": "9,0.03,0"
+  },
+  "215": {
+    "ID": 215,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16150",
+    "Type": "12",
+    "RateValue": "12,0.03,0"
+  },
+  "216": {
+    "ID": 216,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16151",
+    "Type": "27",
+    "RateValue": "25,0,0.2,0.12,0"
+  },
+  "217": {
+    "ID": 217,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16152",
+    "Type": "30",
+    "RateValue": "21,6022,0.05,0"
+  },
+  "218": {
+    "ID": 218,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16153",
+    "Type": "28",
+    "RateValue": "21,6050,0.05,0"
+  },
+  "219": {
+    "ID": 219,
+    "Desc": "3",
+    "Rarity": 1,
+    "Description": "16154",
+    "Type": "31",
+    "RateValue": "21,6064,0.05,0"
+  },
+  "220": {
+    "ID": 220,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16155",
+    "Type": "1",
+    "RateValue": "1,50,0"
+  },
+  "221": {
+    "ID": 221,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16156",
+    "Type": "5",
+    "RateValue": "5,2,0"
+  },
+  "222": {
+    "ID": 222,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16157",
+    "Type": "6",
+    "RateValue": "6,0.2,0"
+  },
+  "223": {
+    "ID": 223,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16158",
+    "Type": "13",
+    "RateValue": "13,0.06,0"
+  },
+  "224": {
+    "ID": 224,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16159",
+    "Type": "15",
+    "RateValue": "15,0.06,0"
+  },
+  "225": {
+    "ID": 225,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16160",
+    "Type": "17",
+    "RateValue": "17,0.06,0"
+  },
+  "226": {
+    "ID": 226,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16161",
+    "Type": "7",
+    "RateValue": "7,0.06,0"
+  },
+  "227": {
+    "ID": 227,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16162",
+    "Type": "9",
+    "RateValue": "9,0.06,0"
+  },
+  "228": {
+    "ID": 228,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16163",
+    "Type": "12",
+    "RateValue": "12,0.06,0"
+  },
+  "229": {
+    "ID": 229,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16164",
+    "Type": "27",
+    "RateValue": "25,0,0.2,0.14,0"
+  },
+  "230": {
+    "ID": 230,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16165",
+    "Type": "30",
+    "RateValue": "21,6022,0.1,0"
+  },
+  "231": {
+    "ID": 231,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16166",
+    "Type": "28",
+    "RateValue": "21,6050,0.1,0"
+  },
+  "232": {
+    "ID": 232,
+    "Desc": "3",
+    "Rarity": 2,
+    "Description": "16167",
+    "Type": "31",
+    "RateValue": "21,6064,0.1,0"
+  },
+  "233": {
+    "ID": 233,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16168",
+    "Type": "1",
+    "RateValue": "1,90,0"
+  },
+  "234": {
+    "ID": 234,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16169",
+    "Type": "5",
+    "RateValue": "5,3,0"
+  },
+  "235": {
+    "ID": 235,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16170",
+    "Type": "6",
+    "RateValue": "6,0.3,0"
+  },
+  "236": {
+    "ID": 236,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16171",
+    "Type": "13",
+    "RateValue": "13,0.09,0"
+  },
+  "237": {
+    "ID": 237,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16172",
+    "Type": "15",
+    "RateValue": "15,0.09,0"
+  },
+  "238": {
+    "ID": 238,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16173",
+    "Type": "17",
+    "RateValue": "17,0.09,0"
+  },
+  "239": {
+    "ID": 239,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16174",
+    "Type": "7",
+    "RateValue": "7,0.09,0"
+  },
+  "240": {
+    "ID": 240,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16175",
+    "Type": "9",
+    "RateValue": "9,0.09,0"
+  },
+  "241": {
+    "ID": 241,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16176",
+    "Type": "12",
+    "RateValue": "12,0.09,0"
+  },
+  "242": {
+    "ID": 242,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16177",
+    "Type": "27",
+    "RateValue": "25,0,0.2,0.16,0"
+  },
+  "243": {
+    "ID": 243,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16178",
+    "Type": "30",
+    "RateValue": "21,6022,0.15,0"
+  },
+  "244": {
+    "ID": 244,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16179",
+    "Type": "28",
+    "RateValue": "21,6050,0.15,0"
+  },
+  "245": {
+    "ID": 245,
+    "Desc": "3",
+    "Rarity": 3,
+    "Description": "16180",
+    "Type": "31",
+    "RateValue": "21,6064,0.15,0"
+  },
+  "246": {
+    "ID": 246,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16181",
+    "Type": "1",
+    "RateValue": "1,140,0"
+  },
+  "247": {
+    "ID": 247,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16182",
+    "Type": "5",
+    "RateValue": "5,4,0"
+  },
+  "248": {
+    "ID": 248,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16183",
+    "Type": "6",
+    "RateValue": "6,0.4,0"
+  },
+  "249": {
+    "ID": 249,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16184",
+    "Type": "13",
+    "RateValue": "13,0.12,0"
+  },
+  "250": {
+    "ID": 250,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16185",
+    "Type": "15",
+    "RateValue": "15,0.12,0"
+  },
+  "251": {
+    "ID": 251,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16186",
+    "Type": "17",
+    "RateValue": "17,0.12,0"
+  },
+  "252": {
+    "ID": 252,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16187",
+    "Type": "7",
+    "RateValue": "7,0.12,0"
+  },
+  "253": {
+    "ID": 253,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16188",
+    "Type": "9",
+    "RateValue": "9,0.12,0"
+  },
+  "254": {
+    "ID": 254,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16189",
+    "Type": "12",
+    "RateValue": "12,0.12,0"
+  },
+  "255": {
+    "ID": 255,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16190",
+    "Type": "27",
+    "RateValue": "25,0,0.2,0.18,0"
+  },
+  "256": {
+    "ID": 256,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16191",
+    "Type": "30",
+    "RateValue": "21,6022,0.2,0"
+  },
+  "257": {
+    "ID": 257,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16192",
+    "Type": "28",
+    "RateValue": "21,6050,0.2,0"
+  },
+  "258": {
+    "ID": 258,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16193",
+    "Type": "31",
+    "RateValue": "21,6064,0.2,0"
+  },
+  "259": {
+    "ID": 259,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16194",
+    "Type": "36",
+    "RateValue": "21,6057,0.2,0"
+  },
+  "260": {
+    "ID": 260,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16195",
+    "Type": "37",
+    "RateValue": "21,6092,0.2,0"
+  },
+  "261": {
+    "ID": 261,
+    "Desc": "3",
+    "Rarity": 4,
+    "Description": "16196",
+    "Type": "35",
+    "RateValue": "21,6120,0.2,0"
+  },
+  "262": {
+    "ID": 262,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16197",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "263": {
+    "ID": 263,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16198",
+    "Type": "5",
+    "RateValue": "5,5,0"
+  },
+  "264": {
+    "ID": 264,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16199",
+    "Type": "6",
+    "RateValue": "6,0.5,0"
+  },
+  "265": {
+    "ID": 265,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16200",
+    "Type": "13",
+    "RateValue": "13,0.15,0"
+  },
+  "266": {
+    "ID": 266,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16201",
+    "Type": "15",
+    "RateValue": "15,0.15,0"
+  },
+  "267": {
+    "ID": 267,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16202",
+    "Type": "17",
+    "RateValue": "17,0.15,0"
+  },
+  "268": {
+    "ID": 268,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16203",
+    "Type": "7",
+    "RateValue": "7,0.15,0"
+  },
+  "269": {
+    "ID": 269,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16204",
+    "Type": "9",
+    "RateValue": "9,0.15,0"
+  },
+  "270": {
+    "ID": 270,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16205",
+    "Type": "12",
+    "RateValue": "12,0.15,0"
+  },
+  "271": {
+    "ID": 271,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16206",
+    "Type": "27",
+    "RateValue": "25,0,0.2,0.2,0"
+  },
+  "272": {
+    "ID": 272,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16207",
+    "Type": "30",
+    "RateValue": "21,6022,0.25,0"
+  },
+  "273": {
+    "ID": 273,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16208",
+    "Type": "28",
+    "RateValue": "21,6050,0.25,0"
+  },
+  "274": {
+    "ID": 274,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16209",
+    "Type": "31",
+    "RateValue": "21,6064,0.25,0"
+  },
+  "275": {
+    "ID": 275,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16210",
+    "Type": "36",
+    "RateValue": "21,6057,0.25,0"
+  },
+  "276": {
+    "ID": 276,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16211",
+    "Type": "37",
+    "RateValue": "21,6092,0.25,0"
+  },
+  "277": {
+    "ID": 277,
+    "Desc": "3",
+    "Rarity": 5,
+    "Description": "16212",
+    "Type": "35",
+    "RateValue": "21,6120,0.25,0"
+  },
+  "278": {
+    "ID": 278,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16197",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "279": {
+    "ID": 279,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16198",
+    "Type": "5",
+    "RateValue": "5,5,0"
+  },
+  "280": {
+    "ID": 280,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16199",
+    "Type": "6",
+    "RateValue": "6,0.5,0"
+  },
+  "281": {
+    "ID": 281,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16200",
+    "Type": "13",
+    "RateValue": "13,0.15,0"
+  },
+  "282": {
+    "ID": 282,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16201",
+    "Type": "15",
+    "RateValue": "15,0.15,0"
+  },
+  "283": {
+    "ID": 283,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16202",
+    "Type": "17",
+    "RateValue": "17,0.15,0"
+  },
+  "284": {
+    "ID": 284,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16203",
+    "Type": "7",
+    "RateValue": "7,0.15,0"
+  },
+  "285": {
+    "ID": 285,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16204",
+    "Type": "9",
+    "RateValue": "9,0.15,0"
+  },
+  "286": {
+    "ID": 286,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16205",
+    "Type": "12",
+    "RateValue": "12,0.15,0"
+  },
+  "287": {
+    "ID": 287,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16206",
+    "Type": "27",
+    "RateValue": "25,0,0.2,0.2,0"
+  },
+  "288": {
+    "ID": 288,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16207",
+    "Type": "30",
+    "RateValue": "21,6022,0.25,0"
+  },
+  "289": {
+    "ID": 289,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16208",
+    "Type": "28",
+    "RateValue": "21,6050,0.25,0"
+  },
+  "290": {
+    "ID": 290,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16209",
+    "Type": "31",
+    "RateValue": "21,6064,0.25,0"
+  },
+  "291": {
+    "ID": 291,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16210",
+    "Type": "36",
+    "RateValue": "21,6057,0.25,0"
+  },
+  "292": {
+    "ID": 292,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16211",
+    "Type": "37",
+    "RateValue": "21,6092,0.25,0"
+  },
+  "293": {
+    "ID": 293,
+    "Desc": "3",
+    "Rarity": 6,
+    "Description": "16212",
+    "Type": "35",
+    "RateValue": "21,6120,0.25,0"
+  },
+  "294": {
+    "ID": 294,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16197",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "295": {
+    "ID": 295,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16198",
+    "Type": "5",
+    "RateValue": "5,5,0"
+  },
+  "296": {
+    "ID": 296,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16199",
+    "Type": "6",
+    "RateValue": "6,0.5,0"
+  },
+  "297": {
+    "ID": 297,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16200",
+    "Type": "13",
+    "RateValue": "13,0.15,0"
+  },
+  "298": {
+    "ID": 298,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16201",
+    "Type": "15",
+    "RateValue": "15,0.15,0"
+  },
+  "299": {
+    "ID": 299,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16202",
+    "Type": "17",
+    "RateValue": "17,0.15,0"
+  },
+  "300": {
+    "ID": 300,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16203",
+    "Type": "7",
+    "RateValue": "7,0.15,0"
+  },
+  "301": {
+    "ID": 301,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16204",
+    "Type": "9",
+    "RateValue": "9,0.15,0"
+  },
+  "302": {
+    "ID": 302,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16205",
+    "Type": "12",
+    "RateValue": "12,0.15,0"
+  },
+  "303": {
+    "ID": 303,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16206",
+    "Type": "27",
+    "RateValue": "25,0,0.2,0.2,0"
+  },
+  "304": {
+    "ID": 304,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16207",
+    "Type": "30",
+    "RateValue": "21,6022,0.25,0"
+  },
+  "305": {
+    "ID": 305,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16208",
+    "Type": "28",
+    "RateValue": "21,6050,0.25,0"
+  },
+  "306": {
+    "ID": 306,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16209",
+    "Type": "31",
+    "RateValue": "21,6064,0.25,0"
+  },
+  "307": {
+    "ID": 307,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16210",
+    "Type": "36",
+    "RateValue": "21,6057,0.25,0"
+  },
+  "308": {
+    "ID": 308,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16211",
+    "Type": "37",
+    "RateValue": "21,6092,0.25,0"
+  },
+  "309": {
+    "ID": 309,
+    "Desc": "3",
+    "Rarity": 7,
+    "Description": "16212",
+    "Type": "35",
+    "RateValue": "21,6120,0.25,0"
+  },
+  "310": {
+    "ID": 310,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16213",
+    "Type": "1",
+    "RateValue": "1,20,0"
+  },
+  "311": {
+    "ID": 311,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16214",
+    "Type": "3",
+    "RateValue": "3,200,0"
+  },
+  "312": {
+    "ID": 312,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16215",
+    "Type": "2",
+    "RateValue": "2,10,0"
+  },
+  "313": {
+    "ID": 313,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16216",
+    "Type": "16",
+    "RateValue": "16,0.03,0"
+  },
+  "314": {
+    "ID": 314,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16217",
+    "Type": "14",
+    "RateValue": "14,0.03,0"
+  },
+  "315": {
+    "ID": 315,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16218",
+    "Type": "18",
+    "RateValue": "18,0.03,0"
+  },
+  "316": {
+    "ID": 316,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16219",
+    "Type": "7",
+    "RateValue": "7,0.03,0"
+  },
+  "317": {
+    "ID": 317,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16220",
+    "Type": "11",
+    "RateValue": "11,0.03,0"
+  },
+  "318": {
+    "ID": 318,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16221",
+    "Type": "12",
+    "RateValue": "12,0.03,0"
+  },
+  "319": {
+    "ID": 319,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16222",
+    "Type": "23",
+    "RateValue": "23,0.01,0"
+  },
+  "320": {
+    "ID": 320,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16223",
+    "Type": "30",
+    "RateValue": "21,6022,0.05,0"
+  },
+  "321": {
+    "ID": 321,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16224",
+    "Type": "29",
+    "RateValue": "21,6085,0.05,0"
+  },
+  "322": {
+    "ID": 322,
+    "Desc": "4",
+    "Rarity": 1,
+    "Description": "16225",
+    "Type": "31",
+    "RateValue": "21,6064,0.05,0"
+  },
+  "323": {
+    "ID": 323,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16226",
+    "Type": "1",
+    "RateValue": "1,50,0"
+  },
+  "324": {
+    "ID": 324,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16227",
+    "Type": "3",
+    "RateValue": "3,400,0"
+  },
+  "325": {
+    "ID": 325,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16228",
+    "Type": "2",
+    "RateValue": "2,15,0"
+  },
+  "326": {
+    "ID": 326,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16229",
+    "Type": "16",
+    "RateValue": "16,0.06,0"
+  },
+  "327": {
+    "ID": 327,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16230",
+    "Type": "14",
+    "RateValue": "14,0.06,0"
+  },
+  "328": {
+    "ID": 328,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16231",
+    "Type": "18",
+    "RateValue": "18,0.06,0"
+  },
+  "329": {
+    "ID": 329,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16232",
+    "Type": "7",
+    "RateValue": "7,0.06,0"
+  },
+  "330": {
+    "ID": 330,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16233",
+    "Type": "11",
+    "RateValue": "11,0.06,0"
+  },
+  "331": {
+    "ID": 331,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16234",
+    "Type": "12",
+    "RateValue": "12,0.06,0"
+  },
+  "332": {
+    "ID": 332,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16235",
+    "Type": "23",
+    "RateValue": "23,0.02,0"
+  },
+  "333": {
+    "ID": 333,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16236",
+    "Type": "30",
+    "RateValue": "21,6022,0.1,0"
+  },
+  "334": {
+    "ID": 334,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16237",
+    "Type": "29",
+    "RateValue": "21,6085,0.1,0"
+  },
+  "335": {
+    "ID": 335,
+    "Desc": "4",
+    "Rarity": 2,
+    "Description": "16238",
+    "Type": "31",
+    "RateValue": "21,6064,0.1,0"
+  },
+  "336": {
+    "ID": 336,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16239",
+    "Type": "1",
+    "RateValue": "1,90,0"
+  },
+  "337": {
+    "ID": 337,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16240",
+    "Type": "3",
+    "RateValue": "3,600,0"
+  },
+  "338": {
+    "ID": 338,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16241",
+    "Type": "2",
+    "RateValue": "2,20,0"
+  },
+  "339": {
+    "ID": 339,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16242",
+    "Type": "16",
+    "RateValue": "16,0.09,0"
+  },
+  "340": {
+    "ID": 340,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16243",
+    "Type": "14",
+    "RateValue": "14,0.09,0"
+  },
+  "341": {
+    "ID": 341,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16244",
+    "Type": "18",
+    "RateValue": "18,0.09,0"
+  },
+  "342": {
+    "ID": 342,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16245",
+    "Type": "7",
+    "RateValue": "7,0.09,0"
+  },
+  "343": {
+    "ID": 343,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16246",
+    "Type": "11",
+    "RateValue": "11,0.09,0"
+  },
+  "344": {
+    "ID": 344,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16247",
+    "Type": "12",
+    "RateValue": "12,0.09,0"
+  },
+  "345": {
+    "ID": 345,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16248",
+    "Type": "23",
+    "RateValue": "23,0.03,0"
+  },
+  "346": {
+    "ID": 346,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16249",
+    "Type": "30",
+    "RateValue": "21,6022,0.15,0"
+  },
+  "347": {
+    "ID": 347,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16250",
+    "Type": "29",
+    "RateValue": "21,6085,0.15,0"
+  },
+  "348": {
+    "ID": 348,
+    "Desc": "4",
+    "Rarity": 3,
+    "Description": "16251",
+    "Type": "31",
+    "RateValue": "21,6064,0.15,0"
+  },
+  "349": {
+    "ID": 349,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16252",
+    "Type": "1",
+    "RateValue": "1,140,0"
+  },
+  "350": {
+    "ID": 350,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16253",
+    "Type": "3",
+    "RateValue": "3,800,0"
+  },
+  "351": {
+    "ID": 351,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16254",
+    "Type": "2",
+    "RateValue": "2,25,0"
+  },
+  "352": {
+    "ID": 352,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16255",
+    "Type": "16",
+    "RateValue": "16,0.12,0"
+  },
+  "353": {
+    "ID": 353,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16256",
+    "Type": "14",
+    "RateValue": "14,0.12,0"
+  },
+  "354": {
+    "ID": 354,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16257",
+    "Type": "18",
+    "RateValue": "18,0.12,0"
+  },
+  "355": {
+    "ID": 355,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16258",
+    "Type": "7",
+    "RateValue": "7,0.12,0"
+  },
+  "356": {
+    "ID": 356,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16259",
+    "Type": "11",
+    "RateValue": "11,0.12,0"
+  },
+  "357": {
+    "ID": 357,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16260",
+    "Type": "12",
+    "RateValue": "12,0.12,0"
+  },
+  "358": {
+    "ID": 358,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16261",
+    "Type": "23",
+    "RateValue": "23,0.04,0"
+  },
+  "359": {
+    "ID": 359,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16262",
+    "Type": "30",
+    "RateValue": "21,6022,0.2,0"
+  },
+  "360": {
+    "ID": 360,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16263",
+    "Type": "29",
+    "RateValue": "21,6085,0.2,0"
+  },
+  "361": {
+    "ID": 361,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16264",
+    "Type": "31",
+    "RateValue": "21,6064,0.2,0"
+  },
+  "362": {
+    "ID": 362,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16265",
+    "Type": "33",
+    "RateValue": "21,6008,0.2,0"
+  },
+  "363": {
+    "ID": 363,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16266",
+    "Type": "34",
+    "RateValue": "21,6140,0.2,0"
+  },
+  "364": {
+    "ID": 364,
+    "Desc": "4",
+    "Rarity": 4,
+    "Description": "16267",
+    "Type": "38",
+    "RateValue": "21,6078,0.2,0"
+  },
+  "365": {
+    "ID": 365,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16268",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "366": {
+    "ID": 366,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16269",
+    "Type": "3",
+    "RateValue": "3,1000,0"
+  },
+  "367": {
+    "ID": 367,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16270",
+    "Type": "2",
+    "RateValue": "2,30,0"
+  },
+  "368": {
+    "ID": 368,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16271",
+    "Type": "16",
+    "RateValue": "16,0.15,0"
+  },
+  "369": {
+    "ID": 369,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16272",
+    "Type": "14",
+    "RateValue": "14,0.15,0"
+  },
+  "370": {
+    "ID": 370,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16273",
+    "Type": "18",
+    "RateValue": "18,0.15,0"
+  },
+  "371": {
+    "ID": 371,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16274",
+    "Type": "7",
+    "RateValue": "7,0.15,0"
+  },
+  "372": {
+    "ID": 372,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16275",
+    "Type": "11",
+    "RateValue": "11,0.15,0"
+  },
+  "373": {
+    "ID": 373,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16276",
+    "Type": "12",
+    "RateValue": "12,0.15,0"
+  },
+  "374": {
+    "ID": 374,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16277",
+    "Type": "23",
+    "RateValue": "23,0.05,0"
+  },
+  "375": {
+    "ID": 375,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16278",
+    "Type": "30",
+    "RateValue": "21,6022,0.25,0"
+  },
+  "376": {
+    "ID": 376,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16279",
+    "Type": "29",
+    "RateValue": "21,6085,0.25,0"
+  },
+  "377": {
+    "ID": 377,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16280",
+    "Type": "31",
+    "RateValue": "21,6064,0.25,0"
+  },
+  "378": {
+    "ID": 378,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16281",
+    "Type": "33",
+    "RateValue": "21,6008,0.25,0"
+  },
+  "379": {
+    "ID": 379,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16282",
+    "Type": "34",
+    "RateValue": "21,6140,0.25,0"
+  },
+  "380": {
+    "ID": 380,
+    "Desc": "4",
+    "Rarity": 5,
+    "Description": "16283",
+    "Type": "38",
+    "RateValue": "21,6078,0.25,0"
+  },
+  "381": {
+    "ID": 381,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16268",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "382": {
+    "ID": 382,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16269",
+    "Type": "3",
+    "RateValue": "3,1000,0"
+  },
+  "383": {
+    "ID": 383,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16270",
+    "Type": "2",
+    "RateValue": "2,30,0"
+  },
+  "384": {
+    "ID": 384,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16271",
+    "Type": "16",
+    "RateValue": "16,0.15,0"
+  },
+  "385": {
+    "ID": 385,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16272",
+    "Type": "14",
+    "RateValue": "14,0.15,0"
+  },
+  "386": {
+    "ID": 386,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16273",
+    "Type": "18",
+    "RateValue": "18,0.15,0"
+  },
+  "387": {
+    "ID": 387,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16274",
+    "Type": "7",
+    "RateValue": "7,0.15,0"
+  },
+  "388": {
+    "ID": 388,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16275",
+    "Type": "11",
+    "RateValue": "11,0.15,0"
+  },
+  "389": {
+    "ID": 389,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16276",
+    "Type": "12",
+    "RateValue": "12,0.15,0"
+  },
+  "390": {
+    "ID": 390,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16277",
+    "Type": "23",
+    "RateValue": "23,0.05,0"
+  },
+  "391": {
+    "ID": 391,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16278",
+    "Type": "30",
+    "RateValue": "21,6022,0.25,0"
+  },
+  "392": {
+    "ID": 392,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16279",
+    "Type": "29",
+    "RateValue": "21,6085,0.25,0"
+  },
+  "393": {
+    "ID": 393,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16280",
+    "Type": "31",
+    "RateValue": "21,6064,0.25,0"
+  },
+  "394": {
+    "ID": 394,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16281",
+    "Type": "33",
+    "RateValue": "21,6008,0.25,0"
+  },
+  "395": {
+    "ID": 395,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16282",
+    "Type": "34",
+    "RateValue": "21,6140,0.25,0"
+  },
+  "396": {
+    "ID": 396,
+    "Desc": "4",
+    "Rarity": 6,
+    "Description": "16283",
+    "Type": "38",
+    "RateValue": "21,6078,0.25,0"
+  },
+  "397": {
+    "ID": 397,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16268",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "398": {
+    "ID": 398,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16269",
+    "Type": "3",
+    "RateValue": "3,1000,0"
+  },
+  "399": {
+    "ID": 399,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16270",
+    "Type": "2",
+    "RateValue": "2,30,0"
+  },
+  "400": {
+    "ID": 400,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16271",
+    "Type": "16",
+    "RateValue": "16,0.15,0"
+  },
+  "401": {
+    "ID": 401,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16272",
+    "Type": "14",
+    "RateValue": "14,0.15,0"
+  },
+  "402": {
+    "ID": 402,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16273",
+    "Type": "18",
+    "RateValue": "18,0.15,0"
+  },
+  "403": {
+    "ID": 403,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16274",
+    "Type": "7",
+    "RateValue": "7,0.15,0"
+  },
+  "404": {
+    "ID": 404,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16275",
+    "Type": "11",
+    "RateValue": "11,0.15,0"
+  },
+  "405": {
+    "ID": 405,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16276",
+    "Type": "12",
+    "RateValue": "12,0.15,0"
+  },
+  "406": {
+    "ID": 406,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16277",
+    "Type": "23",
+    "RateValue": "23,0.05,0"
+  },
+  "407": {
+    "ID": 407,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16278",
+    "Type": "30",
+    "RateValue": "21,6022,0.25,0"
+  },
+  "408": {
+    "ID": 408,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16279",
+    "Type": "29",
+    "RateValue": "21,6085,0.25,0"
+  },
+  "409": {
+    "ID": 409,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16280",
+    "Type": "31",
+    "RateValue": "21,6064,0.25,0"
+  },
+  "410": {
+    "ID": 410,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16281",
+    "Type": "33",
+    "RateValue": "21,6008,0.25,0"
+  },
+  "411": {
+    "ID": 411,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16282",
+    "Type": "34",
+    "RateValue": "21,6140,0.25,0"
+  },
+  "412": {
+    "ID": 412,
+    "Desc": "4",
+    "Rarity": 7,
+    "Description": "16283",
+    "Type": "38",
+    "RateValue": "21,6078,0.25,0"
+  },
+  "413": {
+    "ID": 413,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16284",
+    "Type": "1",
+    "RateValue": "1,20,0"
+  },
+  "414": {
+    "ID": 414,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16285",
+    "Type": "3",
+    "RateValue": "3,200,0"
+  },
+  "415": {
+    "ID": 415,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16286",
+    "Type": "4",
+    "RateValue": "4,50,0"
+  },
+  "416": {
+    "ID": 416,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16287",
+    "Type": "16",
+    "RateValue": "16,0.03,0"
+  },
+  "417": {
+    "ID": 417,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16288",
+    "Type": "15",
+    "RateValue": "15,0.03,0"
+  },
+  "418": {
+    "ID": 418,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16289",
+    "Type": "17",
+    "RateValue": "17,0.03,0"
+  },
+  "419": {
+    "ID": 419,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16290",
+    "Type": "8",
+    "RateValue": "8,0.03,0"
+  },
+  "420": {
+    "ID": 420,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16291",
+    "Type": "10",
+    "RateValue": "10,0.03,0"
+  },
+  "421": {
+    "ID": 421,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16292",
+    "Type": "11",
+    "RateValue": "11,0.03,0"
+  },
+  "422": {
+    "ID": 422,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16293",
+    "Type": "24",
+    "RateValue": "24,0.3,0"
+  },
+  "423": {
+    "ID": 423,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16294",
+    "Type": "28",
+    "RateValue": "21,6050,0.05,0"
+  },
+  "424": {
+    "ID": 424,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16295",
+    "Type": "29",
+    "RateValue": "21,6085,0.05,0"
+  },
+  "425": {
+    "ID": 425,
+    "Desc": "5",
+    "Rarity": 1,
+    "Description": "16296",
+    "Type": "32",
+    "RateValue": "21,6113,0.05,0"
+  },
+  "426": {
+    "ID": 426,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16297",
+    "Type": "1",
+    "RateValue": "1,50,0"
+  },
+  "427": {
+    "ID": 427,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16298",
+    "Type": "3",
+    "RateValue": "3,400,0"
+  },
+  "428": {
+    "ID": 428,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16299",
+    "Type": "4",
+    "RateValue": "4,100,0"
+  },
+  "429": {
+    "ID": 429,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16300",
+    "Type": "16",
+    "RateValue": "16,0.06,0"
+  },
+  "430": {
+    "ID": 430,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16301",
+    "Type": "15",
+    "RateValue": "15,0.06,0"
+  },
+  "431": {
+    "ID": 431,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16302",
+    "Type": "17",
+    "RateValue": "17,0.06,0"
+  },
+  "432": {
+    "ID": 432,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16303",
+    "Type": "8",
+    "RateValue": "8,0.06,0"
+  },
+  "433": {
+    "ID": 433,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16304",
+    "Type": "10",
+    "RateValue": "10,0.06,0"
+  },
+  "434": {
+    "ID": 434,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16305",
+    "Type": "11",
+    "RateValue": "11,0.06,0"
+  },
+  "435": {
+    "ID": 435,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16306",
+    "Type": "24",
+    "RateValue": "24,0.35,0"
+  },
+  "436": {
+    "ID": 436,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16307",
+    "Type": "28",
+    "RateValue": "21,6050,0.1,0"
+  },
+  "437": {
+    "ID": 437,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16308",
+    "Type": "29",
+    "RateValue": "21,6085,0.1,0"
+  },
+  "438": {
+    "ID": 438,
+    "Desc": "5",
+    "Rarity": 2,
+    "Description": "16309",
+    "Type": "32",
+    "RateValue": "21,6113,0.1,0"
+  },
+  "439": {
+    "ID": 439,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16310",
+    "Type": "1",
+    "RateValue": "1,90,0"
+  },
+  "440": {
+    "ID": 440,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16311",
+    "Type": "3",
+    "RateValue": "3,600,0"
+  },
+  "441": {
+    "ID": 441,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16312",
+    "Type": "4",
+    "RateValue": "4,150,0"
+  },
+  "442": {
+    "ID": 442,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16313",
+    "Type": "16",
+    "RateValue": "16,0.09,0"
+  },
+  "443": {
+    "ID": 443,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16314",
+    "Type": "15",
+    "RateValue": "15,0.09,0"
+  },
+  "444": {
+    "ID": 444,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16315",
+    "Type": "17",
+    "RateValue": "17,0.09,0"
+  },
+  "445": {
+    "ID": 445,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16316",
+    "Type": "8",
+    "RateValue": "8,0.09,0"
+  },
+  "446": {
+    "ID": 446,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16317",
+    "Type": "10",
+    "RateValue": "10,0.09,0"
+  },
+  "447": {
+    "ID": 447,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16318",
+    "Type": "11",
+    "RateValue": "11,0.09,0"
+  },
+  "448": {
+    "ID": 448,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16319",
+    "Type": "24",
+    "RateValue": "24,0.4,0"
+  },
+  "449": {
+    "ID": 449,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16320",
+    "Type": "28",
+    "RateValue": "21,6050,0.15,0"
+  },
+  "450": {
+    "ID": 450,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16321",
+    "Type": "29",
+    "RateValue": "21,6085,0.15,0"
+  },
+  "451": {
+    "ID": 451,
+    "Desc": "5",
+    "Rarity": 3,
+    "Description": "16322",
+    "Type": "32",
+    "RateValue": "21,6113,0.15,0"
+  },
+  "452": {
+    "ID": 452,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16323",
+    "Type": "1",
+    "RateValue": "1,140,0"
+  },
+  "453": {
+    "ID": 453,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16324",
+    "Type": "3",
+    "RateValue": "3,800,0"
+  },
+  "454": {
+    "ID": 454,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16325",
+    "Type": "4",
+    "RateValue": "4,200,0"
+  },
+  "455": {
+    "ID": 455,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16326",
+    "Type": "16",
+    "RateValue": "16,0.12,0"
+  },
+  "456": {
+    "ID": 456,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16327",
+    "Type": "15",
+    "RateValue": "15,0.12,0"
+  },
+  "457": {
+    "ID": 457,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16328",
+    "Type": "17",
+    "RateValue": "17,0.12,0"
+  },
+  "458": {
+    "ID": 458,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16329",
+    "Type": "8",
+    "RateValue": "8,0.12,0"
+  },
+  "459": {
+    "ID": 459,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16330",
+    "Type": "10",
+    "RateValue": "10,0.12,0"
+  },
+  "460": {
+    "ID": 460,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16331",
+    "Type": "11",
+    "RateValue": "11,0.12,0"
+  },
+  "461": {
+    "ID": 461,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16332",
+    "Type": "24",
+    "RateValue": "24,0.45,0"
+  },
+  "462": {
+    "ID": 462,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16333",
+    "Type": "28",
+    "RateValue": "21,6050,0.2,0"
+  },
+  "463": {
+    "ID": 463,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16334",
+    "Type": "29",
+    "RateValue": "21,6085,0.2,0"
+  },
+  "464": {
+    "ID": 464,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16335",
+    "Type": "32",
+    "RateValue": "21,6113,0.2,0"
+  },
+  "465": {
+    "ID": 465,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16336",
+    "Type": "36",
+    "RateValue": "21,6057,0.2,0"
+  },
+  "466": {
+    "ID": 466,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16337",
+    "Type": "34",
+    "RateValue": "21,6140,0.2,0"
+  },
+  "467": {
+    "ID": 467,
+    "Desc": "5",
+    "Rarity": 4,
+    "Description": "16338",
+    "Type": "35",
+    "RateValue": "21,6120,0.2,0"
+  },
+  "468": {
+    "ID": 468,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16339",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "469": {
+    "ID": 469,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16340",
+    "Type": "3",
+    "RateValue": "3,1000,0"
+  },
+  "470": {
+    "ID": 470,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16341",
+    "Type": "4",
+    "RateValue": "4,250,0"
+  },
+  "471": {
+    "ID": 471,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16342",
+    "Type": "16",
+    "RateValue": "16,0.15,0"
+  },
+  "472": {
+    "ID": 472,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16343",
+    "Type": "15",
+    "RateValue": "15,0.15,0"
+  },
+  "473": {
+    "ID": 473,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16344",
+    "Type": "17",
+    "RateValue": "17,0.15,0"
+  },
+  "474": {
+    "ID": 474,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16345",
+    "Type": "8",
+    "RateValue": "8,0.15,0"
+  },
+  "475": {
+    "ID": 475,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16346",
+    "Type": "10",
+    "RateValue": "10,0.15,0"
+  },
+  "476": {
+    "ID": 476,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16347",
+    "Type": "11",
+    "RateValue": "11,0.15,0"
+  },
+  "477": {
+    "ID": 477,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16348",
+    "Type": "24",
+    "RateValue": "24,0.5,0"
+  },
+  "478": {
+    "ID": 478,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16349",
+    "Type": "28",
+    "RateValue": "21,6050,0.25,0"
+  },
+  "479": {
+    "ID": 479,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16350",
+    "Type": "29",
+    "RateValue": "21,6085,0.25,0"
+  },
+  "480": {
+    "ID": 480,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16351",
+    "Type": "32",
+    "RateValue": "21,6113,0.25,0"
+  },
+  "481": {
+    "ID": 481,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16352",
+    "Type": "36",
+    "RateValue": "21,6057,0.25,0"
+  },
+  "482": {
+    "ID": 482,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16353",
+    "Type": "34",
+    "RateValue": "21,6140,0.25,0"
+  },
+  "483": {
+    "ID": 483,
+    "Desc": "5",
+    "Rarity": 5,
+    "Description": "16354",
+    "Type": "35",
+    "RateValue": "21,6120,0.25,0"
+  },
+  "484": {
+    "ID": 484,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16339",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "485": {
+    "ID": 485,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16340",
+    "Type": "3",
+    "RateValue": "3,1000,0"
+  },
+  "486": {
+    "ID": 486,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16341",
+    "Type": "4",
+    "RateValue": "4,250,0"
+  },
+  "487": {
+    "ID": 487,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16342",
+    "Type": "16",
+    "RateValue": "16,0.15,0"
+  },
+  "488": {
+    "ID": 488,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16343",
+    "Type": "15",
+    "RateValue": "15,0.15,0"
+  },
+  "489": {
+    "ID": 489,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16344",
+    "Type": "17",
+    "RateValue": "17,0.15,0"
+  },
+  "490": {
+    "ID": 490,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16345",
+    "Type": "8",
+    "RateValue": "8,0.15,0"
+  },
+  "491": {
+    "ID": 491,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16346",
+    "Type": "10",
+    "RateValue": "10,0.15,0"
+  },
+  "492": {
+    "ID": 492,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16347",
+    "Type": "11",
+    "RateValue": "11,0.15,0"
+  },
+  "493": {
+    "ID": 493,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16348",
+    "Type": "24",
+    "RateValue": "24,0.5,0"
+  },
+  "494": {
+    "ID": 494,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16349",
+    "Type": "28",
+    "RateValue": "21,6050,0.25,0"
+  },
+  "495": {
+    "ID": 495,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16350",
+    "Type": "29",
+    "RateValue": "21,6085,0.25,0"
+  },
+  "496": {
+    "ID": 496,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16351",
+    "Type": "32",
+    "RateValue": "21,6113,0.25,0"
+  },
+  "497": {
+    "ID": 497,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16352",
+    "Type": "36",
+    "RateValue": "21,6057,0.25,0"
+  },
+  "498": {
+    "ID": 498,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16353",
+    "Type": "34",
+    "RateValue": "21,6140,0.25,0"
+  },
+  "499": {
+    "ID": 499,
+    "Desc": "5",
+    "Rarity": 6,
+    "Description": "16354",
+    "Type": "35",
+    "RateValue": "21,6120,0.25,0"
+  },
+  "500": {
+    "ID": 500,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16339",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "501": {
+    "ID": 501,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16340",
+    "Type": "3",
+    "RateValue": "3,1000,0"
+  },
+  "502": {
+    "ID": 502,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16341",
+    "Type": "4",
+    "RateValue": "4,250,0"
+  },
+  "503": {
+    "ID": 503,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16342",
+    "Type": "16",
+    "RateValue": "16,0.15,0"
+  },
+  "504": {
+    "ID": 504,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16343",
+    "Type": "15",
+    "RateValue": "15,0.15,0"
+  },
+  "505": {
+    "ID": 505,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16344",
+    "Type": "17",
+    "RateValue": "17,0.15,0"
+  },
+  "506": {
+    "ID": 506,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16345",
+    "Type": "8",
+    "RateValue": "8,0.15,0"
+  },
+  "507": {
+    "ID": 507,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16346",
+    "Type": "10",
+    "RateValue": "10,0.15,0"
+  },
+  "508": {
+    "ID": 508,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16347",
+    "Type": "11",
+    "RateValue": "11,0.15,0"
+  },
+  "509": {
+    "ID": 509,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16348",
+    "Type": "24",
+    "RateValue": "24,0.5,0"
+  },
+  "510": {
+    "ID": 510,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16349",
+    "Type": "28",
+    "RateValue": "21,6050,0.25,0"
+  },
+  "511": {
+    "ID": 511,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16350",
+    "Type": "29",
+    "RateValue": "21,6085,0.25,0"
+  },
+  "512": {
+    "ID": 512,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16351",
+    "Type": "32",
+    "RateValue": "21,6113,0.25,0"
+  },
+  "513": {
+    "ID": 513,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16352",
+    "Type": "36",
+    "RateValue": "21,6057,0.25,0"
+  },
+  "514": {
+    "ID": 514,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16353",
+    "Type": "34",
+    "RateValue": "21,6140,0.25,0"
+  },
+  "515": {
+    "ID": 515,
+    "Desc": "5",
+    "Rarity": 7,
+    "Description": "16354",
+    "Type": "35",
+    "RateValue": "21,6120,0.25,0"
+  },
+  "516": {
+    "ID": 516,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16355",
+    "Type": "1",
+    "RateValue": "1,20,0"
+  },
+  "517": {
+    "ID": 517,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16356",
+    "Type": "2",
+    "RateValue": "2,10,0"
+  },
+  "518": {
+    "ID": 518,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16357",
+    "Type": "4",
+    "RateValue": "4,50,0"
+  },
+  "519": {
+    "ID": 519,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16358",
+    "Type": "16",
+    "RateValue": "16,0.03,0"
+  },
+  "520": {
+    "ID": 520,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16359",
+    "Type": "15",
+    "RateValue": "15,0.03,0"
+  },
+  "521": {
+    "ID": 521,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16360",
+    "Type": "18",
+    "RateValue": "18,0.03,0"
+  },
+  "522": {
+    "ID": 522,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16361",
+    "Type": "9",
+    "RateValue": "9,0.03,0"
+  },
+  "523": {
+    "ID": 523,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16362",
+    "Type": "10",
+    "RateValue": "10,0.03,0"
+  },
+  "524": {
+    "ID": 524,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16363",
+    "Type": "12",
+    "RateValue": "12,0.03,0"
+  },
+  "525": {
+    "ID": 525,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16364",
+    "Type": "22",
+    "RateValue": "22,3,0"
+  },
+  "526": {
+    "ID": 526,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16365",
+    "Type": "21",
+    "RateValue": "21,6001,0.05,0"
+  },
+  "527": {
+    "ID": 527,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16366",
+    "Type": "31",
+    "RateValue": "21,6064,0.05,0"
+  },
+  "528": {
+    "ID": 528,
+    "Desc": "6",
+    "Rarity": 1,
+    "Description": "16367",
+    "Type": "32",
+    "RateValue": "21,6113,0.05,0"
+  },
+  "529": {
+    "ID": 529,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16368",
+    "Type": "1",
+    "RateValue": "1,50,0"
+  },
+  "530": {
+    "ID": 530,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16369",
+    "Type": "2",
+    "RateValue": "2,15,0"
+  },
+  "531": {
+    "ID": 531,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16370",
+    "Type": "4",
+    "RateValue": "4,100,0"
+  },
+  "532": {
+    "ID": 532,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16371",
+    "Type": "16",
+    "RateValue": "16,0.06,0"
+  },
+  "533": {
+    "ID": 533,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16372",
+    "Type": "15",
+    "RateValue": "15,0.06,0"
+  },
+  "534": {
+    "ID": 534,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16373",
+    "Type": "18",
+    "RateValue": "18,0.06,0"
+  },
+  "535": {
+    "ID": 535,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16374",
+    "Type": "9",
+    "RateValue": "9,0.06,0"
+  },
+  "536": {
+    "ID": 536,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16375",
+    "Type": "10",
+    "RateValue": "10,0.06,0"
+  },
+  "537": {
+    "ID": 537,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16376",
+    "Type": "12",
+    "RateValue": "12,0.06,0"
+  },
+  "538": {
+    "ID": 538,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16377",
+    "Type": "22",
+    "RateValue": "22,6,0"
+  },
+  "539": {
+    "ID": 539,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16378",
+    "Type": "21",
+    "RateValue": "21,6001,0.1,0"
+  },
+  "540": {
+    "ID": 540,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16379",
+    "Type": "31",
+    "RateValue": "21,6064,0.1,0"
+  },
+  "541": {
+    "ID": 541,
+    "Desc": "6",
+    "Rarity": 2,
+    "Description": "16380",
+    "Type": "32",
+    "RateValue": "21,6113,0.1,0"
+  },
+  "542": {
+    "ID": 542,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16381",
+    "Type": "1",
+    "RateValue": "1,90,0"
+  },
+  "543": {
+    "ID": 543,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16382",
+    "Type": "2",
+    "RateValue": "2,20,0"
+  },
+  "544": {
+    "ID": 544,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16383",
+    "Type": "4",
+    "RateValue": "4,150,0"
+  },
+  "545": {
+    "ID": 545,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16384",
+    "Type": "16",
+    "RateValue": "16,0.09,0"
+  },
+  "546": {
+    "ID": 546,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16385",
+    "Type": "15",
+    "RateValue": "15,0.09,0"
+  },
+  "547": {
+    "ID": 547,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16386",
+    "Type": "18",
+    "RateValue": "18,0.09,0"
+  },
+  "548": {
+    "ID": 548,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16387",
+    "Type": "9",
+    "RateValue": "9,0.09,0"
+  },
+  "549": {
+    "ID": 549,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16388",
+    "Type": "10",
+    "RateValue": "10,0.09,0"
+  },
+  "550": {
+    "ID": 550,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16389",
+    "Type": "12",
+    "RateValue": "12,0.09,0"
+  },
+  "551": {
+    "ID": 551,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16390",
+    "Type": "22",
+    "RateValue": "22,9,0"
+  },
+  "552": {
+    "ID": 552,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16391",
+    "Type": "21",
+    "RateValue": "21,6001,0.15,0"
+  },
+  "553": {
+    "ID": 553,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16392",
+    "Type": "31",
+    "RateValue": "21,6064,0.15,0"
+  },
+  "554": {
+    "ID": 554,
+    "Desc": "6",
+    "Rarity": 3,
+    "Description": "16393",
+    "Type": "32",
+    "RateValue": "21,6113,0.15,0"
+  },
+  "555": {
+    "ID": 555,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16394",
+    "Type": "1",
+    "RateValue": "1,140,0"
+  },
+  "556": {
+    "ID": 556,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16395",
+    "Type": "2",
+    "RateValue": "2,25,0"
+  },
+  "557": {
+    "ID": 557,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16396",
+    "Type": "4",
+    "RateValue": "4,200,0"
+  },
+  "558": {
+    "ID": 558,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16397",
+    "Type": "16",
+    "RateValue": "16,0.12,0"
+  },
+  "559": {
+    "ID": 559,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16398",
+    "Type": "15",
+    "RateValue": "15,0.12,0"
+  },
+  "560": {
+    "ID": 560,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16399",
+    "Type": "18",
+    "RateValue": "18,0.12,0"
+  },
+  "561": {
+    "ID": 561,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16400",
+    "Type": "9",
+    "RateValue": "9,0.12,0"
+  },
+  "562": {
+    "ID": 562,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16401",
+    "Type": "10",
+    "RateValue": "10,0.12,0"
+  },
+  "563": {
+    "ID": 563,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16402",
+    "Type": "12",
+    "RateValue": "12,0.12,0"
+  },
+  "564": {
+    "ID": 564,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16403",
+    "Type": "22",
+    "RateValue": "22,12,0"
+  },
+  "565": {
+    "ID": 565,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16404",
+    "Type": "21",
+    "RateValue": "21,6001,0.2,0"
+  },
+  "566": {
+    "ID": 566,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16405",
+    "Type": "31",
+    "RateValue": "21,6064,0.2,0"
+  },
+  "567": {
+    "ID": 567,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16406",
+    "Type": "32",
+    "RateValue": "21,6113,0.2,0"
+  },
+  "568": {
+    "ID": 568,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16407",
+    "Type": "36",
+    "RateValue": "21,6057,0.2,0"
+  },
+  "569": {
+    "ID": 569,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16408",
+    "Type": "37",
+    "RateValue": "21,6092,0.2,0"
+  },
+  "570": {
+    "ID": 570,
+    "Desc": "6",
+    "Rarity": 4,
+    "Description": "16409",
+    "Type": "38",
+    "RateValue": "21,6078,0.2,0"
+  },
+  "571": {
+    "ID": 571,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16410",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "572": {
+    "ID": 572,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16411",
+    "Type": "2",
+    "RateValue": "2,30,0"
+  },
+  "573": {
+    "ID": 573,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16412",
+    "Type": "4",
+    "RateValue": "4,250,0"
+  },
+  "574": {
+    "ID": 574,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16413",
+    "Type": "16",
+    "RateValue": "16,0.15,0"
+  },
+  "575": {
+    "ID": 575,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16414",
+    "Type": "15",
+    "RateValue": "15,0.15,0"
+  },
+  "576": {
+    "ID": 576,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16415",
+    "Type": "18",
+    "RateValue": "18,0.15,0"
+  },
+  "577": {
+    "ID": 577,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16416",
+    "Type": "9",
+    "RateValue": "9,0.15,0"
+  },
+  "578": {
+    "ID": 578,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16417",
+    "Type": "10",
+    "RateValue": "10,0.15,0"
+  },
+  "579": {
+    "ID": 579,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16418",
+    "Type": "12",
+    "RateValue": "12,0.15,0"
+  },
+  "580": {
+    "ID": 580,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16419",
+    "Type": "22",
+    "RateValue": "22,15,0"
+  },
+  "581": {
+    "ID": 581,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16420",
+    "Type": "21",
+    "RateValue": "21,6001,0.25,0"
+  },
+  "582": {
+    "ID": 582,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16421",
+    "Type": "31",
+    "RateValue": "21,6064,0.25,0"
+  },
+  "583": {
+    "ID": 583,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16422",
+    "Type": "32",
+    "RateValue": "21,6113,0.25,0"
+  },
+  "584": {
+    "ID": 584,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16423",
+    "Type": "36",
+    "RateValue": "21,6057,0.25,0"
+  },
+  "585": {
+    "ID": 585,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16424",
+    "Type": "37",
+    "RateValue": "21,6092,0.25,0"
+  },
+  "586": {
+    "ID": 586,
+    "Desc": "6",
+    "Rarity": 5,
+    "Description": "16425",
+    "Type": "38",
+    "RateValue": "21,6078,0.25,0"
+  },
+  "587": {
+    "ID": 587,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16410",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "588": {
+    "ID": 588,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16411",
+    "Type": "2",
+    "RateValue": "2,30,0"
+  },
+  "589": {
+    "ID": 589,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16412",
+    "Type": "4",
+    "RateValue": "4,250,0"
+  },
+  "590": {
+    "ID": 590,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16413",
+    "Type": "16",
+    "RateValue": "16,0.15,0"
+  },
+  "591": {
+    "ID": 591,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16414",
+    "Type": "15",
+    "RateValue": "15,0.15,0"
+  },
+  "592": {
+    "ID": 592,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16415",
+    "Type": "18",
+    "RateValue": "18,0.15,0"
+  },
+  "593": {
+    "ID": 593,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16416",
+    "Type": "9",
+    "RateValue": "9,0.15,0"
+  },
+  "594": {
+    "ID": 594,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16417",
+    "Type": "10",
+    "RateValue": "10,0.15,0"
+  },
+  "595": {
+    "ID": 595,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16418",
+    "Type": "12",
+    "RateValue": "12,0.15,0"
+  },
+  "596": {
+    "ID": 596,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16419",
+    "Type": "22",
+    "RateValue": "22,15,0"
+  },
+  "597": {
+    "ID": 597,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16420",
+    "Type": "21",
+    "RateValue": "21,6001,0.25,0"
+  },
+  "598": {
+    "ID": 598,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16421",
+    "Type": "31",
+    "RateValue": "21,6064,0.25,0"
+  },
+  "599": {
+    "ID": 599,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16422",
+    "Type": "32",
+    "RateValue": "21,6113,0.25,0"
+  },
+  "600": {
+    "ID": 600,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16423",
+    "Type": "36",
+    "RateValue": "21,6057,0.25,0"
+  },
+  "601": {
+    "ID": 601,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16424",
+    "Type": "37",
+    "RateValue": "21,6092,0.25,0"
+  },
+  "602": {
+    "ID": 602,
+    "Desc": "6",
+    "Rarity": 6,
+    "Description": "16425",
+    "Type": "38",
+    "RateValue": "21,6078,0.25,0"
+  },
+  "603": {
+    "ID": 603,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16410",
+    "Type": "1",
+    "RateValue": "1,200,0"
+  },
+  "604": {
+    "ID": 604,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16411",
+    "Type": "2",
+    "RateValue": "2,30,0"
+  },
+  "605": {
+    "ID": 605,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16412",
+    "Type": "4",
+    "RateValue": "4,250,0"
+  },
+  "606": {
+    "ID": 606,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16413",
+    "Type": "16",
+    "RateValue": "16,0.15,0"
+  },
+  "607": {
+    "ID": 607,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16414",
+    "Type": "15",
+    "RateValue": "15,0.15,0"
+  },
+  "608": {
+    "ID": 608,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16415",
+    "Type": "18",
+    "RateValue": "18,0.15,0"
+  },
+  "609": {
+    "ID": 609,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16416",
+    "Type": "9",
+    "RateValue": "9,0.15,0"
+  },
+  "610": {
+    "ID": 610,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16417",
+    "Type": "10",
+    "RateValue": "10,0.15,0"
+  },
+  "611": {
+    "ID": 611,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16418",
+    "Type": "12",
+    "RateValue": "12,0.15,0"
+  },
+  "612": {
+    "ID": 612,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16419",
+    "Type": "22",
+    "RateValue": "22,15,0"
+  },
+  "613": {
+    "ID": 613,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16420",
+    "Type": "21",
+    "RateValue": "21,6001,0.25,0"
+  },
+  "614": {
+    "ID": 614,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16421",
+    "Type": "31",
+    "RateValue": "21,6064,0.25,0"
+  },
+  "615": {
+    "ID": 615,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16422",
+    "Type": "32",
+    "RateValue": "21,6113,0.25,0"
+  },
+  "616": {
+    "ID": 616,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16423",
+    "Type": "36",
+    "RateValue": "21,6057,0.25,0"
+  },
+  "617": {
+    "ID": 617,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16424",
+    "Type": "37",
+    "RateValue": "21,6092,0.25,0"
+  },
+  "618": {
+    "ID": 618,
+    "Desc": "6",
+    "Rarity": 7,
+    "Description": "16425",
+    "Type": "38",
+    "RateValue": "21,6078,0.25,0"
+  }
+}

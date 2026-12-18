@@ -19,6 +19,7 @@ namespace Game.Core.GM_Talent
     public sealed class TalentNodeDefinition
     {
         public int SeasonId { get; init; }
+        internal string Name { get; init; }
         public int TreeType { get; init; }
         public int TreeId { get; init; }
         public int TalentType { get; init; }

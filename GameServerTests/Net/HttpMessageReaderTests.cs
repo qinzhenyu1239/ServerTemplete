@@ -26,6 +26,23 @@ public sealed class HttpMessageReaderTests : IDisposable
         new(HttpVersion.Http11, method ?? HttpMethod.Post, "/", Unpooled.WrappedBuffer(Encoding.UTF8.GetBytes(body)));
 
     [Fact]
+    public async Task CompleteConfigPackageFitsAdminTransportAndRequiresSignature()
+    {
+        var files = Game.Core.GM_Config.SharedPackage.FromDisk().Files;
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { Package = ConfigPublicationTests.Pack(files) });
+        var packet = MessagePusher.PackMessage(new ReqAdminConfig { serverId = 5, payload = payload }, 0);
+        var request = Request(Convert.ToBase64String(packet));
+        try
+        {
+            var message = HttpMessageReader.Read<ReqAdminConfig>(request, 16 * 1024 * 1024, true, true);
+            Assert.Equal(payload, message.payload);
+            var controller = new Game.Entries.HttpControllers.HttpConfigAdminController();
+            Assert.Contains("error", await controller.ValidateConfig(request));
+        }
+        finally { request.Release(); }
+    }
+
+    [Fact]
     public async Task MailAdminRejectsUnsignedOperationsBeforePersistence()
     {
         var packet = MessagePusher.PackMessage(new ReqAdminMail { serverId = 5, payload = "{}" }, 0);

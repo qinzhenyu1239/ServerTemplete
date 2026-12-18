@@ -11,6 +11,8 @@ For game administration (服务器后台、管理后台、GM 后台), use `D:\Ga
 
 Before designing or editing, read [references/architecture.md](references/architecture.md) completely.
 
+For shared Luban JSON, private CSV preload, module initialization, derived configuration indexes, version checks, or hot reload, also follow [csharp-config-initialization](../csharp-config-initialization/SKILL.md).
+
 ## Database schema change rule
 
 For every persisted database schema change—including adding, removing, renaming, or changing a column, table, index, or constraint—**edit `sql/zombie_game.sql` first**. Update the `CREATE TABLE` definition and include the matching idempotent upgrade SQL in the same file. Running `zombie_game.sql` alone must converge to the current schema on both fresh and existing databases. Follow the canonical SQL and verification rules in [database-schema-sync](../database-schema-sync/SKILL.md).

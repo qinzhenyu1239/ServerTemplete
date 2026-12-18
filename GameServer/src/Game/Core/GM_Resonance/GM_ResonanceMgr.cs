@@ -12,9 +12,7 @@ namespace Game.Core.GM_Resonance;
 
 internal static class GM_ResonanceMgr
 {
-    private static long[] Thresholds => GM_ConfigMgr.Instance.Current.ResonanceThresholds.Value;
-
-    internal static void Init() => _ = Thresholds;
+    private static long[] Thresholds => GM_ConfigMgr.Instance.Current.ResonanceThresholds;
 
     internal static long ParseReward(string value) =>
         string.IsNullOrWhiteSpace(value) ? 0 : ParseExperience(value);

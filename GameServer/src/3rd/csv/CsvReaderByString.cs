@@ -44,13 +44,15 @@ public class CsvReaderByString{
 		//数据行出现奇数个引号
 		if (csvDataLine.Length > 0)
 		{
-			throw new Exception("CSV文件的格式有错误");
+			throw new InvalidDataException("CSV文件的格式有错误");
 		}
 	}
 
 	/// <summary>
 	/// 获取行数
 	/// </summary>
+	internal int Width(int row) => ((ArrayList)rowAL[row - 1]).Count;
+
 	public int RowCount
 	{
 		get
@@ -62,10 +64,12 @@ public class CsvReaderByString{
 	/// <summary>
 	/// 获取列数
 	/// </summary>
+	private int cachedWidth;
 	public int ColCount
 	{
 		get
 		{
+			if (cachedWidth > 0) return cachedWidth;
 			int maxCol;
 			
 			maxCol = 0;
@@ -76,7 +80,7 @@ public class CsvReaderByString{
 				maxCol = (maxCol > colAL.Count)?maxCol:colAL.Count;
 			}
 			
-			return maxCol;
+			return cachedWidth = maxCol;
 		}
 	}
 
@@ -267,7 +271,7 @@ public class CsvReaderByString{
 		}
 		if (oddStartQuota)
 		{
-			throw new Exception("数据格式有问题");
+			throw new InvalidDataException("数据格式有问题");
 		}
 		this.rowAL.Add(colAL);
 	}

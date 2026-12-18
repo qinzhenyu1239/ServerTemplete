@@ -1,0 +1,23 @@
+{
+  "1": {
+    "ID": "1",
+    "TotalDay": "7",
+    "Reward": "10092,10",
+    "PermanentId": "1",
+    "BgImage": "bg_sign_7"
+  },
+  "2": {
+    "ID": "2",
+    "TotalDay": "15",
+    "Reward": "10092,10",
+    "PermanentId": "1",
+    "BgImage": "bg_sign_15"
+  },
+  "3": {
+    "ID": "3",
+    "TotalDay": "25",
+    "Reward": "10092,10",
+    "PermanentId": "1",
+    "BgImage": "bg_sign_25"
+  }
+}

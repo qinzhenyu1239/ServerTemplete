@@ -1,0 +1,20 @@
+{
+  "1": {
+    "ID": "1",
+    "Name": "基地",
+    "Type": "1",
+    "SomatoType": "1",
+    "Skin": "1",
+    "Predabs": "Base_chr001",
+    "Imager": "Base001.png",
+    "ViewRadius": "20",
+    "HealthMax": "1000",
+    "Shield": "100",
+    "Damage": "0",
+    "Defense": "0",
+    "Speed": "0",
+    "SkillID": "1028",
+    "DamageReduction": "0",
+    "WhetherBase": "1"
+  }
+}

@@ -45,7 +45,6 @@ namespace Game.Core.GM_Tower
         public void Configure(TowerConfiguration value)
         {
             configuration = value ?? throw new ArgumentNullException(nameof(value));
-            EnsureSeasonActivities();
         }
 
         internal TowerSeasonDefinition GetCurrentSeason(DateTime utcNow) =>

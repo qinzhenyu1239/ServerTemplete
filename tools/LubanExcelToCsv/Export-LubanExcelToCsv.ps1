@@ -131,15 +131,21 @@ if (-not (Test-Path -LiteralPath $sourceDirectory -PathType Container)) {
 if (-not (Test-Path -LiteralPath $csvOutputDirectory -PathType Container)) {
     throw "CSV output directory does not exist: $csvOutputDirectory"
 }
-$enabledTables = @($config.tables | Where-Object { $_.enabled })
+# Shared tables come from Luban JSON. Never regenerate a second runtime copy as CSV.
+$sharedDirectory = Join-Path (Split-Path $csvOutputDirectory -Parent) 'Shared'
+$manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $sharedDirectory 'ConfigVersion.json') | ConvertFrom-Json
+$sharedNames = @($manifest.Tables.PSObject.Properties.Name)
+$serverTables = @($config.tables | Where-Object { "$($_.name).json" -notin $sharedNames })
+$enabledTables = @($serverTables | Where-Object { $_.enabled })
 if ($TableName) {
     $requestedNames = @($TableName | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)
     foreach ($name in $requestedNames) {
-        if (@($config.tables | Where-Object { $_.name -eq $name }).Count -ne 1) {
+        if ("$name.json" -in $sharedNames) { throw "$name is a shared table. Export with Luban instead." }
+        if (@($serverTables | Where-Object { $_.name -eq $name }).Count -ne 1) {
             throw "Unknown or duplicate table name '$name'. Add it to $resolvedConfigPath first."
         }
     }
-    $enabledTables = @($config.tables | Where-Object { $_.name -in $requestedNames })
+    $enabledTables = @($serverTables | Where-Object { $_.name -in $requestedNames })
 }
 if ($enabledTables.Count -eq 0) {
     throw 'No enabled tables were found in the conversion configuration.'

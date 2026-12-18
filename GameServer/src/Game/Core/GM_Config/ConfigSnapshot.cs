@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using Game.Core.GM_Chapter;
@@ -13,7 +15,6 @@ using Game.Core.GM_Gacha;
 using Game.Core.GM_Gem;
 using Game.Core.GM_Item;
 using Game.Core.GM_MonsterAtlas;
-using Game.Core.GM_Resonance;
 using Game.Core.GM_Shop;
 using Game.Core.GM_SignIn;
 using Game.Core.GM_SkillUpgrade;
@@ -29,17 +30,83 @@ public sealed class ConfigSnapshot
 {
     private readonly ConcurrentDictionary<Type, Lazy<Dictionary<string, object>>> tables = new();
     private readonly ConcurrentDictionary<Type, object> lists = new();
-    private Func<Type, string> readCsv;
+    private readonly Dictionary<Type, object> groups = new();
+    internal SharedPackage Shared { get; }
+    public string SharedVersion => Shared?.Version;
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        IncludeFields = true, PropertyNameCaseInsensitive = true,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        Converters = { new LubanIntConverter() }
+    };
 
-    internal ConfigSnapshot(long version, Func<Type, string> readCsv = null)
+    // Existing Item fields represent Luban booleans as 0/1.
+    private sealed class LubanIntConverter : JsonConverter<int>
+    {
+        public override int Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            reader.TokenType switch
+            {
+                JsonTokenType.True => 1,
+                JsonTokenType.False => 0,
+                JsonTokenType.String => reader.GetString() is { Length: > 0 } text ? int.Parse(text, CultureInfo.InvariantCulture) : 0,
+                _ => reader.GetInt32()
+            };
+        public override void Write(Utf8JsonWriter writer, int value, JsonSerializerOptions options) =>
+            writer.WriteNumberValue(value);
+    }
+
+    internal void LoadServer<T>(ConfigSnapshot previous)
+    {
+        if (previous != null && previous.tables.TryGetValue(typeof(T), out var table))
+        {
+            tables[typeof(T)] = table;
+            if (previous.lists.TryGetValue(typeof(T), out var list)) lists[typeof(T)] = list;
+        }
+        _ = GetAll<T>();
+    }
+
+    internal void LoadShared<T>(ConfigSnapshot previous)
+    {
+        var type = typeof(T);
+        string name = type.Name.ToLowerInvariant() + ".json";
+        if (!Shared.Files.TryGetValue(name, out var data)) throw new InvalidDataException($"缺少公共配置 {name}");
+        if (previous.Shared?.Hashes.GetValueOrDefault(name) == Shared.Hashes[name] &&
+            previous.tables.TryGetValue(type, out var cached))
+        {
+            tables[type] = cached;
+            if (previous.lists.TryGetValue(type, out var list)) lists[type] = list;
+            return;
+        }
+        try
+        {
+            var rows = JsonSerializer.Deserialize<Dictionary<string,T>>(data, JsonOptions);
+            var id = type.GetField("ID") ?? type.GetField("id") ?? throw new InvalidDataException($"{name} 缺少 ID 字段");
+            var result = new Dictionary<string,object>(rows.Count);
+            foreach (var pair in rows)
+            {
+                if (Convert.ToString(id.GetValue(pair.Value), CultureInfo.InvariantCulture) != pair.Key)
+                    throw new InvalidDataException($"{name} 主键与 ID 不一致 {pair.Key}");
+                result.Add(pair.Key, pair.Value);
+            }
+            tables[type] = new Lazy<Dictionary<string, object>>(() => result);
+            _ = GetAll<T>();
+        }
+        catch (JsonException error) { throw new InvalidDataException($"{name}: {error.Message}", error); }
+    }
+
+    private Func<Type, string> readCsv;
+    private Dictionary<string, object> ParseTable(Type type)
+    {
+        string text = readCsv(type);
+        return ExcelUtils.Parse(type, text);
+    }
+
+    internal ConfigSnapshot(long version, Func<Type, string> readCsv = null, SharedPackage shared = null)
     {
         Version = version;
+        Shared = shared;
         this.readCsv = readCsv ?? (type => File.ReadAllText(Path.Combine("Configs", "Csvs", type.Name + ".csv")));
-        ResonanceThresholds = new(() => GM_ResonanceMgr.LoadThresholds(GetAll<ResonanceLv>()));
-        SkillsById = new(() => Group(GetAll<SkillUpgrade>(), row => row.SkillID, row => row.Level));
-        TrapsById = new(() => Group(GetAll<Trap>(), row => row.TrapID, row => row.Level));
-        TalentNames = new(() => GetAll<TalentTree>().ToDictionary(row => (int.Parse(row.Season), int.Parse(row.TalentID)), row => row.Name));
-        AtlasNames = new(() => GetAll<MonsterAtlas>().ToDictionary(row => int.Parse(row.ID), row => row.Name_cn));
     }
 
     internal ConfigSnapshot(Type type, Dictionary<string, object> rows) : this(0)
@@ -47,21 +114,16 @@ public sealed class ConfigSnapshot
         tables[type] = new Lazy<Dictionary<string, object>>(() => rows);
     }
 
-    internal void Seal()
-    {
-        // Validate secondary keys before publication and release any captured upload buffers.
-        _ = SkillsById.Value;
-        _ = TrapsById.Value;
-        _ = TalentNames.Value;
-        _ = AtlasNames.Value;
-        readCsv = type => throw new InvalidOperationException($"Table {type.Name} was not loaded during the configuration build.");
-    }
+    // Release captured upload buffers before modules start building from cached rows.
+    internal void FinishTableLoading() =>
+        readCsv = static type => throw new InvalidOperationException(
+            $"Table {type.Name} was not preloaded. Register it in GM_ConfigMgr.LoadTables().");
 
     internal bool HasTable<T>() => tables.ContainsKey(typeof(T));
     public long Version { get; }
-    private Dictionary<string, object> Table(Type type) =>
+    private IReadOnlyDictionary<string, object> Table(Type type) =>
         tables.GetOrAdd(type, static (key, snapshot) =>
-            new Lazy<Dictionary<string, object>>(() => ExcelUtils.Parse(key, snapshot.readCsv(key))), this).Value;
+            new Lazy<Dictionary<string, object>>(() => snapshot.ParseTable(key)), this).Value;
 
     public object Get(Type type, string id) => Table(type).GetValueOrDefault(id);
     public T Get<T>(string id) => (T)Get(typeof(T), id);
@@ -69,27 +131,19 @@ public sealed class ConfigSnapshot
     public IReadOnlyList<T> GetAll<T>() => (IReadOnlyList<T>)lists.GetOrAdd(typeof(T),
         static (type, snapshot) => Array.AsReadOnly(snapshot.Table(type).Values.Cast<T>().ToArray()), this);
 
-    private static IReadOnlyDictionary<int, IReadOnlyList<T>> Group<T>(IEnumerable<T> rows, Func<T, string> key, Func<T, string> level) =>
-        rows.GroupBy(row => int.Parse(key(row), CultureInfo.InvariantCulture))
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<T>)Array.AsReadOnly(g.OrderBy(row => int.Parse(level(row), CultureInfo.InvariantCulture)).ToArray()));
-
-    internal Lazy<long[]> ResonanceThresholds { get; }
-    internal Lazy<IReadOnlyDictionary<int, IReadOnlyList<SkillUpgrade>>> SkillsById { get; }
-    internal Lazy<IReadOnlyDictionary<int, IReadOnlyList<Trap>>> TrapsById { get; }
-    internal Lazy<Dictionary<(int, int), string>> TalentNames { get; }
-    internal Lazy<Dictionary<int, string>> AtlasNames { get; }
+    internal void RegisterGroups<T>(IReadOnlyDictionary<int, IReadOnlyList<T>> index) =>
+        groups[typeof(T)] = index;
 
     public IReadOnlyList<T> GetGroup<T>(int id)
     {
-        object rows = typeof(T) == typeof(SkillUpgrade) ? SkillsById.Value.GetValueOrDefault(id)
-            : typeof(T) == typeof(Trap) ? TrapsById.Value.GetValueOrDefault(id)
-            : throw new NotSupportedException($"No group index for {typeof(T).Name}.");
-        return (IReadOnlyList<T>)rows ?? Array.Empty<T>();
+        if (!groups.TryGetValue(typeof(T), out var index))
+            throw new NotSupportedException($"No group index registered for {typeof(T).Name}.");
+        return ((IReadOnlyDictionary<int, IReadOnlyList<T>>)index).GetValueOrDefault(id) ?? Array.Empty<T>();
     }
 
     public T Get<T>(int id, int level)
     {
-        // SkillUpgradeConfiguration and TrapConfiguration validate consecutive levels starting at one.
+        // Modules validate consecutive levels starting at one before registering groups.
         var group = GetGroup<T>(id);
         return level > 0 && level <= group.Count ? group[level - 1] : default;
     }
@@ -112,6 +166,7 @@ public sealed class ConfigSnapshot
     internal IReadOnlyDictionary<int, IReadOnlyDictionary<int, DailySignInDefinition>> SignDays { get; set; } = new Dictionary<int, IReadOnlyDictionary<int, DailySignInDefinition>>();
     internal IReadOnlyDictionary<int, TotalSignInDefinition> SignMilestones { get; set; } = new Dictionary<int, TotalSignInDefinition>();
     internal bool LegacySignTemplates { get; set; }
+    internal long[] ResonanceThresholds { get; set; } = Array.Empty<long>();
     internal long[] BaseThresholds { get; set; } = Array.Empty<long>();
     internal IReadOnlyDictionary<int, ShopProductDefinition> Products { get; set; } = new Dictionary<int, ShopProductDefinition>();
     internal IReadOnlyDictionary<int, GachaPoolDefinition> GachaPools { get; set; }

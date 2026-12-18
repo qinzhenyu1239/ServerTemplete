@@ -19,10 +19,14 @@ public sealed class GM_TrapMgr
 {
     public static GM_TrapMgr Instance { get; } = new();
     private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
-    private TrapConfiguration configuration
-    { get => GM_ConfigMgr.Instance.Current.Traps; set => GM_ConfigMgr.Instance.Writable.Traps = value; }
+    private TrapConfiguration configuration => GM_ConfigMgr.Instance.Current.Traps;
 
-    internal void Configure(TrapConfiguration value) => configuration = value;
+    internal void Configure(TrapConfiguration value)
+    {
+        var snapshot = GM_ConfigMgr.Instance.Writable;
+        snapshot.Traps = value;
+        snapshot.RegisterGroups(value.RowsById);
+    }
 
     public TrapQueryResult Query(long playerId)
     {

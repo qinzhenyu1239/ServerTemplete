@@ -7,14 +7,53 @@ using Game.Entries.Modules;
 public sealed class ConfigManagerTests
 {
     [Fact]
+    public void ModulesBuildFromPreloadedTablesOnly()
+    {
+        var manager = GM_ConfigMgr.Instance;
+        var reads = new HashSet<Type>();
+        bool buildingModules = false;
+        string Read(Type type)
+        {
+            Assert.False(buildingModules);
+            Assert.True(reads.Add(type), $"Duplicate CSV read for {type.Name}");
+            return File.ReadAllText(Path.Combine("Configs", "Csvs", type.Name + ".csv"));
+        }
+
+        manager.Build(() =>
+        {
+            buildingModules = true;
+            Assert.True(manager.Current.HasTable<ResonanceLv>());
+            var talents = manager.GetAll<TalentTree>();
+            Game.GameServer.BuildModuleConfigurations();
+            Assert.Same(talents, manager.GetAll<TalentTree>());
+            var error = Assert.Throws<InvalidOperationException>(() => manager.GetAll<ConfigManagerTests>());
+            Assert.Contains("LoadTables", error.Message);
+        }, Read, publish: false, beforeCommit: null);
+    }
+
+    [Fact]
     public void TableListAndIndexesShareRows()
     {
-        var snapshot = new ConfigSnapshot(1);
+        var manager = GM_ConfigMgr.Instance;
+        var live = manager.Current;
+        var snapshot = manager.Build(Game.GameServer.BuildModuleConfigurations, null, publish: false, beforeCommit: null);
+        Assert.Same(live, manager.Current);
+        Assert.NotEmpty(snapshot.ResonanceThresholds);
+        var talent = snapshot.GetAll<TalentTree>().First();
+        Assert.Equal(talent.Name, snapshot.Talents.GetSeason(int.Parse(talent.Season))[int.Parse(talent.TalentID)].Name);
+        var atlas = snapshot.GetAll<MonsterAtlas>().First();
+        Assert.Equal(atlas.Name_cn, snapshot.MonsterAtlas.Names[int.Parse(atlas.ID)]);
+        var trap = snapshot.GetAll<Trap>().First();
+        int trapId = int.Parse(trap.TrapID);
+        Assert.Same(snapshot.Traps.RowsById[trapId], snapshot.GetGroup<Trap>(trapId));
+        Assert.Same(trap, snapshot.Get<Trap>(trapId, int.Parse(trap.Level)));
+
         var all = snapshot.GetAll<SkillUpgrade>();
         var first = all.First();
         int id = int.Parse(first.SkillID);
         Assert.Same(all, snapshot.GetAll<SkillUpgrade>());
         Assert.Same(first, snapshot.Get<SkillUpgrade>(first.ID));
+        Assert.Same(snapshot.SkillUpgrades.RowsById[id], snapshot.GetGroup<SkillUpgrade>(id));
         Assert.Same(first, snapshot.GetGroup<SkillUpgrade>(id).First());
         Assert.Same(first, snapshot.Get<SkillUpgrade>(id, int.Parse(first.Level)));
         Assert.Empty(snapshot.GetGroup<SkillUpgrade>(-1));
@@ -34,11 +73,12 @@ public sealed class ConfigManagerTests
             Assert.NotEmpty(before.ActivityPointCycles);
             Assert.Same(before.Tower, GM_TowerMgr.Instance.Configuration);
             Assert.NotEmpty(ServerZoneModule.Instance.HandlerPullServerZone());
-            string Read(Type t) => File.ReadAllText(Path.Combine("Configs", "Csvs", t.Name + ".csv"));
+            var raw = System.Text.Encoding.UTF8.GetString(before.Shared.Files["activity.json"]);
+            void Publish(string text) => manager.Build(Game.GameServer.BuildModuleConfigurations, null, true, null,
+                package: ConfigPublicationTests.Change(before.Shared, text));
             using (manager.Pin())
             {
-                await Task.Run(() => Game.GameServer.ReloadConfiguration(t => t == typeof(Activity)
-                    ? Read(t).Replace("SevenActivity", "UpdatedActivity") : Read(t)));
+                await Task.Run(() => Publish(raw.Replace("SevenActivity", "UpdatedActivity")));
                 Assert.Same(before, manager.Current);
                 Assert.Equal("SevenActivity", manager.Get<Activity>(2).ActivityName);
                 Assert.Same(before.Tower, GM_TowerMgr.Instance.Configuration);
@@ -47,14 +87,15 @@ public sealed class ConfigManagerTests
             Assert.Equal(before.Version + 1, after.Version);
             Assert.Equal("UpdatedActivity", manager.Get<Activity>(2).ActivityName);
             Assert.NotSame(before.Tasks, after.Tasks);
+            Assert.NotSame(before.SkillUpgrades.RowsById, after.SkillUpgrades.RowsById);
+            Assert.NotEqual(before.SharedVersion, after.SharedVersion);
             Assert.NotSame(before.ActivityPointCycles, after.ActivityPointCycles);
             Assert.NotSame(before.Tower, GM_TowerMgr.Instance.Configuration);
-            Assert.Throws<InvalidDataException>(() => Game.GameServer.ReloadConfiguration(t => t == typeof(Activity)
-                ? throw new InvalidDataException("broken upload") : Read(t)));
+            Assert.Throws<InvalidDataException>(() => Publish(raw.Replace("ActivityName", "BadHeader")));
             Assert.Same(after, manager.Current);
 
-            var error = Assert.Throws<InvalidOperationException>(() => Game.GameServer.ReloadConfiguration(t =>
-                t == typeof(Activity) ? Read(t).Replace(",2,2,101", ",2,1,101") : Read(t)));
+            var error = Assert.Throws<InvalidOperationException>(() =>
+                Publish(raw.Replace("\"Activity_Priority\": \"2\"", "\"Activity_Priority\": \"1\"")));
             Assert.Contains("duplicate Activity_Priority", error.Message);
             Assert.Same(after, manager.Current);
             Assert.Same(after.Tower, GM_TowerMgr.Instance.Configuration);

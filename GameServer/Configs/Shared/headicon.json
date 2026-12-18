@@ -1,0 +1,20 @@
+{
+  "1": {
+    "ID": "1",
+    "HeadName": "14235",
+    "HeadIcon": "gun_001_a",
+    "ItemID": "10094"
+  },
+  "2": {
+    "ID": "2",
+    "HeadName": "14236",
+    "HeadIcon": "gun_001_b",
+    "ItemID": "10095"
+  },
+  "3": {
+    "ID": "3",
+    "HeadName": "14237",
+    "HeadIcon": "gun_001_c",
+    "ItemID": "10096"
+  }
+}

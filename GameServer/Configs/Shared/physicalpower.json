@@ -1,0 +1,22 @@
+{
+  "1": {
+    "ID": "1",
+    "Vit_Max": "60",
+    "Vit_Limit": "9999",
+    "RecoverSec": "720",
+    "AdvertisingID": "1",
+    "Refresh_Time": "4:00",
+    "Description": "寻常体力",
+    "ItemID": "10027"
+  },
+  "2": {
+    "ID": "2",
+    "Vit_Max": "3",
+    "Vit_Limit": "9999",
+    "RecoverSec": "0",
+    "AdvertisingID": "0",
+    "Refresh_Time": "4:00",
+    "Description": "扫荡券",
+    "ItemID": "10093"
+  }
+}
