@@ -49,6 +49,14 @@ public class ConfigPublicationTests
             var mgr = GM_ConfigAdminMgr.Instance;
             var config = GM_ConfigMgr.Instance;
             var before = config.Current;
+            string ReadTable(string name, string source = "")
+            {
+                var reply = JsonSerializer.SerializeToElement(mgr.Execute("GetConfigData",
+                    new ConfigCommand(Name: name, Source: source)));
+                Assert.Equal(name, reply.GetProperty("Name").GetString());
+                return reply.GetProperty("Text").GetString()!;
+            }
+            Assert.Equal(before.Shared.Files["skill.json"], System.Text.Encoding.UTF8.GetBytes(ReadTable("skill.json")));
             Assert.True(Game.Entries.Modules.ConfigModule.Version(1, before.SharedVersion).matched);
             Assert.False(Game.Entries.Modules.ConfigModule.Version(1, "old").matched);
             Assert.False(Game.Entries.Modules.ConfigModule.Version(0, before.SharedVersion).matched);
@@ -100,6 +108,8 @@ public class ConfigPublicationTests
             Assert.NotSame(before.GetAll<Activity>(), config.GetAll<Activity>());
             Assert.Equal(result.SharedVersion, SharedPackage.FromDisk().Version);
             Assert.Equal("Changed", config.Get<Activity>(2).ActivityName);
+            Assert.Equal(raw, ReadTable("activity.json", id));
+            Assert.Equal(File.ReadAllText(file), ReadTable("activity.json"));
             Assert.Equal(result.Version, ((Publication)mgr.Execute("PublishConfig", publish)).Version);
             Assert.Throws<InvalidDataException>(() => mgr.Execute("PublishConfig", publish with { Operation = Guid.NewGuid().ToString("N") }));
             var rollback = Preview(new(Guid.NewGuid().ToString("N"), id));

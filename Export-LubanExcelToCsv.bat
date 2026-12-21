@@ -9,9 +9,9 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass ^
 set "EXIT_CODE=%ERRORLEVEL%"
 echo.
 if not "%EXIT_CODE%"=="0" (
-  echo [FAILED] Luban Excel to CSV export failed. Exit code: %EXIT_CODE%
+  echo [FAILED] Luban configuration sync failed. Exit code: %EXIT_CODE%
 ) else (
-  echo [SUCCESS] Luban Excel to CSV export completed.
+  echo [SUCCESS] Luban configuration sync completed.
 )
 echo.
 pause

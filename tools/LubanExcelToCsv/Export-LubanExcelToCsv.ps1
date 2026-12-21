@@ -26,7 +26,7 @@ function Get-ContentHash {
     $stream = [IO.File]::OpenRead($Path)
     try {
         $algorithm = [System.Security.Cryptography.SHA256]::Create()
-        try { return [Convert]::ToBase64String($algorithm.ComputeHash($stream)) }
+        try { return [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace('-', '') }
         finally { $algorithm.Dispose() }
     }
     finally { $stream.Dispose() }
@@ -119,6 +119,112 @@ function New-SpreadsheetApplication {
     throw 'Microsoft Excel or WPS Spreadsheets is required to convert XLSX files.'
 }
 
+function Get-SharedSyncPlan {
+    param([string]$Source, [string]$Target)
+
+    $manifestName = 'ConfigVersion.json'
+    $manifestPath = Join-Path $Source $manifestName
+    if (-not [IO.File]::Exists($manifestPath)) {
+        throw "Run Luban gen.bat first. Missing: $manifestPath"
+    }
+    $bytes = [IO.File]::ReadAllBytes($manifestPath)
+    $manifest = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
+    [string[]]$names = @($manifest.Tables.PSObject.Properties | ForEach-Object { $_.Name })
+    [Array]::Sort($names, [StringComparer]::Ordinal)
+    $files = @(Get-ChildItem -LiteralPath $Source -File -Filter '*.json' -Force)
+    if (!$names.Count -or $files.Count -ne ($names.Count + 1)) {
+        throw "The output JSON set does not match $manifestPath"
+    }
+
+    $changes = [ordered]@{}
+    $inputText = [Text.StringBuilder]::new()
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        foreach ($name in $names) {
+            if ($name -cnotmatch '\A[a-z0-9_]+\.json\z' -or $name.Length -gt 128 -or $files.Name -cnotcontains $name) {
+                throw "Invalid or missing JSON table: $name"
+            }
+            $data = [IO.File]::ReadAllBytes((Join-Path $Source $name))
+            $hash = [BitConverter]::ToString($sha.ComputeHash($data)).Replace('-', '')
+            if ($hash -cne $manifest.Tables.$name) { throw "Luban SHA256 mismatch: $name" }
+            [void]$inputText.Append($name).Append(':').Append($hash).Append([char]10)
+            $dest = Join-Path $Target $name
+            if (![IO.File]::Exists($dest) -or (Get-ContentHash $dest) -cne $hash) {
+                $changes[$name] = $data
+            }
+        }
+        $version = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($inputText.ToString()))).Replace('-', '')
+        if ($version -cne $manifest.Version) { throw "Invalid aggregate version in $manifestPath" }
+
+        # Only retire unmodified files tracked by the previous package.
+        $oldManifest = Join-Path $Target $manifestName
+        if ([IO.Directory]::Exists($Target)) {
+            $old = $null
+            foreach ($file in Get-ChildItem -LiteralPath $Target -File -Filter '*.json' -Force) {
+                if ($file.Name -ceq $manifestName -or $names -ccontains $file.Name) { continue }
+                if (!$old -and [IO.File]::Exists($oldManifest)) {
+                    $old = Get-Content -LiteralPath $oldManifest -Raw -Encoding UTF8 | ConvertFrom-Json
+                }
+                $entry = if ($old) { $old.Tables.PSObject.Properties[$file.Name] }
+                if (!$entry -or $entry.Value -cne (Get-ContentHash $file.FullName)) {
+                    throw "Untracked or modified JSON in Shared. Review before syncing: $($file.FullName)"
+                }
+                $changes[$file.Name] = $null
+            }
+        }
+        if (![IO.File]::Exists($oldManifest) -or (Get-ContentHash $oldManifest) -cne [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '')) {
+            $changes[$manifestName] = $bytes
+        }
+    }
+    finally { $sha.Dispose() }
+
+    Write-Host "Shared: $Source -> $Target"
+    Write-Host "Version: $version ($($names.Count) tables)"
+    foreach ($name in $changes.Keys) {
+        if ($null -eq $changes[$name]) { Write-Host "Retire: $name" }
+        else { Write-Host "Sync: $name" }
+    }
+    return $changes
+}
+
+function Invoke-SharedSync {
+    param([string]$Target, $Changes)
+
+    if (!$Changes.Count) { Write-Host 'Shared JSON is up to date.'; return }
+    [void][IO.Directory]::CreateDirectory($Target)
+    $backup = [ordered]@{}
+    $suffix = '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
+    try {
+        # Apply verified bytes in order, publishing the version file last.
+        foreach ($name in $Changes.Keys) {
+            $dest = Join-Path $Target $name
+            $temp = $dest + $suffix
+            $previous = $null
+            if ([IO.File]::Exists($dest)) { $previous = [IO.File]::ReadAllBytes($dest) }
+            try {
+                if ($null -eq $Changes[$name]) { [IO.File]::Delete($dest) }
+                else {
+                    [IO.File]::WriteAllBytes($temp, $Changes[$name])
+                    if ($null -eq $previous) { [IO.File]::Move($temp, $dest) }
+                    else { [IO.File]::Replace($temp, $dest, $temp + '.bak') }
+                }
+                $backup[$dest] = $previous
+            }
+            finally {
+                [IO.File]::Delete($temp)
+                [IO.File]::Delete($temp + '.bak')
+            }
+        }
+    }
+    catch {
+        foreach ($dest in $backup.Keys) {
+            if ($null -eq $backup[$dest]) { [IO.File]::Delete($dest) }
+            else { [IO.File]::WriteAllBytes($dest, $backup[$dest]) }
+        }
+        throw
+    }
+}
+
 $resolvedConfigPath = (Resolve-Path -LiteralPath $ConfigPath).Path
 $config = Get-Content -LiteralPath $resolvedConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $sourceDirectory = [System.IO.Path]::GetFullPath([string]$config.paths.sourceExcelDirectory)
@@ -131,33 +237,37 @@ if (-not (Test-Path -LiteralPath $sourceDirectory -PathType Container)) {
 if (-not (Test-Path -LiteralPath $csvOutputDirectory -PathType Container)) {
     throw "CSV output directory does not exist: $csvOutputDirectory"
 }
-# Shared tables come from Luban JSON. Never regenerate a second runtime copy as CSV.
+$outputDirectory = Join-Path (Split-Path $sourceDirectory -Parent) 'output'
 $sharedDirectory = Join-Path (Split-Path $csvOutputDirectory -Parent) 'Shared'
-$manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $sharedDirectory 'ConfigVersion.json') | ConvertFrom-Json
-$sharedNames = @($manifest.Tables.PSObject.Properties.Name)
-$serverTables = @($config.tables | Where-Object { "$($_.name).json" -notin $sharedNames })
+$serverTables = @($config.tables)
 $enabledTables = @($serverTables | Where-Object { $_.enabled })
+$syncShared = !$TableName
 if ($TableName) {
     $requestedNames = @($TableName | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)
     foreach ($name in $requestedNames) {
-        if ("$name.json" -in $sharedNames) { throw "$name is a shared table. Export with Luban instead." }
-        if (@($serverTables | Where-Object { $_.name -eq $name }).Count -ne 1) {
-            throw "Unknown or duplicate table name '$name'. Add it to $resolvedConfigPath first."
+        if (@($serverTables | Where-Object { $_.name -eq $name }).Count -eq 1) { continue }
+        if ($name -notmatch '^[a-z0-9_]+$' -or ![IO.File]::Exists((Join-Path $outputDirectory "$($name.ToLowerInvariant()).json"))) {
+            throw "Unknown or duplicate table name '$name'."
         }
+        # A shared version must always be synchronized as one complete package.
+        $syncShared = $true
     }
     $enabledTables = @($serverTables | Where-Object { $_.name -in $requestedNames })
 }
-if ($enabledTables.Count -eq 0) {
-    throw 'No enabled tables were found in the conversion configuration.'
+if ($syncShared) {
+    $changes = Get-SharedSyncPlan -Source $outputDirectory -Target $sharedDirectory
 }
 
 Write-Host "Source: $sourceDirectory"
 Write-Host "Workbook copies: $excelCopyDirectory"
 Write-Host "CSV output: $csvOutputDirectory"
-Write-Host "Selected tables: $($enabledTables.name -join ', ')"
+Write-Host "Server CSV tables: $(@($enabledTables | ForEach-Object { $_.name }) -join ', ')"
 
 # Compare before opening Excel. The workbook copy is updated after a successful export.
 $pending = @(foreach ($table in $enabledTables) {
+    if ([IO.File]::Exists((Join-Path $outputDirectory "$($table.name.ToLowerInvariant()).json"))) {
+        throw "Table '$($table.name)' is already in Luban output. Remove its CSV mapping."
+    }
     $sourceWorkbook = Join-Path $sourceDirectory ([string]$table.workbook)
     $copiedWorkbook = Join-Path $excelCopyDirectory ([string]$table.workbook)
     $outputCsv = Join-Path $csvOutputDirectory ([string]$table.outputCsv)
@@ -187,11 +297,12 @@ $pending = @(foreach ($table in $enabledTables) {
     }
 })
 if ($ValidateOnly) {
-    Write-Host 'Validation completed. No workbook was opened, copied or exported.'
+    Write-Host 'Validation completed. No files changed.'
     return
 }
 $skipped = $enabledTables.Count - $pending.Count
 if ($pending.Count -eq 0) {
+    if ($syncShared) { Invoke-SharedSync -Target $sharedDirectory -Changes $changes }
     Write-Host "Completed: 0 exported, $skipped skipped."
     return
 }
@@ -386,4 +497,5 @@ finally {
     [GC]::WaitForPendingFinalizers()
 }
 
+if ($syncShared) { Invoke-SharedSync -Target $sharedDirectory -Changes $changes }
 Write-Host "Completed: $($pending.Count) exported, $skipped skipped."
