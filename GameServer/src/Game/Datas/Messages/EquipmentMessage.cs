@@ -31,6 +31,7 @@ namespace Game.Datas.Messages
     {
         [WireField(1)] public int slotType;
         [WireField(2)] public int itemId;
+        [WireField(10)] public long inventoryVersion;
     }
 
     [WireMessage]
@@ -59,6 +60,7 @@ namespace Game.Datas.Messages
     {
         [WireField(1)] public int itemId;
         [WireField(2)] public string operationId;
+        [WireField(10)] public long inventoryVersion;
     }
 
     [WireMessage]

@@ -63,7 +63,8 @@ namespace Game.Entries.Modules
                             shopType = group.Key,
                             showCurrencyItemId = currencyId,
                             currencyQuantity = Balance(result.ItemBalances, currencyId),
-                            products = group.Select(MapProduct).ToList()
+                            products = request.compact ? new() : group.Select(MapProduct).ToList(),
+                            states = request.compact ? group.Select(MapState).ToList() : new()
                         };
                     }).ToList()
             };
@@ -92,6 +93,7 @@ namespace Game.Entries.Modules
             {
                 status = (int)Respones.OK, operationId = result.OperationId, purchaseId = result.PurchaseId,
                 product = MapProduct(result.Product),
+                inventory = ItemModule.OptionalUpdate(playerId, request.inventoryVersion),
                 rewards = result.Rewards.Select(p => new ShopRewardMessage { itemId = p.Key, quantity = p.Value }).ToList(),
                 itemBalances = result.ItemBalances.Select(p => new ShopItemBalanceMessage { itemId = p.Key, quantity = p.Value }).ToList()
             };
@@ -188,6 +190,17 @@ namespace Game.Entries.Modules
             return TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified),
                 ShopPeriodCalculator.ChinaTimeZone);
         }
+
+        internal static ShopProductState MapState(ShopProductSnapshot snapshot) => new()
+        {
+            productId = snapshot.Definition.ProductId, actualCost = snapshot.Definition.ActualCost,
+            discountBasisPoints = snapshot.Definition.DiscountBasisPoints,
+            availability = (int)snapshot.Availability, availabilityText = snapshot.AvailabilityText,
+            periodPurchased = snapshot.PeriodPurchased, lifetimePurchased = snapshot.LifetimePurchased,
+            remainingCount = snapshot.RemainingCount == -1 ? null : snapshot.RemainingCount,
+            availableAtUnix = ToUnix(snapshot.Definition.OpenUtc),
+            nextRefreshUnix = snapshot.NextRefreshUtc.HasValue ? ToUnix(snapshot.NextRefreshUtc.Value) : 0
+        };
 
         internal static ShopProductMessage MapProduct(ShopProductSnapshot snapshot) => new()
         {

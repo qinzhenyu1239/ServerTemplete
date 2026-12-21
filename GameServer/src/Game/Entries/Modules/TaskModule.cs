@@ -7,6 +7,7 @@ using Game.Datas.Messages;
 using NLog;
 using System;
 using System.Linq;
+using System.Collections.Generic;
 
 namespace Game.Entries.Modules
 {
@@ -36,8 +37,29 @@ namespace Game.Entries.Modules
             Handle(session, playerId, () =>
             {
                 if (request == null || request.category is < 0 or > 5 || request.taskId < 0) throw new TaskRequestException("任务类别无效。");
-                return new ResGetTaskProgress { status = (int)Respones.OK, tasks = GM_TaskMgr.Instance.GetTasks(playerId, request.category, request.taskId) };
+                var rows = GM_TaskMgr.Instance.GetTaskViews(playerId, request.category, request.taskId);
+                // Single-task and category filters retain their exact subset semantics.
+                return MapTaskProgress(rows, request.compact, request.sparse && request.taskId == 0 && request.category == 0);
             }, (status, error) => new ResGetTaskProgress { status = status, errorMessage = error });
+
+        internal static ResGetTaskProgress MapTaskProgress(IReadOnlyList<TaskProgressView> rows, bool compact, bool sparse = false)
+        {
+            var response = new ResGetTaskProgress { status = (int)Respones.OK };
+            if (!compact)
+            {
+                response.tasks = rows.Select(GM_TaskMgr.MapTask).ToList();
+                return response;
+            }
+
+            if (sparse)
+            {
+                response.scopes = GM_TaskMgr.SparseProgress(rows);
+                response.snapshotStamp = SnapshotStamp.FullTasks(rows.Select(r =>
+                    (r.Task.Category, r.Period, r.Cycle, r.Day, r.Task.Id, r.Task.Target, r.Progress, r.State)));
+            }
+            else response.groups = GM_TaskMgr.GroupProgress(rows);
+            return response;
+        }
 
         public ResGetActivityProgress GetActivityProgress(IdSession session, ReqGetActivityProgress request, long playerId) =>
             Handle(session, playerId, () =>
@@ -45,7 +67,8 @@ namespace Game.Entries.Modules
                 if (request == null || request.activityType < 0 || request.activityId < 0) throw new TaskRequestException("活动类型无效。");
                 return new ResGetActivityProgress
                 {
-                    status = (int)Respones.OK, activities = GM_TaskMgr.Instance.GetActivities(playerId, request.activityType, request.activityId)
+                    status = (int)Respones.OK, activities = GM_TaskMgr.Instance.GetActivities(playerId, request.activityType, request.activityId,
+                        request.compact, request.taskStamp)
                 };
             }, (status, error) => new ResGetActivityProgress { status = status, errorMessage = error });
 
@@ -58,7 +81,8 @@ namespace Game.Entries.Modules
                 if (!claimTaskLimiter.TryAcquire(session, playerId))
                     return new ResClaimTaskReward { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
                 var claim = GM_TaskMgr.Instance.ClaimTask(playerId, request);
-                return new ResClaimTaskReward { status = (int)Respones.OK, rewards = claim.Rewards, inventoryChanges = claim.Changes };
+                return new ResClaimTaskReward { status = (int)Respones.OK, rewards = claim.Rewards, inventoryChanges = request.inventoryVersion > 0 ? new() : claim.Changes,
+                    inventory = ItemModule.OptionalUpdate(playerId, request.inventoryVersion) };
             }, (status, error) => new ResClaimTaskReward { status = status, errorMessage = error });
 
         public ResClaimActivityReward ClaimActivityReward(IdSession session, ReqClaimActivityReward request, long playerId) =>
@@ -70,7 +94,8 @@ namespace Game.Entries.Modules
                 if (!claimActivityLimiter.TryAcquire(session, playerId))
                     return new ResClaimActivityReward { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
                 var claim = GM_TaskMgr.Instance.ClaimActivity(playerId, request);
-                return new ResClaimActivityReward { status = (int)Respones.OK, rewards = claim.Rewards, inventoryChanges = claim.Changes };
+                return new ResClaimActivityReward { status = (int)Respones.OK, rewards = claim.Rewards, inventoryChanges = request.inventoryVersion > 0 ? new() : claim.Changes,
+                    inventory = ItemModule.OptionalUpdate(playerId, request.inventoryVersion) };
             }, (status, error) => new ResClaimActivityReward { status = status, errorMessage = error });
 
         private static T Handle<T>(IdSession session, long playerId, Func<T> action, Func<int, string, T> fail)

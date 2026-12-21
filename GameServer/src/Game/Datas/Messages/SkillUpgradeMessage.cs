@@ -40,6 +40,7 @@ namespace Game.Datas.Messages
         [WireField(1)] public int skillId;
         [WireField(2)] public int expectedLevel;
         [WireField(3)] public string operationId;
+        [WireField(14)] public long inventoryVersion;
     }
 
     [WireMessage]
@@ -50,5 +51,6 @@ namespace Game.Datas.Messages
         [WireField(2)] public string operationId;
         [WireField(3)] public SkillUpgradeStateMessage skill;
         [WireField(4)] public List<SkillUpgradeItemMessage> items;
+        [WireField(14)] public ResGetPlayerItems inventory;
     }
 }

@@ -163,7 +163,9 @@ namespace Game.Entries.Modules
             if (!claimLimiter.TryAcquire(session, playerId))
                 return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
             MailResult result = GM_MailMsgMgr.Instance.Execute(playerId, MailAction.Claim, request.mailId);
-            return new ResMailClaim {status=Code(result),errorMessage=result.Error ?? result.Status.ToString(),mailboxVersion=result.MailboxVersion,
+            return new ResMailClaim {status=Code(result),
+                inventory = Code(result) == (int)Respones.OK ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
+                errorMessage=result.Error ?? result.Status.ToString(),mailboxVersion=result.MailboxVersion,
                 serverTime=result.ServerTime,count=result.Count,unreadCount=result.UnreadCount,capacity=result.Capacity,mailId=result.MailId,
                 items=result.Items.Take(10).Select(d=>Entry(d,false)).ToList(),hasMore=result.Items.Count>10,nextOffset=10,
                 detail=result.Items.Where(d=>d.Mail.id==result.MailId).Select(d=>Entry(d,true)).FirstOrDefault(),
@@ -188,7 +190,9 @@ namespace Game.Entries.Modules
             if (!claimAllLimiter.TryAcquire(session, playerId))
                 return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
             MailResult result = GM_MailMsgMgr.Instance.Execute(playerId, MailAction.ClaimAll, 0);
-            return new ResMailClaimAll {status=Code(result),errorMessage=result.Error ?? result.Status.ToString(),mailboxVersion=result.MailboxVersion,
+            return new ResMailClaimAll {status=Code(result),
+                inventory = Code(result) == (int)Respones.OK ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
+                errorMessage=result.Error ?? result.Status.ToString(),mailboxVersion=result.MailboxVersion,
                 serverTime=result.ServerTime,count=result.Count,unreadCount=result.UnreadCount,capacity=result.Capacity,mailId=result.MailId,
                 items=result.Items.Take(10).Select(d=>Entry(d,false)).ToList(),hasMore=result.Items.Count>10,nextOffset=10,
                 detail=result.Items.Where(d=>d.Mail.id==result.MailId).Select(d=>Entry(d,true)).FirstOrDefault(),

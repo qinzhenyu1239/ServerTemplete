@@ -123,7 +123,8 @@ namespace Game.Entries.Modules
                 operationId = result.OperationId,
                 state = snapshot.Status == SignInStatus.Success ? MapState(snapshot) : null,
                 rewards = MapRewards(result.Rewards),
-                itemBalances = MapBalances(result.ItemBalances)
+                inventory = result.Status == SignInStatus.Success ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
+                itemBalances = request.inventoryVersion > 0 ? new() : MapBalances(result.ItemBalances)
             };
         }
 
@@ -150,7 +151,8 @@ namespace Game.Entries.Modules
                 operationId = result.OperationId,
                 state = snapshot.Status == SignInStatus.Success ? MapState(snapshot) : null,
                 rewards = MapRewards(result.Rewards),
-                itemBalances = MapBalances(result.ItemBalances)
+                inventory = result.Status == SignInStatus.Success ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
+                itemBalances = request.inventoryVersion > 0 ? new() : MapBalances(result.ItemBalances)
             };
         }
 

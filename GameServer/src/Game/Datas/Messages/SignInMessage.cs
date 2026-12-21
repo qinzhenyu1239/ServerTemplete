@@ -58,6 +58,7 @@ namespace Game.Datas.Messages
     {
         [WireField(1)] public string targetDate;
         [WireField(2)] public string operationId;
+        [WireField(14)] public long inventoryVersion;
     }
 
     [WireMessage]
@@ -70,6 +71,7 @@ namespace Game.Datas.Messages
         [WireField(4)] public SignInStateMessage state;
         [WireField(5)] public List<SignInRewardMessage> rewards = new();
         [WireField(6)] public List<SignInItemBalanceMessage> itemBalances = new();
+        [WireField(14)] public ResGetPlayerItems inventory;
     }
 
     [WireMessage]
@@ -78,6 +80,7 @@ namespace Game.Datas.Messages
     {
         [WireField(1)] public int milestoneId;
         [WireField(2)] public string operationId;
+        [WireField(14)] public long inventoryVersion;
     }
 
     [WireMessage]
@@ -90,5 +93,6 @@ namespace Game.Datas.Messages
         [WireField(4)] public SignInStateMessage state;
         [WireField(5)] public List<SignInRewardMessage> rewards = new();
         [WireField(6)] public List<SignInItemBalanceMessage> itemBalances = new();
+        [WireField(14)] public ResGetPlayerItems inventory;
     }
 }

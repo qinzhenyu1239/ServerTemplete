@@ -15,6 +15,7 @@ public sealed class ReqConfigVersion : Message
 public sealed class ResConfigVersion : Message
 {
     [WireField(2)] public bool matched;
+    [WireField(3)] public long serverEpoch;
     [WireField(1)] public string version;
 }
 

@@ -88,7 +88,7 @@ namespace Game.Entries.Modules
                 };
             }
 
-            ItemInventoryResult inventory = GM_ItemMgr.Instance.GetAllItems(playerId);
+            ItemInventoryResult inventory = GM_ItemMgr.Instance.GetInventoryUpdate(playerId, request.inventoryVersion);
             if (inventory.Status != ItemInventoryStatus.Success)
                 return SetError(Respones.SystemErr, "Equipment changed but inventory refresh failed.");
             return new ResSetEquipment
@@ -129,7 +129,7 @@ namespace Game.Entries.Modules
             {
                 result = message,
                 inventory = message.status == (int)Respones.OK
-                    ? ItemModule.MapInventoryResponse(GM_ItemMgr.Instance.GetAllItems(playerId))
+                    ? ItemModule.MapInventoryResponse(GM_ItemMgr.Instance.GetInventoryUpdate(playerId, request.inventoryVersion))
                     : null
             };
         }

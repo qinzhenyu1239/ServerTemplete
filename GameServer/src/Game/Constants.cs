@@ -64,6 +64,8 @@ namespace Game{
         eConfigVersionReq = 201,
         eConfigVersionRes = 202,
         eConfigChanged = 205,
+        eReconnectSyncReq = 206,
+        eReconnectSyncRes = 207,
 
         // 游客账号升级
         eGuestUpgradeReq = 7,

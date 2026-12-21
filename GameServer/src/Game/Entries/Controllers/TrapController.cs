@@ -9,7 +9,7 @@ namespace Game.Entries.Controllers;
 public sealed class TrapController
 {
     [RequestMapping]
-    public object DoGetTraps(IdSession session, ReqGetTraps request, long playerId) => TrapModule.Instance.Get(session, playerId);
+    public object DoGetTraps(IdSession session, ReqGetTraps request, long playerId) => TrapModule.Instance.Get(session, playerId, request?.compact == true);
 
     [RequestMapping]
     public object DoChangeTrap(IdSession session, ReqChangeTrap request, long playerId) => TrapModule.Instance.Change(session, request, playerId);

@@ -100,14 +100,19 @@ public sealed class EquipmentManagerMySqlIntegrationTests
                 });
             online.uPlayer.playerInfo = new Player { id = playerId };
 
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
+                $"DELETE FROM player_equipment_slot WHERE player_id={playerId} AND slot_type IN (1,3);");
             EquipmentOverviewResult overview = GM_EquipmentMgr.Instance.GetOverview(playerId);
             Assert.Equal(EquipmentStatus.Success, overview.Status);
             Assert.Equal(6, overview.Slots.Count);
             Assert.All(overview.Slots, slot => Assert.Equal(1, slot.SlotLevel));
 
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
+                $"DELETE FROM player_equipment_slot WHERE player_id={playerId} AND slot_type=2;");
             EquipmentChangeResult first = GM_EquipmentMgr.Instance.SetEquipment(
                 playerId, 2, Definition(firstItemId, 2));
             Assert.Equal(EquipmentStatus.Success, first.Status);
+            Assert.Equal(6, first.Slots.Count);
             Assert.Equal(firstItemId, first.Slots.Single(slot => slot.SlotType == 2).EquippedItemId);
             Assert.Equal(1, await Scalar(connection,
                 $"SELECT is_on_use FROM player_item WHERE player_id={playerId} AND item_id={firstItemId}"));

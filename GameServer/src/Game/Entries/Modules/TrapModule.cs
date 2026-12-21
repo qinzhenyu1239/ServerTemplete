@@ -50,12 +50,25 @@ public sealed class TrapModule
         placements = layout.Placements.Select(row => new TrapPlacementMessage { trapId = row.TrapId, cellIds = row.CellIds.ToList() }).ToList()
     };
 
-    public ResGetTraps Get(IdSession session, long playerId)
+    public ResGetTraps Get(IdSession session, long playerId, bool compact = false)
     {
         if (!IsCurrentSession(session, playerId)) return new() { status = (int)TrapStatus.Unauthorized };
         var result = GM_TrapMgr.Instance.Query(playerId);
+        return MapTraps(result, compact);
+    }
+
+    internal static ResGetTraps MapTraps(TrapQueryResult result, bool compact)
+    {
         var response = new ResGetTraps { status = (int)result.Status };
-        if (result.Traps != null) response.traps.AddRange(result.Traps.Select(Map));
+        if (result.Traps == null) return response;
+        if (compact)
+            response.states.AddRange(result.Traps.GroupBy(row => (row.Level, row.ChapterMet))
+                .Select(group => new TrapProgressState
+                {
+                    level = group.Key.Level, chapterMet = group.Key.ChapterMet,
+                    trapIds = group.Select(row => row.TrapId).ToList()
+                }));
+        else response.traps.AddRange(result.Traps.Select(Map));
         return response;
     }
 
@@ -75,7 +88,9 @@ public sealed class TrapModule
             (TrapOperation)request.operationType, request.operationId));
         response.status = (int)result.Status;
         if (result.Trap != null) response.trap = Map(result.Trap);
-        if (result.Items != null) response.items.AddRange(result.Items.Select(Map));
+        if (result.Status == TrapStatus.Success)
+            response.inventory = ItemModule.OptionalUpdate(playerId, request.inventoryVersion);
+        if (response.inventory == null && result.Items != null) response.items.AddRange(result.Items.Select(Map));
         return response;
     }
 

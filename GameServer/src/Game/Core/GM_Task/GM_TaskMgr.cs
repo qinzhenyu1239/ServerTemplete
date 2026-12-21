@@ -136,7 +136,7 @@ namespace Game.Core.GM_Task
                 "VALUES(@playerId,@category,@period,@cycle,@taskId,@progress,@completed,@utc) " +
                 "ON DUPLICATE KEY UPDATE progress=VALUES(progress),completed_at=COALESCE(completed_at,VALUES(completed_at)),updated_at=VALUES(updated_at)",
                 new { playerId, category = task.Category, period = scope.Period, cycle = scope.Cycle, taskId = task.Id, progress, completed, utc });
-            return MapTask(scope, progress, false);
+            return MapTask(ProgressView(scope, progress, false));
         }
 
         private sealed class ProgressReportResult
@@ -156,9 +156,12 @@ namespace Game.Core.GM_Task
         }
 
         internal List<TaskProgressState> GetTasks(long playerId, int category, int taskId = 0) =>
-            WithPlayerLock(playerId, () => GetTasksLocked(playerId, category, taskId));
+            GetTaskViews(playerId, category, taskId).Select(MapTask).ToList();
 
-        private List<TaskProgressState> GetTasksLocked(long playerId, int category, int taskId)
+        internal List<TaskProgressView> GetTaskViews(long playerId, int category, int taskId) =>
+            WithPlayerLock(playerId, () => GetTaskViewsLocked(playerId, category, taskId));
+
+        private List<TaskProgressView> GetTaskViewsLocked(long playerId, int category, int taskId)
         {
             DateTime now = DateTime.UtcNow;
             var active = GetActiveActivities(playerId, now);
@@ -167,13 +170,14 @@ namespace Game.Core.GM_Task
                 (taskId == 0 || scope.Task.Id == taskId)).ToArray();
             if (requested.Length == 0) return new();
             var state = GetTaskState(playerId, scopes);
-            return MapTasks(requested, state.Progress, state.TaskClaims);
+            return ProgressViews(requested, state.Progress, state.TaskClaims).ToList();
         }
 
-        internal List<TaskActivityState> GetActivities(long playerId, int activityType, int activityId = 0) =>
-            WithPlayerLock(playerId, () => GetActivitiesLocked(playerId, activityType, activityId));
+        internal List<TaskActivityState> GetActivities(long playerId, int activityType, int activityId = 0,
+            bool compact = false, long taskStamp = 0) =>
+            WithPlayerLock(playerId, () => GetActivitiesLocked(playerId, activityType, activityId, compact, taskStamp));
 
-        private List<TaskActivityState> GetActivitiesLocked(long playerId, int activityType, int activityId)
+        private List<TaskActivityState> GetActivitiesLocked(long playerId, int activityType, int activityId, bool compact, long taskStamp)
         {
             DateTime now = DateTime.UtcNow;
             var allActivities = GetActiveActivities(playerId, now);
@@ -183,24 +187,84 @@ namespace Game.Core.GM_Task
             var activityPeriods = allActivities.Select(value => ((long)value.Activity.Id, value.Cycle))
                 .OrderBy(id => id).ToArray();
             var state = GetTaskState(playerId, scopes, activityPeriods);
-            var tasks = MapTasks(scopes.Where(scope => scope.Task.Category == 5), state.Progress, state.TaskClaims);
+            var tasks = ProgressViews(scopes.Where(scope => scope.Task.Category == 5), state.Progress, state.TaskClaims).ToArray();
             var itemIds = active.SelectMany(value => value.Activity.Rewards).Select(reward => reward.ItemId).Distinct().ToArray();
             var balances = GM_ItemMgr.Instance.GetQuantitiesLocked(playerId, itemIds, now, settleExpired: true);
+            return MapActivities(active, tasks, balances, state.ActivityClaims, compact, taskStamp);
+        }
+
+        internal static List<TaskActivityState> MapActivities(ActiveActivity[] active, TaskProgressView[] tasks,
+            IReadOnlyDictionary<int, long> balances, HashSet<(int, long, long, int)> claims, bool compact, long taskStamp)
+        {
+            bool reuse = compact && taskStamp != 0 && taskStamp == ActivityTaskStamp(tasks);
+            var byCycle = tasks.ToLookup(task => (task.Period, task.Cycle));
             return active.Select(value => new TaskActivityState
             {
                 activityId = value.Activity.Id, activityType = value.Activity.Type, periodId = value.Activity.Id, cycleStartAt = value.Cycle,
                 openDay = value.OpenDay, endsAtUnix = Math.Min(new DateTimeOffset(value.Activity.EndsAt).ToUnixTimeSeconds(),
                     TaskConfiguration.CycleEnd(value.Activity.Cycle, value.Cycle)),
-                tasks = tasks.Where(task => task.periodId == value.Activity.Id && task.cycleStartAt == value.Cycle).ToList(),
+                reuseTasks = reuse, localRewards = compact,
+                tasks = compact ? new() : byCycle[(value.Activity.Id, value.Cycle)].Select(MapTask).ToList(),
+                groups = compact && !reuse ? GroupProgress(byCycle[(value.Activity.Id, value.Cycle)]) : new(),
                 rewards = value.Activity.Rewards.Select(reward => new ActivityRewardState
                 {
                     rewardId = reward.Id, itemId = reward.ItemId, requiredPoints = reward.Threshold,
                     points = balances[reward.ItemId],
-                    state = state.ActivityClaims.Contains((value.Activity.Type, (long)value.Activity.Id, value.Cycle, reward.Id)) ? Claimed :
+                    state = claims.Contains((value.Activity.Type, (long)value.Activity.Id, value.Cycle, reward.Id)) ? Claimed :
                         balances[reward.ItemId] >= reward.Threshold ? Claimable : InProgress,
-                    rewards = MapRewards(reward.Rewards)
+                    rewards = compact ? new() : MapRewards(reward.Rewards)
                 }).ToList()
             }).ToList();
+        }
+
+        internal static long ActivityTaskStamp(IEnumerable<TaskProgressView> rows) =>
+            SnapshotStamp.Tasks(rows.Select(r => (r.Period, r.Cycle, r.Day, r.Task.Id, r.Progress, r.State)));
+
+        // Every scope is a replacement, including scopes with no exceptions.
+        internal static List<TaskProgressScope> SparseProgress(IEnumerable<TaskProgressView> rows)
+        {
+            var scopes = new List<TaskProgressScope>();
+            TaskProgressScope scope = null;
+            foreach (var row in rows)
+            {
+                if (scope == null || scope.category != row.Task.Category || scope.periodId != row.Period ||
+                    scope.cycleStartAt != row.Cycle || scope.openDay != row.OpenDay)
+                {
+                    scope = new TaskProgressScope { category = row.Task.Category, periodId = row.Period,
+                        cycleStartAt = row.Cycle, openDay = row.OpenDay };
+                    scopes.Add(scope);
+                }
+                int defaultState = row.Day > row.OpenDay ? Locked : InProgress;
+                if (row.Progress == 0 && row.State == defaultState) continue;
+                scope.entries.Add(CompactEntry(row));
+            }
+            return scopes;
+        }
+
+        private static TaskProgressEntry CompactEntry(TaskProgressView row) => new()
+        {
+            taskId = row.Task.Id,
+            state = row.State == TaskProgressEntry.DefaultState ? null : row.State,
+            progress = row.Progress == 0 ? null : row.Progress
+        };
+
+        internal static List<TaskProgressGroup> GroupProgress(IEnumerable<TaskProgressView> rows)
+        {
+            var groups = new List<TaskProgressGroup>();
+            // Only combine adjacent scopes: preserve order and repeated IDs across activities.
+            TaskProgressGroup group = null;
+            foreach (var row in rows)
+            {
+                if (group == null || group.category != row.Task.Category || group.periodId != row.Period ||
+                    group.cycleStartAt != row.Cycle || group.day != row.Day)
+                {
+                    group = new TaskProgressGroup { category = row.Task.Category, periodId = row.Period,
+                        cycleStartAt = row.Cycle, day = row.Day };
+                    groups.Add(group);
+                }
+                group.entries.Add(CompactEntry(row));
+            }
+            return groups;
         }
 
         private ActiveActivity[] GetActiveActivities(long playerId, DateTime now)
@@ -222,7 +286,8 @@ namespace Game.Core.GM_Task
                 if (activityPeriods != null &&
                     (cached.ActivityPeriods == null || !cached.ActivityPeriods.SequenceEqual(activityPeriods)))
                 {
-                    var claims = InTransaction(db => ReadActivityClaims(db, playerId, activityPeriods));
+                    using var db = DBService.Instance.GetGameInstance();
+                    var claims = ReadActivityClaims(db, playerId, activityPeriods);
                     cached.ActivityClaims = claims;
                     cached.ActivityPeriods = activityPeriods;
                 }
@@ -244,14 +309,20 @@ namespace Game.Core.GM_Task
         private static HashSet<(int, long, long, int)> ReadActivityClaims(
             SqlSugarClient db, long playerId, (long Period, long Cycle)[] activityPeriods)
         {
-            var claims = new HashSet<(int, long, long, int)>();
-            foreach (var batch in activityPeriods)
-                foreach (var row in db.Ado.SqlQuery<ClaimRow>(
-                    "SELECT activity_type AS Category,activity_period_id AS PeriodId,cycle_start_at AS Cycle,reward_id AS RewardId " +
-                    "FROM player_activity_point_reward_claim WHERE player_id=@playerId AND activity_period_id=@period AND cycle_start_at=@cycle",
-                    new { playerId, period = batch.Period, cycle = batch.Cycle }))
-                    claims.Add((row.Category, row.PeriodId, row.Cycle, row.RewardId));
-            return claims;
+            if (activityPeriods.Length == 0) return new();
+            var parameters = new List<SugarParameter> { new("@playerId", playerId) };
+            var conditions = new string[activityPeriods.Length];
+            for (int i = 0; i < activityPeriods.Length; i++)
+            {
+                conditions[i] = $"(activity_period_id=@period{i} AND cycle_start_at=@cycle{i})";
+                parameters.Add(new SugarParameter($"@period{i}", activityPeriods[i].Period));
+                parameters.Add(new SugarParameter($"@cycle{i}", activityPeriods[i].Cycle));
+            }
+            return db.Ado.SqlQuery<ClaimRow>(
+                "SELECT activity_type AS Category,activity_period_id AS PeriodId,cycle_start_at AS Cycle,reward_id AS RewardId " +
+                "FROM player_activity_point_reward_claim WHERE player_id=@playerId AND (" +
+                string.Join(" OR ", conditions) + ")", parameters.ToArray())
+                .Select(row => (row.Category, row.PeriodId, row.Cycle, row.RewardId)).ToHashSet();
         }
 
         internal void InvalidateTaskComponent(long playerId)
@@ -407,7 +478,7 @@ namespace Game.Core.GM_Task
             public string OperationId { get; set; }
         }
 
-        private sealed record ActiveActivity(TaskActivityDefinition Activity, int OpenDay, long Cycle);
+        internal sealed record ActiveActivity(TaskActivityDefinition Activity, int OpenDay, long Cycle);
         private sealed record TaskScope(TaskDefinition Task, long Period, long Cycle, int Day, int OpenDay);
 
         private IEnumerable<ActiveActivity> ActiveActivities(Player player, DateTime utc)
@@ -442,11 +513,15 @@ namespace Game.Core.GM_Task
 
         private static List<TaskProgressState> MapTasks(IEnumerable<TaskScope> scopes,
             Dictionary<(int, long, long, int), long> progress, HashSet<(int, long, long, int)> claims) =>
+            ProgressViews(scopes, progress, claims).Select(MapTask).ToList();
+
+        private static IEnumerable<TaskProgressView> ProgressViews(IEnumerable<TaskScope> scopes,
+            Dictionary<(int, long, long, int), long> progress, HashSet<(int, long, long, int)> claims) =>
             scopes.Select(scope =>
             {
                 var key = (scope.Task.Category, scope.Period, scope.Cycle, scope.Task.Id);
-                return MapTask(scope, progress.GetValueOrDefault(key), claims.Contains(key));
-            }).ToList();
+                return ProgressView(scope, progress.GetValueOrDefault(key), claims.Contains(key));
+            });
 
         private sealed class ProgressRow
         {
@@ -497,12 +572,15 @@ namespace Game.Core.GM_Task
             return db.Ado.SqlQuery<T>(select + " AND (" + string.Join(" OR ", conditions) + ")", parameters.ToArray());
         }
 
-        private static TaskProgressState MapTask(TaskScope scope, long progress, bool claimed) => new()
+        private static TaskProgressView ProgressView(TaskScope scope, long progress, bool claimed) =>
+            new(scope.Task, scope.Period, scope.Cycle, scope.Day, Math.Min(progress, scope.Task.Target),
+                claimed ? Claimed : scope.Day > scope.OpenDay ? Locked : progress >= scope.Task.Target ? Claimable : InProgress, scope.OpenDay);
+
+        internal static TaskProgressState MapTask(TaskProgressView view) => new()
         {
-            taskId = scope.Task.Id, category = scope.Task.Category, periodId = scope.Period, cycleStartAt = scope.Cycle, day = scope.Day,
-            progress = Math.Min(progress, scope.Task.Target), target = scope.Task.Target,
-            state = claimed ? Claimed : scope.Day > scope.OpenDay ? Locked : progress >= scope.Task.Target ? Claimable : InProgress,
-            rewards = MapRewards(scope.Task.Rewards)
+            taskId = view.Task.Id, category = view.Task.Category, periodId = view.Period,
+            cycleStartAt = view.Cycle, day = view.Day, progress = view.Progress,
+            target = view.Task.Target, state = view.State, rewards = MapRewards(view.Task.Rewards)
         };
 
         private static List<ItemRewardMessage> MapRewards(IReadOnlyDictionary<int, long> items) =>

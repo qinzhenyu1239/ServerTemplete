@@ -27,8 +27,14 @@ namespace Game.Entries.Modules
 
         public void Init()
         {
-            GM_ItemMgr.Instance.ConfigureStamina(BuildStaminaConfigurations(
-                GM_ConfigMgr.Instance.GetAll<PhysicalPower>()));
+            var recovery = BuildStaminaConfigurations(GM_ConfigMgr.Instance.GetAll<PhysicalPower>());
+            foreach (var rule in recovery)
+            {
+                var item = GM_ConfigMgr.Instance.Get<Item>(rule.ItemId.ToString(CultureInfo.InvariantCulture));
+                if (item == null || item.type == 7 || item.ItemMAX > 0 && item.ItemMAX < rule.NaturalCap)
+                    throw new InvalidOperationException($"Invalid PhysicalPower item or cap: {rule.ItemId}.");
+            }
+            GM_ItemMgr.Instance.ConfigureStamina(recovery);
 
             GM_ItemMgr.Instance.ConfigureActivityPoints(BuildActivityPointCycles(
                 GM_ConfigMgr.Instance.GetAll<Activity>(),
@@ -123,7 +129,7 @@ namespace Game.Entries.Modules
                 return ErrorInventory(
                     Respones.InvalidParams, "Invalid player items request.");
 
-            return MapInventoryResponse(GM_ItemMgr.Instance.GetAllItems(playerId));
+            return MapInventoryResponse(GM_ItemMgr.Instance.GetInventoryUpdate(playerId, request.inventoryVersion));
         }
 
         public ResUseItem HandlerUse(
@@ -145,7 +151,7 @@ namespace Game.Entries.Modules
                 return ErrorUse(Respones.RequestRateLimited, BusinessRequestRateLimiter.ErrorMessage, request.operationId);
             ItemUseResult result = GM_ItemMgr.Instance.UseItem(
                 playerId, request.itemId, request.operationId);
-            return MapUseResponse(playerId, result);
+            return MapUseResponse(playerId, result, request);
         }
 
         public ResSetBaseSkin HandlerSetBaseSkin(IdSession session, ReqSetBaseSkin request, long playerId)
@@ -176,9 +182,12 @@ namespace Game.Entries.Modules
             if (status != BaseSkinChangeStatus.Success)
                 return new ResSetBaseSkin { status = (int)Respones.SystemErr, errorMessage = "切换结果待确认，请刷新背包。" };
 
-            var inventory = MapInventoryResponse(GM_ItemMgr.Instance.GetAllItems(playerId));
+            var inventory = MapInventoryResponse(GM_ItemMgr.Instance.GetInventoryUpdate(playerId, request.inventoryVersion));
             return new ResSetBaseSkin { status = inventory.status, errorMessage = inventory.errorMessage, inventory = inventory };
         }
+
+        internal static ResGetPlayerItems OptionalUpdate(long playerId, long version) =>
+            version > 0 ? MapInventoryResponse(GM_ItemMgr.Instance.GetInventoryUpdate(playerId, version)) : null;
 
         internal static ResGetPlayerItems MapInventoryResponse(ItemInventoryResult result)
         {
@@ -189,9 +198,12 @@ namespace Game.Entries.Modules
             return new ResGetPlayerItems
             {
                 status = (int)Respones.OK,
+                baseVersion = result.BaseVersion, version = result.Version,
+                serverTime = result.ServerTime, nextResetTime = result.NextResetTime,
                 items = result.Items.Select(item => new PlayerItemMessage
                 {
                     itemId = item.ItemId,
+                    nextRecoveryTime = item.NextRecoveryTime > 0 ? item.NextRecoveryTime : null,
                     quantity = item.Quantity,
                     isOnUse = item.IsOnUse,
                     instanceUid = item.InstanceUid,
@@ -200,14 +212,14 @@ namespace Game.Entries.Modules
             };
         }
 
-        private static ResUseItem MapUseResponse(long playerId, ItemUseResult result)
+        private static ResUseItem MapUseResponse(long playerId, ItemUseResult result, ReqUseItem request)
         {
             ItemUseResultMessage message = MapUseResult(result);
             return new ResUseItem
             {
                 result = message,
                 inventory = message.status == (int)Respones.OK
-                    ? MapInventoryResponse(GM_ItemMgr.Instance.GetAllItems(playerId))
+                    ? MapInventoryResponse(GM_ItemMgr.Instance.GetInventoryUpdate(playerId, request.inventoryVersion))
                     : null
             };
         }

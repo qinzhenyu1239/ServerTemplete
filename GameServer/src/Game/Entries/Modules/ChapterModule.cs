@@ -69,6 +69,7 @@ namespace Game.Entries.Modules
                 playerId, request.stageId, request.operationId);
             return new ResStartStageBattle
             {
+                inventory = result.Status == (int)Respones.OK ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
                 status = result.Status,
                 errorMessage = ErrorMessage(result.Status),
                 operationId = result.OperationId,
@@ -98,6 +99,7 @@ namespace Game.Entries.Modules
                 MonsterAtlasModule.MapEncounters(request.encounteredMonsters));
             return new ResSettleStageBattle
             {
+                inventory = result.Status == (int)Respones.OK ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
                 status = result.Status,
                 errorMessage = ErrorMessage(result.Status),
                 operationId = result.OperationId,
@@ -107,7 +109,7 @@ namespace Game.Entries.Modules
                 newlyUnlockedAtlasIds = result.NewlyUnlockedAtlasIds.ToList(),
                 rewards = result.Rewards.Select(pair => new ItemRewardMessage
                     { itemId = pair.Key, quantity = pair.Value }).ToList(),
-                inventoryChanges = result.InventoryChanges.Select(pair => new PlayerItemMessage
+                inventoryChanges = request.inventoryVersion > 0 ? new() : result.InventoryChanges.Select(pair => new PlayerItemMessage
                     { itemId = pair.Key, quantity = pair.Value }).ToList(),
                 progress = result.Progress == null ? null : MapProgress(result.Progress),
                 unlockedStageIds = result.UnlockedStageIds.ToList(),
@@ -130,6 +132,7 @@ namespace Game.Entries.Modules
                 playerId, request.stageId, request.operationId);
             return new ResSweepChapter
             {
+                inventory = result.Status == (int)Respones.OK ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
                 status = result.Status,
                 errorMessage = ErrorMessage(result.Status),
                 operationId = result.OperationId,
@@ -138,7 +141,7 @@ namespace Game.Entries.Modules
                 remainingTickets = result.RemainingTickets,
                 rewards = result.Rewards.Select(pair => new ItemRewardMessage
                     { itemId = pair.Key, quantity = pair.Value }).ToList(),
-                inventoryChanges = result.InventoryChanges.Select(pair => new PlayerItemMessage
+                inventoryChanges = request.inventoryVersion > 0 ? new() : result.InventoryChanges.Select(pair => new PlayerItemMessage
                     { itemId = pair.Key, quantity = pair.Value }).ToList()
             };
         }

@@ -25,6 +25,7 @@ namespace Game.Datas.Messages
     {
         [WireField(1)] public int itemId;
         [WireField(2)] public string operationId;
+        [WireField(10)] public long inventoryVersion;
     }
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eUseItemRes)]
@@ -38,6 +39,7 @@ namespace Game.Datas.Messages
     public sealed class ReqSetBaseSkin : Message
     {
         [WireField(1)] public int skinId;
+        [WireField(10)] public long inventoryVersion;
     }
 
     [WireMessage]
@@ -57,11 +59,14 @@ namespace Game.Datas.Messages
         [WireField(3)] public bool isOnUse;
         [WireField(4)] public long instanceUid;
         [WireField(5)] public int affixId;
+        [WireField(6)] public long? nextRecoveryTime;
     }
 
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetPlayerItemsReq)]
-    public sealed class ReqGetPlayerItems : Message { }
+    public sealed class ReqGetPlayerItems : Message {
+        [WireField(10)] public long inventoryVersion;
+    }
 
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetPlayerItemsRes)]
@@ -70,5 +75,10 @@ namespace Game.Datas.Messages
         [WireField(1)] public int status;
         [WireField(2)] public string errorMessage;
         [WireField(3)] public List<PlayerItemMessage> items = new List<PlayerItemMessage>();
+        [WireField(4)] public long baseVersion;
+        [WireField(5)] public long version;
+        [WireField(6)] public long serverTime;
+        [WireField(7)] public long nextResetTime;
+        // 8-11 were used by the single-item recovery protocol. Do not reuse.
     }
 }

@@ -53,6 +53,8 @@ namespace Game.Core.GM_Gem
 
     public sealed class GemStateResult
     {
+        public long BaseVersion { get; init; }
+        public long Version { get; init; }
         public GemStatus Status { get; init; }
         public IReadOnlyList<GemInstanceSnapshot> Instances { get; init; } =
             Array.Empty<GemInstanceSnapshot>();

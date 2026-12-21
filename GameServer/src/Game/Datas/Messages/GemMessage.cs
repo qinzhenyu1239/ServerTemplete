@@ -25,16 +25,21 @@ namespace Game.Datas.Messages
 
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetGemStateReq)]
-    public sealed class ReqGetGemState : Message { }
+    public sealed class ReqGetGemState : Message {
+        [WireField(1)] public long gemStamp;
+    }
 
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eGetGemStateRes)]
     public sealed class ResGetGemState : Message
     {
+        [WireField(7)] public bool reuseGems;
         [WireField(1)] public int status;
         [WireField(2)] public string errorMessage;
         [WireField(3)] public List<GemInstanceMessage> gems = new();
         [WireField(4)] public List<GemSlotMessage> slots = new();
+        [WireField(5)] public long baseVersion;
+        [WireField(6)] public long version;
     }
 
     [WireMessage]
@@ -43,6 +48,8 @@ namespace Game.Datas.Messages
     {
         [WireField(1)] public List<long> instanceUids = new();
         [WireField(2)] public string operationId;
+        [WireField(10)] public long inventoryVersion;
+        [WireField(11)] public long gemVersion;
     }
 
     [WireMessage]
@@ -54,6 +61,7 @@ namespace Game.Datas.Messages
         [WireField(3)] public string operationId;
         [WireField(4)] public GemInstanceMessage resultGem;
         [WireField(5)] public ResGetGemState state;
+        [WireField(10)] public ResGetPlayerItems inventory;
     }
 
     [WireMessage]
@@ -64,6 +72,8 @@ namespace Game.Datas.Messages
         [WireField(2)] public int slotIndex;
         [WireField(3)] public long instanceUid;
         [WireField(4)] public string operationId;
+        [WireField(10)] public long inventoryVersion;
+        [WireField(11)] public long gemVersion;
     }
 
     [WireMessage]
@@ -74,6 +84,7 @@ namespace Game.Datas.Messages
         [WireField(2)] public string errorMessage;
         [WireField(3)] public string operationId;
         [WireField(4)] public ResGetGemState state;
+        [WireField(10)] public ResGetPlayerItems inventory;
     }
 
 }

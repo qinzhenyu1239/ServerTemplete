@@ -90,6 +90,7 @@ namespace Game.Entries.Modules
                 MonsterAtlasModule.MapEncounters(request.encounteredMonsters));
             return new ResSettleTowerBattle
             {
+                inventory = result.Status == (int)Respones.OK ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
                 status = result.Status,
                 errorMessage = ErrorMessage(result.Status),
                 operationId = result.OperationId,
@@ -99,7 +100,7 @@ namespace Game.Entries.Modules
                 newlyUnlockedAtlasIds = result.NewlyUnlockedAtlasIds.ToList(),
                 rewards = result.Rewards.Select(value =>
                     new ItemRewardMessage { itemId = value.Key, quantity = value.Value }).ToList(),
-                inventoryChanges = result.InventoryChanges.Select(value =>
+                inventoryChanges = request.inventoryVersion > 0 ? new() : result.InventoryChanges.Select(value =>
                     new PlayerItemMessage { itemId = value.Key, quantity = value.Value }).ToList(),
                 progress = MapProgress(result.Progress)
             };

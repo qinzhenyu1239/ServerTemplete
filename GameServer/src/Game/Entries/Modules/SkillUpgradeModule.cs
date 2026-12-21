@@ -44,7 +44,9 @@ public sealed class SkillUpgradeModule
         return new()
         {
             status = (int)result.Status, operationId = request.operationId,
-            skill = Map(result.Skill), items = result.Items?.Select(Map).ToList()
+            skill = Map(result.Skill),
+            inventory = result.Status == SkillUpgradeStatus.Success ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
+            items = request.inventoryVersion > 0 ? new() : result.Items?.Select(Map).ToList()
         };
     }
 

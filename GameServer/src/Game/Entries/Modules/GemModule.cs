@@ -26,7 +26,7 @@ namespace Game.Entries.Modules
         {
             if (!IsLoggedIn(playerId)) return StateError(Respones.AccountIsNotLogin);
             if (request == null) return StateError(Respones.InvalidParams);
-            return MapState(GM_GemMgr.Instance.GetState(playerId));
+            return MapState(GM_GemMgr.Instance.GetUpdate(playerId, 0), request.gemStamp);
         }
 
         public ResSynthesizeGem HandleSynthesize(
@@ -54,7 +54,8 @@ namespace Game.Entries.Modules
                 errorMessage = ErrorText(result.Status),
                 operationId = result.OperationId,
                 resultGem = MapGem(result.ResultGem),
-                state = result.Status == GemStatus.Success ? MapState(GM_GemMgr.Instance.GetState(playerId)) : null
+                inventory = result.Status == GemStatus.Success ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
+                state = result.Status == GemStatus.Success ? MapState(GM_GemMgr.Instance.GetUpdate(playerId, request.gemVersion)) : null
             };
         }
 
@@ -82,17 +83,23 @@ namespace Game.Entries.Modules
                 status = (int)MapStatus(result.Status),
                 errorMessage = ErrorText(result.Status),
                 operationId = result.OperationId,
-                state = result.Status == GemStatus.Success ? MapState(GM_GemMgr.Instance.GetState(playerId)) : null
+                inventory = result.Status == GemStatus.Success ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
+                state = result.Status == GemStatus.Success ? MapState(GM_GemMgr.Instance.GetUpdate(playerId, request.gemVersion)) : null
             };
         }
 
-        internal static ResGetGemState MapState(GemStateResult result)
+        internal static ResGetGemState MapState(GemStateResult result, long gemStamp = 0)
         {
             if (result.Status != GemStatus.Success) return StateError(Respones.SystemErr);
+            bool reuse = gemStamp != 0 && result.BaseVersion == 0 &&
+                gemStamp == SnapshotStamp.Gems(result.Instances.OrderBy(g => g.InstanceUid)
+                    .Select(g => (g.InstanceUid, g.ItemId, g.AffixId, g.EquipType, g.Rarity, g.IsOnUse)));
             return new ResGetGemState
             {
                 status = (int)Respones.OK,
-                gems = result.Instances.Select(MapGem).ToList(),
+                baseVersion = result.BaseVersion, version = result.Version,
+                reuseGems = reuse,
+                gems = reuse ? new() : result.Instances.Select(MapGem).ToList(),
                 slots = result.Slots.Select(slot => new GemSlotMessage
                 {
                     equipType = slot.EquipType,

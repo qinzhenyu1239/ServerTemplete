@@ -9,6 +9,6 @@ internal static class ConfigModule
     {
         if (playerId <= 0) return new();
         var version = GM_ConfigMgr.Instance.Live.SharedVersion;
-        return new() { version = version, matched = version != null && version == clientVersion };
+        return new() { serverEpoch = Game.Core.GM_Reconnect.GM_ReconnectMgr.ServerEpoch, version = version, matched = version != null && version == clientVersion };
     }
 }

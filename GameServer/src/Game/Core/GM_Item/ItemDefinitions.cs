@@ -54,6 +54,7 @@ namespace Game.Core.GM_Item
 
     public sealed class PlayerItemSnapshot
     {
+        public long NextRecoveryTime { get; init; }
         public long InstanceUid { get; init; }
         public int ItemId { get; init; }
         public int AffixId { get; init; }
@@ -63,6 +64,10 @@ namespace Game.Core.GM_Item
 
     public sealed class ItemInventoryResult
     {
+        public long BaseVersion { get; init; }
+        public long Version { get; init; }
+        public long ServerTime { get; init; }
+        public long NextResetTime { get; init; }
         public ItemInventoryStatus Status { get; init; }
         public IReadOnlyList<PlayerItemSnapshot> Items { get; init; } =
             Array.Empty<PlayerItemSnapshot>();

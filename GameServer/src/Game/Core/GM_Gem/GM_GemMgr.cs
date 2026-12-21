@@ -75,6 +75,58 @@ namespace Game.Core.GM_Gem
                 return GetStateLocked(playerId);
         }
 
+        private static long revision;
+
+        internal GemStateResult GetUpdate(long playerId, long knownVersion)
+        {
+            using var lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot)
+                return PublishState(GM_EntityMgr.Instance.Get(playerId), GetStateLocked(playerId), knownVersion);
+        }
+
+        internal bool GemsMatch(long playerId, long version)
+        {
+            using var lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot)
+            {
+                var player = GM_EntityMgr.Instance.Get(playerId);
+                if (version <= 0 || player?.GemBaseline?.Version != version) return false;
+                var delta = PublishState(player, GetStateLocked(playerId), version, probe: true);
+                return delta.Status == GemStatus.Success && delta.BaseVersion == version &&
+                    delta.Instances.Count == 0 && delta.Slots.Count == 0;
+            }
+        }
+
+        internal static GemStateResult PublishState(GM_PlayerEntity player, GemStateResult state, long knownVersion, bool probe = false)
+        {
+            if (player == null || state.Status != GemStatus.Success) return state;
+            var previous = player.GemBaseline;
+            var version = probe ? knownVersion : System.Threading.Interlocked.Increment(ref revision);
+            var full = new GemStateResult
+            {
+                Status = GemStatus.Success, Version = version, Instances = state.Instances, Slots = state.Slots
+            };
+            if (!probe) player.GemBaseline = full;
+            if (knownVersion <= 0 || previous?.Version != knownVersion) return full;
+            var old = previous.Instances.ToDictionary(x => x.InstanceUid);
+            var gems = new List<GemInstanceSnapshot>();
+            foreach (var gem in state.Instances)
+                if (!old.Remove(gem.InstanceUid, out var prior) || prior.IsOnUse != gem.IsOnUse ||
+                    prior.ItemId != gem.ItemId || prior.AffixId != gem.AffixId ||
+                    prior.EquipType != gem.EquipType || prior.Rarity != gem.Rarity)
+                    gems.Add(gem);
+            // A UID with no item is a deletion. Slot UID zero clears that position.
+            gems.AddRange(old.Keys.Select(uid => new GemInstanceSnapshot { InstanceUid = uid }));
+            var slots = previous.Slots.ToDictionary(x => (x.EquipType, x.SlotIndex));
+            var changed = new List<GemSlotSnapshot>();
+            foreach (var slot in state.Slots)
+                if (!slots.Remove((slot.EquipType, slot.SlotIndex), out var prior) || prior.InstanceUid != slot.InstanceUid)
+                    changed.Add(slot);
+            changed.AddRange(slots.Values.Select(x => new GemSlotSnapshot { EquipType = x.EquipType, SlotIndex = x.SlotIndex }));
+            return new GemStateResult { Status = GemStatus.Success, Version = version, BaseVersion = knownVersion,
+                Instances = gems, Slots = changed };
+        }
+
         private GemStateResult GetStateLocked(long playerId)
         {
             try

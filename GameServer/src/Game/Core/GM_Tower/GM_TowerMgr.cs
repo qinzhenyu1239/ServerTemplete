@@ -58,9 +58,43 @@ namespace Game.Core.GM_Tower
             lock (lease.SyncRoot) return GetSnapshotLocked(playerId, GetCurrentSeason(utcNow));
         }
 
-        // Shop already holds the player lock and has resolved the player.
-        internal TowerSnapshotResult GetSnapshotForPlayerLocked(Player player, TowerSeasonDefinition season) =>
-            GetSnapshotLocked(player.id, season, player);
+        // Called under the shop's player lock. Purchases still use the authoritative snapshot.
+        internal int GetShopFloor(Player player, TowerSeasonDefinition season)
+        {
+            if (season == null || player.baseLevel < season.OpenLevel) return 0;
+            var progress = GetCachedProgressForPlayerLocked(player, season);
+            if (progress != null) return progress.HighestFloor;
+            var entity = GM_EntityMgr.Instance.Get(player.id);
+            if (entity?.uTower.previewSeason == season) return entity.uTower.previewFloor;
+
+            int? previousId = configuration.GetPreviousSeason(season)?.SeasonId;
+            using var db = DBService.Instance.GetGameInstance();
+            var row = db.Ado.SqlQuery<ShopFloorRow>(
+                "SELECT cur.highest_floor AS CurrentFloor, prev.highest_floor AS PreviousFloor, " +
+                "t.id AS TransitionId FROM (SELECT @playerId AS player_id) p " +
+                "LEFT JOIN player_tower_progress cur ON cur.player_id=p.player_id AND cur.season_id=@seasonId " +
+                "LEFT JOIN player_tower_season_transition t ON t.player_id=p.player_id AND t.target_season_id=@seasonId " +
+                "LEFT JOIN player_tower_progress prev ON prev.player_id=p.player_id AND prev.season_id=@previousId",
+                new { playerId = player.id, seasonId = season.SeasonId, previousId }).Single();
+            int floor = row.CurrentFloor > 0 || row.TransitionId.HasValue
+                ? row.CurrentFloor : InheritedFloor(row.PreviousFloor);
+            if (entity != null)
+            {
+                entity.uTower.previewSeason = season;
+                entity.uTower.previewFloor = floor;
+            }
+            return floor;
+        }
+
+        private sealed class ShopFloorRow
+        {
+            public int CurrentFloor { get; set; }
+            public int PreviousFloor { get; set; }
+            public long? TransitionId { get; set; }
+        }
+
+        private int InheritedFloor(int previousFloor) =>
+            Math.Min(configuration.MaxFloor, Math.Max(0, previousFloor - InheritanceOffset));
 
         // Profile reads and edits must not start a season or settle rewards.
         internal TowerProgressSnapshot GetCachedProgressForPlayerLocked(Player player, TowerSeasonDefinition season)
@@ -71,12 +105,12 @@ namespace Game.Core.GM_Tower
                 ? entity.uTower.progress : null;
         }
 
-        private TowerSnapshotResult GetSnapshotLocked(long playerId, TowerSeasonDefinition season, Player player = null)
+        private TowerSnapshotResult GetSnapshotLocked(long playerId, TowerSeasonDefinition season)
         {
             try
             {
                 if (season == null) return new TowerSnapshotResult { Status = (int)Respones.TowerSeasonClosed };
-                player ??= GetPlayer(playerId);
+                var player = GetPlayer(playerId);
                 if (player == null) return new TowerSnapshotResult { Status = (int)Respones.PlayerIsNotExist };
                 if (player.baseLevel < season.OpenLevel)
                     return new TowerSnapshotResult { Status = (int)Respones.TowerLevelLocked };
@@ -86,7 +120,7 @@ namespace Game.Core.GM_Tower
                 return new TowerSnapshotResult
                 {
                     Status = (int)Respones.OK,
-                    Progress = EnsureCurrentTowerSeasonLocked(playerId, season)
+                    Progress = EnsureCurrentTowerSeasonLocked(player, season)
                 };
             }
             catch (Exception error)
@@ -114,7 +148,12 @@ namespace Game.Core.GM_Tower
             if (currentPlayer == null) return StartError(Respones.PlayerIsNotExist, operationId, floor);
             if (currentPlayer.baseLevel < season.OpenLevel)
                 return StartError(Respones.TowerLevelLocked, operationId, floor);
-            try { EnsureCurrentTowerSeasonLocked(playerId, season); }
+            try
+            {
+                if (GetCachedProgressForPlayerLocked(currentPlayer, season) == null ||
+                    GM_EntityMgr.Instance.Get(playerId)?.uTower.retrySettlement == true)
+                    EnsureCurrentTowerSeasonLocked(currentPlayer, season);
+            }
             catch (Exception error)
             {
                 InvalidateComponent(playerId);
@@ -362,7 +401,7 @@ namespace Game.Core.GM_Tower
             {
                 Player player = GetPlayer(playerId) ?? throw new InvalidOperationException("Player does not exist.");
                 if (GetCachedProgressForPlayerLocked(player, season) == null)
-                    EnsureCurrentTowerSeasonLocked(playerId, season);
+                    EnsureCurrentTowerSeasonLocked(player, season);
                 return ReadRedisRank(season, playerId, limit) ?? ReadSqlRank(season, playerId, limit);
             }
             catch (Exception error)
@@ -421,14 +460,15 @@ namespace Game.Core.GM_Tower
             {
                 TowerSeasonDefinition season = configuration?.GetCurrentSeason(utcNow) ??
                     throw new InvalidOperationException("Tower season is not open.");
-                if (GetPlayer(playerId) == null) throw new InvalidOperationException("Player does not exist.");
-                return EnsureCurrentTowerSeasonLocked(playerId, season);
+                var player = GetPlayer(playerId) ?? throw new InvalidOperationException("Player does not exist.");
+                return EnsureCurrentTowerSeasonLocked(player, season);
             }
         }
 
         private TowerProgressSnapshot EnsureCurrentTowerSeasonLocked(
-            long playerId, TowerSeasonDefinition season)
+            Player player, TowerSeasonDefinition season)
         {
+            long playerId = player.id;
             Player_tower_season_transition transition;
             Player_tower_progress progress;
             List<Rank_settlement> pendingRankRewards;
@@ -445,10 +485,13 @@ namespace Game.Core.GM_Tower
                         "SELECT * FROM player_tower_season_transition " +
                         "WHERE player_id=@playerId AND target_season_id=@seasonId",
                         new { playerId, seasonId = season.SeasonId }).SingleOrDefault();
-                    if (transition == null)
+                    TowerSeasonDefinition previousSeason = null;
+                    Player_tower_progress previousProgress = null;
+                    bool firstTransition = transition == null;
+                    if (firstTransition)
                     {
-                        TowerSeasonDefinition previousSeason = configuration.GetPreviousSeason(season);
-                        Player_tower_progress previousProgress = previousSeason == null ? null :
+                        previousSeason = configuration.GetPreviousSeason(season);
+                        previousProgress = previousSeason == null ? null :
                             db.Ado.SqlQuery<Player_tower_progress>(
                                 "SELECT * FROM player_tower_progress " +
                                 "WHERE player_id=@playerId AND season_id=@seasonId FOR UPDATE",
@@ -457,9 +500,7 @@ namespace Game.Core.GM_Tower
                         // A non-zero target-season row predating this feature has already granted
                         // real clear rewards. Preserve it and avoid retroactive duplicate mail.
                         bool existingProgress = progress.highest_floor > 0;
-                        int inheritedFloor = existingProgress ? 0 : Math.Min(
-                            configuration.MaxFloor,
-                            Math.Max(0, sourceHighestFloor - InheritanceOffset));
+                        int inheritedFloor = existingProgress ? 0 : InheritedFloor(sourceHighestFloor);
                         Dictionary<int, long> rewards = inheritedFloor > 0
                             ? RollInheritanceRewards(inheritedFloor)
                             : new Dictionary<int, long>();
@@ -504,7 +545,11 @@ namespace Game.Core.GM_Tower
                         if (db.Insertable(transition).ExecuteCommand() != 1)
                             throw new InvalidOperationException("Failed to create tower season transition.");
                     }
-                    pendingRankRewards = EnsureRankSettlementsLocked(db, playerId, season);
+                    // Unknown creation times and returning players must still check older seasons.
+                    bool newPlayer = firstTransition && previousProgress == null && progress.highest_floor == 0 &&
+                        player.createTime > 0 && player.createTime >= ToUnix(season.StartUtc);
+                    pendingRankRewards = newPlayer ? new() :
+                        EnsureRankSettlementsLocked(db, playerId, season, previousSeason, previousProgress);
                     db.Ado.CommitTran();
                 }
                 catch
@@ -517,12 +562,19 @@ namespace Game.Core.GM_Tower
             TowerProgressSnapshot snapshot = MapProgress(progress, season);
             if (inherited) PublishRank(playerId, snapshot);
             SyncCommittedProgress(playerId, snapshot);
+            var online = GM_EntityMgr.Instance.Get(playerId);
+            if (online != null)
+                online.uTower.retrySettlement = pendingRankRewards.Count > 0 || transition.mail_status == TransitionPending;
             foreach (Rank_settlement rankReward in pendingRankRewards)
                 TrySendRankRewardMail(rankReward);
             if (transition.mail_status == TransitionPending)
                 TrySendInheritanceMail(transition);
             return snapshot;
         }
+
+        // Activity identities are stable across updates to names and dates. Publish only
+        // after startup upserts succeed. A newly published season can fall back to SQL.
+        private volatile IReadOnlyDictionary<int, long> seasonActivityIds = new Dictionary<int, long>();
 
         internal void EnsureSeasonActivities()
         {
@@ -547,27 +599,32 @@ namespace Game.Core.GM_Tower
                     new SugarParameter("@end", ToUnix(season.EndUtc)),
                     new SugarParameter("@status", status));
             }
+            var ids = db.Ado.SqlQuery<Activity>(
+                "SELECT id,period_code FROM activity WHERE activity_code=@code", new { code = TowerActivityCode })
+                .ToDictionary(row => row.period_code, row => row.id);
+            seasonActivityIds = configuration.Seasons.ToDictionary(
+                season => season.SeasonId, season => ids[season.SeasonId.ToString()]);
         }
 
         private List<Rank_settlement> EnsureRankSettlementsLocked(
-            SqlSugarClient db, long playerId, TowerSeasonDefinition currentSeason)
+            SqlSugarClient db, long playerId, TowerSeasonDefinition currentSeason,
+            TowerSeasonDefinition lockedSeason, Player_tower_progress lockedProgress)
         {
             var pending = new List<Rank_settlement>();
             foreach (TowerSeasonDefinition endedSeason in configuration.Seasons
                          .Where(value => value.EndUtc <= currentSeason.StartUtc))
             {
-                Activity activity = db.Ado.SqlQuery<Activity>(
-                    "SELECT * FROM activity WHERE activity_code=@code AND period_code=@period LIMIT 1",
-                    new SugarParameter("@code", TowerActivityCode),
-                    new SugarParameter("@period", endedSeason.SeasonId.ToString())).SingleOrDefault() ??
-                    throw new InvalidOperationException(
-                        $"Tower activity is missing for season {endedSeason.SeasonId}.");
+                if (!seasonActivityIds.TryGetValue(endedSeason.SeasonId, out long activityId))
+                    activityId = db.Ado.SqlQuery<long>(
+                        "SELECT id FROM activity WHERE activity_code=@code AND period_code=@period",
+                        new { code = TowerActivityCode, period = endedSeason.SeasonId.ToString() }).Single();
                 Rank_settlement settlement = db.Ado.SqlQuery<Rank_settlement>(
                     "SELECT * FROM rank_settlement WHERE activity_id=@activityId AND player_id=@playerId FOR UPDATE",
-                    new { activityId = activity.id, playerId }).SingleOrDefault();
+                    new { activityId, playerId }).SingleOrDefault();
                 if (settlement == null)
                 {
-                    Player_tower_progress progress = db.Ado.SqlQuery<Player_tower_progress>(
+                    Player_tower_progress progress = endedSeason.SeasonId == lockedSeason?.SeasonId
+                        ? lockedProgress : db.Ado.SqlQuery<Player_tower_progress>(
                         "SELECT * FROM player_tower_progress WHERE player_id=@playerId AND season_id=@seasonId FOR UPDATE",
                         new { playerId, seasonId = endedSeason.SeasonId }).SingleOrDefault();
                     if (progress == null || progress.highest_floor <= 0) continue;
@@ -588,7 +645,7 @@ namespace Game.Core.GM_Tower
                             $"Tower season {endedSeason.SeasonId} has no rank reward for rank {rank}.");
                     settlement = new Rank_settlement
                     {
-                        activity_id = activity.id,
+                        activity_id = activityId,
                         player_id = playerId,
                         rank_no = rank,
                         score = progress.highest_floor,
@@ -803,6 +860,7 @@ namespace Game.Core.GM_Tower
             entity.uTower.isLoaded = true;
             entity.uTower.seasonId = progress.SeasonId;
             entity.uTower.progress = progress;
+            entity.uTower.previewSeason = null;
         }
 
         private static void InvalidateComponent(long playerId)

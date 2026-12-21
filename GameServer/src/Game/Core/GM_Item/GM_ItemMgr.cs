@@ -23,7 +23,7 @@ namespace Game.Core.GM_Item
     /// Owns shared inventory loading, item-use transactions and reward application.
     /// Other gameplay managers may apply rewards inside their own player transaction.
     /// </summary>
-    public sealed class GM_ItemMgr
+    public sealed partial class GM_ItemMgr
     {
         public static readonly GM_ItemMgr Instance = new GM_ItemMgr();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
@@ -167,7 +167,7 @@ namespace Game.Core.GM_Item
             }
         }
 
-        private ItemInventoryResult GetAllItemsLocked(long playerId)
+        private ItemInventoryResult GetAllItemsLocked(long playerId, bool includeTimers = false)
         {
             try
             {
@@ -175,7 +175,7 @@ namespace Game.Core.GM_Item
                 return new ItemInventoryResult
                 {
                     Status = ItemInventoryStatus.Success,
-                    Items = ReadAllItems(playerId).Where(item => item.Quantity > 0)
+                    Items = ReadAllItems(playerId, includeTimers).Where(item => item.Quantity > 0 || item.NextRecoveryTime > 0)
                         .OrderBy(item => item.ItemId).ThenBy(item => item.InstanceUid).ToList()
                 };
             }
@@ -187,7 +187,7 @@ namespace Game.Core.GM_Item
             }
         }
 
-        private IReadOnlyList<PlayerItemSnapshot> ReadAllItems(long playerId)
+        private IReadOnlyList<PlayerItemSnapshot> ReadAllItems(long playerId, bool includeTimers)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
             DateTime utc = DateTime.UtcNow;
@@ -195,9 +195,14 @@ namespace Game.Core.GM_Item
             {
                 EnsureLoaded(entity);
                 ResetExpiredPoints(playerId, entity, activityPointCycles.Keys, utc);
+                var rules = staminaConfigurations;
+                var states = entity.uItem.staminaStates;
                 List<PlayerItemSnapshot> items = entity.uItem.quantities.Select(item => new PlayerItemSnapshot
                 {
                     ItemId = item.Key, Quantity = EffectiveQuantity(entity, item.Key, utc),
+                    NextRecoveryTime = includeTimers && states != null &&
+                        rules.TryGetValue(item.Key, out var rule) && states.TryGetValue(item.Key, out var state)
+                            ? RecoveryDeadline(rule, state) : 0,
                     IsOnUse = entity.uItem.usedItemIds.Contains(item.Key)
                 }).ToList();
                 items.AddRange(GM_GemMgr.Instance.GetInstancesForInventory(playerId).Select(gem =>
@@ -498,7 +503,10 @@ namespace Game.Core.GM_Item
                     if (current < 0) throw new ItemRewardConfigurationException("Negative stored item quantity.");
                     result.Quantities[id] = current;
                 }
-                long accepted = item.ItemMAX == 0 ? amount : Math.Min(amount, Math.Max(0L, item.ItemMAX - current));
+                long limit = item.ItemMAX;
+                if (staminaConfigurations.TryGetValue(id, out var rule))
+                    limit = limit == 0 ? rule.InventoryLimit : Math.Min(limit, rule.InventoryLimit);
+                long accepted = limit == 0 ? amount : Math.Min(amount, Math.Max(0L, limit - current));
                 if (accepted < amount)
                 {
                     result.Overflow[id] = checked(result.Overflow.GetValueOrDefault(id) + (amount - accepted));

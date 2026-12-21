@@ -31,6 +31,10 @@
 
         public ItemComponent uItem;
 
+        // Last published views survive item/gem cache invalidation, but never outlive the player.
+        internal Game.Core.GM_Item.ItemInventoryResult InventoryBaseline;
+        internal Game.Core.GM_Gem.GemStateResult GemBaseline;
+
         public CharacterComponent uCharacter;
 
         public GachaComponent uGacha;

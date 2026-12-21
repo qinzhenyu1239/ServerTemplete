@@ -102,6 +102,7 @@ namespace Game.Datas.Messages
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eMailClaimReq)]
     public sealed class ReqMailClaim : Message {
         [WireField(1)] public long mailId;
+        [WireField(14)] public long inventoryVersion;
     }
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eMailClaimRes)]
@@ -120,10 +121,13 @@ namespace Game.Datas.Messages
         [WireField(11)] public long mailId;
         [WireField(12)] public bool hasMore;
         [WireField(13)] public int nextOffset;
+        [WireField(14)] public ResGetPlayerItems inventory;
     }
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eMailClaimAllReq)]
-    public sealed class ReqMailClaimAll : Message {    }
+    public sealed class ReqMailClaimAll : Message {
+        [WireField(14)] public long inventoryVersion;
+    }
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eMailClaimAllRes)]
     public sealed class ResMailClaimAll : Message
@@ -141,6 +145,7 @@ namespace Game.Datas.Messages
         [WireField(11)] public long mailId;
         [WireField(12)] public bool hasMore;
         [WireField(13)] public int nextOffset;
+        [WireField(14)] public ResGetPlayerItems inventory;
     }
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eMailDeleteReq)]

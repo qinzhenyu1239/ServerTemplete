@@ -55,7 +55,6 @@ namespace Game.Core.GM_Equipment
             }
 
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            EnsureSlots(db, playerId);
             return Ordered(LoadSlots(db, playerId).Values);
         }
 
@@ -63,7 +62,6 @@ namespace Game.Core.GM_Equipment
         {
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             long playerId = entity.uPlayer.playerInfo.id;
-            EnsureSlots(db, playerId);
             entity.uEquipment.slots = LoadSlots(db, playerId);
             entity.uEquipment.isLoaded = true;
         }
@@ -95,11 +93,13 @@ namespace Game.Core.GM_Equipment
                         new SugarParameter("@playerId", playerId)).Count != 1)
                     throw new InvalidOperationException("Player not found.");
 
-                EnsureSlots(db, playerId);
-                Player_equipment_slot target = db.Ado.SqlQuery<Player_equipment_slot>(
-                    "SELECT * FROM player_equipment_slot WHERE player_id=@playerId " +
-                    "AND slot_type=@slotType FOR UPDATE",
-                    KeyParameters(playerId, slotType)).Single();
+                Player_equipment_slot target = LockSlot(db, playerId, slotType);
+                if (target == null)
+                {
+                    RepairSlots(db, playerId);
+                    target = LockSlot(db, playerId, slotType)
+                        ?? throw new InvalidOperationException("Equipment slot repair failed.");
+                }
 
                 int newItemId = definition?.ItemId ?? 0;
                 if (newItemId > 0)
@@ -296,19 +296,28 @@ namespace Game.Core.GM_Equipment
             }
         }
 
-        private static void EnsureSlots(SqlSugarClient db, long playerId)
+        private static Player_equipment_slot LockSlot(SqlSugarClient db, long playerId, int slotType) =>
+            db.Ado.SqlQuery<Player_equipment_slot>(
+                "SELECT * FROM player_equipment_slot WHERE player_id=@playerId AND slot_type=@slotType FOR UPDATE",
+                KeyParameters(playerId, slotType)).SingleOrDefault();
+
+        // The player insert trigger creates the six slots. Only repair incomplete inventories.
+        private static void RepairSlots(SqlSugarClient db, long playerId) =>
+            db.Ado.ExecuteCommand("INSERT IGNORE INTO player_equipment_slot (player_id,slot_type) VALUES " +
+                "(@playerId,1),(@playerId,2),(@playerId,3),(@playerId,4),(@playerId,5),(@playerId,6)",
+                new { playerId });
+
+        private static Dictionary<int, EquipmentSlotSnapshot> LoadSlots(SqlSugarClient db, long playerId)
         {
-            for (int slotType = 1; slotType <= 6; slotType++)
-            {
-                db.Ado.ExecuteCommand(
-                    "INSERT IGNORE INTO player_equipment_slot " +
-                    "(player_id,slot_type,slot_level,created_at,updated_at) " +
-                    "VALUES (@playerId,@slotType,1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
-                    KeyParameters(playerId, slotType));
-            }
+            var slots = ReadSlots(db, playerId);
+            if (slots.Count == 6) return slots;
+            RepairSlots(db, playerId);
+            slots = ReadSlots(db, playerId);
+            if (slots.Count != 6) throw new InvalidOperationException("Equipment slots incomplete.");
+            return slots;
         }
 
-        private static Dictionary<int, EquipmentSlotSnapshot> LoadSlots(
+        private static Dictionary<int, EquipmentSlotSnapshot> ReadSlots(
             SqlSugarClient db, long playerId) => db.Queryable<Player_equipment_slot>()
             .Where(row => row.player_id == playerId)
             .OrderBy(row => row.slot_type)

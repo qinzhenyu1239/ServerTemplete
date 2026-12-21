@@ -124,7 +124,6 @@ public sealed class GM_ConfigMgr
         building.LoadServer<WeaponGoods>(serverSource);
         building.LoadServer<WearGoods>(serverSource);
         building.LoadServer<ZoneConfig>(serverSource);
-        building.LoadShared<RedDotConfig>(current);
         building.LoadShared<SignReward>(current);
         building.LoadShared<TotalSignIn>(current);
         building.LoadShared<RankReward>(current);

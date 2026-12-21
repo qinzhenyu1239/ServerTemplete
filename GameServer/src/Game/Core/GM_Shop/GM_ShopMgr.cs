@@ -56,7 +56,7 @@ namespace Game.Core.GM_Shop
                     return new ShopSnapshotResult { Status = ShopStatus.Success, ServerUtc = now };
 
                 int towerHighestFloor = availableProducts.Any(p => p.TaskType == 1)
-                    ? towerManager.GetSnapshotForPlayerLocked(player, season).Progress?.HighestFloor ?? 0
+                    ? towerManager.GetShopFloor(player, season)
                     : 0;
                 IReadOnlyDictionary<int, Player_shop_product_state> states = ReadProductStates(playerId);
                 var currencyByShopType = availableProducts.GroupBy(p => p.ShopType)
