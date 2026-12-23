@@ -40,9 +40,34 @@ namespace Game.Core.GM_Item
                 ? new Dictionary<int, StaminaRecoveryConfiguration>()
                 : configurations.ToDictionary(configuration => configuration.ItemId);
 
-        // Below the cap, keep the original first-use timer or daily-only initial refill.
-        internal bool CanInitializeRecoveryAtCreation(int itemId, long quantity) =>
-            staminaConfigurations.TryGetValue(itemId, out var config) && quantity >= config.NaturalCap;
+        // Keep the configured grant separate from the daily refill for the inventory audit.
+        internal static List<Player_item> BuildInitialBalances(long playerId,
+            IReadOnlyDictionary<int, long> grants, IEnumerable<StaminaRecoveryConfiguration> rules,
+            DateTime utcNow, ItemRecoveryBatch recovery)
+        {
+            var rows = grants.ToDictionary(pair => pair.Key, pair => new Player_item
+            {
+                player_id = playerId, item_id = pair.Key, quantity = checked((ulong)pair.Value)
+            });
+            foreach (var rule in rules)
+            {
+                long before = grants.GetValueOrDefault(rule.ItemId);
+                // Natural recovery below the cap still starts on first use.
+                if (rule.RecoverySeconds > 0 && before < rule.NaturalCap) continue;
+
+                if (!rows.TryGetValue(rule.ItemId, out var row))
+                    rows.Add(rule.ItemId, row = new Player_item { player_id = playerId, item_id = rule.ItemId });
+                if (before < rule.NaturalCap)
+                {
+                    var result = StaminaRecoveryCalculator.SettleForSnapshot(rule,
+                        new StaminaSettlementState { Quantity = before }, utcNow);
+                    row.quantity = checked((ulong)result.Quantity);
+                    recovery.Add(RecoveryType.DailyRefill, rule.ItemId, before, result.Quantity);
+                }
+                row.stamina_settled_at = utcNow;
+            }
+            return rows.Values.ToList();
+        }
 
         public void EnsureLoaded(GM_PlayerEntity entity)
         {
@@ -57,6 +82,11 @@ namespace Game.Core.GM_Item
             var rows = db.Queryable<Player_item>()
                 .Where(item => item.player_id == entity.uPlayer.playerInfo.id && item.affix_id == null)
                 .ToList();
+            PopulateItems(entity, rows);
+        }
+
+        internal void PopulateItems(GM_PlayerEntity entity, List<Player_item> rows)
+        {
             entity.uItem.quantities = rows.ToDictionary(
                 item => item.item_id, item => checked((long)item.quantity));
             entity.uItem.usedItemIds = rows.Where(item => item.quantity > 0 && item.is_on_use)
@@ -430,7 +460,7 @@ namespace Game.Core.GM_Item
                 Grant(entry.ItemId, entry.Amount, new HashSet<int>(), entry.Receipt);
             recovery.Save(db, playerId);
             if (result.Rewards.TryGetValue(Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId, out long exp))
-                Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.GrantExperienceLocked(db, playerId, exp);
+                result.BaseProgress = Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.GrantExperienceLocked(db, playerId, exp);
             foreach (var batch in result.Quantities.OrderBy(item => item.Key).Chunk(1000))
             {
                 var parameters = new List<SugarParameter> { new SugarParameter("@playerId", playerId) };
@@ -610,20 +640,43 @@ namespace Game.Core.GM_Item
         }
 
         // Gem instances are not part of the ordinary item balances, including for nested rewards.
-        internal void SyncCommittedGrant(long playerId, ItemGrantResult grant, IReadOnlyDictionary<int, long> quantities)
-        {
-            SyncCommittedQuantities(playerId, quantities, grant?.Rewards.ContainsKey(10004) == true,
+        internal bool SyncCommittedGrant(long playerId, ItemGrantResult grant, IReadOnlyDictionary<int, long> quantities) =>
+            SyncCommittedQuantities(playerId, quantities, grant?.BaseProgress,
                 grant?.Overflow.Count > 0, grant?.ActivityCycles, gemsChanged: grant?.Gems.Count > 0);
+
+        internal static void InvalidateCommittedRewards(long playerId)
+        {
+            var entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity == null) return;
+            entity.uItem = default;
+            GemComponent.Invalidate(entity);
+            entity.uMail = null;
         }
 
-        public void SyncCommittedQuantities(long playerId, IReadOnlyDictionary<int, long> quantities,
-            bool grantedBaseExperience = false, bool sentOverflowMail = false,
+        public bool SyncCommittedQuantities(long playerId, IReadOnlyDictionary<int, long> quantities,
+            Game.Core.GM_BaseProgress.BaseProgress baseProgress = null, bool sentOverflowMail = false,
             IReadOnlyDictionary<int, long> activityCycles = null, bool gemsChanged = false)
         {
-            if (sentOverflowMail) GM_MailMsgMgr.Instance.OverflowCommitted(playerId);
-            if (gemsChanged) GM_GemMgr.Instance.InvalidateComponent(playerId);
-            if (grantedBaseExperience)
-                Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.SyncCommitted(playerId);
+            // The transaction already computed the final level. Never re-query it after commit.
+            Game.Core.GM_BaseProgress.GM_BaseProgressMgr.SyncCommitted(playerId, baseProgress);
+            try
+            {
+                if (sentOverflowMail) GM_MailMsgMgr.Instance.OverflowCommitted(playerId);
+                if (gemsChanged) GM_GemMgr.Instance.InvalidateComponent(playerId);
+                ApplyBalances(playerId, quantities, activityCycles);
+                return true;
+            }
+            catch (Exception error)
+            {
+                InvalidateCommittedRewards(playerId);
+                logger.Error(error, $"Rewards committed but cache update failed for player {playerId}.");
+                return false;
+            }
+        }
+
+        private static void ApplyBalances(long playerId, IReadOnlyDictionary<int, long> quantities,
+            IReadOnlyDictionary<int, long> activityCycles)
+        {
             var entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity?.uItem.quantities == null) return;
             foreach (var pair in quantities)

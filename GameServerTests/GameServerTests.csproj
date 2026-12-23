@@ -32,6 +32,8 @@
           Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\sql\migrations\20261127_002_player_sign_in.sql;..\sql\migrations\20261215_001_item_change_snapshots.sql"
           Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\sql\migrations\20261221_001_player_initial_items_snapshot.sql"
+          Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\sql\migrations\20261202_001_player_talent.sql"
           Link="sql\20261202_001_player_talent.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\sql\migrations\20261207_004_player_trap.sql"

@@ -13,9 +13,14 @@ public enum SkillUpgradeStatus
 }
 
 public sealed record SkillCost(int ItemId, long Quantity);
-public sealed record SkillState(int SkillId, int Level, int MaxLevel, int RequiredBaseLevel, SkillCost[] Costs);
+public sealed record SkillState(int SkillId, int Level, int MaxLevel, int RequiredBaseLevel, SkillCost[] Costs)
+{
+    internal int FirstMissingItemId(IReadOnlyDictionary<int, long> quantities) =>
+        Costs.FirstOrDefault(cost => quantities[cost.ItemId] < cost.Quantity)?.ItemId ?? 0;
+}
 public sealed record SkillUpgradeCommand(long PlayerId, int SkillId, int ExpectedLevel, string OperationId);
-public sealed record SkillUpgradeResult(SkillUpgradeStatus Status, SkillState Skill = null, SkillCost[] Items = null);
+public sealed record SkillUpgradeResult(SkillUpgradeStatus Status, SkillState Skill = null, SkillCost[] Items = null,
+    int MissingItemId = 0);
 public sealed record SkillQueryResult(SkillUpgradeStatus Status, SkillState[] Skills = null);
 
 internal sealed record SkillUpgradeLevel(int Level, int UnlockLevel, SkillCost[] Costs, long ResonanceExperience);
@@ -63,7 +68,7 @@ internal sealed class SkillUpgradeConfiguration
     private static SkillCost[] ParseCosts(string value, Func<int, bool> hasItem)
     {
         if (string.IsNullOrWhiteSpace(value)) return Array.Empty<SkillCost>();
-        var costs = new SortedDictionary<int, long>();
+        var costs = new List<SkillCost>();
         foreach (string token in value.Split('|'))
         {
             string[] parts = token.Split(',');
@@ -71,8 +76,10 @@ internal sealed class SkillUpgradeConfiguration
                 throw new FormatException($"Invalid skill upgrade cost: {token}");
             int id = Positive(parts[0]);
             if (!hasItem(id)) throw new FormatException($"Unknown skill upgrade item: {id}");
-            costs[id] = checked(costs.GetValueOrDefault(id) + quantity);
+            costs.Add(new SkillCost(id, quantity));
         }
-        return costs.Select(pair => new SkillCost(pair.Key, pair.Value)).ToArray();
+        // GroupBy preserves first occurrence, which determines shortage reporting order.
+        return costs.GroupBy(cost => cost.ItemId)
+            .Select(group => new SkillCost(group.Key, group.Sum(cost => cost.Quantity))).ToArray();
     }
 }

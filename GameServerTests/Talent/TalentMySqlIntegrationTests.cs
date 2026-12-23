@@ -40,6 +40,8 @@ public sealed class TalentMySqlIntegrationTests
             builder.Database = database;
             field.SetValue(DBService.Instance, new ConnectionStringSettings("connGameDataStr", builder.ConnectionString));
             GM_EntityMgr.Instance.Init();
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(1, new Dictionary<int, long> { [9001] = 6 });
+            online.uPlayer.playerInfo = new Game.Datas.DBEntities.Player { id = 1 };
             var rows = new[]
             {
                 Node(101, 1, 1, 1, 2), Node(102, 1, 1, 2, 0), Node(103, 1, 1, 2, 0),
@@ -54,8 +56,10 @@ public sealed class TalentMySqlIntegrationTests
             TalentSaveResult saved = GM_TalentMgr.Instance.Save(first);
             Assert.Equal(TalentStatus.Success, saved.Status);
             Assert.Equal(0, saved.Snapshot.TalentPointBalance);
+            Assert.Equal(0, online.uItem.quantities[9001]);
             Assert.Equal(1, saved.Snapshot.Revision);
             Assert.Equal(0, GM_TalentMgr.Instance.Save(first).Snapshot.TalentPointBalance);
+            Assert.Null(online.uItem.quantities);
             Assert.Equal(1, await Scalar(admin, "SELECT COUNT(*) FROM player_talent_operation"));
             Assert.Equal(1, await Scalar(admin, "SELECT COUNT(*) FROM player_talent_operation WHERE " +
                 "JSON_EXTRACT(item_changes_json,'$[0].ItemId')=9001 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-6 " +
@@ -104,6 +108,7 @@ public sealed class TalentMySqlIntegrationTests
         finally
         {
             field.SetValue(DBService.Instance, previous);
+            GM_EntityMgr.Instance.RemovePlayer(1);
             await Execute(admin, $"DROP DATABASE IF EXISTS `{database}`");
         }
     }

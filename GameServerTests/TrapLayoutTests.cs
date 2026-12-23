@@ -3,6 +3,7 @@ using System.Reflection;
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
 using Game.Core.Db;
+using Game.Core.EntityMgr;
 using Game.Core.GM_Trap;
 using Game.Datas.Excels;
 using Game.Datas.Messages;
@@ -82,11 +83,20 @@ public sealed class TrapLayoutTests
             Assert.Empty(initial.Layout.Placements);
             Assert.Equal(0UL, initial.Layout.Version);
 
+            // Exercise the online read path, including invalidation after competing saves.
+            GM_EntityMgr.Instance.Init();
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(1, new Dictionary<int, long>());
+            online.uPlayer.playerInfo = new Game.Datas.DBEntities.Player { id = 1, baseLevel = 11 };
+            Assert.Empty(manager.Get(1).Layout.Placements);
+            Assert.NotNull(online.uTrapLayout);
             var saves = await Task.WhenAll(Task.Run(() => manager.Save(1, 0, [new(1, [2, 1])])),
                 Task.Run(() => manager.Save(1, 0, [new(1, [5, 6])])));
             var accepted = Assert.Single(saves, row => row.Status == TrapLayoutStatus.Success).Layout;
             Assert.Equal(1UL, accepted.Version);
             Assert.Single(saves, row => row.Status == TrapLayoutStatus.Conflict);
+            Assert.Null(online.uTrapLayout);
+            var firstView = manager.Get(1).Layout;
+            firstView.Placements[0].CellIds[0] = -1;
             Assert.Equal(accepted.Placements[0].CellIds, manager.Get(1).Layout.Placements[0].CellIds);
             Assert.Equal(1UL, manager.Save(1, 0, [new(1, accepted.Placements[0].CellIds.Reverse().ToArray())]).Layout.Version);
 
@@ -101,6 +111,7 @@ public sealed class TrapLayoutTests
         }
         finally
         {
+            GM_EntityMgr.Instance.RemovePlayer(1);
             field.SetValue(DBService.Instance, previous);
             await Execute($"DROP DATABASE IF EXISTS `{database}`");
         }

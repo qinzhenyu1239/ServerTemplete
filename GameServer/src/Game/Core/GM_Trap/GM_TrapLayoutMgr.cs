@@ -4,10 +4,13 @@ using System.Linq;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Game.Core.Db;
+using Game.Core.EntityMgr;
 using Game.Datas.DBEntities;
 using SqlSugar;
 
 namespace Game.Core.GM_Trap;
+
+internal sealed record TrapLayoutState(ulong Version, TrapPlacement[] Placements);
 
 public sealed class GM_TrapLayoutMgr
 {
@@ -21,20 +24,38 @@ public sealed class GM_TrapLayoutMgr
     public TrapLayoutResult Get(long playerId)
     {
         using var lease = PlayerOperationLock.Acquire(playerId);
-        lock (lease.SyncRoot)
+        lock (lease.SyncRoot) return GetLocked(playerId);
+    }
+
+    private TrapLayoutResult GetLocked(long playerId)
+    {
+        try
         {
-            try
-            {
-                using var db = DBService.Instance.GetGameInstance();
-                var player = db.Ado.SqlQuery<Player>("SELECT id,baseLevel FROM player WHERE id=@playerId", new { playerId }).SingleOrDefault();
-                return player == null ? new(TrapLayoutStatus.Unauthorized) : new(TrapLayoutStatus.Success, Read(db, player));
-            }
-            catch (Exception exception)
-            {
-                Log.Error(exception, "Failed to read trap layout for {0}.", playerId);
-                return new(TrapLayoutStatus.Failed);
-            }
+            return ReadLayout(playerId);
         }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Failed to read trap layout for {0}.", playerId);
+            return new(TrapLayoutStatus.Failed);
+        }
+    }
+
+    private TrapLayoutResult ReadLayout(long playerId)
+    {
+        var entity = GM_EntityMgr.Instance.Get(playerId);
+        var player = entity?.uPlayer.playerInfo;
+        var state = entity?.uTrapLayout;
+        if (state == null || player == null)
+        {
+            using var db = DBService.Instance.GetGameInstance();
+            player ??= db.Ado.SqlQuery<Player>("SELECT id,baseLevel FROM player WHERE id=@playerId", new { playerId }).SingleOrDefault();
+            if (player == null) return new(TrapLayoutStatus.Unauthorized);
+            state = ReadState(db, player);
+            if (entity != null) entity.uTrapLayout = state;
+        }
+        // Limits depend on the current base level and configuration, not the cached layout.
+        var placements = state.Placements.Select(p => new TrapPlacement(p.TrapId, p.CellIds.ToArray())).ToArray();
+        return new(TrapLayoutStatus.Success, configuration.Snapshot(player.baseLevel, state.Version, placements));
     }
 
     public TrapLayoutResult Save(long playerId, ulong expectedVersion, TrapPlacement[] placements)
@@ -49,6 +70,8 @@ public sealed class GM_TrapLayoutMgr
                 var player = db.Ado.SqlQuery<Player>("SELECT id,baseLevel FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).SingleOrDefault();
                 var result = player == null ? new TrapLayoutResult(TrapLayoutStatus.Unauthorized) : SaveLocked(db, player, expectedVersion, placements);
                 db.Ado.CommitTran();
+                var entity = GM_EntityMgr.Instance.Get(playerId);
+                if (entity != null) entity.uTrapLayout = null;
                 return result;
             }
             catch (Exception exception)
@@ -62,7 +85,8 @@ public sealed class GM_TrapLayoutMgr
 
     private TrapLayoutResult SaveLocked(SqlSugarClient db, Player player, ulong expectedVersion, TrapPlacement[] placements)
     {
-        var current = Read(db, player);
+        var state = ReadState(db, player);
+        var current = configuration.Snapshot(player.baseLevel, state.Version, state.Placements);
         if (placements == null || placements.Length > TrapLayoutConfiguration.CellLimit) return new(TrapLayoutStatus.Invalid, current);
         bool same = current.Placements.Length == placements.Length && placements.All(row => row?.CellIds != null) &&
             placements.OrderBy(row => row.TrapId).Zip(current.Placements, (left, right) =>
@@ -84,10 +108,10 @@ public sealed class GM_TrapLayoutMgr
         return new(TrapLayoutStatus.Success, current with { Version = version, Placements = normalized });
     }
 
-    private TrapLayoutSnapshot Read(SqlSugarClient db, Player player)
+    private static TrapLayoutState ReadState(SqlSugarClient db, Player player)
     {
         var saved = db.Queryable<Player_trap_layout>().Where(row => row.player_id == player.id).Single();
-        return configuration.Snapshot(player.baseLevel, saved?.version ?? 0, saved == null
+        return new(saved?.version ?? 0, saved == null
             ? Array.Empty<TrapPlacement>() : EconomicOperationPersistence.Deserialize<TrapPlacement[]>(saved.placements_json));
     }
 }

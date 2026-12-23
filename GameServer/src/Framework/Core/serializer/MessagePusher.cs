@@ -25,7 +25,7 @@ namespace Framework.Core.Serializer
             UtilsHelper.WriteULongLE(body, ProtocolPacketLayout.RequestIdOffset, (ulong)requestId);
             UtilsHelper.WriteBytes(body, ProtocolPacketLayout.HeaderLength, msgBody);
 
-            s.Send(body); // Tcp, WebSocket
+            s.SendOwned(body); // Tcp, WebSocket
         }
 
         public static byte[] PackMessage(Message m, long routeTag, short logicServerId = 0, long requestId = 0) {

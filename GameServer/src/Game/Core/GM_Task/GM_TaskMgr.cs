@@ -165,11 +165,9 @@ namespace Game.Core.GM_Task
         {
             DateTime now = DateTime.UtcNow;
             var active = GetActiveActivities(playerId, now);
-            var scopes = ScopeTasks(active, now).ToArray();
-            var requested = scopes.Where(scope => (category == 0 || category == scope.Task.Category) &&
-                (taskId == 0 || scope.Task.Id == taskId)).ToArray();
+            var requested = ScopeTasks(active, now, category, taskId).ToArray();
             if (requested.Length == 0) return new();
-            var state = GetTaskState(playerId, scopes);
+            var state = GetTaskState(playerId, GetCurrentPeriods(configuration, active, now));
             return ProgressViews(requested, state.Progress, state.TaskClaims).ToList();
         }
 
@@ -181,14 +179,18 @@ namespace Game.Core.GM_Task
         {
             DateTime now = DateTime.UtcNow;
             var allActivities = GetActiveActivities(playerId, now);
-            var active = allActivities.Where(value => (activityType == 0 || value.Activity.Type == activityType) && (activityId == 0 || value.Activity.Id == activityId)).ToArray();
+            var active = activityType == 0 && activityId == 0 ? allActivities :
+                allActivities.Where(value => (activityType == 0 || value.Activity.Type == activityType) &&
+                    (activityId == 0 || value.Activity.Id == activityId)).ToArray();
             if (active.Length == 0) return new();
-            var scopes = ScopeTasks(allActivities, now).ToArray();
+            // The client stamp covers all active tasks, even for a single-activity response.
+            var scopes = ScopeTasks(compact && taskStamp != 0 ? allActivities : active, now, category: 5);
             var activityPeriods = allActivities.Select(value => ((long)value.Activity.Id, value.Cycle))
                 .OrderBy(id => id).ToArray();
-            var state = GetTaskState(playerId, scopes, activityPeriods);
-            var tasks = ProgressViews(scopes.Where(scope => scope.Task.Category == 5), state.Progress, state.TaskClaims).ToArray();
-            var itemIds = active.SelectMany(value => value.Activity.Rewards).Select(reward => reward.ItemId).Distinct().ToArray();
+            var state = GetTaskState(playerId, GetCurrentPeriods(configuration, allActivities, now), activityPeriods);
+            var tasks = ProgressViews(scopes, state.Progress, state.TaskClaims).ToArray();
+            var itemIds = active.Length == 1 ? active[0].Activity.RewardItemIds :
+                active.SelectMany(value => value.Activity.RewardItemIds).Distinct().ToArray();
             var balances = GM_ItemMgr.Instance.GetQuantitiesLocked(playerId, itemIds, now, settleExpired: true);
             return MapActivities(active, tasks, balances, state.ActivityClaims, compact, taskStamp);
         }
@@ -197,7 +199,7 @@ namespace Game.Core.GM_Task
             IReadOnlyDictionary<int, long> balances, HashSet<(int, long, long, int)> claims, bool compact, long taskStamp)
         {
             bool reuse = compact && taskStamp != 0 && taskStamp == ActivityTaskStamp(tasks);
-            var byCycle = tasks.ToLookup(task => (task.Period, task.Cycle));
+            var byCycle = reuse ? null : tasks.ToLookup(task => (task.Period, task.Cycle));
             return active.Select(value => new TaskActivityState
             {
                 activityId = value.Activity.Id, activityType = value.Activity.Type, periodId = value.Activity.Id, cycleStartAt = value.Cycle,
@@ -275,12 +277,30 @@ namespace Game.Core.GM_Task
             return ActiveActivities(player, now).ToArray();
         }
 
-        private static TaskComponent GetTaskState(long playerId, TaskScope[] scopes,
+        // A filtered response still shares the player's complete task cache.
+        internal static (int Category, long Period, long Cycle)[] GetCurrentPeriods(
+            TaskConfiguration config, ActiveActivity[] active, DateTime now) =>
+            config.RegularCategories.Select(category => (category, TaskConfiguration.Period(category, now), 0L))
+                .Concat(active.Where(value => config.ActivityTasks(value.Activity.Id).Count != 0)
+                    .Select(value => (5, (long)value.Activity.Id, value.Cycle)))
+                .Distinct().OrderBy(period => period).ToArray();
+
+        private static TaskComponent GetTaskState(long playerId, (int Category, long Period, long Cycle)[] periods,
             (long Period, long Cycle)[] activityPeriods = null)
         {
-            var periods = GetTaskPeriods(scopes);
             var entity = GM_EntityMgr.Instance.Get(playerId);
             var cached = entity?.uTask;
+            // All task writes invalidate uTask after commit. Bind periods only when requested.
+            if (cached?.KnownEmpty == true)
+            {
+                if (cached.Periods == null || !cached.Periods.SequenceEqual(periods))
+                    entity.uTask = cached = new TaskComponent
+                    {
+                        KnownEmpty = true, Periods = periods, Progress = new(), TaskClaims = new(), ActivityClaims = new()
+                    };
+                if (activityPeriods != null) cached.ActivityPeriods = activityPeriods;
+                return cached;
+            }
             if (cached != null && cached.Periods.SequenceEqual(periods))
             {
                 if (activityPeriods != null &&
@@ -496,13 +516,18 @@ namespace Game.Core.GM_Task
                 });
         }
 
-        private IEnumerable<TaskScope> ScopeTasks(IEnumerable<ActiveActivity> activities, DateTime utc)
+        private IEnumerable<TaskScope> ScopeTasks(IEnumerable<ActiveActivity> activities, DateTime utc,
+            int category = 0, int taskId = 0)
         {
-            foreach (var task in configuration.Tasks.Where(task => task.Category != 5))
-                yield return new TaskScope(task, TaskConfiguration.Period(task.Category, utc), 0, 0, 0);
+            var config = configuration;
+            foreach (var task in config.RegularTasks(category))
+                if (taskId == 0 || task.Id == taskId)
+                    yield return new TaskScope(task, TaskConfiguration.Period(task.Category, utc), 0, 0, 0);
+            if (category != 0 && category != 5) yield break;
             foreach (var active in activities)
-                foreach (var task in configuration.Tasks.Where(task => active.Activity.Days.ContainsKey(task.Id)))
-                    yield return new TaskScope(task, active.Activity.Id, active.Cycle, active.Activity.Days[task.Id], active.OpenDay);
+                foreach (var (task, day) in config.ActivityTasks(active.Activity.Id))
+                    if (taskId == 0 || task.Id == taskId)
+                        yield return new TaskScope(task, active.Activity.Id, active.Cycle, day, active.OpenDay);
         }
 
         private static List<TaskProgressState> ReadTasks(SqlSugarClient db, long playerId, TaskScope[] scopes)

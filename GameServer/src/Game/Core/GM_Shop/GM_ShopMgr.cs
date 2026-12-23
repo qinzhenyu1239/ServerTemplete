@@ -30,7 +30,13 @@ namespace Game.Core.GM_Shop
             entity.uShop.isLoaded = true;
         }
 
-        public ShopSnapshotResult GetSnapshot(long playerId, IReadOnlyCollection<ShopProductDefinition> products)
+        public ShopSnapshotResult GetSnapshot(long playerId, IReadOnlyCollection<ShopProductDefinition> products) =>
+            GetSortedSnapshot(playerId, ShopCatalog.Sort(products));
+
+        internal ShopSnapshotResult GetSnapshot(long playerId, ShopCatalog catalog, int type) =>
+            GetSortedSnapshot(playerId, catalog.Select(type));
+
+        private ShopSnapshotResult GetSortedSnapshot(long playerId, IReadOnlyList<ShopProductDefinition> products)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
             lock (lease.SyncRoot) return GetSnapshotLocked(playerId, products);
@@ -49,18 +55,23 @@ namespace Game.Core.GM_Shop
                 DateTime now = DateTime.UtcNow;
                 GM_TowerMgr towerManager = GM_TowerMgr.Instance;
                 TowerSeasonDefinition season = towerManager.GetCurrentSeason(now);
-                ShopProductDefinition[] availableProducts = products
-                    .Where(p => p.IsInSeason(season?.SeasonId) && (!p.CloseUtc.HasValue || now < p.CloseUtc.Value))
-                    .OrderBy(p => p.ShopType).ThenBy(p => p.Sort).ThenBy(p => p.ProductId).ToArray();
-                if (availableProducts.Length == 0)
+                var availableProducts = new List<ShopProductDefinition>(products.Count);
+                var currencyByShopType = new Dictionary<int, int>();
+                bool needsTower = false;
+                foreach (var product in products)
+                {
+                    if (!product.IsInSeason(season?.SeasonId) || now >= product.CloseUtc) continue;
+                    availableProducts.Add(product);
+                    needsTower |= product.TaskType == 1;
+                    // The first positive currency must come from a currently visible product.
+                    if (!currencyByShopType.TryGetValue(product.ShopType, out int currency) || currency == 0)
+                        currencyByShopType[product.ShopType] = Math.Max(0, product.ShowCurrencyItemId);
+                }
+                if (availableProducts.Count == 0)
                     return new ShopSnapshotResult { Status = ShopStatus.Success, ServerUtc = now };
 
-                int towerHighestFloor = availableProducts.Any(p => p.TaskType == 1)
-                    ? towerManager.GetShopFloor(player, season)
-                    : 0;
+                int towerHighestFloor = needsTower ? towerManager.GetShopFloor(player, season) : 0;
                 IReadOnlyDictionary<int, Player_shop_product_state> states = ReadProductStates(playerId);
-                var currencyByShopType = availableProducts.GroupBy(p => p.ShopType)
-                    .ToDictionary(group => group.Key, group => group.Select(p => p.ShowCurrencyItemId).FirstOrDefault(id => id > 0));
                 int[] itemIds = currencyByShopType.Values.Where(id => id > 0).Distinct().ToArray();
                 return new ShopSnapshotResult
                 {
@@ -71,7 +82,7 @@ namespace Game.Core.GM_Shop
                             towerHighestFloor, now)).ToList(),
                     DisplayCurrencyByShopType = currencyByShopType,
                     ItemBalances = itemIds.Length == 0 ? new Dictionary<int, long>() :
-                        GM_ItemMgr.Instance.GetQuantities(playerId, itemIds)
+                        GM_ItemMgr.Instance.GetQuantitiesLocked(playerId, itemIds, now, settleExpired: true)
                 };
             }
             catch (Exception error)
@@ -226,8 +237,7 @@ namespace Game.Core.GM_Shop
                 };
                 ShopOperationRepository.Instance.Complete(db, command, result);
                 db.Ado.CommitTran(); transaction = false;
-                GM_ItemMgr.Instance.SyncCommittedGrant(command.PlayerId, grant, balances);
-                SyncCommittedState(command.PlayerId, state);
+                SynchronizePurchase(command.PlayerId, grant, balances, state);
                 return result;
             }
             catch (IdempotentOperationConflictException)
@@ -295,6 +305,24 @@ namespace Game.Core.GM_Shop
 
         private static ShopPurchaseResult Failure(ShopStatus status, string operationId) =>
             new() { Status = status, OperationId = operationId };
+
+        internal void SynchronizePurchase(long playerId, ItemGrantResult grant,
+            IReadOnlyDictionary<int, long> balances, Player_shop_product_state state)
+        {
+            try
+            {
+                if (GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, balances))
+                    SyncCommittedState(playerId, state);
+                else
+                    InvalidateShopComponent(playerId);
+            }
+            catch (Exception error)
+            {
+                GM_ItemMgr.InvalidateCommittedRewards(playerId);
+                InvalidateShopComponent(playerId);
+                logger.Error(error, $"Purchase committed but cache synchronization failed for player {playerId}.");
+            }
+        }
 
         private static void SyncCommittedState(long playerId, Player_shop_product_state state)
         {

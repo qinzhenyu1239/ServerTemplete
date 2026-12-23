@@ -39,65 +39,47 @@ namespace Framework.Core.Net {
             return (this.client.RemoteAddress.ToString());
         }
 
-        public void Send(byte[] data, int offset, int count) {
-            if (this.client == null) {
-                return;
-            }
+        public void Send(byte[] data) => Send(data, 0, data?.Length ?? 0);
 
+        public void Send(byte[] data, int offset, int count)
+        {
+            IChannel channel = client;
+            if (channel == null) return;
             MessageTrafficLogger.Sent(this, data, offset, count);
-
-            IByteBuffer buffer = Unpooled.Buffer();
-            buffer.WriteBytes(data, offset, count);
-            // buffer.WriteBytes(data);
-
-            // WebSockt:  Text�ı�ģʽ������arraybuffer ������ģʽ;
-            if (this.isWebSocket)
+            // Borrowed input (including a received frame) may be reused immediately.
+            IByteBuffer buffer = channel.Allocator.Buffer(count, count);
+            try
             {
-                BinaryWebSocketFrame f = new BinaryWebSocketFrame(buffer);
-                this.client.WriteAndFlushAsync(f); // eventLoop�߳�����
-                /*this.client.EventLoop.Execute(async () =>
-                {
-                    await this.client.WriteAndFlushAsync(f);
-                });*/
+                buffer.WriteBytes(data, offset, count);
             }
-            else
-            {  // TcpSocket��Sender ---> IByteBuffer���ݶ�����Pipeline���洦��;
-                this.client.WriteAndFlushAsync(buffer); // eventLoop�߳�����
-                /*this.client.EventLoop.Execute(async () =>
-                {
-                    // this.client.WriteAndFlushAsync(buffer);
-                    await this.client.WriteAndFlushAsync(buffer);
-                });*/
+            catch
+            {
+                buffer.Release();
+                throw;
             }
+            WriteFrame(channel, buffer);
         }
 
-        public void Send(byte[] data)
+        // Only for fresh, exclusively owned packets. Never mutate after submission.
+        internal void SendOwned(byte[] packet)
         {
-            if (this.client == null) {
-                return;
+            IChannel channel = client;
+            if (channel == null) return;
+            MessageTrafficLogger.Sent(this, packet, 0, packet.Length);
+            WriteFrame(channel, Unpooled.WrappedBuffer(packet));
+        }
+
+        private void WriteFrame(IChannel channel, IByteBuffer buffer)
+        {
+            try
+            {
+                object frame = isWebSocket ? new BinaryWebSocketFrame(buffer) : buffer;
+                _ = channel.WriteAndFlushAsync(frame);
             }
-
-            MessageTrafficLogger.Sent(this, data, 0, data?.Length ?? 0);
-
-            IByteBuffer buffer = Unpooled.Buffer();
-            buffer.WriteBytes(data);
-
-            // WebSockt:  Text�ı�ģʽ������arraybuffer ������ģʽ;
-            if (this.isWebSocket) {
-                BinaryWebSocketFrame f = new BinaryWebSocketFrame(buffer);
-                this.client.WriteAndFlushAsync(f); // eventLoop�߳�����
-                /*this.client.EventLoop.Execute(async () =>
-                {
-                    await this.client.WriteAndFlushAsync(f);
-                });*/
-            }
-            else {  // TcpSocket��Sender ---> IByteBuffer���ݶ�����Pipeline���洦��;
-                this.client.WriteAndFlushAsync(buffer); // eventLoop�߳�����
-                /*this.client.EventLoop.Execute(async () =>
-                {
-                    // this.client.WriteAndFlushAsync(buffer);
-                    await this.client.WriteAndFlushAsync(buffer);
-                });*/
+            catch
+            {
+                buffer.Release();
+                throw;
             }
         }
     }

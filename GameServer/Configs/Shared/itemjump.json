@@ -1,0 +1,68 @@
+{
+  "1": {
+    "ID": "1",
+    "JumpTarget": "主线关卡 1-1",
+    "JumpType": "0",
+    "JumpCTX": "1-1"
+  },
+  "2": {
+    "ID": "2",
+    "JumpTarget": "主线关卡 1-2",
+    "JumpType": "0",
+    "JumpCTX": "1-2"
+  },
+  "3": {
+    "ID": "3",
+    "JumpTarget": "成就商店",
+    "JumpType": "2",
+    "JumpCTX": ""
+  },
+  "4": {
+    "ID": "4",
+    "JumpTarget": "钻石商店",
+    "JumpType": "3",
+    "JumpCTX": ""
+  },
+  "5": {
+    "ID": "5",
+    "JumpTarget": "付费商店",
+    "JumpType": "4",
+    "JumpCTX": ""
+  },
+  "6": {
+    "ID": "6",
+    "JumpTarget": "爬塔商店",
+    "JumpType": "5",
+    "JumpCTX": ""
+  },
+  "7": {
+    "ID": "7",
+    "JumpTarget": "陷阱界面",
+    "JumpType": "6",
+    "JumpCTX": ""
+  },
+  "8": {
+    "ID": "8",
+    "JumpTarget": "技能界面",
+    "JumpType": "7",
+    "JumpCTX": ""
+  },
+  "9": {
+    "ID": "9",
+    "JumpTarget": "装备界面",
+    "JumpType": "8",
+    "JumpCTX": ""
+  },
+  "10": {
+    "ID": "10",
+    "JumpTarget": "宝石界面",
+    "JumpType": "9",
+    "JumpCTX": ""
+  },
+  "11": {
+    "ID": "11",
+    "JumpTarget": "噩梦关卡 1-1",
+    "JumpType": "1",
+    "JumpCTX": "1-1"
+  }
+}

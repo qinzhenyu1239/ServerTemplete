@@ -31,6 +31,23 @@ public sealed class TrapTests
     }
 
     [Fact]
+    public void ShortagePreservesConfiguredOrderAndRoundTripsItemId()
+    {
+        var config = new TrapConfiguration(new[]
+        {
+            new Trap { TrapID = "2", Level = "1", TrapLevel = "1", Unlock = "10013,2|10010,5|10013,3" }
+        });
+        var costs = config.Describe(2, 0, (_, _) => true).Costs;
+        Assert.Equal(new[] { new TrapItem(10013, 5), new TrapItem(10010, 5) }, costs);
+        var response = new ResChangeTrap { status = (int)TrapStatus.InsufficientItems, missingItemId = costs[0].ItemId };
+        using var stream = new MemoryStream();
+        Assert.True(GoogleProtocolCodec.TrySerialize(response, stream, out string error), error);
+        stream.Position = 0;
+        Assert.True(GoogleProtocolCodec.TryDeserialize(typeof(ResChangeTrap), stream, out var message, out error), error);
+        Assert.Equal(10013, Assert.IsType<ResChangeTrap>(message).missingItemId);
+    }
+
+    [Fact]
     public void ProtocolPreservesOperationAndZeroBalance()
     {
         var response = new ResChangeTrap
@@ -110,12 +127,16 @@ public sealed class TrapTests
             Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
                 "SELECT COUNT(*) FROM player_trap_operation WHERE JSON_LENGTH(item_changes_json)=2 " +
                 "AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-1000 AND JSON_EXTRACT(item_changes_json,'$[1].Delta')=-50"));
-            Assert.Equal(TrapStatus.InsufficientItems, manager.Change(Command(2)).Status);
+            var shortage = Command(2);
+            var failed = manager.Change(shortage);
+            Assert.Equal(TrapStatus.InsufficientItems, failed.Status);
+            Assert.Equal(10003, failed.MissingItemId);
             Assert.Equal(2000, await Gold());
 
             await Execute("UPDATE player_item SET quantity=100 WHERE player_id=1 AND item_id=10003;" +
                 "CREATE TRIGGER fail_trap BEFORE INSERT ON player_trap_operation FOR EACH ROW " +
                 "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test transaction rollback'");
+            Assert.Equal(10003, manager.Change(shortage).MissingItemId);
             Assert.Equal(TrapStatus.Failed, manager.Change(Command(2)).Status);
             Assert.Equal(2, CurrentLevel());
             Assert.Equal(2000, await Gold());

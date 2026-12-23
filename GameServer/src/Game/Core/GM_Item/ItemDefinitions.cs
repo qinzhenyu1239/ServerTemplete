@@ -102,6 +102,7 @@ namespace Game.Core.GM_Item
             Rewards, GemInstances, Overflow = Overflow.Count == 0 ? null : Overflow
         }, SnapshotOptions);
 
+        internal Game.Core.GM_BaseProgress.BaseProgress BaseProgress { get; set; }
         internal Dictionary<int, long> ActivityCycles { get; set; }
         public Dictionary<int, long> Quantities { get; } = new();
         public Dictionary<int, long> Rewards { get; } = new();

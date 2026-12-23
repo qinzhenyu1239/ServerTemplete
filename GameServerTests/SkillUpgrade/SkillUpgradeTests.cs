@@ -14,6 +14,29 @@ namespace GameServerTests.SkillUpgrade;
 
 public sealed class SkillUpgradeTests
 {
+    [Theory]
+    [InlineData(0, 0, 10013)]
+    [InlineData(5, 300, 10013)]
+    [InlineData(6, 299, 10010)]
+    [InlineData(6, 300, 0)]
+    public void ShortageUsesFirstConfiguredItemAndAggregatesDuplicates(long first, long second, int expected)
+    {
+        var config = new SkillUpgradeConfiguration(new Game.Datas.Excels.SkillUpgrade[]
+        {
+            new() { SkillID = "1", Level = "1", Level_unlock = "1", ItemID = "10013,5|10010,300|10013,1" },
+            new() { SkillID = "1", Level = "2", Level_unlock = "1" }
+        }, _ => true);
+        var state = config.Describe(1, 1);
+        int missing = state.FirstMissingItemId(new Dictionary<int, long> { [10013] = first, [10010] = second });
+        Assert.Equal(expected, missing);
+        var response = new ResUpgradeSkill { status = missing == 0 ? 1 : -3, missingItemId = missing };
+        using var stream = new MemoryStream();
+        Assert.True(GoogleProtocolCodec.TrySerialize(response, stream, out string error), error);
+        stream.Position = 0;
+        Assert.True(GoogleProtocolCodec.TryDeserialize(typeof(ResUpgradeSkill), stream, out var message, out error), error);
+        Assert.Equal(expected, Assert.IsType<ResUpgradeSkill>(message).missingItemId);
+    }
+
     [Fact]
     public void ExportedConfigUsesCurrentCostsAndNextUnlockThreshold()
     {
@@ -95,9 +118,13 @@ public sealed class SkillUpgradeTests
                 "AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-2000 AND JSON_EXTRACT(item_changes_json,'$[1].Delta')=-100"));
             Assert.Equal(7000, await Gold());
             await Exec("UPDATE player_item SET quantity=0 WHERE player_id=1 AND item_id=10010");
-            Assert.Equal(SkillUpgradeStatus.InsufficientItems, manager.Upgrade(Command(3)).Status);
+            var shortage = Command(3);
+            var failed = manager.Upgrade(shortage);
+            Assert.Equal(SkillUpgradeStatus.InsufficientItems, failed.Status);
+            Assert.Equal(10010, failed.MissingItemId);
             Assert.Equal(7000, await Gold());
             await Exec("UPDATE player_item SET quantity=850 WHERE player_id=1 AND item_id=10010");
+            Assert.Equal(10010, manager.Upgrade(shortage).MissingItemId);
             await Exec("CREATE TRIGGER fail_skill_op BEFORE INSERT ON player_skill_upgrade_operation FOR EACH ROW " +
                 "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='skill test rollback'");
             Assert.Equal(SkillUpgradeStatus.Failed, manager.Upgrade(Command(3)).Status);

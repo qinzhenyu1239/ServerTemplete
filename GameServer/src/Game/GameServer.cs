@@ -132,7 +132,10 @@ namespace Game
             int queueCapacity = int.TryParse(ConfigurationManager.AppSettings["TaskWorkerQueueCapacity"], out int configuredQueueCapacity)
                 ? configuredQueueCapacity
                 : 256;
-            TaskWorkerPool.Instance.Start(workerCount, queueCapacity);
+            int shards = int.TryParse(ConfigurationManager.AppSettings["TaskSchedulerShardCount"], out int configuredShards)
+                && configuredShards is >= 1 and <= 4096 ? configuredShards : 1;
+            TaskWorkerPool.Instance.Start(workerCount, queueCapacity, shards);
+            NLog.LogManager.GetCurrentClassLogger().Info($"Task scheduler shards: {shards}");
         }
 
         internal static void ReloadConfiguration(System.Func<System.Type, string> readCsv = null) =>

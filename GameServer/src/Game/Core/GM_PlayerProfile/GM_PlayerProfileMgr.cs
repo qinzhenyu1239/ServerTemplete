@@ -1,11 +1,13 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Framework.Core.Concurrency;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Tower;
 using Game.Core.GM_BaseProgress;
 using Game.Datas.DBEntities;
-using SqlSugar;
 
 namespace Game.Core.GM_PlayerProfile
 {
@@ -13,6 +15,9 @@ namespace Game.Core.GM_PlayerProfile
     {
         public static GM_PlayerProfileMgr Instance { get; } = new GM_PlayerProfileMgr();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
+        private static readonly Meter ProfileMeter = new("Game.PlayerProfile");
+        private static readonly Histogram<double> UpdateDuration =
+            ProfileMeter.CreateHistogram<double>("game.player_profile.update.duration", "ms");
         private GM_PlayerProfileMgr() { }
         public PlayerBasicInfoResult GetBasicInfo(long playerId)
         {
@@ -34,41 +39,53 @@ namespace Game.Core.GM_PlayerProfile
             using var lease = PlayerOperationLock.Acquire(playerId);
             lock (lease.SyncRoot)
             {
-                SqlSugarClient db = null;
                 try
                 {
-                    db = DBService.Instance.GetGameInstance();
-                    db.Ado.BeginTran();
-                    var player = db.Ado.SqlQuerySingle<Player>("SELECT * FROM player WHERE id=@id AND accountId=@accountId FOR UPDATE",
-                        new SugarParameter("@id", playerId), new SugarParameter("@accountId", accountId));
-                    if (player == null) { db.Ado.RollbackTran(); return Result(PlayerProfileStatus.NotFound); }
-                    var write = db.Updateable<Player>().Where(p => p.id == playerId && p.accountId == accountId);
-                    if (update.Includes(ProfileField.Name))
-                    {
-                        string name = update.Name.Trim();
-                        write.SetColumns(p => p.name == name);
-                        player.name = name;
-                    }
-                    else
-                    {
-                        int avatarId = update.AvatarId.Value;
-                        write.SetColumns(p => p.avatarId == avatarId);
-                        player.avatarId = avatarId;
-                    }
-                    int affected = write.ExecuteCommand();
-                    if (affected < 0 || affected > 1) throw new InvalidOperationException("Unexpected player update count.");
-                    db.Ado.CommitTran();
-                    GM_AccountEntityMgr.Instance.ApplyCommittedPlayer(player);
+                    var player = ReadPlayer(playerId);
+                    if (player == null || player.accountId != accountId) return Result(PlayerProfileStatus.NotFound);
+                    bool rename = update.Includes(ProfileField.Name);
+                    string name = rename ? update.Name.Trim() : null;
+                    int? avatarId = rename ? null : update.AvatarId;
+
+                    long start = Stopwatch.GetTimestamp();
+                    if (!WriteProfile(playerId, accountId, name, avatarId)) return Result(PlayerProfileStatus.NotFound);
+                    long written = Stopwatch.GetTimestamp();
+                    player = GM_AccountEntityMgr.Instance.ApplyCommittedProfile(player, name, avatarId);
+                    long cached = Stopwatch.GetTimestamp();
                     GM_TowerMgr.Instance.RefreshRankProfile(player);
+                    long ranked = Stopwatch.GetTimestamp();
+                    RecordDuration("database", start, written);
+                    RecordDuration("cache", written, cached);
+                    RecordDuration("rank", cached, ranked);
                     return Success(player);
                 }
                 catch (Exception error)
                 {
-                    try { db?.Ado.RollbackTran(); } catch (Exception rollback) { logger.Error(rollback, "Profile rollback failed."); }
                     logger.Error(error, "Failed to update player profile."); return Result(PlayerProfileStatus.Failed);
                 }
-                finally { db?.Dispose(); }
             }
+        }
+        private static void RecordDuration(string stage, long start, long end) =>
+            UpdateDuration.Record(Stopwatch.GetElapsedTime(start, end).TotalMilliseconds,
+                new KeyValuePair<string, object>("stage", stage));
+
+        private static bool WriteProfile(long id, long accountId, string name, int? avatarId)
+        {
+            // A single assignment is atomic. The ownership check must be part of the write even on a cache hit.
+            using var db = DBService.Instance.GetGameInstance();
+            const string owner = " WHERE id=@id AND accountId=@accountId";
+            int affected = name != null
+                ? db.Ado.ExecuteCommand("UPDATE player SET name=@name" + owner, new { id, accountId, name })
+                : db.Ado.ExecuteCommand("UPDATE player SET avatarId=@avatarId" + owner, new { id, accountId, avatarId });
+            if (affected == 1) return true;
+            if (affected != 0) throw new InvalidOperationException("Unexpected player update count.");
+
+            // With UseAffectedRows enabled a repeated value also returns zero. Verify it before updating the cache.
+            var current = db.Ado.SqlQuerySingle<Player>("SELECT name, avatarId FROM player" + owner, new { id, accountId });
+            if (current == null) return false;
+            if (name != null ? current.name != name : current.avatarId != avatarId)
+                throw new InvalidOperationException("Player profile value was not persisted.");
+            return true;
         }
         private static PlayerBasicInfoResult Result(PlayerProfileStatus status) => new PlayerBasicInfoResult { Status = status };
         private static PlayerBasicInfoResult Success(Player player)

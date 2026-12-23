@@ -68,6 +68,28 @@ public sealed class ShopConfigurationTests
             Assert.Equal(11, Assert.Single(list.ItemBalances).Value);
             Assert.Same(oldProgress, online.uTower.progress);
 
+            var expired = new ShopProductDefinition
+            {
+                ProductId = 5, ShopType = 1, Sort = 0, ShowCurrencyItemId = 1002,
+                OpenUtc = now.AddHours(-2), CloseUtc = now.AddHours(-1)
+            };
+            var catalog = new ShopCatalog(new[] { Gate(1), regular, expired, first });
+            Assert.Equal(new[] { 5, 3, 2, 4 }, catalog.Select(0).Select(p => p.ProductId));
+            Assert.Empty(catalog.Select(2));
+            foreach (int type in new[] { 0, 1 })
+            {
+                var snapshot = GM_ShopMgr.Instance.GetSnapshot(playerId, catalog, type);
+                Assert.Equal(ShopStatus.Success, snapshot.Status);
+                var full = Assert.Single(ShopModule.MapSections(snapshot, false));
+                var compact = Assert.Single(ShopModule.MapSections(snapshot, true));
+                Assert.Equal(1001, full.showCurrencyItemId);
+                Assert.Equal(11, compact.currencyQuantity);
+                Assert.Equal(new[] { 3, 2 }, full.products.Select(p => p.productId));
+                Assert.Equal(new[] { 3, 2 }, compact.states.Select(p => p.productId));
+                Assert.Empty(compact.products);
+                Assert.Empty(full.states);
+            }
+
             online.uTower.seasonId = season.SeasonId;
             online.uTower.progress = new TowerProgressSnapshot { SeasonId = season.SeasonId, HighestFloor = 7 };
             var profile = GM_PlayerProfileMgr.Instance.GetBasicInfo(playerId);

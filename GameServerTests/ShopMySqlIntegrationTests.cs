@@ -144,6 +144,21 @@ public sealed class ShopMySqlIntegrationTests
                 "JOIN player_item i ON i.player_id=r.player_id AND JSON_CONTAINS(r.gem_instances_json," +
                 "JSON_OBJECT('InstanceUid',i.id,'ItemId',i.item_id,'AffixId',i.affix_id)) " +
                 $"WHERE r.id={purchase.PurchaseId} AND r.item_changes_json IS NULL"));
+
+            // Force a failure in the shop component after the transaction has committed.
+            online.uShop.isLoaded = true;
+            online.uShop.productStates = null;
+            var recover = Command(playerId, Product(91, 3, 10001, 1, 0), Guid.NewGuid().ToString("N"));
+            var committed = GM_ShopMgr.Instance.Purchase(recover);
+            Assert.Equal(ShopStatus.Success, committed.Status);
+            Assert.False(online.uShop.isLoaded);
+            Assert.Null(online.uItem.quantities);
+            Assert.Equal(committed.PurchaseId, GM_ShopMgr.Instance.Purchase(recover).PurchaseId);
+            Assert.Equal(1, await Scalar(db, "SELECT COUNT(*) FROM player_shop_purchase_record WHERE product_id=91"));
+            Assert.Equal(8, GM_ItemMgr.Instance.GetQuantity(playerId, 10001));
+            Assert.Equal(await Scalar(db, $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10002"),
+                GM_ItemMgr.Instance.GetQuantity(playerId, 10002));
+            Assert.Equal(1, GM_ShopMgr.Instance.GetSnapshot(playerId, new[] { recover.Product }).Products.Single().LifetimePurchased);
         }
         finally
         {

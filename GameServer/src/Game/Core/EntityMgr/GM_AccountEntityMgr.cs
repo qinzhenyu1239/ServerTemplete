@@ -18,6 +18,9 @@ using System.Threading.Tasks;
 
 namespace Game.Core.EntityMgr
 {
+    internal readonly record struct PlayerBinding(Player Player, CreatedInventory Created = null);
+    internal sealed record CreatedInventory(long PlayerId, List<Player_item> Items, IReadOnlyList<GemInstanceSnapshot> Gems);
+
     /// <summary>
     /// Owns account-stage entities and replaces the former BaseCacheSerivce
     /// account/player/login-bonus caches with one coherent object graph.
@@ -330,26 +333,29 @@ namespace Game.Core.EntityMgr
             return player == null ? null : AttachPlayer(player);
         }
 
-        public Player GetOrCreatePlayer(long accountId, PlayerCreationCommand command)
+        public Player GetOrCreatePlayer(long accountId, PlayerCreationCommand command) =>
+            PreparePlayer(accountId, command).Player;
+
+        internal PlayerBinding PreparePlayer(long accountId, PlayerCreationCommand command)
         {
-            if (accountId <= 0 || command == null) return null;
-
-            Player player = GetPlayerByAccountId(accountId, command.Job);
-            if (player != null) return player;
-
-            GM_AccountEntity entity = GetOrAddEntity(accountId);
+            if (accountId <= 0 || command == null) return default;
+            var entity = GetOrAddEntity(accountId);
             lock (entity.syncRoot)
             {
-                if (entity.uPlayer.playerInfo != null) return entity.uPlayer.playerInfo;
-                player = LoadPlayerByAccountId(accountId);
-                if (player != null) return AttachPlayer(player);
+                if (entity.uPlayer.playerInfo != null) return new(entity.uPlayer.playerInfo);
+                Player player = LoadPlayerByAccountId(accountId);
+                if (player != null) return new(AttachPlayer(player));
 
+                CreatedInventory created;
                 player = BuildPlayer(accountId, command);
                 using SqlSugarClient db = DBService.Instance.GetGameInstance();
                 bool transactionStarted = false;
                 try
                 {
-                    IReadOnlyList<InitialPlayerItem> initialItems = LoadInitialPlayerItems();
+                    var config = GM_ConfigMgr.Instance.Current;
+                    var initialItems = config.InitialInventory ?? LoadInitialPlayerItems();
+                    var grants = initialItems.Where(item => item.Definition.type != 7)
+                        .ToDictionary(item => item.Definition.id, item => item.Quantity);
                     db.Ado.BeginTran();
                     transactionStarted = true;
                     if (db.Insertable(player).ExecuteCommand() != 1)
@@ -359,17 +365,26 @@ namespace Game.Core.EntityMgr
                         initialItems.Where(item => item.Definition.type == 7)
                             .Select(item => (item.Definition, item.Quantity)));
 
-                    foreach (var batch in initialItems.Where(item => item.Definition.type != 7).Chunk(1000))
+                    var recovery = new GM_ItemMgr.ItemRecoveryBatch();
+                    var recoveryUtc = config.Stamina.Count == 0 ? default :
+                        db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single();
+                    var rows = GM_ItemMgr.BuildInitialBalances(player.id, grants, config.Stamina.Values, recoveryUtc, recovery);
+                    foreach (var batch in rows.Chunk(1000))
                     {
                         var parameters = new List<SugarParameter> { new SugarParameter("@playerId", player.id) };
                         var values = new string[batch.Length];
                         for (int index = 0; index < batch.Length; index++)
                         {
-                            string settledAt = GM_ItemMgr.Instance.CanInitializeRecoveryAtCreation(
-                                batch[index].Definition.id, batch[index].Quantity) ? "UTC_TIMESTAMP(6)" : "NULL";
+                            var row = batch[index];
+                            string settledAt = "NULL";
+                            if (row.stamina_settled_at.HasValue)
+                            {
+                                settledAt = $"@settled{index}";
+                                parameters.Add(new SugarParameter(settledAt, row.stamina_settled_at.Value));
+                            }
                             values[index] = $"(@playerId,@item{index},@quantity{index},{settledAt})";
-                            parameters.Add(new SugarParameter($"@item{index}", batch[index].Definition.id));
-                            parameters.Add(new SugarParameter($"@quantity{index}", batch[index].Quantity));
+                            parameters.Add(new SugarParameter($"@item{index}", row.item_id));
+                            parameters.Add(new SugarParameter($"@quantity{index}", checked((long)row.quantity)));
                         }
                         int insertedItems = db.Ado.ExecuteCommand(
                             "INSERT INTO player_item (player_id, item_id, quantity, stamina_settled_at) " +
@@ -378,15 +393,17 @@ namespace Game.Core.EntityMgr
                             throw new InvalidOperationException("Failed to insert all initial player items.");
                     }
 
+                    recovery.Save(db, player.id);
+                    created = new(player.id, rows, initialGems);
                     var snapshot = System.Text.Json.JsonSerializer.Serialize(new
                     {
-                        Items = initialItems.Where(item => item.Definition.type != 7)
-                            .ToDictionary(item => item.Definition.id, item => item.Quantity),
+                        Items = grants,
                         GemInstances = initialGems
                     });
                     if (db.Ado.ExecuteCommand(
-                        "UPDATE player SET initial_items_json=@snapshot WHERE id=@id AND initial_items_json IS NULL",
-                        new { snapshot, id = player.id }) != 1)
+                        "INSERT INTO player_initial_items_snapshot (player_id, initial_items_json, create_time) " +
+                        "VALUES (@id, @snapshot, @createTime)",
+                        new { id = player.id, snapshot, player.createTime }) != 1)
                         throw new InvalidOperationException("Failed to record the initial inventory.");
 
                     db.Ado.CommitTran();
@@ -404,12 +421,10 @@ namespace Game.Core.EntityMgr
                         }
                     }
                     logger.Error(exception, $"Create player failed: accountId[{accountId}]");
-                    return null;
+                    return default;
                 }
-                player = AttachPlayer(player);
+                return new(AttachPlayer(player), created);
             }
-
-            return player;
         }
 
         public bool UpdatePlayer(Player player)
@@ -487,7 +502,7 @@ namespace Game.Core.EntityMgr
             return entity;
         }
 
-        public void ApplyCommittedPlayer(Player player)
+        internal Player ApplyCommittedProfile(Player player, string name, int? avatarId)
         {
             GM_AccountEntity account = GetOrAddEntity(player.accountId);
             lock (account.syncRoot)
@@ -495,11 +510,13 @@ namespace Game.Core.EntityMgr
                 var online = GM_EntityMgr.Instance.Get(player.id);
                 // Keep the shared Player reference and unrelated cached gameplay state intact.
                 Player target = online?.uPlayer.playerInfo ?? account.uPlayer.playerInfo;
-                if (target == null || target.id != player.id) target = player;
-                target.avatarId = player.avatarId;
-                target.name = player.name;
-                AttachPlayer(target);
+                if (target == null || target.id != player.id || target.accountId != player.accountId) target = player;
+                if (name != null) target.name = name;
+                else target.avatarId = avatarId.Value;
+                account.uPlayer.playerInfo = target;
+                accountIdsByPlayerId[player.id] = player.accountId;
                 if (online != null) online.uPlayer.playerInfo = target;
+                return target;
             }
         }
 
@@ -597,7 +614,7 @@ namespace Game.Core.EntityMgr
             last_completed_guide_step = -1
         };
 
-        private static IReadOnlyList<InitialPlayerItem> LoadInitialPlayerItems()
+        internal static IReadOnlyList<InitialPlayerItem> LoadInitialPlayerItems()
         {
             var configs =
                 GM_ConfigMgr.Instance.GetAll<BaseInventory>();
@@ -623,10 +640,10 @@ namespace Game.Core.EntityMgr
                     throw new InvalidOperationException($"BaseInventory references unknown ItemID {itemId}.");
                 result.Add(new InitialPlayerItem(definition, quantity));
             }
-            return result;
+            return result.AsReadOnly();
         }
 
-        private sealed class InitialPlayerItem
+        internal sealed class InitialPlayerItem
         {
             public Item Definition { get; }
             public long Quantity { get; }
@@ -693,7 +710,6 @@ namespace Game.Core.EntityMgr
 
         private static int UpdatePlayerInDatabase(Player player) =>
             DBService.Instance.GetGameInstance().Updateable(player)
-                .IgnoreColumns(p => p.initial_items_json)
                 .Where(it => it.id == player.id)
                 .ExecuteCommand();
 

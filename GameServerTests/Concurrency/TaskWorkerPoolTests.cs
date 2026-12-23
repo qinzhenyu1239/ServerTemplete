@@ -60,8 +60,10 @@ public sealed class TaskWorkerPoolTests
         }
     }
 
-    [Fact]
-    public void DifferentSessionsRunInParallelWhileEachSessionRemainsSequential()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(64)]
+    public void DifferentSessionsRunInParallelWhileEachSessionRemainsSequential(int shards)
     {
         var pool = new TaskWorkerPool();
         using var firstStarted = new ManualResetEventSlim(false);
@@ -72,7 +74,7 @@ public sealed class TaskWorkerPoolTests
 
         try
         {
-            pool.Start(2, 8);
+            pool.Start(2, 8, shards);
             Assert.True(pool.AddTask(new ActionTask(1, () =>
             {
                 firstStarted.Set();
@@ -98,6 +100,46 @@ public sealed class TaskWorkerPoolTests
         finally
         {
             releaseFirst.Set();
+            pool.Stop();
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(64)]
+    public void ConcurrentProducersRespectGlobalLimitAndRestart(int shards)
+    {
+        var pool = new TaskWorkerPool();
+        using var release = new ManualResetEventSlim();
+        using var active = new CountdownEvent(2);
+        try
+        {
+            pool.Start(2, 8, shards);
+            foreach (long key in new[] { long.MinValue, -1L })
+                Assert.True(pool.AddTask(new ActionTask(key, () => { active.Signal(); release.Wait(); })));
+            Assert.True(active.Wait(TimeSpan.FromSeconds(5)));
+            int accepted = 0;
+            System.Threading.Tasks.Parallel.For(0, 256, key =>
+            {
+                if (pool.AddTask(new ActionTask(key, () => { })))
+                    Interlocked.Increment(ref accepted);
+            });
+            Assert.Equal(16, accepted);
+            Assert.Equal(16, pool.GetMetrics().QueuedTasks);
+            Assert.Equal(240, pool.RejectedTaskCount);
+            release.Set();
+            Assert.True(SpinWait.SpinUntil(() => pool.GetMetrics().CompletedTasks == 18, 5000));
+            Assert.Equal(0, pool.GetMetrics().ActiveSessionLanes);
+            pool.Stop();
+            Assert.False(pool.AddTask(new ActionTask(0, () => { })));
+            pool.Start(1, 1, 2);
+            Assert.True(pool.AddTask(new ActionTask(0, () => { })));
+            Assert.True(SpinWait.SpinUntil(() => pool.GetMetrics().CompletedTasks == 1, 5000));
+        }
+        finally
+        {
+            release.Set();
             pool.Stop();
         }
     }

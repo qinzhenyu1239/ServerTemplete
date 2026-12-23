@@ -149,9 +149,10 @@ namespace Game.Entries.Modules
             // ���req����,����зǷ��ģ���ô�ͷ��ز�������
             // Legacy job and sex parameters are accepted but no longer select a player.
 
-            Game.Datas.DBEntities.Player p = GM_AccountEntityMgr.Instance.GetOrCreatePlayer(
+            var binding = GM_AccountEntityMgr.Instance.PreparePlayer(
                 accountId,
                 new PlayerCreationCommand { Job = req.job, Name = req.uname, Sex = req.usex });
+            var p = binding.Player;
             if (p == null)
             {
                 res.status = (int)Respones.SystemErr;
@@ -178,7 +179,7 @@ namespace Game.Entries.Modules
             // end
 
             // �������Entity����
-            int isReConnectGame = GM_EntityMgr.Instance.AddPlayer(null, p.id);
+            int isReConnectGame = GM_EntityMgr.Instance.AddPlayer(null, p.id, binding.Created);
             res.isReConnectGame = isReConnectGame;
             // end
 
@@ -200,9 +201,10 @@ namespace Game.Entries.Modules
             // ���req����,����зǷ��ģ���ô�ͷ��ز�������
             // Legacy job and sex parameters are accepted but no longer select a player.
 
-            Game.Datas.DBEntities.Player p = GM_AccountEntityMgr.Instance.GetOrCreatePlayer(
+            var binding = GM_AccountEntityMgr.Instance.PreparePlayer(
                 accountId,
                 new PlayerCreationCommand { Job = req.job, Name = req.uname, Sex = req.usex });
+            var p = binding.Player;
             if (p == null)
             {
                 res.status = (int)Respones.SystemErr;
@@ -232,7 +234,7 @@ namespace Game.Entries.Modules
             // end
 
             // �������Entity����
-            int isReConnectGame = GM_EntityMgr.Instance.AddPlayer(s, p.id);
+            int isReConnectGame = GM_EntityMgr.Instance.AddPlayer(s, p.id, binding.Created);
             res.isReConnectGame = isReConnectGame;
             // end
 
@@ -541,7 +543,7 @@ namespace Game.Entries.Modules
                 return res;
             }
 
-            Dictionary<int, List<GoodsItem>> ret = GM_BackpackMgr.Instance.GetBackpackData(ref player.uBackpack); ;
+            Dictionary<int, List<GoodsItem>> ret = GM_BackpackMgr.Instance.GetBackpackData(player);
             // res.packGoods = new List<DicGoodsItem>();
             var packGoods = new List<DicGoodsItem>();
             foreach (var key in ret.Keys) {
@@ -573,9 +575,8 @@ namespace Game.Entries.Modules
                 return res;
             }
 
-            GM_BackpackMgr.Instance.UpdateGoodsWithTid(player, req.typeId, req.num);
-
-            res.status = (int)Respones.OK;
+            res.status = GM_BackpackMgr.Instance.UpdateGoodsWithTid(player, req.typeId, req.num)
+                ? (int)Respones.OK : (int)Respones.InvalidOpt;
             return res;
         }
     }

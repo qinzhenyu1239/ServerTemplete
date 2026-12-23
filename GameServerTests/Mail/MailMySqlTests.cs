@@ -542,15 +542,16 @@ public sealed class MailMySqlTests
             playerAdded = true;
             var session=new IdSession{playerId=910001,accountId=910001,client=channel};entity.uPlayer.s=session;
             var env=new Environment(db,entity,session);
-            if (gems)
-            {
-                var items = ExcelUtils.GetConfigDatas<Item>(nameof(Item));
-                Game.Core.GM_Gem.GM_GemMgr.Instance.Configure(items, ExcelUtils.GetConfigDatas<GemID>(nameof(GemID)));
-                foreach (var item in items.Where(row => row.type == 7))
-                    env.ItemConfigs.Add(item.id.ToString(), item);
-            }
+            var gemItems = gems ? ExcelUtils.GetConfigDatas<Item>(nameof(Item)) : null;
+            var affixes = gems ? ExcelUtils.GetConfigDatas<GemID>(nameof(GemID)) : null;
             using var configs = Game.Core.GM_Config.GM_ConfigMgr.Instance.Use(
                 new Game.Core.GM_Config.ConfigSnapshot(typeof(Item), env.ItemConfigs));
+            if (gems)
+            {
+                Game.Core.GM_Gem.GM_GemMgr.Instance.Configure(gemItems, affixes);
+                foreach (var item in gemItems.Where(row => row.type == 7))
+                    env.ItemConfigs.Add(item.id.ToString(), item);
+            }
             GM_MailMsgMgr.Instance.Configure(20);
             await test(env);
         }

@@ -97,12 +97,5 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public long resonance_exp {get;set;}
 
-           /// <summary>
-           /// Desc:创建角色时的普通道具及宝石实例快照
-           /// Default:
-           /// Nullable:True
-           /// </summary>           
-           public string initial_items_json {get;set;}
-
     }
 }

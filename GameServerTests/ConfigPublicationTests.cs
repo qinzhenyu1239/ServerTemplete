@@ -7,11 +7,33 @@ using System.Text.Json;
 
 public class ConfigPublicationTests
 {
+    [Fact]
+    public void EveryBundledSharedTableHasReadableClass()
+    {
+        var package = SharedPackage.FromDisk();
+        var snapshot = new ConfigSnapshot(1, shared: package);
+        var load = typeof(ConfigSnapshot).GetMethod("LoadShared", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        foreach (string name in package.Hashes.Keys)
+        {
+            var type = typeof(Item).Assembly.GetType("Game.Datas.Excels." + Path.GetFileNameWithoutExtension(name),
+                throwOnError: true, ignoreCase: true)!;
+            var fields = type.GetFields().Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Assert.True(package.Columns[name].IsSubsetOf(fields), $"Missing fields in {name}");
+            load.MakeGenericMethod(type).Invoke(snapshot, new object[] { new ConfigSnapshot(0) });
+        }
+    }
+
     internal static SharedPackage Change(SharedPackage source, string activity)
     {
         var files = new Dictionary<string,byte[]>(source.Files) { ["activity.json"] = Encoding.UTF8.GetBytes(activity) };
-        var tables = new SortedDictionary<string,string>(source.Hashes, StringComparer.Ordinal)
-            { ["activity.json"] = SharedPackage.Hash(files["activity.json"]) };
+        return Repackage(source, files);
+    }
+
+    private static SharedPackage Repackage(SharedPackage source, Dictionary<string, byte[]> files)
+    {
+        var tables = new SortedDictionary<string,string>(StringComparer.Ordinal);
+        foreach (var pair in files)
+            if (pair.Key != SharedPackage.Manifest) tables.Add(pair.Key, SharedPackage.Hash(pair.Value));
         string version = SharedPackage.Hash(Encoding.UTF8.GetBytes(string.Concat(tables.Select(x => $"{x.Key}:{x.Value}\n"))));
         files[SharedPackage.Manifest] = JsonSerializer.SerializeToUtf8Bytes(new { Version = version, Tables = tables });
         return new SharedPackage(files, source);
@@ -83,6 +105,19 @@ public class ConfigPublicationTests
                 Token = JsonSerializer.SerializeToElement(mgr.Execute("ValidateConfig", cmd)).GetProperty("Token").GetString()!
             };
             Assert.Throws<InvalidDataException>(() => Preview(Upload(raw.Replace("ActivityName", "BadHeader"))));
+            ConfigCommand PreviewItem(string key, string value)
+            {
+                var items = System.Text.Json.Nodes.JsonNode.Parse(before.Shared.Files["item.json"]).AsObject();
+                items.First().Value[key] = value;
+                var files = new Dictionary<string, byte[]>(before.Shared.Files)
+                {
+                    ["item.json"] = JsonSerializer.SerializeToUtf8Bytes(items)
+                };
+                return Preview(new ConfigCommand(id, Package: Pack(Repackage(before.Shared, files).Files)));
+            }
+            Assert.NotEmpty(PreviewItem("ClientOnlyJumpTarget", "shop").Token);
+            Assert.Throws<InvalidDataException>(() => PreviewItem("Quality", "invalid"));
+            Assert.Same(before, config.Current);
             // A deployment may have unrelated edits on disk. Never publish them with a shared package.
             string originalCsv = File.ReadAllText(Path.Combine(csv, "TrapGrid.csv"));
             File.WriteAllText(Path.Combine(csv, "TrapGrid.csv"), "unrelated");
@@ -124,6 +159,18 @@ public class ConfigPublicationTests
             File.WriteAllText(file, "corrupt");
             mgr.Recover();
             Assert.Equal(raw, File.ReadAllText(file));
+
+            const string optional = "publicationtest.json";
+            var expanded = Repackage(before.Shared, new(before.Shared.Files) { [optional] = "{}"u8.ToArray() });
+            foreach (var target in new[] { expanded, before.Shared })
+            {
+                var command = Preview(new(Guid.NewGuid().ToString("N"), Package: Pack(target.Files)));
+                mgr.Execute("PublishConfig", command);
+                Assert.Equal(target.Files.ContainsKey(optional), File.Exists(Path.Combine(shared, optional)));
+                Assert.Equal(target.Version, SharedPackage.FromDisk().Version);
+                Game.GameServer.ReloadConfiguration();
+                Assert.Equal(target.Version, config.Current.SharedVersion);
+            }
         }
         finally
         {

@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Framework.Core.Utils;
-using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
@@ -17,7 +16,7 @@ public sealed class GM_BaseProgressMgr
 {
     public const int ExperienceItemId = 10004;
     public static GM_BaseProgressMgr Instance { get; } = new();
-    private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
+
     private long[] thresholds
     { get => GM_ConfigMgr.Instance.Current.BaseThresholds; set => GM_ConfigMgr.Instance.Writable.BaseThresholds = value; }
 
@@ -52,29 +51,21 @@ public sealed class GM_BaseProgressMgr
             : new BaseProgress(level, remaining, thresholds[level - 1], max);
     }
 
-    internal void GrantExperienceLocked(SqlSugarClient db, long playerId, long amount)
+    internal BaseProgress GrantExperienceLocked(SqlSugarClient db, long playerId, long amount)
     {
         var player = db.Ado.SqlQuery<Player>(
             "SELECT baseLevel,base_exp FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
         BaseProgress next = Calculate(player.baseLevel, player.base_exp, amount);
-        if (next.Level == player.baseLevel && next.Exp == player.base_exp) return;
+        if (next.Level == player.baseLevel && next.Exp == player.base_exp) return next;
         int affected = db.Ado.ExecuteCommand("UPDATE player SET baseLevel=@level,base_exp=@exp WHERE id=@playerId",
             new { playerId, level = next.Level, exp = next.Exp });
         if (affected != 1) throw new InvalidOperationException("Failed to write base progression.");
+        return next;
     }
 
-    internal void SyncCommitted(long playerId)
+    internal static void SyncCommitted(long playerId, BaseProgress progress)
     {
-        try
-        {
-            using var db = DBService.Instance.GetGameInstance();
-            var row = db.Ado.SqlQuery<Player>(
-                "SELECT baseLevel,base_exp FROM player WHERE id=@playerId", new { playerId }).Single();
-            GM_AccountEntityMgr.Instance.ApplyCommittedBaseProgress(playerId, row.baseLevel, row.base_exp);
-        }
-        catch (Exception error)
-        {
-            Log.Error(error, $"Failed to refresh committed base progress for {playerId}.");
-        }
+        if (progress != null)
+            GM_AccountEntityMgr.Instance.ApplyCommittedBaseProgress(playerId, progress.Level, progress.Exp);
     }
 }

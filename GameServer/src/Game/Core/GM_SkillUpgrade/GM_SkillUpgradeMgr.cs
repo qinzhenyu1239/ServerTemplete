@@ -163,8 +163,9 @@ public sealed class GM_SkillUpgradeMgr
 
         var items = GM_ItemMgr.Instance;
         var quantities = items.LockRewardQuantities(db, command.PlayerId, state.Costs.Select(cost => cost.ItemId));
-        if (state.Costs.Any(cost => quantities[cost.ItemId] < cost.Quantity))
-            return new(SkillUpgradeStatus.InsufficientItems, state);
+        int missingItemId = state.FirstMissingItemId(quantities);
+        if (missingItemId != 0)
+            return new(SkillUpgradeStatus.InsufficientItems, state, MissingItemId: missingItemId);
 
         var remaining = new List<SkillCost>();
         foreach (var cost in state.Costs)

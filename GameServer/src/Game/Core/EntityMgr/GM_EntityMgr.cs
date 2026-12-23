@@ -1,4 +1,5 @@
 using Framework.Core.Net;
+using Framework.Core.Concurrency;
 using Game.Core.GM_MailMessage;
 using Game.Datas.GMEntities;
 using Game.LogicServer;
@@ -16,28 +17,41 @@ namespace Game.Core.EntityMgr
         public static GM_EntityMgr Instance = new GM_EntityMgr();
 
         // 线程安全;
-        private ConcurrentDictionary<long, GM_PlayerEntity> players = null; 
+        private ConcurrentDictionary<long, GM_PlayerEntity> players = new();
 
         public void Init() {
             this.players = new ConcurrentDictionary<long, GM_PlayerEntity>();
         }
 
-        public bool BindPlayerSession(IdSession session, long accountId, long playerId, int job) {
+        public bool BindPlayerSession(IdSession session, long accountId, long playerId, int job) =>
+            BindPlayerSession(session, accountId, playerId, job, null);
+
+        internal bool BindPlayerSession(IdSession session, long accountId, long playerId, int job, CreatedInventory created) {
             if (session == null || accountId <= 0 || playerId <= 0 ||
                 session.accountId != accountId) {
                 return false;
             }
 
-            lock (SessionMgr.Instance.BindingSync)
+            using var lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot)
             {
-                if (Game.Core.GM_ServerAdmin.GM_ServerAdminMgr.Instance.Maintenance ||
-                    !SessionMgr.Instance.IsCurrentConnection(session) || session.client != null && !session.client.Active)
-                    return false;
-                session.playerId = playerId;
-                session.accountIdAndJob = GM_AccountEntityMgr.Instance.PlayerKey(accountId, job);
-                AddPlayer(session, playerId);
-                return true;
+                if (!CanBind()) return false;
+                var prepared = PrepareBinding(session, playerId, created);
+                if (prepared.Player.uPlayer.playerInfo.accountId != accountId) return false;
+                // No SQL or waiting for a player lock while holding the global session gate.
+                lock (SessionMgr.Instance.BindingSync)
+                {
+                    if (!CanBind()) return false;
+                    PublishBinding(playerId, prepared.Player, prepared.Existing);
+                    session.playerId = playerId;
+                    session.accountIdAndJob = GM_AccountEntityMgr.Instance.PlayerKey(accountId, job);
+                    return true;
+                }
             }
+
+            bool CanBind() => !Game.Core.GM_ServerAdmin.GM_ServerAdminMgr.Instance.Maintenance &&
+                session.accountId == accountId && SessionMgr.Instance.IsCurrentConnection(session) &&
+                (session.client == null || session.client.Active);
         }
 
         public int? ExitCurrentSession(IdSession session, Func<int> exit)
@@ -59,73 +73,107 @@ namespace Game.Core.EntityMgr
             }
         }
 
-        public int AddPlayer(IdSession s, long playerId) {
-            GM_PlayerEntity player = null;
-            if (this.players.ContainsKey(playerId)) {
-                player = this.players[playerId];
-                player.uPlayer.s = s;
-                player.uPlayer.playerInfo = GM_AccountEntityMgr.Instance.GetPlayerById(playerId);
-                player.uPlayer.accountInfo = GM_AccountEntityMgr.Instance.GetAccountById(player.uPlayer.playerInfo.accountId);
+        public int AddPlayer(IdSession s, long playerId) => AddPlayer(s, playerId, null);
 
-                FieldInfo[] fileds = (typeof(GM_PlayerEntity)).GetFields();
-                foreach (var f in fileds)
+        internal int AddPlayer(IdSession s, long playerId, CreatedInventory created)
+        {
+            using var lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot)
+            {
+                var prepared = PrepareBinding(s, playerId, created);
+                lock (SessionMgr.Instance.BindingSync)
                 {
-                    if (f.FieldType == typeof(PlayerComponent))
-                    {
-                        continue;
-                    }
-
-                    MethodInfo m = f.FieldType.GetMethod("Reset", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-                    if (m != null)
-                    {
-                        m.Invoke(null, new object[] { player });
-                    }
-                }
-
-            }
-            else {
-                player = new GM_PlayerEntity();
-                // 加入到集合;
-                this.players.TryAdd(playerId, player);
-                // PlayerComponent
-                player.uPlayer.playerInfo = GM_AccountEntityMgr.Instance.GetPlayerById(playerId);
-                player.uPlayer.accountInfo = GM_AccountEntityMgr.Instance.GetAccountById(player.uPlayer.playerInfo.accountId);
-                player.uPlayer.s = s;
-
-                FieldInfo[] fileds = (typeof(GM_PlayerEntity)).GetFields();
-                foreach (var f in fileds)
-                {
-                    if (f.FieldType == typeof(PlayerComponent))
-                    {
-                        continue;
-                    }
-
-                    MethodInfo m = f.FieldType.GetMethod("Init", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-                    if (m != null) {
-                        m.Invoke(null, new object[] { player });
-                    }
-                    m = f.FieldType.GetMethod("Reset", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-                    if (m != null) {
-                        m.Invoke(null, new object[] { player });
-                    }
+                    var player = PublishBinding(playerId, prepared.Player, prepared.Existing);
+                    return player.uRoomGame.playInRoomState == (int)PlayerInRoomState.Playing ? 1 : 0;
                 }
             }
-
-            // 
-            // end 
-
-            // 做一个测试,发送一个邮件:
-            // GM_MailMsgMgr.Instance.SendMailMsg(-1, playerId, "欢迎来到游戏世界,这是第2封邮件消息测试");
-            // end
-
-            // 世界金币排行榜
-            // Player currency columns and their legacy leaderboard are retired.
-
-            int ret = (player.uRoomGame.playInRoomState == (int)PlayerInRoomState.Playing) ? 1 : 0;
-
-            return ret;
         }
 
+        private (GM_PlayerEntity Player, GM_PlayerEntity Existing) PrepareBinding(
+            IdSession session, long playerId, CreatedInventory created)
+        {
+            players.TryGetValue(playerId, out var existing);
+            var player = new GM_PlayerEntity();
+            player.uPlayer.playerInfo = GM_AccountEntityMgr.Instance.GetPlayerById(playerId);
+            player.uPlayer.accountInfo = GM_AccountEntityMgr.Instance.GetAccountById(player.uPlayer.playerInfo.accountId);
+            player.uPlayer.s = session;
+            if (existing != null)
+            {
+                ItemComponent.Reload(player);
+                CharacterComponent.Reload(player);
+                // The legacy backpack reloads lazily under the same player lock.
+                return (player, existing);
+            }
+
+            foreach (var field in typeof(GM_PlayerEntity).GetFields())
+            {
+                if (field.FieldType == typeof(PlayerComponent)) continue;
+                if (created?.PlayerId == playerId &&
+                    (field.FieldType == typeof(ItemComponent) || field.FieldType == typeof(CharacterComponent)))
+                    continue;
+                var init = field.FieldType.GetMethod("Init", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                init?.Invoke(null, new object[] { player });
+            }
+            if (created?.PlayerId == playerId) InitializeCreatedPlayer(player, created);
+            return (player, null);
+        }
+
+        private GM_PlayerEntity PublishBinding(long playerId, GM_PlayerEntity prepared, GM_PlayerEntity existing)
+        {
+            if (existing == null)
+            {
+                if (!players.TryAdd(playerId, prepared))
+                    throw new InvalidOperationException("Player was published outside its operation lock.");
+                return prepared;
+            }
+            ResetForRebind(existing, prepared);
+            return existing;
+        }
+
+        internal static void ResetForRebind(GM_PlayerEntity player, GM_PlayerEntity prepared)
+        {
+            // Preserve live world state and the inventory/gem delta baselines for reconnect.
+            player.uItem = prepared.uItem;
+            player.uCharacter = prepared.uCharacter;
+            player.uBackpack = default;
+            ChapterComponent.Reset(player);
+            EquipmentComponent.Reset(player);
+            FormationComponent.Reset(player);
+            GachaComponent.Reset(player);
+            GemComponent.Reset(player);
+            MailComponent.Reset(player);
+            ShopComponent.Reset(player);
+            SignInComponent.Reset(player);
+            TowerComponent.Reset(player);
+            player.uSkillUpgrade = null;
+            player.uMonsterAtlas = null;
+            player.uTask = null;
+            player.uTrapLayout = null;
+            player.uPlayer = prepared.uPlayer;
+        }
+
+        internal static void InitializeCreatedPlayer(GM_PlayerEntity player, CreatedInventory created)
+        {
+            try
+            {
+                GM_Item.GM_ItemMgr.Instance.PopulateItems(player, created.Items);
+                player.uGem.instances = created.Gems.ToDictionary(gem => gem.InstanceUid);
+                player.uGem.slots = new();
+                player.uGem.isLoaded = true;
+                player.uCharacter = new() { characterIds = new(), characterStars = new() };
+                player.uShop = new() { isLoaded = true, productStates = new() };
+                player.uTask = new() { KnownEmpty = true };
+                player.uMonsterAtlas = Array.Empty<GM_MonsterAtlas.MonsterAtlasEntry>();
+                player.uTrapLayout = new(0, Array.Empty<GM_Trap.TrapPlacement>());
+            }
+            catch (Exception ex)
+            {
+                NLog.LogManager.GetCurrentClassLogger().Warn(ex, "Reloading committed components for {0}", created.PlayerId);
+                GemComponent.Invalidate(player);
+                ItemComponent.Reload(player);
+                CharacterComponent.Reload(player);
+            }
+        }
 
         public void RemovePlayer(long playerId) {
             GM_PlayerEntity player = null;

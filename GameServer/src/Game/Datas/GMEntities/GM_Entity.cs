@@ -51,6 +51,7 @@
         public ShopComponent uShop;
         public SignInComponent uSignIn;
         internal TaskComponent uTask;
+        internal Game.Core.GM_Trap.TrapLayoutState uTrapLayout;
 
     }
 

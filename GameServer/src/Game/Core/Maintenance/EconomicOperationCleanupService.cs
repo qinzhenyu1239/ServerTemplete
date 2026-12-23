@@ -84,7 +84,7 @@ namespace Game.Core.Maintenance
                 "AND settled_at IS NULL AND expires_at <= @cutoff");
         }
 
-        // These rows are still needed for progression or duplicate-claim checks. Only discard the payload.
+        // Delete standalone snapshots. Keep progression and duplicate-claim rows, clearing only their payload.
         internal sealed class SnapshotRetention
         {
             // Skip already drained time ranges. On restart, rediscover the boundary with a non-locking read.
@@ -95,7 +95,7 @@ namespace Game.Core.Maintenance
             {
                 DateTime cutoff = now.AddDays(-EconomicOperationPersistence.StandardRetentionDays);
                 long seconds = new DateTimeOffset(cutoff).ToUnixTimeSeconds();
-                int changed = Clear("player", "createTime", seconds, "initial_items_json", "NULL", "AND createTime>0");
+                int changed = DeleteBatch(db, "player_initial_items_snapshot", "create_time", seconds, "AND create_time>0");
                 changed += Clear("mailrecord", "claimTime", seconds, "claim_snapshot_json", "NULL", "AND claimTime>0");
                 changed += Clear("mailmessage", "claimTime", seconds, "claim_snapshot_json", "NULL", "AND claimTime>0");
                 try { changed += GM_MailMsgMgr.Instance.TrimClaimReceipts(db, seconds, ref mailCursor); }
@@ -135,7 +135,7 @@ namespace Game.Core.Maintenance
             }
         }
 
-        private static int DeleteBatch(SqlSugarClient db, string table, string time, DateTime cutoff, string condition = "")
+        private static int DeleteBatch(SqlSugarClient db, string table, string time, object cutoff, string condition = "")
         {
             try
             {

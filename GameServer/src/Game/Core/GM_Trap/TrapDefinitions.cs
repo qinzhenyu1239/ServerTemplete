@@ -16,7 +16,7 @@ public enum TrapOperation : short { Unlock = 1, Upgrade = 2 }
 public sealed record TrapItem(int ItemId, long Quantity);
 public sealed record TrapState(int TrapId, int Level, int MaxLevel, int ChapterType, int StageId, bool ChapterMet, TrapItem[] Costs);
 public sealed record TrapCommand(long PlayerId, int TrapId, int ExpectedLevel, TrapOperation Operation, string OperationId);
-public sealed record TrapResult(TrapStatus Status, TrapState Trap = null, TrapItem[] Items = null);
+public sealed record TrapResult(TrapStatus Status, TrapState Trap = null, TrapItem[] Items = null, int MissingItemId = 0);
 public sealed record TrapQueryResult(TrapStatus Status, TrapState[] Traps = null);
 
 internal sealed class TrapConfiguration
@@ -75,15 +75,17 @@ internal sealed class TrapConfiguration
     private static TrapItem[] Costs(string text)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Trim() == "0") return Array.Empty<TrapItem>();
-        var costs = new SortedDictionary<int, long>();
+        var costs = new List<TrapItem>();
         foreach (string token in text.Split('|'))
         {
             string[] pair = token.Split(',');
             if (pair.Length != 2 || !long.TryParse(pair[1], out long amount) || amount < 0)
                 throw new FormatException($"Invalid trap material '{token}'.");
             int id = Positive(pair[0]);
-            if (amount > 0) costs[id] = checked(costs.GetValueOrDefault(id) + amount);
+            if (amount > 0) costs.Add(new TrapItem(id, amount));
         }
-        return costs.Select(pair => new TrapItem(pair.Key, pair.Value)).ToArray();
+        // Report shortages in configuration order, combining duplicate material requirements.
+        return costs.GroupBy(item => item.ItemId)
+            .Select(group => new TrapItem(group.Key, group.Sum(item => item.Quantity))).ToArray();
     }
 }

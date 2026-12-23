@@ -18,8 +18,7 @@ namespace Game.Entries.Modules
     {
         public static readonly ShopModule Instance = new();
         private readonly BusinessRequestRateLimiter purchaseLimiter = new();
-        private IReadOnlyDictionary<int, ShopProductDefinition> products
-        { get => GM_ConfigMgr.Instance.Current.Products; set => GM_ConfigMgr.Instance.Writable.Products = value; }
+        private ShopCatalog catalog => GM_ConfigMgr.Instance.Current.Shops;
         private ShopModule() { }
 
         public void Init()
@@ -33,8 +32,8 @@ namespace Game.Entries.Modules
                 if (!all.TryAdd(definition.ProductId, definition))
                     throw new InvalidOperationException($"Duplicate shop product ID {definition.ProductId}.");
             }
-            products = rows.Where(r => r.is_show == 1 && r.Item_status == 1)
-                .Select(r => all[r.ID]).ToDictionary(p => p.ProductId);
+            GM_ConfigMgr.Instance.Writable.Shops = new ShopCatalog(rows
+                .Where(r => r.is_show == 1 && r.Item_status == 1).Select(r => all[r.ID]));
         }
 
         public ResGetShopList HandlerGetShopList(IdSession session, ReqGetShopList request, long playerId)
@@ -43,9 +42,7 @@ namespace Game.Entries.Modules
                 return ListError(Respones.AccountIsNotLogin, "Player is not logged in.");
             if (request == null || request.shopType < 0 || request.shopType > 4)
                 return ListError(Respones.InvalidParams, "Invalid shop type.");
-            List<ShopProductDefinition> selected = products.Values
-                .Where(p => request.shopType == 0 || p.ShopType == request.shopType).ToList();
-            ShopSnapshotResult result = GM_ShopMgr.Instance.GetSnapshot(playerId, selected);
+            ShopSnapshotResult result = GM_ShopMgr.Instance.GetSnapshot(playerId, catalog, request.shopType);
             if (result.Status == ShopStatus.PlayerNotFound)
                 return ListError(Respones.AccountIsNotLogin, "Player is not logged in.");
             if (result.Status != ShopStatus.Success)
@@ -54,20 +51,31 @@ namespace Game.Entries.Modules
             {
                 status = (int)Respones.OK,
                 serverTimeUnix = ToUnix(result.ServerUtc),
-                shops = result.Products.GroupBy(p => p.Definition.ShopType).OrderBy(g => g.Key)
-                    .Select(group =>
-                    {
-                        int currencyId = result.DisplayCurrencyByShopType[group.Key];
-                        return new ShopSectionMessage
-                        {
-                            shopType = group.Key,
-                            showCurrencyItemId = currencyId,
-                            currencyQuantity = Balance(result.ItemBalances, currencyId),
-                            products = request.compact ? new() : group.Select(MapProduct).ToList(),
-                            states = request.compact ? group.Select(MapState).ToList() : new()
-                        };
-                    }).ToList()
+                shops = MapSections(result, request.compact)
             };
+        }
+
+        internal static List<ShopSectionMessage> MapSections(ShopSnapshotResult result, bool compact)
+        {
+            var sections = new List<ShopSectionMessage>(result.DisplayCurrencyByShopType.Count);
+            ShopSectionMessage section = null;
+            foreach (var product in result.Products)
+            {
+                int type = product.Definition.ShopType;
+                if (section == null || section.shopType != type)
+                {
+                    int currencyId = result.DisplayCurrencyByShopType[type];
+                    section = new ShopSectionMessage
+                    {
+                        shopType = type, showCurrencyItemId = currencyId,
+                        currencyQuantity = Balance(result.ItemBalances, currencyId)
+                    };
+                    sections.Add(section);
+                }
+                if (compact) section.states.Add(MapState(product));
+                else section.products.Add(MapProduct(product));
+            }
+            return sections;
         }
 
         public ResPurchaseShopProduct HandlerPurchase(
@@ -80,7 +88,7 @@ namespace Game.Entries.Modules
                 return PurchaseError(Respones.InvalidParams, "Invalid shop purchase request.", request?.operationId);
             if (!purchaseLimiter.TryAcquire(session, playerId))
                 return PurchaseError(Respones.RequestRateLimited, "Shop requests are too frequent.", request.operationId);
-            if (!products.TryGetValue(request.productId, out ShopProductDefinition product))
+            if (!catalog.Products.TryGetValue(request.productId, out ShopProductDefinition product))
                 return PurchaseError(Respones.ShopProductNotFound, "Shop product does not exist.", request.operationId);
             ShopPurchaseResult result = GM_ShopMgr.Instance.Purchase(new ShopPurchaseCommand
             {

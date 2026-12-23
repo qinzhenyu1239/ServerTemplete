@@ -5,6 +5,7 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Auth;
+using Game.Core.GM_Config;
 using Game.Core.GM_Gem;
 using Game.Core.GM_Item;
 using Game.Datas.DBEntities;
@@ -18,7 +19,65 @@ namespace GameServerTests.Inventory;
 public sealed class StaminaRecoveryMySqlTests
 {
     [DatabaseFact, Trait("Category", "Database")]
-    public async Task NewPlayerStartsWithRecoveryCursorsOnlyForFullRecoveryItems()
+    public async Task CreationBatchesMissingAndPartialDailyResourcesWithoutChangingGrantSnapshot()
+    {
+        string cs = GachaMySqlTestEnvironment.ReadConnectionString();
+        await using var connection = await GachaMySqlTestEnvironment.OpenConnectionAsync(cs);
+        GachaMySqlTestEnvironment.InitializeServerServices(cs);
+        var accounts = GM_AccountEntityMgr.Instance;
+        accounts.Init();
+        var config = new ConfigSnapshot(0)
+        {
+            InitialInventory = [new GM_AccountEntityMgr.InitialPlayerItem(new Item { id = 10093 }, 1)]
+        };
+        using var scope = GM_ConfigMgr.Instance.Use(config);
+        var manager = GM_ItemMgr.Instance;
+        manager.ConfigureStamina(new[] { 10093, 10101 }.Select(id => new StaminaRecoveryConfiguration
+        {
+            ItemId = id, NaturalCap = 3, InventoryLimit = 9999, RecoverySeconds = 0,
+            DailyResetTime = TimeSpan.FromHours(4)
+        }));
+        long accountId = Math.Abs(GachaMySqlTestEnvironment.PlayerId(993));
+        var command = new PlayerCreationCommand { Job = 1, Name = "daily-start" };
+        var binding = accounts.PreparePlayer(accountId, command);
+        Assert.NotNull(binding.Created);
+        long id = binding.Player.id;
+        Task<long> Scalar(string sql) => GachaMySqlTestEnvironment.ReadScalarAsync(connection, sql);
+        try
+        {
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(id, new Dictionary<int, long>());
+            online.uPlayer.playerInfo = binding.Player;
+            GM_EntityMgr.InitializeCreatedPlayer(online, binding.Created);
+            Assert.Equal(2, online.uItem.staminaStates.Count);
+            Assert.All(online.uItem.staminaStates.Values, state =>
+            {
+                Assert.Equal(3, state.Quantity);
+                Assert.NotNull(state.SettledAtUtc);
+            });
+            Assert.Equal(2, await Scalar($"SELECT COUNT(*) FROM player_item WHERE player_id={id} " +
+                "AND item_id IN (10093,10101) AND quantity=3 AND stamina_settled_at IS NOT NULL"));
+            Assert.Equal(1, await Scalar($"SELECT COUNT(*) FROM player_initial_items_snapshot WHERE player_id={id} " +
+                "AND JSON_LENGTH(initial_items_json,'$.Items')=1 AND JSON_EXTRACT(initial_items_json,'$.Items.\"10093\"')=1"));
+            string history = $"SELECT COUNT(*) FROM player_item_recovery_record WHERE player_id={id}";
+            Assert.Equal(1, await Scalar(history + " AND recovery_type=2 AND JSON_LENGTH(item_changes_json)=2 " +
+                "AND JSON_CONTAINS(item_changes_json,'{\"ItemId\":10093,\"Delta\":2}') " +
+                "AND JSON_CONTAINS(item_changes_json,'{\"ItemId\":10101,\"Delta\":3}')"));
+            Assert.Equal(ItemInventoryStatus.Success, manager.GetAllItems(id).Status);
+            Assert.Null(accounts.PreparePlayer(accountId, command).Created);
+            Assert.Equal(1, await Scalar(history));
+        }
+        finally
+        {
+            GM_EntityMgr.Instance.RemovePlayer(id);
+            accounts.Init();
+            await Execute(connection, $"DELETE FROM player_item_recovery_record WHERE player_id={id};" +
+                $"DELETE FROM player_initial_items_snapshot WHERE player_id={id};" +
+                $"DELETE FROM player_item WHERE player_id={id};DELETE FROM player WHERE id={id}");
+        }
+    }
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public async Task NewPlayerPreservesConfiguredOverflowAndFullRecoveryCursors()
     {
         string cs = GachaMySqlTestEnvironment.ReadConnectionString();
         await using var connection = await GachaMySqlTestEnvironment.OpenConnectionAsync(cs);
@@ -33,13 +92,15 @@ public sealed class StaminaRecoveryMySqlTests
         Player player = null;
         try
         {
-            Assert.False(manager.CanInitializeRecoveryAtCreation(10027, 59));
-            Assert.False(manager.CanInitializeRecoveryAtCreation(10093, 2));
             long accountId = Math.Abs(GachaMySqlTestEnvironment.PlayerId(992));
             Assert.Null(accounts.GetPlayerByAccountId(accountId, 1));
-            player = accounts.GetOrCreatePlayer(accountId,
+            var binding = accounts.PreparePlayer(accountId,
                 new PlayerCreationCommand { Job = 1, Name = "recovery-start" });
+            player = binding.Player;
             Assert.NotNull(player);
+            var fresh = new Game.Datas.GMEntities.GM_PlayerEntity();
+            fresh.uPlayer.playerInfo = player;
+            GM_EntityMgr.InitializeCreatedPlayer(fresh, binding.Created);
             await using var command = new MySqlCommand(
                 "SELECT item_id,quantity,stamina_settled_at FROM player_item " +
                 "WHERE player_id=@pid AND stamina_settled_at IS NOT NULL ORDER BY item_id", connection);
@@ -49,10 +110,12 @@ public sealed class StaminaRecoveryMySqlTests
             Assert.Equal(10027, reader.GetInt32(0));
             Assert.Equal(60, reader.GetInt64(1));
             DateTime created = reader.GetDateTime(2);
+            Assert.Equal(created, fresh.uItem.staminaStates[10027].SettledAtUtc);
             Assert.True(await reader.ReadAsync());
             Assert.Equal(10093, reader.GetInt32(0));
             Assert.Equal(100, reader.GetInt64(1));
             Assert.Equal(created, reader.GetDateTime(2));
+            Assert.Equal(created, fresh.uItem.staminaStates[10093].SettledAtUtc);
             Assert.False(await reader.ReadAsync());
         }
         finally

@@ -148,8 +148,9 @@ public sealed class GM_TrapMgr
         if (state.Costs.Length > 0)
         {
             var quantities = items.LockRewardQuantities(db, command.PlayerId, state.Costs.Select(cost => cost.ItemId));
-            if (state.Costs.Any(cost => quantities[cost.ItemId] < cost.Quantity))
-                return new(TrapStatus.InsufficientItems, state);
+            var missing = state.Costs.FirstOrDefault(cost => quantities[cost.ItemId] < cost.Quantity);
+            if (missing != null)
+                return new(TrapStatus.InsufficientItems, state, MissingItemId: missing.ItemId);
             foreach (var cost in state.Costs)
             {
                 long amount = items.DeductItemLocked(db, command.PlayerId, cost.ItemId, cost.Quantity);

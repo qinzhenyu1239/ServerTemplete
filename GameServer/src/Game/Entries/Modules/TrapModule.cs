@@ -88,6 +88,7 @@ public sealed class TrapModule
             (TrapOperation)request.operationType, request.operationId));
         response.status = (int)result.Status;
         if (result.Trap != null) response.trap = Map(result.Trap);
+        response.missingItemId = result.MissingItemId;
         if (result.Status == TrapStatus.Success)
             response.inventory = ItemModule.OptionalUpdate(playerId, request.inventoryVersion);
         if (response.inventory == null && result.Items != null) response.items.AddRange(result.Items.Select(Map));

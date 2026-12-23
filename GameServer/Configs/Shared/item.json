@@ -36,7 +36,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10002": {
     "ID": 10002,
@@ -75,7 +76,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10003": {
     "ID": 10003,
@@ -114,7 +116,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10004": {
     "ID": 10004,
@@ -153,7 +156,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10005": {
     "ID": 10005,
@@ -192,7 +196,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10006": {
     "ID": 10006,
@@ -231,7 +236,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10010": {
     "ID": 10010,
@@ -270,7 +276,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10011": {
     "ID": 10011,
@@ -309,7 +316,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10012": {
     "ID": 10012,
@@ -348,7 +356,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10013": {
     "ID": 10013,
@@ -387,7 +396,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10014": {
     "ID": 10014,
@@ -426,7 +436,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10015": {
     "ID": 10015,
@@ -465,7 +476,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10016": {
     "ID": 10016,
@@ -504,7 +516,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10017": {
     "ID": 10017,
@@ -543,7 +556,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10018": {
     "ID": 10018,
@@ -582,7 +596,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10019": {
     "ID": 10019,
@@ -621,7 +636,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10020": {
     "ID": 10020,
@@ -660,7 +676,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10021": {
     "ID": 10021,
@@ -699,7 +716,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10022": {
     "ID": 10022,
@@ -738,7 +756,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10023": {
     "ID": 10023,
@@ -777,7 +796,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10024": {
     "ID": 10024,
@@ -816,7 +836,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10025": {
     "ID": 10025,
@@ -855,7 +876,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10026": {
     "ID": 10026,
@@ -894,7 +916,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10027": {
     "ID": 10027,
@@ -933,7 +956,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10028": {
     "ID": 10028,
@@ -972,7 +996,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10029": {
     "ID": 10029,
@@ -1011,7 +1036,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10030": {
     "ID": 10030,
@@ -1050,7 +1076,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10031": {
     "ID": 10031,
@@ -1089,7 +1116,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10032": {
     "ID": 10032,
@@ -1128,7 +1156,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10033": {
     "ID": 10033,
@@ -1167,7 +1196,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10034": {
     "ID": 10034,
@@ -1206,7 +1236,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10035": {
     "ID": 10035,
@@ -1245,7 +1276,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10036": {
     "ID": 10036,
@@ -1284,7 +1316,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10037": {
     "ID": 10037,
@@ -1323,7 +1356,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10038": {
     "ID": 10038,
@@ -1362,7 +1396,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10039": {
     "ID": 10039,
@@ -1401,7 +1436,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10040": {
     "ID": 10040,
@@ -1440,7 +1476,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10041": {
     "ID": 10041,
@@ -1479,7 +1516,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10042": {
     "ID": 10042,
@@ -1518,7 +1556,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10043": {
     "ID": 10043,
@@ -1557,7 +1596,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10044": {
     "ID": 10044,
@@ -1596,7 +1636,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10045": {
     "ID": 10045,
@@ -1635,7 +1676,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10046": {
     "ID": 10046,
@@ -1674,7 +1716,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10047": {
     "ID": 10047,
@@ -1713,7 +1756,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10048": {
     "ID": 10048,
@@ -1752,7 +1796,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10049": {
     "ID": 10049,
@@ -1791,7 +1836,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10050": {
     "ID": 10050,
@@ -1830,7 +1876,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10051": {
     "ID": 10051,
@@ -1869,7 +1916,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10052": {
     "ID": 10052,
@@ -1908,7 +1956,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10053": {
     "ID": 10053,
@@ -1947,7 +1996,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10054": {
     "ID": 10054,
@@ -1986,7 +2036,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10055": {
     "ID": 10055,
@@ -2025,7 +2076,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10056": {
     "ID": 10056,
@@ -2064,7 +2116,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10057": {
     "ID": 10057,
@@ -2103,7 +2156,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10058": {
     "ID": 10058,
@@ -2142,7 +2196,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10059": {
     "ID": 10059,
@@ -2181,7 +2236,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10060": {
     "ID": 10060,
@@ -2220,7 +2276,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10061": {
     "ID": 10061,
@@ -2259,7 +2316,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10062": {
     "ID": 10062,
@@ -2298,7 +2356,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10063": {
     "ID": 10063,
@@ -2337,7 +2396,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10064": {
     "ID": 10064,
@@ -2376,7 +2436,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10065": {
     "ID": 10065,
@@ -2415,7 +2476,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10066": {
     "ID": 10066,
@@ -2454,7 +2516,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10067": {
     "ID": 10067,
@@ -2493,7 +2556,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10068": {
     "ID": 10068,
@@ -2532,7 +2596,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10069": {
     "ID": 10069,
@@ -2571,7 +2636,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10070": {
     "ID": 10070,
@@ -2610,7 +2676,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10071": {
     "ID": 10071,
@@ -2649,7 +2716,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10072": {
     "ID": 10072,
@@ -2688,7 +2756,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10073": {
     "ID": 10073,
@@ -2727,7 +2796,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10074": {
     "ID": 10074,
@@ -2766,7 +2836,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10075": {
     "ID": 10075,
@@ -2805,7 +2876,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10076": {
     "ID": 10076,
@@ -2844,7 +2916,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10077": {
     "ID": 10077,
@@ -2883,7 +2956,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10078": {
     "ID": 10078,
@@ -2922,7 +2996,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10079": {
     "ID": 10079,
@@ -2961,7 +3036,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10080": {
     "ID": 10080,
@@ -3000,7 +3076,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10081": {
     "ID": 10081,
@@ -3039,7 +3116,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10082": {
     "ID": 10082,
@@ -3078,7 +3156,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10083": {
     "ID": 10083,
@@ -3117,7 +3196,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10084": {
     "ID": 10084,
@@ -3156,7 +3236,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10085": {
     "ID": 10085,
@@ -3195,7 +3276,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10086": {
     "ID": 10086,
@@ -3234,7 +3316,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10087": {
     "ID": 10087,
@@ -3273,7 +3356,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10088": {
     "ID": 10088,
@@ -3312,7 +3396,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10089": {
     "ID": 10089,
@@ -3351,7 +3436,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10090": {
     "ID": 10090,
@@ -3390,7 +3476,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10091": {
     "ID": 10091,
@@ -3429,7 +3516,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10092": {
     "ID": 10092,
@@ -3468,7 +3556,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10093": {
     "ID": 10093,
@@ -3507,7 +3596,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10094": {
     "ID": 10094,
@@ -3546,7 +3636,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10095": {
     "ID": 10095,
@@ -3585,7 +3676,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10096": {
     "ID": 10096,
@@ -3624,7 +3716,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10097": {
     "ID": 10097,
@@ -3663,7 +3756,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10098": {
     "ID": 10098,
@@ -3702,7 +3796,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10099": {
     "ID": 10099,
@@ -3741,7 +3836,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "10100": {
     "ID": 10100,
@@ -3780,7 +3876,88 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
+  },
+  "10101": {
+    "ID": 10101,
+    "Desc": "爬塔券",
+    "Name": "11165",
+    "Name_CN": "爬塔券",
+    "Type": 1,
+    "Tip": "11325",
+    "Approach": "",
+    "LVRequirements": "1",
+    "Rarity": 1,
+    "RaritvTrait": "38",
+    "ResourcesName": "",
+    "Radius": "",
+    "SubType": 0,
+    "PetId": "",
+    "PlayerID": "",
+    "Icon": "res_10004_icon",
+    "Quality": 0,
+    "Description": "",
+    "Stack": 0,
+    "ItemMAX": 9999,
+    "MaxStack": 0,
+    "ISBox": "",
+    "IsUsable": false,
+    "UseEffect": "",
+    "ShowInBag": true,
+    "ExpireTime": "",
+    "IsInstance": false,
+    "EquipTypeNum": 0,
+    "Drop_Group_ID": "",
+    "PropID": "",
+    "SkinID": "",
+    "Decompose": "",
+    "Lock": "",
+    "Chapter": "",
+    "RateValue": "",
+    "IsonUse": "",
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
+  },
+  "20202": {
+    "ID": 20202,
+    "Desc": "跳转测试",
+    "Name": "101",
+    "Name_CN": "101",
+    "Type": 2,
+    "Tip": "",
+    "Approach": "",
+    "LVRequirements": "",
+    "Rarity": 3,
+    "RaritvTrait": "",
+    "ResourcesName": "",
+    "Radius": "",
+    "SubType": 0,
+    "PetId": "",
+    "PlayerID": "",
+    "Icon": "",
+    "Quality": 0,
+    "Description": "",
+    "Stack": 0,
+    "ItemMAX": 0,
+    "MaxStack": 0,
+    "ISBox": "",
+    "IsUsable": false,
+    "UseEffect": "",
+    "ShowInBag": false,
+    "ExpireTime": "",
+    "IsInstance": false,
+    "EquipTypeNum": 0,
+    "Drop_Group_ID": "",
+    "PropID": "",
+    "SkinID": "",
+    "Decompose": "",
+    "Lock": "",
+    "Chapter": "",
+    "RateValue": "",
+    "IsonUse": "",
+    "EquipmentPrefab": "",
+    "JumpTarget": "3"
   },
   "30001": {
     "ID": 30001,
@@ -3819,7 +3996,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "40001": {
     "ID": 40001,
@@ -3858,7 +4036,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "20001": {
     "ID": 20001,
@@ -3897,7 +4076,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1050": {
     "ID": 1050,
@@ -3936,7 +4116,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1051": {
     "ID": 1051,
@@ -3975,7 +4156,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1052": {
     "ID": 1052,
@@ -4014,7 +4196,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1053": {
     "ID": 1053,
@@ -4053,7 +4236,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1054": {
     "ID": 1054,
@@ -4092,7 +4276,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1055": {
     "ID": 1055,
@@ -4131,7 +4316,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1056": {
     "ID": 1056,
@@ -4170,7 +4356,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1057": {
     "ID": 1057,
@@ -4209,7 +4396,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1058": {
     "ID": 1058,
@@ -4248,7 +4436,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1059": {
     "ID": 1059,
@@ -4287,7 +4476,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1060": {
     "ID": 1060,
@@ -4326,7 +4516,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1061": {
     "ID": 1061,
@@ -4365,7 +4556,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1062": {
     "ID": 1062,
@@ -4404,7 +4596,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1063": {
     "ID": 1063,
@@ -4443,7 +4636,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1064": {
     "ID": 1064,
@@ -4482,7 +4676,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1065": {
     "ID": 1065,
@@ -4521,7 +4716,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1066": {
     "ID": 1066,
@@ -4560,7 +4756,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1067": {
     "ID": 1067,
@@ -4599,7 +4796,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1068": {
     "ID": 1068,
@@ -4638,7 +4836,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1069": {
     "ID": 1069,
@@ -4677,7 +4876,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1070": {
     "ID": 1070,
@@ -4716,7 +4916,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1071": {
     "ID": 1071,
@@ -4755,7 +4956,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1072": {
     "ID": 1072,
@@ -4794,7 +4996,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1073": {
     "ID": 1073,
@@ -4833,7 +5036,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1074": {
     "ID": 1074,
@@ -4872,7 +5076,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1075": {
     "ID": 1075,
@@ -4911,7 +5116,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1076": {
     "ID": 1076,
@@ -4950,7 +5156,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1077": {
     "ID": 1077,
@@ -4989,7 +5196,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1078": {
     "ID": 1078,
@@ -5028,7 +5236,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1079": {
     "ID": 1079,
@@ -5067,7 +5276,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1080": {
     "ID": 1080,
@@ -5106,7 +5316,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1081": {
     "ID": 1081,
@@ -5145,7 +5356,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1082": {
     "ID": 1082,
@@ -5184,7 +5396,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1083": {
     "ID": 1083,
@@ -5223,7 +5436,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1084": {
     "ID": 1084,
@@ -5262,7 +5476,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1085": {
     "ID": 1085,
@@ -5301,7 +5516,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1086": {
     "ID": 1086,
@@ -5340,7 +5556,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1087": {
     "ID": 1087,
@@ -5379,7 +5596,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1088": {
     "ID": 1088,
@@ -5418,7 +5636,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1089": {
     "ID": 1089,
@@ -5457,7 +5676,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1090": {
     "ID": 1090,
@@ -5496,7 +5716,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1091": {
     "ID": 1091,
@@ -5535,7 +5756,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1092": {
     "ID": 1092,
@@ -5574,7 +5796,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1093": {
     "ID": 1093,
@@ -5613,7 +5836,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1094": {
     "ID": 1094,
@@ -5652,7 +5876,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1095": {
     "ID": 1095,
@@ -5691,7 +5916,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1096": {
     "ID": 1096,
@@ -5730,7 +5956,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1097": {
     "ID": 1097,
@@ -5769,7 +5996,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1098": {
     "ID": 1098,
@@ -5808,7 +6036,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1099": {
     "ID": 1099,
@@ -5847,7 +6076,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1100": {
     "ID": 1100,
@@ -5886,7 +6116,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1101": {
     "ID": 1101,
@@ -5925,7 +6156,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1102": {
     "ID": 1102,
@@ -5964,7 +6196,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1103": {
     "ID": 1103,
@@ -6003,7 +6236,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1104": {
     "ID": 1104,
@@ -6042,7 +6276,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1105": {
     "ID": 1105,
@@ -6081,7 +6316,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1106": {
     "ID": 1106,
@@ -6120,7 +6356,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1107": {
     "ID": 1107,
@@ -6159,7 +6396,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1108": {
     "ID": 1108,
@@ -6198,7 +6436,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1109": {
     "ID": 1109,
@@ -6237,7 +6476,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1110": {
     "ID": 1110,
@@ -6276,7 +6516,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1111": {
     "ID": 1111,
@@ -6315,7 +6556,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1112": {
     "ID": 1112,
@@ -6354,7 +6596,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1113": {
     "ID": 1113,
@@ -6393,7 +6636,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1114": {
     "ID": 1114,
@@ -6432,7 +6676,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1115": {
     "ID": 1115,
@@ -6471,7 +6716,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1116": {
     "ID": 1116,
@@ -6510,7 +6756,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1117": {
     "ID": 1117,
@@ -6549,7 +6796,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1118": {
     "ID": 1118,
@@ -6588,7 +6836,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "1119": {
     "ID": 1119,
@@ -6627,7 +6876,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "11001": {
     "ID": 11001,
@@ -6666,7 +6916,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "11002": {
     "ID": 11002,
@@ -6705,7 +6956,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "11003": {
     "ID": 11003,
@@ -6744,7 +6996,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2001": {
     "ID": 2001,
@@ -6783,7 +7036,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|19,6240",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_a"
+    "EquipmentPrefab": "gun_001_a",
+    "JumpTarget": ""
   },
   "2002": {
     "ID": 2002,
@@ -6822,7 +7076,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,1",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_b"
+    "EquipmentPrefab": "gun_001_b",
+    "JumpTarget": ""
   },
   "2003": {
     "ID": 2003,
@@ -6861,7 +7116,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,5",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_c"
+    "EquipmentPrefab": "gun_001_c",
+    "JumpTarget": ""
   },
   "2004": {
     "ID": 2004,
@@ -6900,7 +7156,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,8",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2005": {
     "ID": 2005,
@@ -6939,7 +7196,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,11",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2006": {
     "ID": 2006,
@@ -6978,7 +7236,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,14",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2007": {
     "ID": 2007,
@@ -7017,7 +7276,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6250",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_a"
+    "EquipmentPrefab": "gun_002_a",
+    "JumpTarget": ""
   },
   "2008": {
     "ID": 2008,
@@ -7056,7 +7316,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,2",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_b"
+    "EquipmentPrefab": "gun_002_b",
+    "JumpTarget": ""
   },
   "2009": {
     "ID": 2009,
@@ -7095,7 +7356,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,6",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_c"
+    "EquipmentPrefab": "gun_002_c",
+    "JumpTarget": ""
   },
   "2010": {
     "ID": 2010,
@@ -7134,7 +7396,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,9",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2011": {
     "ID": 2011,
@@ -7173,7 +7436,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,12",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2012": {
     "ID": 2012,
@@ -7212,7 +7476,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,15",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2013": {
     "ID": 2013,
@@ -7251,7 +7516,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|19,6260",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_a"
+    "EquipmentPrefab": "gun_003_a",
+    "JumpTarget": ""
   },
   "2014": {
     "ID": 2014,
@@ -7290,7 +7556,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,3",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_b"
+    "EquipmentPrefab": "gun_003_b",
+    "JumpTarget": ""
   },
   "2015": {
     "ID": 2015,
@@ -7329,7 +7596,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,7",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_c"
+    "EquipmentPrefab": "gun_003_c",
+    "JumpTarget": ""
   },
   "2016": {
     "ID": 2016,
@@ -7368,7 +7636,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,10",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2017": {
     "ID": 2017,
@@ -7407,7 +7676,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,13",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2018": {
     "ID": 2018,
@@ -7446,7 +7716,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,16",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2019": {
     "ID": 2019,
@@ -7485,7 +7756,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|19,6270",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_a"
+    "EquipmentPrefab": "gun_004_a",
+    "JumpTarget": ""
   },
   "2020": {
     "ID": 2020,
@@ -7524,7 +7796,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,1",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_b"
+    "EquipmentPrefab": "gun_004_b",
+    "JumpTarget": ""
   },
   "2021": {
     "ID": 2021,
@@ -7563,7 +7836,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,5",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_c"
+    "EquipmentPrefab": "gun_004_c",
+    "JumpTarget": ""
   },
   "2022": {
     "ID": 2022,
@@ -7602,7 +7876,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,8",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2023": {
     "ID": 2023,
@@ -7641,7 +7916,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,11",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2024": {
     "ID": 2024,
@@ -7680,7 +7956,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,14",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2025": {
     "ID": 2025,
@@ -7719,7 +7996,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6280",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_a"
+    "EquipmentPrefab": "gun_005_a",
+    "JumpTarget": ""
   },
   "2026": {
     "ID": 2026,
@@ -7758,7 +8036,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,2",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_b"
+    "EquipmentPrefab": "gun_005_b",
+    "JumpTarget": ""
   },
   "2027": {
     "ID": 2027,
@@ -7797,7 +8076,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,6",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_c"
+    "EquipmentPrefab": "gun_005_c",
+    "JumpTarget": ""
   },
   "2028": {
     "ID": 2028,
@@ -7836,7 +8116,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,9",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2029": {
     "ID": 2029,
@@ -7875,7 +8156,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,12",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2030": {
     "ID": 2030,
@@ -7914,7 +8196,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,15",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2031": {
     "ID": 2031,
@@ -7953,7 +8236,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|19,6290",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_a"
+    "EquipmentPrefab": "gun_006_a",
+    "JumpTarget": ""
   },
   "2032": {
     "ID": 2032,
@@ -7992,7 +8276,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,3",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_b"
+    "EquipmentPrefab": "gun_006_b",
+    "JumpTarget": ""
   },
   "2033": {
     "ID": 2033,
@@ -8031,7 +8316,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,7",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_c"
+    "EquipmentPrefab": "gun_006_c",
+    "JumpTarget": ""
   },
   "2034": {
     "ID": 2034,
@@ -8070,7 +8356,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,10",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2035": {
     "ID": 2035,
@@ -8109,7 +8396,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,13",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2036": {
     "ID": 2036,
@@ -8148,7 +8436,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,16",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2037": {
     "ID": 2037,
@@ -8187,7 +8476,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|19,6300",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_a"
+    "EquipmentPrefab": "gun_001_a",
+    "JumpTarget": ""
   },
   "2038": {
     "ID": 2038,
@@ -8226,7 +8516,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,1",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_b"
+    "EquipmentPrefab": "gun_001_b",
+    "JumpTarget": ""
   },
   "2039": {
     "ID": 2039,
@@ -8265,7 +8556,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,5",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_c"
+    "EquipmentPrefab": "gun_001_c",
+    "JumpTarget": ""
   },
   "2040": {
     "ID": 2040,
@@ -8304,7 +8596,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,8",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2041": {
     "ID": 2041,
@@ -8343,7 +8636,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,11",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2042": {
     "ID": 2042,
@@ -8382,7 +8676,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,14",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2043": {
     "ID": 2043,
@@ -8421,7 +8716,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6310",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_a"
+    "EquipmentPrefab": "gun_002_a",
+    "JumpTarget": ""
   },
   "2044": {
     "ID": 2044,
@@ -8460,7 +8756,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,2",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_b"
+    "EquipmentPrefab": "gun_002_b",
+    "JumpTarget": ""
   },
   "2045": {
     "ID": 2045,
@@ -8499,7 +8796,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,6",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_c"
+    "EquipmentPrefab": "gun_002_c",
+    "JumpTarget": ""
   },
   "2046": {
     "ID": 2046,
@@ -8538,7 +8836,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,9",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2047": {
     "ID": 2047,
@@ -8577,7 +8876,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,12",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2048": {
     "ID": 2048,
@@ -8616,7 +8916,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,15",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2049": {
     "ID": 2049,
@@ -8655,7 +8956,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6320",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_a"
+    "EquipmentPrefab": "gun_003_a",
+    "JumpTarget": ""
   },
   "2050": {
     "ID": 2050,
@@ -8694,7 +8996,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,3",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_b"
+    "EquipmentPrefab": "gun_003_b",
+    "JumpTarget": ""
   },
   "2051": {
     "ID": 2051,
@@ -8733,7 +9036,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,7",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_c"
+    "EquipmentPrefab": "gun_003_c",
+    "JumpTarget": ""
   },
   "2052": {
     "ID": 2052,
@@ -8772,7 +9076,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,10",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2053": {
     "ID": 2053,
@@ -8811,7 +9116,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,13",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2054": {
     "ID": 2054,
@@ -8850,7 +9156,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,16",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2055": {
     "ID": 2055,
@@ -8889,7 +9196,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6330",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_a"
+    "EquipmentPrefab": "gun_004_a",
+    "JumpTarget": ""
   },
   "2056": {
     "ID": 2056,
@@ -8928,7 +9236,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,1",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_b"
+    "EquipmentPrefab": "gun_004_b",
+    "JumpTarget": ""
   },
   "2057": {
     "ID": 2057,
@@ -8967,7 +9276,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,5",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_c"
+    "EquipmentPrefab": "gun_004_c",
+    "JumpTarget": ""
   },
   "2058": {
     "ID": 2058,
@@ -9006,7 +9316,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,8",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2059": {
     "ID": 2059,
@@ -9045,7 +9356,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,11",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2060": {
     "ID": 2060,
@@ -9084,7 +9396,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,14",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2061": {
     "ID": 2061,
@@ -9123,7 +9436,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6340",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_a"
+    "EquipmentPrefab": "gun_005_a",
+    "JumpTarget": ""
   },
   "2062": {
     "ID": 2062,
@@ -9162,7 +9476,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,2",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_b"
+    "EquipmentPrefab": "gun_005_b",
+    "JumpTarget": ""
   },
   "2063": {
     "ID": 2063,
@@ -9201,7 +9516,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,6",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_c"
+    "EquipmentPrefab": "gun_005_c",
+    "JumpTarget": ""
   },
   "2064": {
     "ID": 2064,
@@ -9240,7 +9556,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,9",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2065": {
     "ID": 2065,
@@ -9279,7 +9596,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,12",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2066": {
     "ID": 2066,
@@ -9318,7 +9636,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,15",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2067": {
     "ID": 2067,
@@ -9357,7 +9676,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6350",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_a"
+    "EquipmentPrefab": "gun_006_a",
+    "JumpTarget": ""
   },
   "2068": {
     "ID": 2068,
@@ -9396,7 +9716,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,3",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_b"
+    "EquipmentPrefab": "gun_006_b",
+    "JumpTarget": ""
   },
   "2069": {
     "ID": 2069,
@@ -9435,7 +9756,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,7",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_c"
+    "EquipmentPrefab": "gun_006_c",
+    "JumpTarget": ""
   },
   "2070": {
     "ID": 2070,
@@ -9474,7 +9796,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,10",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2071": {
     "ID": 2071,
@@ -9513,7 +9836,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,13",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2072": {
     "ID": 2072,
@@ -9552,7 +9876,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,16",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2073": {
     "ID": 2073,
@@ -9591,7 +9916,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6360",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_a"
+    "EquipmentPrefab": "gun_001_a",
+    "JumpTarget": ""
   },
   "2074": {
     "ID": 2074,
@@ -9630,7 +9956,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,1",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_b"
+    "EquipmentPrefab": "gun_001_b",
+    "JumpTarget": ""
   },
   "2075": {
     "ID": 2075,
@@ -9669,7 +9996,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,5",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_c"
+    "EquipmentPrefab": "gun_001_c",
+    "JumpTarget": ""
   },
   "2076": {
     "ID": 2076,
@@ -9708,7 +10036,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,8",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2077": {
     "ID": 2077,
@@ -9747,7 +10076,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,11",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2078": {
     "ID": 2078,
@@ -9786,7 +10116,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,14",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2079": {
     "ID": 2079,
@@ -9825,7 +10156,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6370",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_a"
+    "EquipmentPrefab": "gun_002_a",
+    "JumpTarget": ""
   },
   "2080": {
     "ID": 2080,
@@ -9864,7 +10196,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,2",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_b"
+    "EquipmentPrefab": "gun_002_b",
+    "JumpTarget": ""
   },
   "2081": {
     "ID": 2081,
@@ -9903,7 +10236,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,6",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_c"
+    "EquipmentPrefab": "gun_002_c",
+    "JumpTarget": ""
   },
   "2082": {
     "ID": 2082,
@@ -9942,7 +10276,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,9",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2083": {
     "ID": 2083,
@@ -9981,7 +10316,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,12",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2084": {
     "ID": 2084,
@@ -10020,7 +10356,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,15",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2085": {
     "ID": 2085,
@@ -10059,7 +10396,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6380",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_a"
+    "EquipmentPrefab": "gun_003_a",
+    "JumpTarget": ""
   },
   "2086": {
     "ID": 2086,
@@ -10098,7 +10436,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,3",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_b"
+    "EquipmentPrefab": "gun_003_b",
+    "JumpTarget": ""
   },
   "2087": {
     "ID": 2087,
@@ -10137,7 +10476,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,7",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_c"
+    "EquipmentPrefab": "gun_003_c",
+    "JumpTarget": ""
   },
   "2088": {
     "ID": 2088,
@@ -10176,7 +10516,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,10",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2089": {
     "ID": 2089,
@@ -10215,7 +10556,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,13",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2090": {
     "ID": 2090,
@@ -10254,7 +10596,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,16",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2091": {
     "ID": 2091,
@@ -10293,7 +10636,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6390",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_a"
+    "EquipmentPrefab": "gun_004_a",
+    "JumpTarget": ""
   },
   "2092": {
     "ID": 2092,
@@ -10332,7 +10676,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,1",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_b"
+    "EquipmentPrefab": "gun_004_b",
+    "JumpTarget": ""
   },
   "2093": {
     "ID": 2093,
@@ -10371,7 +10716,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,5",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_c"
+    "EquipmentPrefab": "gun_004_c",
+    "JumpTarget": ""
   },
   "2094": {
     "ID": 2094,
@@ -10410,7 +10756,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,8",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2095": {
     "ID": 2095,
@@ -10449,7 +10796,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,11",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2096": {
     "ID": 2096,
@@ -10488,7 +10836,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,14",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2097": {
     "ID": 2097,
@@ -10527,7 +10876,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6400",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_a"
+    "EquipmentPrefab": "gun_005_a",
+    "JumpTarget": ""
   },
   "2098": {
     "ID": 2098,
@@ -10566,7 +10916,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,2",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_b"
+    "EquipmentPrefab": "gun_005_b",
+    "JumpTarget": ""
   },
   "2099": {
     "ID": 2099,
@@ -10605,7 +10956,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,6",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_c"
+    "EquipmentPrefab": "gun_005_c",
+    "JumpTarget": ""
   },
   "2100": {
     "ID": 2100,
@@ -10644,7 +10996,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,9",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2101": {
     "ID": 2101,
@@ -10683,7 +11036,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,12",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2102": {
     "ID": 2102,
@@ -10722,7 +11076,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,15",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2103": {
     "ID": 2103,
@@ -10761,7 +11116,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6410",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_a"
+    "EquipmentPrefab": "gun_006_a",
+    "JumpTarget": ""
   },
   "2104": {
     "ID": 2104,
@@ -10800,7 +11156,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,3",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_b"
+    "EquipmentPrefab": "gun_006_b",
+    "JumpTarget": ""
   },
   "2105": {
     "ID": 2105,
@@ -10839,7 +11196,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,7",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_c"
+    "EquipmentPrefab": "gun_006_c",
+    "JumpTarget": ""
   },
   "2106": {
     "ID": 2106,
@@ -10878,7 +11236,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,10",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2107": {
     "ID": 2107,
@@ -10917,7 +11276,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,13",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2108": {
     "ID": 2108,
@@ -10956,7 +11316,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,16",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2109": {
     "ID": 2109,
@@ -10995,7 +11356,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6420",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_a"
+    "EquipmentPrefab": "gun_001_a",
+    "JumpTarget": ""
   },
   "2110": {
     "ID": 2110,
@@ -11034,7 +11396,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,1",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_b"
+    "EquipmentPrefab": "gun_001_b",
+    "JumpTarget": ""
   },
   "2111": {
     "ID": 2111,
@@ -11073,7 +11436,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,5",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_001_c"
+    "EquipmentPrefab": "gun_001_c",
+    "JumpTarget": ""
   },
   "2112": {
     "ID": 2112,
@@ -11112,7 +11476,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,8",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2113": {
     "ID": 2113,
@@ -11151,7 +11516,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,11",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2114": {
     "ID": 2114,
@@ -11190,7 +11556,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,14",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2115": {
     "ID": 2115,
@@ -11229,7 +11596,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6430",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_a"
+    "EquipmentPrefab": "gun_002_a",
+    "JumpTarget": ""
   },
   "2116": {
     "ID": 2116,
@@ -11268,7 +11636,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,2",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_b"
+    "EquipmentPrefab": "gun_002_b",
+    "JumpTarget": ""
   },
   "2117": {
     "ID": 2117,
@@ -11307,7 +11676,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,6",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_002_c"
+    "EquipmentPrefab": "gun_002_c",
+    "JumpTarget": ""
   },
   "2118": {
     "ID": 2118,
@@ -11346,7 +11716,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,9",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2119": {
     "ID": 2119,
@@ -11385,7 +11756,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,12",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2120": {
     "ID": 2120,
@@ -11424,7 +11796,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,15",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2121": {
     "ID": 2121,
@@ -11463,7 +11836,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6440",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_a"
+    "EquipmentPrefab": "gun_003_a",
+    "JumpTarget": ""
   },
   "2122": {
     "ID": 2122,
@@ -11502,7 +11876,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,3",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_b"
+    "EquipmentPrefab": "gun_003_b",
+    "JumpTarget": ""
   },
   "2123": {
     "ID": 2123,
@@ -11541,7 +11916,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,7",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_003_c"
+    "EquipmentPrefab": "gun_003_c",
+    "JumpTarget": ""
   },
   "2124": {
     "ID": 2124,
@@ -11580,7 +11956,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,10",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2125": {
     "ID": 2125,
@@ -11619,7 +11996,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,13",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2126": {
     "ID": 2126,
@@ -11658,7 +12036,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,16",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2127": {
     "ID": 2127,
@@ -11697,7 +12076,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6450",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_a"
+    "EquipmentPrefab": "gun_004_a",
+    "JumpTarget": ""
   },
   "2128": {
     "ID": 2128,
@@ -11736,7 +12116,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,1",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_b"
+    "EquipmentPrefab": "gun_004_b",
+    "JumpTarget": ""
   },
   "2129": {
     "ID": 2129,
@@ -11775,7 +12156,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,5",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_004_c"
+    "EquipmentPrefab": "gun_004_c",
+    "JumpTarget": ""
   },
   "2130": {
     "ID": 2130,
@@ -11814,7 +12196,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,8",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2131": {
     "ID": 2131,
@@ -11853,7 +12236,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,11",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2132": {
     "ID": 2132,
@@ -11892,7 +12276,8 @@
     "Chapter": "",
     "RateValue": "1,10,1|20,14",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2133": {
     "ID": 2133,
@@ -11931,7 +12316,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6460",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_a"
+    "EquipmentPrefab": "gun_005_a",
+    "JumpTarget": ""
   },
   "2134": {
     "ID": 2134,
@@ -11970,7 +12356,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,2",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_b"
+    "EquipmentPrefab": "gun_005_b",
+    "JumpTarget": ""
   },
   "2135": {
     "ID": 2135,
@@ -12009,7 +12396,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,6",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_005_c"
+    "EquipmentPrefab": "gun_005_c",
+    "JumpTarget": ""
   },
   "2136": {
     "ID": 2136,
@@ -12048,7 +12436,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,9",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2137": {
     "ID": 2137,
@@ -12087,7 +12476,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,12",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2138": {
     "ID": 2138,
@@ -12126,7 +12516,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|20,15",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2139": {
     "ID": 2139,
@@ -12165,7 +12556,8 @@
     "Chapter": "",
     "RateValue": "1,15,1|19,6470",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_a"
+    "EquipmentPrefab": "gun_006_a",
+    "JumpTarget": ""
   },
   "2140": {
     "ID": 2140,
@@ -12204,7 +12596,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,3",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_b"
+    "EquipmentPrefab": "gun_006_b",
+    "JumpTarget": ""
   },
   "2141": {
     "ID": 2141,
@@ -12243,7 +12636,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,7",
     "IsonUse": "",
-    "EquipmentPrefab": "gun_006_c"
+    "EquipmentPrefab": "gun_006_c",
+    "JumpTarget": ""
   },
   "2142": {
     "ID": 2142,
@@ -12282,7 +12676,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,10",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2143": {
     "ID": 2143,
@@ -12321,7 +12716,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,13",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "2144": {
     "ID": 2144,
@@ -12360,7 +12756,8 @@
     "Chapter": "",
     "RateValue": "1,20,1|20,16",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3001": {
     "ID": 3001,
@@ -12399,7 +12796,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3002": {
     "ID": 3002,
@@ -12438,7 +12836,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3003": {
     "ID": 3003,
@@ -12477,7 +12876,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3004": {
     "ID": 3004,
@@ -12516,7 +12916,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3005": {
     "ID": 3005,
@@ -12555,7 +12956,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3006": {
     "ID": 3006,
@@ -12594,7 +12996,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3007": {
     "ID": 3007,
@@ -12633,7 +13036,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3008": {
     "ID": 3008,
@@ -12672,7 +13076,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3009": {
     "ID": 3009,
@@ -12711,7 +13116,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3010": {
     "ID": 3010,
@@ -12750,7 +13156,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3011": {
     "ID": 3011,
@@ -12789,7 +13196,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3012": {
     "ID": 3012,
@@ -12828,7 +13236,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3013": {
     "ID": 3013,
@@ -12867,7 +13276,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3014": {
     "ID": 3014,
@@ -12906,7 +13316,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3015": {
     "ID": 3015,
@@ -12945,7 +13356,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3016": {
     "ID": 3016,
@@ -12984,7 +13396,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3017": {
     "ID": 3017,
@@ -13023,7 +13436,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3018": {
     "ID": 3018,
@@ -13062,7 +13476,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3019": {
     "ID": 3019,
@@ -13101,7 +13516,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3020": {
     "ID": 3020,
@@ -13140,7 +13556,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3021": {
     "ID": 3021,
@@ -13179,7 +13596,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3022": {
     "ID": 3022,
@@ -13218,7 +13636,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3023": {
     "ID": 3023,
@@ -13257,7 +13676,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3024": {
     "ID": 3024,
@@ -13296,7 +13716,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3025": {
     "ID": 3025,
@@ -13335,7 +13756,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3026": {
     "ID": 3026,
@@ -13374,7 +13796,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3027": {
     "ID": 3027,
@@ -13413,7 +13836,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3028": {
     "ID": 3028,
@@ -13452,7 +13876,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3029": {
     "ID": 3029,
@@ -13491,7 +13916,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3030": {
     "ID": 3030,
@@ -13530,7 +13956,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3031": {
     "ID": 3031,
@@ -13569,7 +13996,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3032": {
     "ID": 3032,
@@ -13608,7 +14036,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3033": {
     "ID": 3033,
@@ -13647,7 +14076,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3034": {
     "ID": 3034,
@@ -13686,7 +14116,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3035": {
     "ID": 3035,
@@ -13725,7 +14156,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3036": {
     "ID": 3036,
@@ -13764,7 +14196,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3037": {
     "ID": 3037,
@@ -13803,7 +14236,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3038": {
     "ID": 3038,
@@ -13842,7 +14276,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3039": {
     "ID": 3039,
@@ -13881,7 +14316,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3040": {
     "ID": 3040,
@@ -13920,7 +14356,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3041": {
     "ID": 3041,
@@ -13959,7 +14396,8 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   },
   "3042": {
     "ID": 3042,
@@ -13998,6 +14436,7 @@
     "Chapter": "",
     "RateValue": "",
     "IsonUse": "",
-    "EquipmentPrefab": ""
+    "EquipmentPrefab": "",
+    "JumpTarget": ""
   }
 }

@@ -15,6 +15,69 @@ namespace GameServerTests;
 
 public class ResourceAdminTests
 {
+    private static string SnapshotMigration => File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
+        "sql", "20261221_001_player_initial_items_snapshot.sql")).ReplaceLineEndings("\n");
+
+    [Fact]
+    public void InitialInventoryIsStoredOutsideThePlayerRow()
+    {
+        var schema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "sql", "zombie_game.sql"))
+            .ReplaceLineEndings("\n");
+        var player = Regex.Match(schema, @"CREATE TABLE IF NOT EXISTS `player` \(.*?\) ENGINE=", RegexOptions.Singleline);
+        Assert.True(player.Success);
+        Assert.DoesNotContain("initial_items_json", player.Value);
+        Assert.Null(typeof(Player).GetProperty("initial_items_json"));
+        Assert.Contains(SnapshotMigration, schema);
+        Assert.Equal(typeof(long), typeof(Player_initial_items_snapshot).GetProperty("player_id")!.PropertyType);
+        Assert.Equal(typeof(string), typeof(Player_initial_items_snapshot).GetProperty("initial_items_json")!.PropertyType);
+        Assert.Equal(typeof(long), typeof(Player_initial_items_snapshot).GetProperty("create_time")!.PropertyType);
+    }
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public async Task InitialInventoryMigrationPreservesConflictsAndCanResume()
+    {
+        var name = "snapshot_test_" + Guid.NewGuid().ToString("N");
+        var builder = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
+        await using var connection = new MySqlConnection(builder.ConnectionString);
+        await connection.OpenAsync();
+        async Task Execute(string sql) => await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection, sql);
+        Task<long> Count(string sql) => GachaMySqlTestEnvironment.ReadScalarAsync(connection, sql);
+        async Task Migrate()
+        {
+            // DELIMITER is a mysql client directive. Submit the routine as a single command.
+            var parts = SnapshotMigration.Split(new[] { "DELIMITER //\n", "//\nDELIMITER ;\n" }, StringSplitOptions.None);
+            Assert.Equal(3, parts.Length);
+            foreach (string part in parts) await Execute(part);
+        }
+        await Execute($"CREATE DATABASE {name} CHARACTER SET utf8mb4");
+        try
+        {
+            await connection.ChangeDatabaseAsync(name);
+            await Execute("CREATE TABLE player (id BIGINT PRIMARY KEY, createTime BIGINT NOT NULL)");
+            await Migrate();
+            await Execute("""
+                ALTER TABLE player ADD COLUMN initial_items_json LONGTEXT NULL;
+                INSERT INTO player VALUES (1, 100, '{"Items":{}}'), (3, 101, NULL), (7, 0, '{"GemInstances":[]}');
+                INSERT INTO player_initial_items_snapshot VALUES (1, '{"items":{}}', 100);
+                """);
+            var conflict = await Assert.ThrowsAsync<MySqlException>(Migrate);
+            Assert.Equal("45000", conflict.SqlState);
+            Assert.Equal(2, await Count("SELECT COUNT(initial_items_json) FROM player"));
+            await Execute("DELETE FROM player_initial_items_snapshot WHERE player_id=1");
+            await Migrate();
+            await Migrate();
+            Assert.Equal(0, await Count("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='player' AND column_name='initial_items_json'"));
+            Assert.Equal(3, await Count("SELECT COUNT(*) FROM player"));
+            Assert.Equal(2, await Count("SELECT COUNT(*) FROM player_initial_items_snapshot"));
+            Assert.Equal(1, await Count("""SELECT COUNT(*) FROM player_initial_items_snapshot WHERE player_id=1 AND create_time=100 AND BINARY initial_items_json='{"Items":{}}'"""));
+            Assert.Equal(1, await Count("SELECT COUNT(*) FROM player_initial_items_snapshot WHERE player_id=7 AND create_time=0"));
+        }
+        finally
+        {
+            await Execute($"DROP DATABASE {name}");
+        }
+    }
+
     [Fact]
     public void MailAttachmentOptionsUseTheSameCatalogAsInventory()
     {
@@ -95,7 +158,7 @@ public class ResourceAdminTests
             await connection.ChangeDatabaseAsync(name);
             builder.Database = name;
             GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
-            foreach (var table in new[] { "player", "player_item", "player_gem_slot", "player_battle",
+            foreach (var table in new[] { "player", "player_initial_items_snapshot", "player_item", "player_gem_slot", "player_battle",
                 "player_chapter_sweep_operation", "player_shop_purchase_record", "player_gacha_record",
                 "player_equipment_decompose_operation", "player_item_use_operation", "player_gem_operation",
                 "player_sign_in_record", "player_sign_in_operation", "player_task_reward_claim",
@@ -109,8 +172,9 @@ public class ResourceAdminTests
                     @r='{"Rewards":{"10001":1},"GemInstances":[{"ItemId":10001}]}',
                     @a='[{"itemId":10001,"quantity":1}]',
                     @c='[{"ItemId":10001,"BeforeQuantity":5,"AfterQuantity":6}]';
-                INSERT INTO player(id,accountId,createTime,initial_items_json)
-                    VALUES(31,31,@s,'{"Items":{"10001":1},"GemInstances":[{"ItemId":3001},{"ItemId":3001}]}');
+                INSERT INTO player(id,accountId,createTime) VALUES(31,31,@s);
+                INSERT INTO player_initial_items_snapshot(player_id,create_time,initial_items_json)
+                    VALUES(31,@s,'{"Items":{"10001":1},"GemInstances":[{"ItemId":3001},{"ItemId":3001}]}');
                 INSERT INTO player_item(player_id,item_id,quantity) VALUES(31,10001,19);
                 INSERT INTO player_battle(battle_id,player_id,battle_type,stage_id,status,reward_json,settled_at,expires_at)
                     VALUES(1,31,1,2,1,@r,@t,@t),(2,31,2,3,1,@r,@t,@t);
@@ -180,7 +244,9 @@ public class ResourceAdminTests
             Assert.Equal(0, EconomicOperationCleanupService.PurgeResourceHistory(db, deadline));
             Assert.Equal(4, db.Ado.GetInt("SELECT battle_id FROM player_battle"));
             Assert.Equal(19, db.Ado.GetInt("SELECT quantity FROM player_item WHERE player_id=31"));
-            Assert.Equal(1, db.Ado.GetInt("SELECT COUNT(*) FROM player WHERE initial_items_json IS NULL"));
+            Assert.Equal(0, db.Ado.GetInt("SELECT COUNT(*) FROM player_initial_items_snapshot WHERE player_id=31"));
+            Assert.Equal(1, db.Ado.GetInt("SELECT COUNT(*) FROM player WHERE id=31"));
+            Assert.Equal(1, Query(filter with { Source=1 }).GetProperty("missing").GetInt32());
             Assert.Equal(2, db.Ado.GetInt("SELECT COUNT(*) FROM player_sign_in_record WHERE reward_snapshot_json IS NULL"));
             Assert.Equal(1, db.Ado.GetInt("SELECT COUNT(*) FROM mailmessage WHERE claimTime=0 AND claim_snapshot_json IS NOT NULL"));
             Assert.Equal(1, db.Ado.GetInt("SELECT JSON_LENGTH(claim_snapshot_json) FROM mailmessage WHERE claimTime=0"));

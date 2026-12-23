@@ -1,0 +1,62 @@
+namespace Game.Datas.Excels;
+
+[System.Serializable]
+public class AdditionalEffect
+{
+    public string ID;
+    public string Name;
+    public string Description;
+    public string Level;
+    public string AtkSpeed;
+    public string AtkSpeedRoc;
+    public string WelDamage;
+    public string HpDamage;
+    public string SkillRoc;
+    public string Chance;
+    public string TriggerCount;
+    public string SkillID;
+    public string EffectTimeLate;
+    public string ERIDamage;
+    public string ReboundAtk;
+    public string DmgBonus;
+    public string DmgBonusRoc;
+    public string DmgTypeBonus;
+    public string DmgType;
+    public string RangeBonus;
+    public string RangeBonusRoc;
+    public string DmgTrapBonus;
+    public string DmgTrapDamage;
+    public string DmgElementTypeBonus;
+    public string DmgElementType;
+    public string PropertyBonus;
+    public string PropertyRoc;
+    public string DamageReductionRoc;
+    public string DamageReduction;
+    public string EnemyDamageReductionRoc;
+    public string EnemyDamageReduction;
+    public string PenetrateRoc;
+    public string TrapControleDuration;
+    public string TrapControleDurationRoc;
+    public string BaseHpElevatePct;
+    public string BaseHpElevatePctRoc;
+    public string BaseShield;
+    public string BaseShieldElevatePct;
+    public string BaseShieldElevatePctRoc;
+    public string BaseBloodReturn;
+    public string BaseBloodReturnRoc;
+    public string BaseHpConstant;
+    public string BaseShieldConstant;
+    public string BaseShieldRec;
+    public string RecoveryInt;
+    public string FlashSale;
+    public string EnhProb;
+    public string ExecuteCrit;
+    public string ExecuteHP;
+    public string ExecuteCond;
+    public string ExecuteBaseShield;
+    public string BuffBouns;
+    public string BuffRed;
+    public string MaxHealthDam;
+    public string TiggerHP;
+    public string HPMAXDmg;
+}

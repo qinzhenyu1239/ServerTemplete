@@ -8,6 +8,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'SharedClasses.ps1')
 
 if ([string]::IsNullOrWhiteSpace($ConfigPath)) {
     $ConfigPath = Join-Path $PSScriptRoot 'LubanExcelToCsv.json'
@@ -120,7 +121,7 @@ function New-SpreadsheetApplication {
 }
 
 function Get-SharedSyncPlan {
-    param([string]$Source, [string]$Target)
+    param([string]$Source, [string]$Target, [string]$Workbooks, [string]$Classes)
 
     $manifestName = 'ConfigVersion.json'
     $manifestPath = Join-Path $Source $manifestName
@@ -137,6 +138,7 @@ function Get-SharedSyncPlan {
     }
 
     $changes = [ordered]@{}
+    $tables = [ordered]@{}
     $inputText = [Text.StringBuilder]::new()
     $sha = [Security.Cryptography.SHA256]::Create()
     try {
@@ -145,6 +147,7 @@ function Get-SharedSyncPlan {
                 throw "Invalid or missing JSON table: $name"
             }
             $data = [IO.File]::ReadAllBytes((Join-Path $Source $name))
+            $tables[$name] = $data
             $hash = [BitConverter]::ToString($sha.ComputeHash($data)).Replace('-', '')
             if ($hash -cne $manifest.Tables.$name) { throw "Luban SHA256 mismatch: $name" }
             [void]$inputText.Append($name).Append(':').Append($hash).Append([char]10)
@@ -184,27 +187,29 @@ function Get-SharedSyncPlan {
         if ($null -eq $changes[$name]) { Write-Host "Retire: $name" }
         else { Write-Host "Sync: $name" }
     }
-    return $changes
+    $plan = Get-SharedClassPlan $tables $Workbooks $Classes $changes $Target
+    Write-Host "Shared class files changed: $($plan.Count)"
+    foreach ($name in $changes.Keys) { $plan[(Join-Path $Target $name)] = $changes[$name] }
+    return $plan
 }
 
 function Invoke-SharedSync {
     param([string]$Target, $Changes)
 
-    if (!$Changes.Count) { Write-Host 'Shared JSON is up to date.'; return }
+    if (!$Changes.Count) { Write-Host 'Shared JSON and classes are up to date.'; return }
     [void][IO.Directory]::CreateDirectory($Target)
     $backup = [ordered]@{}
     $suffix = '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
     try {
         # Apply verified bytes in order, publishing the version file last.
-        foreach ($name in $Changes.Keys) {
-            $dest = Join-Path $Target $name
+        foreach ($dest in $Changes.Keys) {
             $temp = $dest + $suffix
             $previous = $null
             if ([IO.File]::Exists($dest)) { $previous = [IO.File]::ReadAllBytes($dest) }
             try {
-                if ($null -eq $Changes[$name]) { [IO.File]::Delete($dest) }
+                if ($null -eq $Changes[$dest]) { [IO.File]::Delete($dest) }
                 else {
-                    [IO.File]::WriteAllBytes($temp, $Changes[$name])
+                    [IO.File]::WriteAllBytes($temp, $Changes[$dest])
                     if ($null -eq $previous) { [IO.File]::Move($temp, $dest) }
                     else { [IO.File]::Replace($temp, $dest, $temp + '.bak') }
                 }
@@ -255,7 +260,8 @@ if ($TableName) {
     $enabledTables = @($serverTables | Where-Object { $_.name -in $requestedNames })
 }
 if ($syncShared) {
-    $changes = Get-SharedSyncPlan -Source $outputDirectory -Target $sharedDirectory
+    $classes = Join-Path (Split-Path (Split-Path $csvOutputDirectory -Parent) -Parent) 'src/Game/Datas/Excels'
+    $changes = Get-SharedSyncPlan $outputDirectory $sharedDirectory $sourceDirectory $classes
 }
 
 Write-Host "Source: $sourceDirectory"
@@ -265,7 +271,7 @@ Write-Host "Server CSV tables: $(@($enabledTables | ForEach-Object { $_.name }) 
 
 # Compare before opening Excel. The workbook copy is updated after a successful export.
 $pending = @(foreach ($table in $enabledTables) {
-    if ([IO.File]::Exists((Join-Path $outputDirectory "$($table.name.ToLowerInvariant()).json"))) {
+    if ($table.name -ne 'TrapGrid' -and [IO.File]::Exists((Join-Path $outputDirectory "$($table.name.ToLowerInvariant()).json"))) {
         throw "Table '$($table.name)' is already in Luban output. Remove its CSV mapping."
     }
     $sourceWorkbook = Join-Path $sourceDirectory ([string]$table.workbook)

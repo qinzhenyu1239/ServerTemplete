@@ -185,7 +185,8 @@ namespace Game.Core.GM_Talent
                     db, command.PlayerId, command.OperationId, result,
                     difference == 0 ? null : new ItemChangeSnapshot(pointItemId, previousBalance, balance));
                 db.Ado.CommitTran();
-                InvalidateItems(command.PlayerId);
+                GM_ItemMgr.Instance.SyncCommittedQuantities(command.PlayerId,
+                    new Dictionary<int, long> { [pointItemId] = balance });
                 return result;
             }
             catch (IdempotentOperationConflictException)
@@ -343,7 +344,7 @@ namespace Game.Core.GM_Talent
         private static void InvalidateItems(long playerId)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
-            if (entity != null) ItemComponent.Reset(entity);
+            if (entity != null) entity.uItem = default;
         }
 
         private static TalentQueryResult QueryFailure(TalentStatus status) => new() { Status = status };

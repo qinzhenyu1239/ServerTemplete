@@ -65,5 +65,6 @@ public sealed class ResChangeTrap : Message
     [WireField(2)] public string operationId;
     [WireField(3)] public TrapStateMessage trap;
     [WireField(4)] public List<TrapItemMessage> items = new();
+    [WireField(5)] public int missingItemId;
     [WireField(14)] public ResGetPlayerItems inventory;
 }

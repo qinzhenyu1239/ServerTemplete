@@ -39,6 +39,15 @@ public sealed class ConfigManagerTests
         var snapshot = manager.Build(Game.GameServer.BuildModuleConfigurations, null, publish: false, beforeCommit: null);
         Assert.Same(live, manager.Current);
         Assert.NotEmpty(snapshot.ResonanceThresholds);
+        var initial = snapshot.GetAll<BaseInventory>();
+        Assert.NotEmpty(initial);
+        Assert.Equal(initial.Count, snapshot.InitialInventory.Count);
+        foreach (var row in initial)
+        {
+            var entry = Assert.Single(snapshot.InitialInventory, item => item.Definition.id == int.Parse(row.ItemID));
+            Assert.Same(snapshot.Get<Item>(row.ItemID), entry.Definition);
+            Assert.Equal(long.Parse(row.ItemCount), entry.Quantity);
+        }
         var talent = snapshot.GetAll<TalentTree>().First();
         Assert.Equal(talent.Name, snapshot.Talents.GetSeason(int.Parse(talent.Season))[int.Parse(talent.TalentID)].Name);
         var atlas = snapshot.GetAll<MonsterAtlas>().First();

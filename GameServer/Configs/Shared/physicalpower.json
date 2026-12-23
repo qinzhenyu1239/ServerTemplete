@@ -18,5 +18,15 @@
     "Refresh_Time": "4:00",
     "Description": "扫荡券",
     "ItemID": "10093"
+  },
+  "3": {
+    "ID": "3",
+    "Vit_Max": "3",
+    "Vit_Limit": "9999",
+    "RecoverSec": "0",
+    "AdvertisingID": "0",
+    "Refresh_Time": "4:00",
+    "Description": "爬塔券",
+    "ItemID": "10101"
   }
 }

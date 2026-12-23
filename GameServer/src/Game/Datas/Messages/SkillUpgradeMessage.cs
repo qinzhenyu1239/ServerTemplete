@@ -51,6 +51,7 @@ namespace Game.Datas.Messages
         [WireField(2)] public string operationId;
         [WireField(3)] public SkillUpgradeStateMessage skill;
         [WireField(4)] public List<SkillUpgradeItemMessage> items;
+        [WireField(5)] public int missingItemId;
         [WireField(14)] public ResGetPlayerItems inventory;
     }
 }

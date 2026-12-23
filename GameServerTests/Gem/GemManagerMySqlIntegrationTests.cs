@@ -154,26 +154,45 @@ public sealed class GemManagerMySqlIntegrationTests
             }
 
             const long newAccountId = 9000000000602;
-            var created = GM_AccountEntityMgr.Instance.GetOrCreatePlayer(newAccountId,
-                new PlayerCreationCommand { Job = 1, Name = "initial-inventory-test" });
+            var commandForCreation = new PlayerCreationCommand { Job = 1, Name = "initial-inventory-test" };
+            var binding = GM_AccountEntityMgr.Instance.PreparePlayer(newAccountId, commandForCreation);
+            var created = binding.Player;
             Assert.NotNull(created);
             try
             {
+                Assert.NotNull(binding.Created);
+                var newEntity = new Game.Datas.GMEntities.GM_PlayerEntity();
+                newEntity.uPlayer.playerInfo = created;
+                GM_EntityMgr.InitializeCreatedPlayer(newEntity, binding.Created);
+                var repeat = GM_AccountEntityMgr.Instance.PreparePlayer(newAccountId, commandForCreation);
+                Assert.Equal(created.id, repeat.Player.id);
+                Assert.Null(repeat.Created);
+                Assert.True(newEntity.uShop.isLoaded);
+                Assert.Empty(newEntity.uShop.productStates);
+                Assert.True(newEntity.uTask.KnownEmpty);
+                Assert.Empty(newEntity.uTrapLayout.Placements);
+                Assert.Empty(newEntity.uMonsterAtlas);
+                Assert.True(newEntity.uGem.isLoaded);
+                Assert.Empty(newEntity.uGem.slots);
+                var gemIds = newEntity.uGem.instances.Keys.OrderBy(id => id).ToArray();
+                GM_GemMgr.Instance.ReloadGemComponent(newEntity);
+                Assert.Equal(gemIds, newEntity.uGem.instances.Keys.OrderBy(id => id));
                 var initialItems = ExcelUtils.GetConfigDatas<BaseInventory>(nameof(BaseInventory))
                     .Where(row => ((Item)ExcelUtils.GetConfigData<Item>(row.ItemID)).type != 7)
                     .ToDictionary(row => int.Parse(row.ItemID), row => long.Parse(row.ItemCount));
                 Assert.Equal(initialItems.Count, await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
-                    $"SELECT JSON_LENGTH(initial_items_json,'$.Items') FROM player WHERE id={created.id}"));
+                    $"SELECT JSON_LENGTH(initial_items_json,'$.Items') FROM player_initial_items_snapshot WHERE player_id={created.id}"));
                 Assert.Equal(await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
                     $"SELECT COUNT(*) FROM player_item WHERE player_id={created.id} AND affix_id IS NOT NULL"),
                     await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
-                        $"SELECT JSON_LENGTH(initial_items_json,'$.GemInstances') FROM player WHERE id={created.id}"));
+                        $"SELECT JSON_LENGTH(initial_items_json,'$.GemInstances') FROM player_initial_items_snapshot WHERE player_id={created.id}"));
                 await using var command = new MySqlCommand(
                     $"SELECT item_id,quantity FROM player_item WHERE player_id={created.id} AND affix_id IS NULL", connection);
                 await using var inventory = await command.ExecuteReaderAsync();
                 var stored = new Dictionary<int, long>();
                 while (await inventory.ReadAsync()) stored.Add(inventory.GetInt32(0), inventory.GetInt64(1));
                 Assert.Equal(initialItems.OrderBy(item => item.Key), stored.OrderBy(item => item.Key));
+                Assert.Equal(stored.OrderBy(item => item.Key), newEntity.uItem.quantities.OrderBy(item => item.Key));
             }
             finally
             {
@@ -218,6 +237,7 @@ public sealed class GemManagerMySqlIntegrationTests
         GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
             $"DELETE FROM player_gem_operation WHERE player_id={playerId};" +
             $"DELETE FROM player_gem_slot WHERE player_id={playerId};" +
+            $"DELETE FROM player_initial_items_snapshot WHERE player_id={playerId};" +
             $"DELETE FROM player_item WHERE player_id={playerId};" +
             $"DELETE FROM player WHERE id={playerId};");
 }

@@ -31,7 +31,10 @@ namespace Framework.Core.Net {
 
         public NettySocketServer() {
             this.bossGroup = new MultithreadEventLoopGroup(4);
-            this.workerGroup = new MultithreadEventLoopGroup();
+            int count = int.TryParse(System.Configuration.ConfigurationManager.AppSettings["NetworkWorkerCount"], out int configured)
+                && configured is >= 1 and <= 1024 ? configured : 0;
+            this.workerGroup = count == 0 ? new MultithreadEventLoopGroup() : new MultithreadEventLoopGroup(count);
+            logger.Info($"Network worker threads: {System.Linq.Enumerable.Count(workerGroup.Items)}");
         }
 
         public async System.Threading.Tasks.Task StartSterverAt(int tcpPort, int wsPort, bool IsSsl) {

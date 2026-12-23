@@ -219,7 +219,11 @@ public sealed class PlayerProfileUpdateTests
     public async Task AvatarWritePreservesDataChecksAccountAndSupportsRepeatedZero()
     {
         long id = Math.Abs(GachaMySqlTestEnvironment.PlayerId(990));
-        string connectionString = GachaMySqlTestEnvironment.ReadConnectionString();
+        // Exercise the zero-row result for an unchanged value, including an explicit avatar reset.
+        string connectionString = new MySqlConnector.MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString())
+        {
+            UseAffectedRows = true
+        }.ConnectionString;
         await using var connection = await GachaMySqlTestEnvironment.OpenConnectionAsync(connectionString);
         GachaMySqlTestEnvironment.InitializeServerServices(connectionString);
         GM_BaseProgressMgr.Instance.Init();
@@ -259,6 +263,19 @@ public sealed class PlayerProfileUpdateTests
                 PlayerModule.Instance.HandlerGetPlayerBasicInfo(session, new ReqGetPlayerBasicInfo(), id).name);
             GM_AccountEntityMgr.Instance.Init();
             Assert.Equal("新名称", GM_AccountEntityMgr.Instance.GetPlayerById(id).name);
+            var manager = GM_PlayerProfileMgr.Instance;
+            var cachedAfterReload = GM_AccountEntityMgr.Instance.GetPlayerById(id);
+            var sameName = new PlayerProfileUpdate { Fields = new[] { ProfileField.Name }, Name = " 新名称 " };
+            Assert.Equal(PlayerProfileStatus.Success, manager.UpdateBasicInfo(id, id, sameName).Status);
+            // A cached account can lose ownership. Neither repeated nor changed values may bypass the SQL predicate.
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
+                $"UPDATE player SET accountId={id + 1} WHERE id={id}");
+            Assert.Equal(PlayerProfileStatus.NotFound, manager.UpdateBasicInfo(id, id, sameName).Status);
+            var change = new PlayerProfileUpdate { Fields = new[] { ProfileField.Avatar }, AvatarId = 9 };
+            Assert.Equal(PlayerProfileStatus.NotFound, manager.UpdateBasicInfo(id, id, change).Status);
+            Assert.Equal(0, cachedAfterReload.avatarId);
+            Assert.Equal(0, await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
+                $"SELECT avatarId FROM player WHERE id={id}"));
         }
         finally
         {

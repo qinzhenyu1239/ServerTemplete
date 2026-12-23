@@ -23,7 +23,7 @@ using System.Threading.Tasks;
 
 namespace Framework.Core.Net
 {
-    public class GameServerClientSocketHandler : ChannelHandlerAdapter
+    public class GameServerClientSocketHandler : SimpleChannelInboundHandler<IByteBuffer>
     {
 
         private NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
@@ -117,16 +117,12 @@ namespace Framework.Core.Net
         }
 
         // 网关收到GameServer 返回给我们的消息;
-        public override void ChannelRead(IChannelHandlerContext context, object message)
-        { // 有数据读的时候 
-            var msg = message as IByteBuffer;
-            IChannel channel = context.Channel;
-            IdSession s = SessionMgr.Instance.GetSessionBy(channel);
-
-            // 游戏服务器发送数据过来到网关;
-            MessageTrafficLogger.Received(s, msg.Array, msg.ArrayOffset, msg.ReadableBytes);
-            this.OnGameServerToGatewayMsg(s, msg.Array, msg.ArrayOffset, msg.ReadableBytes);
-            // end
+        protected override void ChannelRead0(IChannelHandlerContext context, IByteBuffer msg)
+        {
+            var data = TcpSocketServerHandler.ReadableSegment(msg);
+            var session = SessionMgr.Instance.GetSessionBy(context.Channel);
+            MessageTrafficLogger.Received(session, data.Array, data.Offset, data.Count);
+            OnGameServerToGatewayMsg(session, data.Array, data.Offset, data.Count);
         }
 
         public override void ChannelReadComplete(IChannelHandlerContext context) => context.Flush(); // 数据读取完的一个处理
@@ -347,6 +343,9 @@ namespace Framework.Core.Net
             if (cmd == (short)Cmd.eEnterLogicServerReq) {
                 if (clientSession.playerId == 0) {
                     long openId = UtilsHelper.ReadLongLE(data, offset + ProtocolPacketLayout.RouteTagOffset);
+                    // The inbound frame can return to the pool while the HTTP lookup runs.
+                    data = data.AsSpan(offset, count).ToArray();
+                    offset = 0;
                     clientSession.playerId = await HttpUtils.HttpPost(httpPlayerServerUrl, openId);
                 }
             }

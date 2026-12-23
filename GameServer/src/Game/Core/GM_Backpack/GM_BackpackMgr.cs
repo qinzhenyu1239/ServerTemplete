@@ -1,5 +1,7 @@
 ﻿using Game.Core.Db;
 using Game.Datas.GMEntities;
+using Game.Datas.DBEntities;
+using Framework.Core.Concurrency;
 using Game.Datas.Messages;
 using Game.Utils;
 using System;
@@ -28,8 +30,9 @@ namespace Game.Core.GM_Backpack
 
         public void LoadBackpackComponent(GM_PlayerEntity entity)
         {
-            entity.uBackpack.packItems = new Dictionary<int, List<PackItem>>();
-            Game.Datas.DBEntities.Gamegoods[] gameGoods = DBService.Instance.GetGameInstance()
+            var loaded = new Dictionary<int, List<PackItem>>();
+            using var db = DBService.Instance.GetGameInstance();
+            Gamegoods[] gameGoods = db
                 .Queryable<Game.Datas.DBEntities.Gamegoods>()
                 .Where(it => it.uid == entity.uPlayer.playerInfo.id)
                 .ToArray();
@@ -41,16 +44,24 @@ namespace Game.Core.GM_Backpack
                     goods = gameGood,
                     strengData = null
                 };
-                if (!entity.uBackpack.packItems.TryGetValue(gameGood.tid, out List<PackItem> goodsSet))
-                {
-                    goodsSet = new List<PackItem>();
-                    entity.uBackpack.packItems.Add(gameGood.tid, goodsSet);
-                }
+                if (!loaded.TryGetValue(gameGood.tid, out var goodsSet))
+                    loaded.Add(gameGood.tid, goodsSet = new());
                 goodsSet.Add(item);
+            }
+            entity.uBackpack.packItems = loaded;
+        }
+
+        public Dictionary<int, List<GoodsItem>> GetBackpackData(GM_PlayerEntity player)
+        {
+            using var lease = PlayerOperationLock.Acquire(player.uPlayer.playerInfo.id);
+            lock (lease.SyncRoot)
+            {
+                if (player.uBackpack.packItems == null) LoadBackpackComponent(player);
+                return GetBackpackData(ref player.uBackpack);
             }
         }
 
-        public Dictionary<int, List<GoodsItem>> GetBackpackData(ref BackpackComponent backpack) {
+        private Dictionary<int, List<GoodsItem>> GetBackpackData(ref BackpackComponent backpack) {
             // 药水类: 30000  ===> [物品1， 物品2， 物品3]
             var ret = new Dictionary<int, List<GoodsItem>>();
             foreach (var k in backpack.packItems.Keys) {
@@ -78,76 +89,62 @@ namespace Game.Core.GM_Backpack
             return ret;
         }
 
-        private bool AddGoodsWithTid(ref BackpackComponent backpack, int tid, int num, long playerId) {
-            if (backpack.packItems.ContainsKey(tid)) {
-                // 
-                List<PackItem> items = backpack.packItems[tid];
-                if (items.Count > 1)
-                {
-                    this.logger.Error($"tid:{tid} has multi PackItem");
-                    return false;
-                }
-                // end
-
-                items[0].goods.num += num; // 线程安全
-
-                // 更新到数据库
-                DBService.Instance.GetGameInstance().Updateable<Game.Datas.DBEntities.Gamegoods>(items[0].goods).Where(it => it.id == items[0].goods.id).ExecuteCommandAsync();
-                // end
-            }
-            else { // tid不存在;
-                List<PackItem> items = new List<PackItem>();
-
-                backpack.packItems.Add(tid, items);
-                PackItem item = new PackItem();
-                item.goods = new Game.Datas.DBEntities.Gamegoods();
-                item.goods.tid = tid;
-                item.goods.num = num;
-                item.goods.uid = playerId;
-                item.strengData = null;
-                items.Add(item);
-
-                // 更新到数据库
-                DBService.Instance.GetGameInstance().Insertable<Game.Datas.DBEntities.Gamegoods>(item.goods).ExecuteCommandAsync();
-                // end
-            }
-            return true;
-        }
-
-        private bool DecGoodsWithTid(ref BackpackComponent backpack, int tid, int num, long playerId) {
-            if (backpack.packItems.ContainsKey(tid))
+        public bool UpdateGoodsWithTid(GM_PlayerEntity entity, int tid, int num)
+        {
+            if (tid <= 0 || num == 0) return false;
+            long playerId = entity.uPlayer.playerInfo.id;
+            using var lease = PlayerOperationLock.Acquire(playerId);
+            lock (lease.SyncRoot)
             {
-                // 
-                List<PackItem> items = backpack.packItems[tid];
-                if (items.Count > 1)
+                try
                 {
-                    this.logger.Error($"tid:{tid} has multi PackItem");
+                    if (entity.uBackpack.packItems == null) LoadBackpackComponent(entity);
+                    using var db = DBService.Instance.GetGameInstance();
+                    if (!entity.uBackpack.packItems.TryGetValue(tid, out var items))
+                    {
+                        if (num < 0) return false;
+                        var goods = new Gamegoods { uid = playerId, tid = tid, num = num };
+                        if (db.Insertable(goods).ExecuteCommand() != 1) return false;
+                        // Reload the generated identity on the next access.
+                        entity.uBackpack = default;
+                        return true;
+                    }
+                    if (items.Count != 1) return false;
+                    var current = items[0].goods;
+                    long next = (long)current.num + num;
+                    if (next < 0 || next > int.MaxValue) return false;
+                    int affected = db.Ado.ExecuteCommand(
+                        "UPDATE gamegoods SET num=@next WHERE id=@id AND uid=@playerId AND tid=@tid AND num=@expected",
+                        new { next, current.id, playerId, tid, expected = current.num });
+                    if (affected != 1)
+                    {
+                        entity.uBackpack = default;
+                        return false;
+                    }
+                    current.num = (int)next;
+                    return true;
+                }
+                catch (Exception error)
+                {
+                    entity.uBackpack = default;
+                    logger?.Error(error, $"Failed to update legacy backpack for player {playerId}.");
                     return false;
                 }
-                // end
-
-                items[0].goods.num -= num; // 线程安全
-
-                // 更新到数据库
-                DBService.Instance.GetGameInstance().Updateable<Game.Datas.DBEntities.Gamegoods>(items[0].goods).Where(it => it.id == items[0].goods.id).ExecuteCommandAsync();
-                // end
-            }
-
-            return false;
-        }
-
-        public bool UpdateGoodsWithTid(GM_PlayerEntity entity, int tid, int num) {
-            // 验证tid的合法性
-            // 验证我们num的合法性;
-            if (num > 0) { // 增加物品;
-                return this.AddGoodsWithTid(ref entity.uBackpack, tid, num, entity.uPlayer.playerInfo.id);
-            }
-            else { // 消耗物品 
-                return DecGoodsWithTid(ref entity.uBackpack, tid, -num, entity.uPlayer.playerInfo.id);
             }
         }
 
-        public bool DoGoodsActionWithTid(GM_PlayerEntity entity, int tid, string actionName, object param) {
+        public bool DoGoodsActionWithTid(GM_PlayerEntity entity, int tid, string actionName, object param)
+        {
+            using var lease = PlayerOperationLock.Acquire(entity.uPlayer.playerInfo.id);
+            lock (lease.SyncRoot)
+            {
+                if (entity.uBackpack.packItems == null) LoadBackpackComponent(entity);
+                return DoGoodsActionLocked(entity, tid, actionName, param);
+            }
+        }
+
+        private bool DoGoodsActionLocked(GM_PlayerEntity entity, int tid, string actionName, object param)
+        {
             if (entity.uBackpack.packItems.ContainsKey(tid))
             {
                 // 

@@ -76,9 +76,10 @@ namespace Game.Entries.Modules
                 Name = $"Player_{result.AccountId}",
                 Sex = 0
             };
-            Player player = GM_AccountEntityMgr.Instance.GetOrCreatePlayer(
+            var binding = GM_AccountEntityMgr.Instance.PreparePlayer(
                 result.AccountId,
                 creationCommand);
+            Player player = binding.Player;
             if (player == null)
             {
                 response.status = (int)Respones.SystemErr;
@@ -97,7 +98,7 @@ namespace Game.Entries.Modules
                     session,
                     result.AccountId,
                     player.id,
-                    0))
+                    0, binding.Created))
             {
                 response.status = (int)Respones.SystemErr;
                 response.errorMessage = "Failed to bind the default player session.";
@@ -105,7 +106,7 @@ namespace Game.Entries.Modules
                 return response;
             }
 
-            AutoSignInResult signIn = GM_SignInMgr.Instance.AutoSignIn(player.id);
+            AutoSignInResult signIn = GM_SignInMgr.Instance.AutoSignIn(player.id, binding.Created != null);
             if (signIn.Status != SignInStatus.Success)
             {
                 response.status = (int)Respones.SystemErr;

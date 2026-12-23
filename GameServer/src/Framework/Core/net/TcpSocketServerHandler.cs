@@ -6,7 +6,7 @@ using System.Text;
 
 namespace Framework.Core.Net{
 
-    public class TcpSocketServerHandler : ChannelHandlerAdapter {
+    public class TcpSocketServerHandler : SimpleChannelInboundHandler<IByteBuffer> {
 
         private NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
 
@@ -30,21 +30,29 @@ namespace Framework.Core.Net{
             }
         }
 
-        public override void ChannelRead(IChannelHandlerContext context, object message) { // 有数据读的时候 
-            var msg = message as IByteBuffer;
-            IChannel channel = context.Channel;
-            IdSession s = SessionMgr.Instance.GetSessionBy(channel);
-            MessageTrafficLogger.Received(s, msg.Array, msg.ArrayOffset, msg.ReadableBytes);
-            // this.logger.Debug($"{msg.ReadableBytes} : {msg.ArrayOffset}"); // ReadableBytes = 12 : 2 Array 包含了头;
-            // byte[] cmdData = new byte[msg.ReadableBytes]; // 内存池来处理,后续考虑优化;
-            // Array.Copy(msg.Array, msg.ArrayOffset, cmdData, 0, msg.ReadableBytes);
-            // MessageDispatcher.Instance.OnClientMsg(s, msg.Array, msg.ArrayOffset, msg.ReadableBytes);
-            if (this.isGateway) {
-                MessageDispatcher.Instance.OnClientMsgToGateway(s, msg.Array, msg.ArrayOffset, msg.ReadableBytes);
-            }
-            else {
-                MessageDispatcher.Instance.OnClientMsg(s, msg.Array, msg.ArrayOffset, msg.ReadableBytes);
-            }
+        // SimpleChannelInboundHandler releases the frame even when dispatch throws.
+        protected override void ChannelRead0(IChannelHandlerContext context, IByteBuffer msg)
+        {
+            Dispatch(SessionMgr.Instance.GetSessionBy(context.Channel), msg, isGateway);
+        }
+
+        internal static ArraySegment<byte> ReadableSegment(IByteBuffer msg)
+        {
+            if (msg.HasArray)
+                return new ArraySegment<byte>(msg.Array, msg.ArrayOffset + msg.ReaderIndex, msg.ReadableBytes);
+            var bytes = new byte[msg.ReadableBytes];
+            msg.GetBytes(msg.ReaderIndex, bytes);
+            return new ArraySegment<byte>(bytes);
+        }
+
+        internal static void Dispatch(IdSession session, IByteBuffer msg, bool gateway)
+        {
+            var data = ReadableSegment(msg);
+            MessageTrafficLogger.Received(session, data.Array, data.Offset, data.Count);
+            if (gateway)
+                MessageDispatcher.Instance.OnClientMsgToGateway(session, data.Array, data.Offset, data.Count);
+            else
+                MessageDispatcher.Instance.OnClientMsg(session, data.Array, data.Offset, data.Count);
         }
 
         public override void ChannelReadComplete(IChannelHandlerContext context) => context.Flush(); // 数据读取完的一个处理

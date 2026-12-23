@@ -207,7 +207,7 @@ internal sealed class GM_PlayerAdminMgr
     // Only constant SQL identifiers and expressions from this list enter the query.
     private static readonly Feed[] Feeds =
     {
-        new(1,"player","createTime","id","'创建角色'","initial_items_json"),
+        new(1,"player_initial_items_snapshot","create_time","player_id","'创建角色'","initial_items_json"),
         new(2,"player_battle","settled_at","battle_id","CONCAT('关卡 ',stage_id)","reward_json","battle_type=1 AND status=1"),
         new(3,"player_chapter_sweep_operation","created_at","operation_id","CONCAT('关卡 ',stage_id)","response_json"),
         new(4,"player_battle","settled_at","battle_id","CONCAT('赛季 ',season_id,' · 层数 ',stage_id)","reward_json","battle_type=2 AND status=1"),
@@ -242,7 +242,7 @@ internal sealed class GM_PlayerAdminMgr
     internal object GetPlayerIncome(long id, ResourceFilter filter, int page, DateTime? asOfUtc = null)
     {
         // No player lock while scanning historical records. They are immutable after commit.
-        if (Inspect(id, _ => true) == null) return null;
+        if (Inspect(id, player => player.createTime) is not long createdAt) return null;
         using var db = DBService.Instance.GetGameInstance();
         var start = ResourceFilter.Utc(filter.Start);
         var end = ResourceFilter.Utc(filter.End.AddDays(1));
@@ -255,17 +255,20 @@ internal sealed class GM_PlayerAdminMgr
         foreach (var feed in Feeds.Where(x => filter.Source == 0 || x.Source == filter.Source))
         {
             if (start >= end) break;
-            string owner = feed.Source == 1 ? "id" : "player_id";
             string range = feed.Source switch
             {
-                1 => "createTime>=@beginSeconds AND createTime<@endSeconds",
+                1 => $"{feed.Time}>=@beginSeconds AND {feed.Time}<@endSeconds",
                 _ => $"{feed.Time}>=@start AND {feed.Time}<@end"
             };
             string stamp = feed.Source == 1 ? $"TIMESTAMPADD(SECOND,{feed.Time},CAST('1970-01-01 00:00:00' AS DATETIME))" : feed.Time;
             string gems = feed.Source == 5 ? "gem_instances_json" : "NULL";
             var sql = $"SELECT CAST({feed.Key} AS CHAR) RecordId,{stamp} EventTime,{feed.Detail} Detail," +
-                $"{feed.Snapshot} Snapshot,{gems} Gems FROM {feed.Table} WHERE {owner}=@id AND {range} AND {feed.Where}";
-            foreach (var row in db.Ado.SqlQuery<Entry>(sql, new { id, start, end, beginSeconds, endSeconds }))
+                $"{feed.Snapshot} Snapshot,{gems} Gems FROM {feed.Table} WHERE player_id=@id AND {range} AND {feed.Where}";
+            var rows = db.Ado.SqlQuery<Entry>(sql, new { id, start, end, beginSeconds, endSeconds });
+            // A legacy NULL snapshot has no standalone row. Keep reporting it as missing.
+            if (feed.Source == 1 && rows.Count == 0 && createdAt >= beginSeconds && createdAt < endSeconds)
+                missing++;
+            foreach (var row in rows)
                 ReadSnapshot(feed.Source, row);
         }
         if (start < end && filter.Source is 0 or 15)

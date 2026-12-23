@@ -16,6 +16,36 @@ public sealed class StaminaRecoveryTests
         BusinessUtcOffset = TimeSpan.FromHours(8)
     };
 
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(1, 3)]
+    [InlineData(3, 3)]
+    [InlineData(8, 8)]
+    public void CreationSettlesDailyResourcesOnceAndPreservesNaturalTimers(long granted, long expected)
+    {
+        var created = new DateTime(2026, 12, 22, 2, 0, 0, DateTimeKind.Utc);
+        var grants = new Dictionary<int, long> { [10027] = 20 };
+        if (granted > 0) grants.Add(10093, granted);
+        var daily = new StaminaRecoveryConfiguration
+        {
+            ItemId = 10093, NaturalCap = 3, InventoryLimit = 9999, DailyResetTime = TimeSpan.FromHours(4)
+        };
+        var rows = GM_ItemMgr.BuildInitialBalances(42, grants, [Configuration, daily], created,
+            new GM_ItemMgr.ItemRecoveryBatch()).ToDictionary(row => row.item_id);
+
+        Assert.Equal(granted, grants.GetValueOrDefault(10093));
+        Assert.Equal(20UL, rows[10027].quantity);
+        Assert.Null(rows[10027].stamina_settled_at);
+        Assert.Equal((ulong)expected, rows[10093].quantity);
+        Assert.Equal(created, rows[10093].stamina_settled_at);
+
+        // After spending, the next refill is at 04:00 UTC+8, not on the next inventory read.
+        var spent = new StaminaSettlementState { Quantity = 1, SettledAtUtc = rows[10093].stamina_settled_at };
+        var reset = created.Date.AddHours(20);
+        Assert.Equal(1, StaminaRecoveryCalculator.SettleForSnapshot(daily, spent, reset.AddSeconds(-1)).Quantity);
+        Assert.Equal(3, StaminaRecoveryCalculator.SettleForSnapshot(daily, spent, reset).Quantity);
+    }
+
     [Fact]
     public void ServerConfigurationMatchesMigratedClientRules()
     {

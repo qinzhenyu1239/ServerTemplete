@@ -37,7 +37,7 @@ public sealed class ConfigSnapshot
     {
         IncludeFields = true, PropertyNameCaseInsensitive = true,
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip,
         Converters = { new LubanIntConverter() }
     };
 
@@ -80,6 +80,16 @@ public sealed class ConfigSnapshot
         }
         try
         {
+            var members = type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+                .Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // Keep previously populated server columns mandatory when a client adds new ones.
+            if (Shared.Counts[name] > 0 && previous.Shared?.CommonColumns.TryGetValue(name, out var prior) == true)
+                foreach (var field in prior)
+                    if (members.Contains(field) && !Shared.CommonColumns[name].Contains(field))
+                        throw new InvalidDataException($"{name} 缺少已有字段 {field}");
+            var extra = Shared.Columns[name].Where(field => !members.Contains(field)).ToArray();
+            if (extra.Length > 0)
+                NLog.LogManager.GetCurrentClassLogger().Warn($"{name} 未映射字段已忽略: {string.Join(", ", extra)}");
             var rows = JsonSerializer.Deserialize<Dictionary<string,T>>(data, JsonOptions);
             var id = type.GetField("ID") ?? type.GetField("id") ?? throw new InvalidDataException($"{name} 缺少 ID 字段");
             var result = new Dictionary<string,object>(rows.Count);
@@ -92,7 +102,10 @@ public sealed class ConfigSnapshot
             tables[type] = new Lazy<Dictionary<string, object>>(() => result);
             _ = GetAll<T>();
         }
-        catch (JsonException error) { throw new InvalidDataException($"{name}: {error.Message}", error); }
+        catch (Exception error) when (error is JsonException or FormatException or OverflowException)
+        {
+            throw new InvalidDataException($"{name}: {error.Message}", error);
+        }
     }
 
     private Func<Type, string> readCsv;
@@ -150,6 +163,7 @@ public sealed class ConfigSnapshot
 
     internal TaskConfiguration Tasks { get; set; }
     internal ItemUseConfiguration ItemUse { get; set; }
+    internal IReadOnlyList<Game.Core.EntityMgr.GM_AccountEntityMgr.InitialPlayerItem> InitialInventory { get; set; }
     internal IReadOnlyDictionary<int, StaminaRecoveryConfiguration> Stamina { get; set; } = new Dictionary<int, StaminaRecoveryConfiguration>();
     internal IReadOnlyDictionary<int, int> ActivityPointCycles { get; set; } = new Dictionary<int, int>();
     internal ChapterConfiguration Chapters { get; set; }
@@ -168,7 +182,8 @@ public sealed class ConfigSnapshot
     internal bool LegacySignTemplates { get; set; }
     internal long[] ResonanceThresholds { get; set; } = Array.Empty<long>();
     internal long[] BaseThresholds { get; set; } = Array.Empty<long>();
-    internal IReadOnlyDictionary<int, ShopProductDefinition> Products { get; set; } = new Dictionary<int, ShopProductDefinition>();
+    internal ShopCatalog Shops { get; set; } = new(Array.Empty<ShopProductDefinition>());
+    internal IReadOnlyDictionary<int, ShopProductDefinition> Products => Shops.Products;
     internal IReadOnlyDictionary<int, GachaPoolDefinition> GachaPools { get; set; }
     internal IReadOnlyDictionary<int, EquipmentDecomposeDefinition> Decomposition { get; set; } = new Dictionary<int, EquipmentDecomposeDefinition>();
     internal IReadOnlyDictionary<int, CharacterStarUpDefinition> StarUp { get; set; }

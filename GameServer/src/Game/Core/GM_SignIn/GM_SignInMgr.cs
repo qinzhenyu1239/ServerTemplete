@@ -90,13 +90,15 @@ namespace Game.Core.GM_SignIn
             }
         }
 
-        public AutoSignInResult AutoSignIn(long playerId)
+        public AutoSignInResult AutoSignIn(long playerId) => AutoSignIn(playerId, false);
+
+        internal AutoSignInResult AutoSignIn(long playerId, bool newlyCreated)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot) return AutoSignInLocked(playerId);
+            lock (lease.SyncRoot) return AutoSignInLocked(playerId, newlyCreated);
         }
 
-        private AutoSignInResult AutoSignInLocked(long playerId)
+        private AutoSignInResult AutoSignInLocked(long playerId, bool newlyCreated)
         {
             using SqlSugarClient db = DBService.Instance.GetGameInstance();
             bool transaction = false;
@@ -109,7 +111,11 @@ namespace Game.Core.GM_SignIn
                 DateTime utcNow = ReadUtcNow(db);
                 DateTime businessDate = ToBusinessDate(utcNow);
                 DailySignInDefinition definition = GetDailyDefinition(businessDate);
-                Player_sign_in_record existing = ReadDailyRecord(db, playerId, businessDate);
+                // Verify the absence of history under the player row lock, even for a racing login.
+                bool firstDay = newlyCreated && db.Ado.SqlQuery<int>(
+                    "SELECT 1 FROM player_sign_in_record WHERE player_id=@playerId AND record_type=1 LIMIT 1",
+                    new { playerId }).Count == 0;
+                Player_sign_in_record existing = firstDay ? null : ReadDailyRecord(db, playerId, businessDate);
                 if (existing != null)
                 {
                     db.Ado.CommitTran();
@@ -125,7 +131,7 @@ namespace Game.Core.GM_SignIn
                 ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(
                     db, playerId, definition.Rewards);
                 InsertSignRecord(db, playerId, businessDate, false, utcNow, grant);
-                long lifetimeDays = CountLifetimeDays(db, playerId);
+                long lifetimeDays = firstDay ? 1 : CountLifetimeDays(db, playerId);
                 UnlockMilestones(db, playerId, lifetimeDays, utcNow);
                 db.Ado.CommitTran();
                 transaction = false;

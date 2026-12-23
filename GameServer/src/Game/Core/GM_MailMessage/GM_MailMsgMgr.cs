@@ -274,7 +274,9 @@ namespace Game.Core.GM_MailMessage
             void TrackBalances(ItemGrantResult grant)
             {
                 foreach (var pair in grant.Quantities) result.ItemQuantities[pair.Key] = pair.Value;
-                result.GrantedBaseExperience |= grant.Rewards.ContainsKey(10004);
+                result.BaseProgress = grant.BaseProgress ?? result.BaseProgress;
+                if (grant.ActivityCycles != null)
+                    foreach (var pair in grant.ActivityCycles) result.ActivityCycles[pair.Key] = pair.Value;
                 result.GrantedGems |= grant.Gems.Count > 0;
             }
 
@@ -386,13 +388,14 @@ namespace Game.Core.GM_MailMessage
                 m.expireTime - m.sendTime == c.LifetimeSeconds && rewards.Count == c.Rewards.Count &&
                 rewards.Select((a, i) => a.itemId == c.Rewards[i].ItemId && a.quantity == c.Rewards[i].Quantity).All(v => v);
         }
-        private void Synchronize(long playerId, MailResult result)
+        internal void Synchronize(long playerId, MailResult result)
         {
             // Cache synchronization cannot undo a committed transaction.
             try
             {
-                GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.ItemQuantities,
-                    result.GrantedBaseExperience, gemsChanged: result.GrantedGems);
+                if (!GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.ItemQuantities,
+                    result.BaseProgress, activityCycles: result.ActivityCycles, gemsChanged: result.GrantedGems))
+                    return;
                 var entity = GM_EntityMgr.Instance.Get(playerId);
                 if (entity == null) return;
                 var c = entity.uMail;
@@ -417,7 +420,11 @@ namespace Game.Core.GM_MailMessage
                 c.LoadedAt = result.ServerTime;
                 c.Count = result.Count; c.UnreadCount = result.UnreadCount; result.MailboxVersion = c.Version;
             }
-            catch (Exception ex) { logger.Error(ex, "Mail committed; cache synchronization failed."); }
+            catch (Exception ex)
+            {
+                GM_ItemMgr.InvalidateCommittedRewards(playerId);
+                logger.Error(ex, $"Mail committed but cache synchronization failed for player {playerId}.");
+            }
         }
 
         internal void Start()

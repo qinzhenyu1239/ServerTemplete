@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Game.Core.GM_Shop
 {
@@ -42,6 +43,27 @@ namespace Game.Core.GM_Shop
         internal bool IsInSeason(int? currentSeasonId) =>
             ShopType != ShopPurchaseRules.TowerShopType ||
             currentSeasonId.HasValue && TowerSeasonId == currentSeasonId;
+    }
+
+    internal sealed class ShopCatalog
+    {
+        private readonly IReadOnlyList<ShopProductDefinition> sorted;
+        private readonly Dictionary<int, IReadOnlyList<ShopProductDefinition>> byType;
+        internal IReadOnlyDictionary<int, ShopProductDefinition> Products { get; }
+
+        internal ShopCatalog(IEnumerable<ShopProductDefinition> products)
+        {
+            sorted = Sort(products);
+            Products = sorted.ToDictionary(p => p.ProductId);
+            byType = sorted.GroupBy(p => p.ShopType).ToDictionary(group => group.Key,
+                group => (IReadOnlyList<ShopProductDefinition>)Array.AsReadOnly(group.ToArray()));
+        }
+
+        internal static IReadOnlyList<ShopProductDefinition> Sort(IEnumerable<ShopProductDefinition> products) =>
+            Array.AsReadOnly(products.OrderBy(p => p.ShopType).ThenBy(p => p.Sort).ThenBy(p => p.ProductId).ToArray());
+
+        internal IReadOnlyList<ShopProductDefinition> Select(int type) =>
+            type == 0 ? sorted : byType.GetValueOrDefault(type) ?? Array.Empty<ShopProductDefinition>();
     }
 
     public sealed class ShopProductSnapshot

@@ -35,6 +35,7 @@ namespace Game.Entries.Modules
                     throw new InvalidOperationException($"Invalid PhysicalPower item or cap: {rule.ItemId}.");
             }
             GM_ItemMgr.Instance.ConfigureStamina(recovery);
+            GM_ConfigMgr.Instance.Writable.InitialInventory = GM_AccountEntityMgr.LoadInitialPlayerItems();
 
             GM_ItemMgr.Instance.ConfigureActivityPoints(BuildActivityPointCycles(
                 GM_ConfigMgr.Instance.GetAll<Activity>(),

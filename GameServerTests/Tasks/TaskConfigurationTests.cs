@@ -10,6 +10,42 @@ namespace GameServerTests.Tasks;
 public sealed class TaskConfigurationTests
 {
     [Fact]
+    public void IndexesPreserveTaskOrderActivityDaysAndCompleteCachePeriodsAcrossReloads()
+    {
+        var activities = new[] { "1", "2", "3" }.Select(id => new Activity
+        {
+            ID = id, Activity_ID = "2", Activity_Group = id, Activity_Priority = "1",
+            Activity_DataID = id, Activity_Switch = "1", Activity_OpenSever = "0", Activity_OpenLevel = "1"
+        }).ToArray();
+        var data = new[]
+        {
+            new Activity_Data { Activity_DataID = "1", Day_Task_IDS = "1:30|2:10" },
+            new Activity_Data { Activity_DataID = "2", Day_Task_IDS = "3:10" },
+            new Activity_Data { Activity_DataID = "3", Day_Task_IDS = "" }
+        };
+        var missions = new[] { "40", "30", "20", "10" }.Select(id => new Mission
+        {
+            ID = id, Type = "1", Task_Type = "15", task_value = "1", reward_item = "10026,10"
+        }).ToArray();
+        TaskConfiguration Build() => TaskConfiguration.Build(activities, data, Array.Empty<SevenIntegral>(), missions);
+        var config = Build();
+        Assert.Equal(new[] { 20, 40 }, config.RegularTasks(0).Select(task => task.Id));
+        Assert.Equal(config.RegularTasks(0), config.RegularTasks(2));
+        Assert.Empty(config.RegularTasks(5));
+        Assert.Equal(new[] { (10, 2), (30, 1) }, config.ActivityTasks(1).Select(t => (t.Task.Id, t.Day)));
+        Assert.Equal(3, Assert.Single(config.ActivityTasks(2)).Day);
+        var active = config.Activities.Reverse().Select(a => new GM_TaskMgr.ActiveActivity(a, 1, a.Id * 100L)).ToArray();
+        Assert.Equal(new[] { (2, 0L, 0L), (5, 1L, 100L), (5, 2L, 200L) },
+            GM_TaskMgr.GetCurrentPeriods(config, active, DateTime.UtcNow));
+
+        data[0].Day_Task_IDS = "4:10";
+        var reloaded = Build();
+        Assert.Equal(4, Assert.Single(reloaded.ActivityTasks(1)).Day);
+        Assert.Equal(new[] { 20, 30, 40 }, reloaded.RegularTasks(2).Select(task => task.Id));
+        Assert.Equal(2, config.ActivityTasks(1)[0].Day);
+    }
+
+    [Fact]
     public void ReadsCurrentConfigurationAndUsesRuleSpecificTargets()
     {
         var config = TaskTestConfiguration.Fixed();
@@ -37,6 +73,27 @@ public sealed class TaskConfigurationTests
         var activity = Assert.Single(config.Activities.Where(activity => activity.Id == 2));
         Assert.Equal(10026, Assert.Single(activity.Rewards.Where(reward => reward.Id == 1)).ItemId);
         Assert.Equal(1, activity.Days[1011]);
+    }
+
+    [Fact]
+    public void ActivityGroupOrderFollowsFirstEligibleRowEvenWhenWinnerChanges()
+    {
+        Activity Row(string id, string group, string priority, string level) => new()
+        {
+            ID = id, Activity_ID = "2", Activity_Group = group, Activity_Priority = priority,
+            Activity_DataID = "1", Activity_Switch = "1", Activity_OpenSever = "0", Activity_OpenLevel = level
+        };
+        var config = TaskConfiguration.Build(new[]
+        {
+            Row("1", "1", "1", "2"), Row("2", "2", "1", "1"),
+            Row("3", "1", "2", "1"), Row("4", "2", "2", "3")
+        }, new[] { new Activity_Data { Activity_DataID = "1", Day_Task_IDS = "" } },
+            Array.Empty<SevenIntegral>(), Array.Empty<Mission>());
+        var utc = new DateTime(2026, 12, 21, 0, 0, 0, DateTimeKind.Utc);
+        IEnumerable<int> Selected(int level) => config.SelectActivities(utc, utc, level).Select(a => a.Id);
+        Assert.Equal(new[] { 2, 3 }, Selected(1));
+        Assert.Equal(new[] { 3, 2 }, Selected(2));
+        Assert.Equal(new[] { 3, 4 }, Selected(3));
     }
 
     [Fact]

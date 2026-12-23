@@ -20,6 +20,8 @@ internal sealed class SharedPackage
     internal readonly Dictionary<string, byte[]> Files;
     internal readonly Dictionary<string, string> Hashes = new(StringComparer.Ordinal);
     internal readonly Dictionary<string, int> Counts = new(StringComparer.Ordinal);
+    internal readonly Dictionary<string, HashSet<string>> Columns = new(StringComparer.Ordinal);
+    internal readonly Dictionary<string, HashSet<string>> CommonColumns = new(StringComparer.Ordinal);
     internal static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 
     internal static string CheckName(string name) =>
@@ -74,10 +76,14 @@ internal sealed class SharedPackage
             {
                 Files[name] = previous.Files[name];
                 Counts.Add(name, previous.Counts[name]);
+                Columns.Add(name, previous.Columns[name]);
+                CommonColumns.Add(name, previous.CommonColumns[name]);
                 continue;
             }
             using var table = JsonDocument.Parse(bytes);
             var ids = new HashSet<string>(StringComparer.Ordinal);
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> common = null;
             foreach (var row in table.RootElement.EnumerateObject())
             {
                 if (!ids.Add(row.Name) || row.Value.ValueKind != JsonValueKind.Object)
@@ -85,7 +91,12 @@ internal sealed class SharedPackage
                 var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var field in row.Value.EnumerateObject())
                     if (!keys.Add(field.Name)) throw new InvalidDataException($"{name} 字段重复 {field.Name}");
+                columns.UnionWith(keys);
+                if (common == null) common = keys;
+                else common.IntersectWith(keys);
             }
+            Columns.Add(name, columns);
+            CommonColumns.Add(name, common ?? new(StringComparer.OrdinalIgnoreCase));
             Counts.Add(name, ids.Count);
         }
         var input = string.Concat(Hashes.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => $"{x.Key}:{x.Value}\n"));

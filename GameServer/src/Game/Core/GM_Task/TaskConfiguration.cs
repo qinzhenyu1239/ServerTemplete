@@ -2,6 +2,7 @@ using Game.Core.GM_Config;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -39,13 +40,47 @@ namespace Game.Core.GM_Task
     public readonly record struct TaskProgressEvent(int Type, long Amount, int Variant = 0, int SubjectId = 0, int Level = 0);
     internal sealed record PointRewardDefinition(int Id, int ItemId, long Threshold, IReadOnlyDictionary<int, long> Rewards);
     internal sealed record TaskActivityDefinition(int Id, int Group, int Type, int Priority, int MaxDay, DateTime StartsAt, DateTime EndsAt,
-        int Cycle, bool Enabled, int OpenHours, int OpenLevel, IReadOnlyDictionary<int, int> Days, IReadOnlyList<PointRewardDefinition> Rewards);
+        int Cycle, bool Enabled, int OpenHours, int OpenLevel, IReadOnlyDictionary<int, int> Days, IReadOnlyList<PointRewardDefinition> Rewards)
+    {
+        internal int[] RewardItemIds { get; } = Rewards.Select(reward => reward.ItemId).Distinct().ToArray();
+    }
 
     internal sealed class TaskConfiguration
     {
         internal static readonly TimeSpan BusinessOffset = TimeSpan.FromHours(8);
-        internal IReadOnlyList<TaskDefinition> Tasks { get; init; }
-        internal IReadOnlyList<TaskActivityDefinition> Activities { get; init; }
+        internal IReadOnlyList<TaskDefinition> Tasks { get; }
+        internal IReadOnlyList<TaskActivityDefinition> Activities { get; }
+        private readonly (TaskActivityDefinition Activity, int GroupIndex)[] enabledActivities;
+        private readonly int groupCount;
+        private readonly IReadOnlyList<TaskDefinition> regularTasks;
+        private readonly FrozenDictionary<int, IReadOnlyList<TaskDefinition>> regularByCategory;
+        private readonly FrozenDictionary<int, IReadOnlyList<(TaskDefinition Task, int Day)>> tasksByActivity;
+
+        private TaskConfiguration(Dictionary<int, TaskDefinition> tasks, TaskActivityDefinition[] activities)
+        {
+            Tasks = Array.AsReadOnly(tasks.Values.OrderBy(task => task.Id).ToArray());
+            Activities = Array.AsReadOnly(activities);
+            var groups = new Dictionary<int, int>();
+            enabledActivities = activities.Where(a => a.Enabled).Select(a =>
+            {
+                groups.TryAdd(a.Group, groups.Count);
+                return (a, groups[a.Group]);
+            }).ToArray();
+            groupCount = groups.Count;
+            regularTasks = Array.AsReadOnly(Tasks.Where(task => task.Category != 5).ToArray());
+            regularByCategory = regularTasks.GroupBy(task => task.Category).ToFrozenDictionary(
+                group => group.Key, group => (IReadOnlyList<TaskDefinition>)Array.AsReadOnly(group.ToArray()));
+            tasksByActivity = activities.ToFrozenDictionary(activity => activity.Id,
+                activity => (IReadOnlyList<(TaskDefinition, int)>)Array.AsReadOnly(activity.Days
+                    .OrderBy(pair => pair.Key).Select(pair => (tasks[pair.Key], pair.Value)).ToArray()));
+        }
+
+        internal IEnumerable<int> RegularCategories => regularByCategory.Keys;
+        internal IReadOnlyList<TaskDefinition> RegularTasks(int category) =>
+            category == 0 ? regularTasks : regularByCategory.GetValueOrDefault(category) ?? Array.Empty<TaskDefinition>();
+
+        internal IReadOnlyList<(TaskDefinition Task, int Day)> ActivityTasks(int activityId) =>
+            tasksByActivity[activityId];
 
         internal IReadOnlyDictionary<int, int> AchievementGroups { get; private set; } = new Dictionary<int, int>();
 
@@ -143,14 +178,29 @@ namespace Game.Core.GM_Task
                 }));
                 throw new InvalidOperationException($"Activity_Data 引用了 Mission 表中缺失或被跳过的任务: {detail}");
             }
-            return new TaskConfiguration { Tasks = tasks.Values.OrderBy(task => task.Id).ToArray(), Activities = activities };
+            return new TaskConfiguration(tasks, activities);
         }
 
-        internal IEnumerable<TaskActivityDefinition> SelectActivities(DateTime utc, DateTime created, int level) =>
-            Activities.Where(activity => activity.Enabled && utc >= activity.StartsAt && utc < activity.EndsAt &&
-                    utc >= created.AddHours(activity.OpenHours) && level >= activity.OpenLevel)
-                .GroupBy(activity => activity.Group)
-                .Select(group => group.MaxBy(activity => activity.Priority));
+        internal IEnumerable<TaskActivityDefinition> SelectActivities(DateTime utc, DateTime created, int level)
+        {
+            // Response and stamp order follow the first eligible row of each group.
+            var selected = new List<TaskActivityDefinition>(groupCount);
+            var positions = new int[groupCount];
+            foreach (var (activity, group) in enabledActivities)
+            {
+                if (utc < activity.StartsAt || utc >= activity.EndsAt ||
+                    utc < created.AddHours(activity.OpenHours) || level < activity.OpenLevel) continue;
+                int index = positions[group] - 1;
+                if (index < 0)
+                {
+                    selected.Add(activity);
+                    positions[group] = selected.Count;
+                }
+                else if (activity.Priority > selected[index].Priority)
+                    selected[index] = activity;
+            }
+            return selected;
+        }
 
         internal static long Period(int category, DateTime utc)
         {

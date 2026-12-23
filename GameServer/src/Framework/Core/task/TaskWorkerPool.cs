@@ -36,7 +36,16 @@ namespace Framework.Core.task
         public static readonly TaskWorkerPool Instance = new();
 
         private readonly object lifecycleGate = new();
-        private readonly object schedulerGate = new();
+        private sealed class Shard
+        {
+            internal readonly Dictionary<long, SessionTaskLane> Lanes = new();
+        }
+
+        private volatile Shard[] shards = Array.Empty<Shard>();
+        private int laneCount;
+        private int queueLimit;
+        private static Shard SelectShard(Shard[] table, long key) =>
+            table[(int)((ulong)key % (uint)table.Length)];
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly long[] queueWaitHistogram = new long[LatencyBucketsMs.Length + 1];
         private readonly long[] handlerHistogram = new long[LatencyBucketsMs.Length + 1];
@@ -45,12 +54,12 @@ namespace Framework.Core.task
         private readonly long[] windowSchedulerLockWaitHistogram = new long[LatencyBucketsMs.Length + 1];
         private readonly long[] windowSchedulerLockHoldHistogram = new long[LatencyBucketsMs.Length + 1];
         private readonly ConcurrentDictionary<string, long[]> windowOperationHistograms = new();
-        private Dictionary<long, SessionTaskLane> sessionLanes = new();
         private Channel<SessionTaskLane> readyLanes;
         private CancellationTokenSource shutdown;
         private Timer metricsTimer;
         private readonly ManualResetEventSlim workersStopped = new(true);
         private int running;
+        private int remainingWorkers;
         private int queuedTaskCount;
         private int activeTaskCount;
         private int queueCapacityPerWorker = DefaultQueueCapacityPerWorker;
@@ -64,7 +73,7 @@ namespace Framework.Core.task
         public long RejectedTaskCount => Interlocked.Read(ref rejectedTaskCount);
         public bool ThrowException;
 
-        public void Start(int threadNum, int queueCapacityPerWorker = DefaultQueueCapacityPerWorker)
+        public void Start(int threadNum, int queueCapacityPerWorker = DefaultQueueCapacityPerWorker, int shardCount = 1)
         {
             threadNum = Math.Clamp(threadNum, 1, 1000);
             if (queueCapacityPerWorker <= 0)
@@ -75,27 +84,33 @@ namespace Framework.Core.task
                 if (Volatile.Read(ref running) != 0)
                     throw new InvalidOperationException("Task worker pool is already running.");
 
-                lock (schedulerGate)
-                {
-                    sessionLanes = new Dictionary<long, SessionTaskLane>();
-                    queuedTaskCount = 0;
-                    activeTaskCount = 0;
-                    rejectedTaskCount = 0;
-                    completedTaskCount = 0;
-                    Array.Clear(queueWaitHistogram);
-                    Array.Clear(handlerHistogram);
-                    Array.Clear(windowQueueWaitHistogram);
-                    Array.Clear(windowHandlerHistogram);
-                    Array.Clear(windowSchedulerLockWaitHistogram);
-                    Array.Clear(windowSchedulerLockHoldHistogram);
-                    windowOperationHistograms.Clear();
-                    windowPeakQueuedTasks = 0;
-                    windowPeakActiveTasks = 0;
-                    readyLanes = Channel.CreateUnbounded<SessionTaskLane>(
-                        new UnboundedChannelOptions { SingleReader = false, SingleWriter = false });
-                    shutdown = new CancellationTokenSource();
-                    workersStopped.Reset();
-                }
+                if (!workersStopped.IsSet)
+                    throw new InvalidOperationException("Previous workers are still stopping.");
+                if (shardCount is < 1 or > 4096)
+                    throw new ArgumentOutOfRangeException(nameof(shardCount));
+                queueLimit = checked(threadNum * queueCapacityPerWorker);
+                var table = new Shard[shardCount];
+                for (int i = 0; i < table.Length; i++) table[i] = new Shard();
+                laneCount = 0;
+                queuedTaskCount = 0;
+                activeTaskCount = 0;
+                rejectedTaskCount = 0;
+                completedTaskCount = 0;
+                Array.Clear(queueWaitHistogram);
+                Array.Clear(handlerHistogram);
+                Array.Clear(windowQueueWaitHistogram);
+                Array.Clear(windowHandlerHistogram);
+                Array.Clear(windowSchedulerLockWaitHistogram);
+                Array.Clear(windowSchedulerLockHoldHistogram);
+                windowOperationHistograms.Clear();
+                windowPeakQueuedTasks = 0;
+                windowPeakActiveTasks = 0;
+                readyLanes = Channel.CreateUnbounded<SessionTaskLane>(
+                    new UnboundedChannelOptions { SingleReader = false, SingleWriter = false });
+                shutdown = new CancellationTokenSource();
+                remainingWorkers = threadNum;
+                workersStopped.Reset();
+                shards = table;
 
                 ThreadCount = threadNum;
                 this.queueCapacityPerWorker = queueCapacityPerWorker;
@@ -155,17 +170,18 @@ namespace Framework.Core.task
                     }
 
                     AbstractDistributeTask task;
-                    long lockEntered = EnterSchedulerGate();
+                    Shard shard = SelectShard(shards, lane.Key);
+                    long lockEntered = EnterSchedulerGate(shard);
                     try
                     {
                         if (lane.Tasks.Count == 0) continue;
                         task = lane.Tasks.Dequeue();
-                        queuedTaskCount--;
-                        activeTaskCount++;
+                        Interlocked.Decrement(ref queuedTaskCount);
+                        Interlocked.Increment(ref activeTaskCount);
                     }
                     finally
                     {
-                        ExitSchedulerGate(lockEntered);
+                        ExitSchedulerGate(shard, lockEntered);
                     }
 
                     long handlerStart = Stopwatch.GetTimestamp();
@@ -190,14 +206,14 @@ namespace Framework.Core.task
                                 operation, _ => new long[LatencyBucketsMs.Length + 1]);
                             RecordLatency(histogram, handlerMs);
                         }
-                        Interlocked.Increment(ref completedTaskCount);
-                        long completionLockEntered = EnterSchedulerGate();
+                        long completionLockEntered = EnterSchedulerGate(shard);
                         try
                         {
-                            activeTaskCount--;
+                            Interlocked.Decrement(ref activeTaskCount);
                             if (lane.Tasks.Count == 0)
                             {
-                                sessionLanes.Remove(lane.Key);
+                                shard.Lanes.Remove(lane.Key);
+                                Interlocked.Decrement(ref laneCount);
                             }
                             else if (!readyLanes.Writer.TryWrite(lane))
                             {
@@ -206,7 +222,8 @@ namespace Framework.Core.task
                         }
                         finally
                         {
-                            ExitSchedulerGate(completionLockEntered);
+                            ExitSchedulerGate(shard, completionLockEntered);
+                            Interlocked.Increment(ref completedTaskCount);
                         }
                     }
                 }
@@ -217,7 +234,8 @@ namespace Framework.Core.task
             }
             finally
             {
-                if (Interlocked.Decrement(ref ActiveThreadCount) == 0)
+                Interlocked.Decrement(ref ActiveThreadCount);
+                if (Interlocked.Decrement(ref remainingWorkers) == 0)
                     workersStopped.Set();
             }
         }
@@ -247,20 +265,20 @@ namespace Framework.Core.task
             Interlocked.Increment(ref histogram[bucket]);
         }
 
-        private long EnterSchedulerGate()
+        private long EnterSchedulerGate(Shard shard)
         {
             long waitStarted = Stopwatch.GetTimestamp();
-            Monitor.Enter(schedulerGate);
+            Monitor.Enter(shard);
             RecordLatency(windowSchedulerLockWaitHistogram,
                 Stopwatch.GetElapsedTime(waitStarted).TotalMilliseconds);
             return Stopwatch.GetTimestamp();
         }
 
-        private void ExitSchedulerGate(long enteredAt)
+        private void ExitSchedulerGate(Shard shard, long enteredAt)
         {
             RecordLatency(windowSchedulerLockHoldHistogram,
                 Stopwatch.GetElapsedTime(enteredAt).TotalMilliseconds);
-            Monitor.Exit(schedulerGate);
+            Monitor.Exit(shard);
         }
 
         private static void UpdateMaximum(ref int target, int value)
@@ -313,8 +331,7 @@ namespace Framework.Core.task
 
         public TaskWorkerMetrics GetMetrics()
         {
-            int lanes;
-            lock (schedulerGate) lanes = sessionLanes.Count;
+            int lanes = Volatile.Read(ref laneCount);
             return new TaskWorkerMetrics(
                 ThreadCount,
                 Volatile.Read(ref ActiveThreadCount),
@@ -336,55 +353,74 @@ namespace Framework.Core.task
             lock (lifecycleGate)
             {
                 if (Interlocked.Exchange(ref running, 0) == 0) return;
+                // Wait for in-flight admissions before closing the ready queue.
+                foreach (Shard shard in shards)
+                    lock (shard) { }
                 readyLanes.Writer.TryComplete();
                 metricsTimer?.Dispose();
                 shutdown.Cancel();
                 ThreadCount = 0;
+                if (!workersStopped.Wait(TimeSpan.FromSeconds(5)))
+                    logger.Warn("Timed out waiting for task workers to stop.");
+                else
+                    shutdown.Dispose();
             }
-            if (!workersStopped.Wait(TimeSpan.FromSeconds(5)))
-                logger.Warn("Timed out waiting for task workers to stop.");
-            else
-                shutdown.Dispose();
+        }
+
+        private bool TryReserve(out int count)
+        {
+            int current;
+            do
+            {
+                current = Volatile.Read(ref queuedTaskCount);
+                count = current + 1;
+                if (current >= queueLimit) return false;
+            } while (Interlocked.CompareExchange(ref queuedTaskCount, count, current) != current);
+            return true;
         }
 
         public bool AddTask(AbstractDistributeTask task)
         {
             if (task == null || Volatile.Read(ref running) == 0) return false;
-            long lockEntered = EnterSchedulerGate();
+            Shard[] table = shards;
+            long key = task.distributeKey;
+            Shard shard = SelectShard(table, key);
+            long lockEntered = EnterSchedulerGate(shard);
             try
             {
-                if (Volatile.Read(ref running) == 0) return false;
-                if (queuedTaskCount >= ThreadCount * queueCapacityPerWorker ||
-                    (sessionLanes.TryGetValue(task.distributeKey, out SessionTaskLane existingLane) &&
-                     existingLane.Tasks.Count >= queueCapacityPerWorker))
+                if (Volatile.Read(ref running) == 0 || table != shards) return false;
+                shard.Lanes.TryGetValue(key, out SessionTaskLane lane);
+                if ((lane == null || lane.Tasks.Count < queueCapacityPerWorker) &&
+                    TryReserve(out int count))
                 {
-                    long rejected = Interlocked.Increment(ref rejectedTaskCount);
-                    if (rejected == 1 || rejected % 100 == 0)
-                        logger.Warn($"Task queue is full; rejectedTasks={rejected}.");
-                    return false;
-                }
-
-                long key = task.distributeKey;
-                if (!sessionLanes.TryGetValue(key, out SessionTaskLane lane))
-                {
-                    lane = new SessionTaskLane(key);
-                    sessionLanes.Add(key, lane);
-                    if (!readyLanes.Writer.TryWrite(lane))
+                    if (lane == null)
                     {
-                        sessionLanes.Remove(key);
-                        return false;
+                        lane = new SessionTaskLane(key);
+                        shard.Lanes.Add(key, lane);
+                        Interlocked.Increment(ref laneCount);
+                        // Workers acquire this shard before accessing the queue.
+                        if (!readyLanes.Writer.TryWrite(lane))
+                        {
+                            shard.Lanes.Remove(key);
+                            Interlocked.Decrement(ref laneCount);
+                            Interlocked.Decrement(ref queuedTaskCount);
+                            return false;
+                        }
                     }
+                    task.MarkQueued();
+                    lane.Tasks.Enqueue(task);
+                    UpdateMaximum(ref windowPeakQueuedTasks, count);
+                    return true;
                 }
-                task.MarkQueued();
-                lane.Tasks.Enqueue(task);
-                queuedTaskCount++;
-                UpdateMaximum(ref windowPeakQueuedTasks, queuedTaskCount);
-                return true;
             }
             finally
             {
-                ExitSchedulerGate(lockEntered);
+                ExitSchedulerGate(shard, lockEntered);
             }
+            long rejected = Interlocked.Increment(ref rejectedTaskCount);
+            if (rejected == 1 || rejected % 100 == 0)
+                logger.Warn($"Task queue is full; rejectedTasks={rejected}.");
+            return false;
         }
     }
 }

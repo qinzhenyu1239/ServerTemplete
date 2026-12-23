@@ -53,7 +53,8 @@ namespace Game.Core.GM_MailMessage
         public List<long> ChangedIds { get; } = new();
         public List<long> DeletedIds { get; } = new();
         public Dictionary<int, long> ItemQuantities { get; set; } = new();
-        internal bool GrantedBaseExperience { get; set; }
+        internal Game.Core.GM_BaseProgress.BaseProgress BaseProgress { get; set; }
+        internal Dictionary<int, long> ActivityCycles { get; } = new();
         internal bool GrantedGems { get; set; }
     }
     public static class MailRules
