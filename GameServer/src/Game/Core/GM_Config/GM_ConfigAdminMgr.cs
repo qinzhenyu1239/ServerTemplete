@@ -223,16 +223,9 @@ internal sealed class GM_ConfigAdminMgr
         foreach (var a in live.Tasks.Activities.Where(x => x.Enabled && x.StartsAt <= now && now < x.EndsAt))
         {
             var b = next.Tasks.Activities.SingleOrDefault(x => x.Id == a.Id);
-            if (b == null || a.Type != b.Type || a.Cycle != b.Cycle || !a.Days.OrderBy(x => x.Key).SequenceEqual(b.Days.OrderBy(x => x.Key)) ||
-                JsonSerializer.Serialize(a.Rewards) != JsonSerializer.Serialize(b.Rewards))
-                throw new InvalidDataException($"已开放活动 {a.Id} 不能删除或变更周期、任务和积分奖励");
             foreach (int id in a.Days.Keys)
-            {
-                var old = live.Get<Mission>(id);
-                var row = next.Get<Mission>(id);
-                if (row == null || old == null || (old.Task_Type, old.task_value, old.reward_item) != (row.Task_Type, row.task_value, row.reward_item))
-                    throw new InvalidDataException($"已开放活动 {a.Id} 的任务 {id} 条件或奖励不能修改");
-            }
+                if (b == null || !b.Days.ContainsKey(id))
+                    throw new InvalidDataException($"已开放活动 {a.Id} 不能删除任务 {id}");
         }
     }
 }

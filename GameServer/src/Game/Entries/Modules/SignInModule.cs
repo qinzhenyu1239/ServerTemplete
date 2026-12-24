@@ -92,7 +92,7 @@ namespace Game.Entries.Modules
             IdSession session, ReqGetSignInState request, long playerId)
         {
             if (!IsLoggedIn(playerId)) return StateError(Respones.AccountIsNotLogin, "Player is not logged in.");
-            SignInSnapshotResult snapshot = GM_SignInMgr.Instance.GetSnapshot(playerId);
+            SignInSnapshotResult snapshot = GM_SignInMgr.Instance.GetSnapshot(playerId, enter: true);
             return snapshot.Status == SignInStatus.Success
                 ? new ResGetSignInState { status = (int)Respones.OK, state = MapState(snapshot) }
                 : StateError(MapStatus(snapshot.Status), ErrorText(snapshot.Status));
@@ -215,6 +215,7 @@ namespace Game.Entries.Modules
         private static Respones MapStatus(SignInStatus status) => status switch
         {
             SignInStatus.Success => Respones.OK,
+            SignInStatus.LevelLocked => Respones.LevelIsNotEnough,
             SignInStatus.Invalid => Respones.InvalidParams,
             SignInStatus.DateNotEligible => Respones.SignInDateNotEligible,
             SignInStatus.AlreadySigned => Respones.SignInAlreadyCompleted,
@@ -229,6 +230,7 @@ namespace Game.Entries.Modules
         private static string ErrorText(SignInStatus status) => status switch
         {
             SignInStatus.DateNotEligible => "只能补签本月今天之前的日期。",
+            SignInStatus.LevelLocked => $"基地达到{GM_SignInMgr.RequiredBaseLevel}级后开放签到。",
             SignInStatus.AlreadySigned => "该日期已经签到。",
             SignInStatus.CostNotEnough => "补签道具不足。",
             SignInStatus.MilestoneLocked => "累计签到天数尚未达到。",

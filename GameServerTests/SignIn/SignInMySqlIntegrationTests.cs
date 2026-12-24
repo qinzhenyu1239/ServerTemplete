@@ -29,12 +29,13 @@ public sealed class SignInMySqlIntegrationTests
             "connGameDataStr", BindingFlags.Instance | BindingFlags.NonPublic)!;
         object previousConnection = connectionField.GetValue(DBService.Instance)!;
         const long playerId = 940101;
+        const long upgradingId = 940201;
         try
         {
             await using var db = new MySqlConnection(rootBuilder.ConnectionString);
             await db.OpenAsync();
             await Execute(db,
-                "CREATE TABLE player(id BIGINT PRIMARY KEY);" +
+                "CREATE TABLE player(id BIGINT PRIMARY KEY,baseLevel INT NOT NULL DEFAULT 3);" +
                 "CREATE TABLE player_item(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY," +
                 "player_id BIGINT NOT NULL,item_id INT NOT NULL,quantity BIGINT NOT NULL DEFAULT 0," +
                 "is_on_use BIT NOT NULL DEFAULT 0,aggregate_item_id INT GENERATED ALWAYS AS (item_id) STORED,UNIQUE KEY uk_player_item(player_id,aggregate_item_id));");
@@ -61,6 +62,22 @@ public sealed class SignInMySqlIntegrationTests
             GachaMySqlTestEnvironment.InitializeServerServices(rootBuilder.ConnectionString);
             Configure(today);
             ExcelUtils.GetConfigDatas<Item>(nameof(Item));
+
+            await Execute(db, $"UPDATE player SET baseLevel=2 WHERE id={playerId}");
+            var manager = GM_SignInMgr.Instance;
+            Assert.Equal(SignInStatus.LevelLocked, manager.AutoSignIn(playerId).Status);
+            Assert.Equal(SignInStatus.LevelLocked, manager.GetSnapshot(playerId, enter: true).Status);
+            Assert.Equal(SignInStatus.LevelLocked, manager.MakeUp(new MakeUpSignInCommand
+            {
+                PlayerId = playerId, TargetDate = today.AddDays(-1), OperationId = Guid.NewGuid().ToString("N")
+            }).Status);
+            Assert.Equal(SignInStatus.LevelLocked, manager.ClaimMilestone(new ClaimTotalSignInCommand
+            {
+                PlayerId = playerId, MilestoneId = 1, OperationId = Guid.NewGuid().ToString("N")
+            }).Status);
+            Assert.Equal(5, await Scalar(db, $"SELECT COUNT(*) FROM player_sign_in_record WHERE player_id={playerId}"));
+            Assert.Equal(0, await Scalar(db, $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10001"));
+            await Execute(db, $"UPDATE player SET baseLevel=3 WHERE id={playerId}");
 
             long[] newPlayers = Enumerable.Range(1, 24).Select(index => playerId + index).ToArray();
             await Execute(db, "INSERT INTO player(id) VALUES " +
@@ -165,9 +182,23 @@ public sealed class SignInMySqlIntegrationTests
                         OperationId = Guid.NewGuid().ToString("N")
                     }).Status);
             }
+            await Execute(db, $"INSERT INTO player(id,baseLevel) VALUES({upgradingId},2);" +
+                $"INSERT INTO player_item(player_id,item_id,quantity) VALUES({upgradingId},10001,0)");
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(upgradingId, new Dictionary<int, long> { [10001] = 0 });
+            online.uPlayer.playerInfo = new Game.Datas.DBEntities.Player { id = upgradingId, baseLevel = 2 };
+            Assert.Equal(SignInStatus.LevelLocked, manager.AutoSignIn(upgradingId).Status);
+            Assert.Equal(SignInStatus.LevelLocked, manager.GetSnapshot(upgradingId, enter: true).Status);
+            await Execute(db, $"UPDATE player SET baseLevel=3 WHERE id={upgradingId}");
+            online.uPlayer.playerInfo.baseLevel = 3;
+            Assert.Equal(SignInStatus.Success, manager.GetSnapshot(upgradingId, enter: true).Status);
+            Assert.Equal(SignInStatus.Success, manager.GetSnapshot(upgradingId, enter: true).Status);
+            Assert.Equal(1, await Scalar(db, $"SELECT COUNT(*) FROM player_sign_in_record WHERE player_id={upgradingId}"));
+            Assert.Equal(10, online.uItem.quantities[10001]);
+            Assert.Equal(10, await Scalar(db, $"SELECT quantity FROM player_item WHERE player_id={upgradingId} AND item_id=10001"));
         }
         finally
         {
+            GM_EntityMgr.Instance.RemovePlayer(upgradingId);
             GM_EntityMgr.Instance.RemovePlayer(playerId);
             connectionField.SetValue(DBService.Instance, previousConnection);
             await Execute(admin, $"DROP DATABASE IF EXISTS `{database}`");

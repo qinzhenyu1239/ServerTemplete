@@ -19,6 +19,7 @@ namespace Game.Core.GM_SignIn
     {
         private const byte MakeUpOperation = 1;
         private const byte ClaimOperation = 2;
+        public const int RequiredBaseLevel = 3;
         private static readonly TimeSpan ChinaOffset = TimeSpan.FromHours(8);
         public static readonly GM_SignInMgr Instance = new();
         private readonly NLog.Logger logger = NLog.LogManager.GetCurrentClassLogger();
@@ -58,10 +59,23 @@ namespace Game.Core.GM_SignIn
                 "SELECT * FROM player_sign_in_record WHERE player_id=@playerId AND record_type=1; " +
                 "SELECT * FROM player_sign_in_milestone_claim WHERE player_id=@playerId", new { playerId });
 
-        public SignInSnapshotResult GetSnapshot(long playerId)
+        public SignInSnapshotResult GetSnapshot(long playerId, bool enter = false)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
-            using (lease.Enter()) return GetSnapshotLocked(playerId);
+            using (lease.Enter())
+            {
+                // A player who logged in below the threshold can unlock during this session.
+                var entity = GM_EntityMgr.Instance.Get(playerId);
+                if (enter && entity != null && entity.uSignIn.pendingLevelUnlock &&
+                    entity.uPlayer.playerInfo?.baseLevel >= RequiredBaseLevel)
+                {
+                    var result = AutoSignInLocked(playerId, false);
+                    if (result.Status != SignInStatus.Success)
+                        return new SignInSnapshotResult { Status = result.Status };
+                    entity.uSignIn.pendingLevelUnlock = false;
+                }
+                return GetSnapshotLocked(playerId);
+            }
         }
 
         private SignInSnapshotResult GetSnapshotLocked(long playerId)
@@ -74,6 +88,8 @@ namespace Game.Core.GM_SignIn
                 GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
                 if (entity != null)
                 {
+                    if ((entity.uPlayer.playerInfo?.baseLevel ?? 0) < RequiredBaseLevel)
+                        return new SignInSnapshotResult { Status = SignInStatus.LevelLocked };
                     SignInComponent.EnsureLoaded(entity);
                     records = entity.uSignIn.records;
                     claims = entity.uSignIn.milestoneClaims;
@@ -82,6 +98,9 @@ namespace Game.Core.GM_SignIn
                 {
                     using var dbLease = DBService.Instance.RentGame();
                     var db = dbLease.Client;
+                    if (db.Ado.SqlQuery<int>("SELECT baseLevel FROM player WHERE id=@playerId",
+                        new { playerId }).Single() < RequiredBaseLevel)
+                        return new SignInSnapshotResult { Status = SignInStatus.LevelLocked };
                     var snapshot = ReadSignInSnapshot(db, playerId);
                     records = snapshot.Item1;
                     claims = snapshot.Item2.ToDictionary(row => row.milestone_id);
@@ -101,7 +120,15 @@ namespace Game.Core.GM_SignIn
         internal AutoSignInResult AutoSignIn(long playerId, bool newlyCreated)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
-            using (lease.Enter()) return AutoSignInLocked(playerId, newlyCreated);
+            using (lease.Enter())
+            {
+                var entity = GM_EntityMgr.Instance.Get(playerId);
+                var result = entity?.uPlayer.playerInfo?.baseLevel < RequiredBaseLevel
+                    ? new AutoSignInResult { Status = SignInStatus.LevelLocked }
+                    : AutoSignInLocked(playerId, newlyCreated);
+                if (entity != null) entity.uSignIn.pendingLevelUnlock = result.Status == SignInStatus.LevelLocked;
+                return result;
+            }
         }
 
         private AutoSignInResult AutoSignInLocked(long playerId, bool newlyCreated)
@@ -118,9 +145,9 @@ namespace Game.Core.GM_SignIn
                 {
                     var signed = db.Ado.SqlQuery<DateTime>(
                         "SELECT r.sign_date FROM player_sign_in_record r JOIN player p ON p.id=r.player_id " +
-                        "WHERE r.player_id=@playerId AND r.record_type=1 " +
+                        "WHERE r.player_id=@playerId AND r.record_type=1 AND p.baseLevel>=@level " +
                         "AND r.sign_date=DATE(TIMESTAMPADD(MINUTE,@offsetMinutes,UTC_TIMESTAMP(6))) LIMIT 1",
-                        new { playerId, offsetMinutes = (int)ChinaOffset.TotalMinutes });
+                        new { playerId, level = RequiredBaseLevel, offsetMinutes = (int)ChinaOffset.TotalMinutes });
                     if (signed.Count != 0)
                     {
                         GetDailyDefinition(signed[0]);
@@ -132,7 +159,11 @@ namespace Game.Core.GM_SignIn
                 }
                 db.Ado.BeginTran();
                 transaction = true;
-                LockPlayer(db, playerId);
+                if (!LockEligiblePlayer(db, playerId))
+                {
+                    db.Ado.RollbackTran();
+                    return new AutoSignInResult { Status = SignInStatus.LevelLocked };
+                }
                 DateTime utcNow = ReadUtcNow(db);
                 DateTime businessDate = ToBusinessDate(utcNow);
                 DailySignInDefinition definition = GetDailyDefinition(businessDate);
@@ -203,7 +234,11 @@ namespace Game.Core.GM_SignIn
                 {
                     db.Ado.BeginTran();
                     transaction = true;
-                    LockPlayer(db, command.PlayerId);
+                    if (!LockEligiblePlayer(db, command.PlayerId))
+                    {
+                        db.Ado.RollbackTran();
+                        return OperationFailure(SignInStatus.LevelLocked, command.OperationId);
+                    }
                     string target = command.TargetDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                     string hash = OperationRequestHasher.Compute(MakeUpOperation, target);
                     SignInOperationResult previous = TryBeginOperation(
@@ -303,7 +338,11 @@ namespace Game.Core.GM_SignIn
                 {
                     db.Ado.BeginTran();
                     transaction = true;
-                    LockPlayer(db, command.PlayerId);
+                    if (!LockEligiblePlayer(db, command.PlayerId))
+                    {
+                        db.Ado.RollbackTran();
+                        return OperationFailure(SignInStatus.LevelLocked, command.OperationId);
+                    }
                     string target = command.MilestoneId.ToString(CultureInfo.InvariantCulture);
                     string hash = OperationRequestHasher.Compute(ClaimOperation, target);
                     SignInOperationResult previous = TryBeginOperation(
@@ -492,11 +531,9 @@ namespace Game.Core.GM_SignIn
         private static DateTime ReadUtcNow(SqlSugarClient db) =>
             DateTime.SpecifyKind(db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single(), DateTimeKind.Utc);
 
-        private static void LockPlayer(SqlSugarClient db, long playerId)
-        {
-            if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Count != 1)
-                throw new InvalidOperationException("Player not found.");
-        }
+        private static bool LockEligiblePlayer(SqlSugarClient db, long playerId) =>
+            db.Ado.SqlQuery<int>("SELECT baseLevel FROM player WHERE id=@playerId FOR UPDATE",
+                new { playerId }).Single() >= RequiredBaseLevel;
 
         private static SignInOperationResult TryBeginOperation(
             SqlSugarClient db, long playerId, string operationId, byte operationType,

@@ -23,5 +23,6 @@ namespace Game.Datas.Excels {
 		public string Day;
 		public string NextID;
 		public string ShortText;
+    public string JumpTarget;
 	}
 }

@@ -45,5 +45,6 @@ namespace Game.Datas.Excels {
 		public string IsonUse;
 		public string EquipmentPrefab;
     public string JumpTarget;
+    public string EquipPrefabPosition;
 	}
 }

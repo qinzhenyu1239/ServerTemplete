@@ -87,9 +87,11 @@ public sealed class ConfigManagerTests
                 package: ConfigPublicationTests.Change(before.Shared, text));
             using (manager.Pin())
             {
-                await Task.Run(() => Publish(raw.Replace("SevenActivity", "UpdatedActivity")));
+                var renamed = System.Text.Json.Nodes.JsonNode.Parse(raw)!;
+                renamed["2"]!["ActivityName"] = "UpdatedActivity";
+                await Task.Run(() => Publish(renamed.ToJsonString()));
                 Assert.Same(before, manager.Current);
-                Assert.Equal("SevenActivity", manager.Get<Activity>(2).ActivityName);
+                Assert.Equal(before.Get<Activity>(2).ActivityName, manager.Get<Activity>(2).ActivityName);
                 Assert.Same(before.Tower, GM_TowerMgr.Instance.Configuration);
             }
             var after = manager.Current;

@@ -4,6 +4,7 @@ using System.Reflection;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 public class ConfigPublicationTests
 {
@@ -105,6 +106,31 @@ public class ConfigPublicationTests
                 Token = JsonSerializer.SerializeToElement(mgr.Execute("ValidateConfig", cmd)).GetProperty("Token").GetString()!
             };
             Assert.Throws<InvalidDataException>(() => Preview(Upload(raw.Replace("ActivityName", "BadHeader"))));
+            var activities = JsonNode.Parse(raw)!;
+            var data = JsonNode.Parse(before.Shared.Files["activity_data.json"])!;
+            var missions = JsonNode.Parse(before.Shared.Files["mission.json"])!;
+            ConfigCommand PreviewTasks()
+            {
+                var files = new Dictionary<string, byte[]>(before.Shared.Files)
+                {
+                    ["activity.json"] = JsonSerializer.SerializeToUtf8Bytes(activities),
+                    ["activity_data.json"] = JsonSerializer.SerializeToUtf8Bytes(data),
+                    ["mission.json"] = JsonSerializer.SerializeToUtf8Bytes(missions)
+                };
+                return Preview(new ConfigCommand(id, Package: Pack(Repackage(before.Shared, files).Files)));
+            }
+            activities["5"]!["Activity_ID"] = "1";
+            activities["5"]!["Activity_Cycle"] = "1";
+            missions["2201"]!["task_value"] = "4";
+            missions["2201"]!["reward_item"] = "10003,75";
+            var main = data["5"]!;
+            main["Reward_Grades"] = "8";
+            string tasks = main["Day_Task_IDS"]!.GetValue<string>();
+            main["Day_Task_IDS"] = "2:" + tasks + "|3:1001";
+            Assert.NotEmpty(PreviewTasks().Token);
+            main["Day_Task_IDS"] = string.Join(",", tasks.Split(',').Where(x => x != "2201"));
+            Assert.Contains("不能删除任务 2201", Assert.Throws<InvalidDataException>(() => PreviewTasks()).Message);
+            Assert.Same(before, config.Current);
             ConfigCommand PreviewItem(string key, string value)
             {
                 var items = System.Text.Json.Nodes.JsonNode.Parse(before.Shared.Files["item.json"]).AsObject();
@@ -121,7 +147,9 @@ public class ConfigPublicationTests
             // A deployment may have unrelated edits on disk. Never publish them with a shared package.
             string originalCsv = File.ReadAllText(Path.Combine(csv, "TrapGrid.csv"));
             File.WriteAllText(Path.Combine(csv, "TrapGrid.csv"), "unrelated");
-            var publish = Preview(Upload(raw.Replace("SevenActivity", "Changed")));
+            var renamed = JsonNode.Parse(raw)!;
+            renamed["2"]!["ActivityName"] = "Changed";
+            var publish = Preview(Upload(renamed.ToJsonString()));
             Assert.Same(before, config.Current);
             Assert.Equal(raw, File.ReadAllText(file));
             Assert.Throws<InvalidDataException>(() => mgr.Execute("PublishConfig", publish with { Token = "" }));
@@ -153,7 +181,7 @@ public class ConfigPublicationTests
             Assert.Equal(before.SharedVersion, config.Current.SharedVersion);
             Assert.Equal(raw, File.ReadAllText(file));
             Game.GameServer.ReloadConfiguration();
-            Assert.Equal("SevenActivity", config.Get<Activity>(2).ActivityName);
+            Assert.Equal(before.Get<Activity>(2).ActivityName, config.Get<Activity>(2).ActivityName);
             File.WriteAllText(Path.Combine("ConfigHistory", id, "manifest.json"),
                 JsonSerializer.Serialize(result with { Status = "pending" }));
             File.WriteAllText(file, "corrupt");

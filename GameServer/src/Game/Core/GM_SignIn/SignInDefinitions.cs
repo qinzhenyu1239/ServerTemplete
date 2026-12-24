@@ -14,7 +14,8 @@ namespace Game.Core.GM_SignIn
         MilestoneClaimed,
         ConfigError,
         Conflict,
-        Failed
+        Failed,
+        LevelLocked
     }
 
     public sealed class SignInRewardDefinition

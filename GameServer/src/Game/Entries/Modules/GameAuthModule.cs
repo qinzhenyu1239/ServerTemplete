@@ -114,7 +114,7 @@ namespace Game.Entries.Modules
             }
 
             AutoSignInResult signIn = GM_SignInMgr.Instance.AutoSignIn(player.id, binding.Created != null);
-            if (signIn.Status != SignInStatus.Success)
+            if (signIn.Status != SignInStatus.Success && signIn.Status != SignInStatus.LevelLocked)
             {
                 response.status = (int)Respones.SystemErr;
                 response.errorMessage = "Automatic sign-in failed.";
@@ -126,7 +126,8 @@ namespace Game.Entries.Modules
             response.accountId = result.AccountId;
             response.lastCompletedGuideStep = GM_GuideProgressMgr.Instance.Read(player.id);
             response.autoSignedNow = signIn.Created;
-            response.signInBusinessDate = signIn.BusinessDate.ToString("yyyy-MM-dd");
+            response.signInBusinessDate = signIn.Status == SignInStatus.Success
+                ? signIn.BusinessDate.ToString("yyyy-MM-dd") : "";
             return response;
         }
 

@@ -6,11 +6,16 @@ using System.Collections.Generic;
 public struct SignInComponent
 {
     public bool isLoaded;
+    public bool pendingLevelUnlock;
     public List<Player_sign_in_record> records;
     public Dictionary<int, Player_sign_in_milestone_claim> milestoneClaims;
 
-    public static void Init(GM_PlayerEntity entity) => Invalidate(entity);
-    public static void Reset(GM_PlayerEntity entity) => Invalidate(entity);
+    public static void Init(GM_PlayerEntity entity) => Reset(entity);
+    public static void Reset(GM_PlayerEntity entity)
+    {
+        entity.uSignIn.pendingLevelUnlock = false;
+        Invalidate(entity);
+    }
 
     public static void Invalidate(GM_PlayerEntity entity)
     {

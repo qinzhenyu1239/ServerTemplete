@@ -1,0 +1,122 @@
+{
+  "1": {
+    "ID": "1",
+    "FeatureKey": "Guide",
+    "Name": "新手引导",
+    "BaseLevel": "1"
+  },
+  "2": {
+    "ID": "2",
+    "FeatureKey": "PlayerInfo",
+    "Name": "用户信息",
+    "BaseLevel": "1"
+  },
+  "3": {
+    "ID": "3",
+    "FeatureKey": "Settings",
+    "Name": "设置",
+    "BaseLevel": "1"
+  },
+  "4": {
+    "ID": "4",
+    "FeatureKey": "Mail",
+    "Name": "邮件",
+    "BaseLevel": "1"
+  },
+  "5": {
+    "ID": "5",
+    "FeatureKey": "MonsterAtlas",
+    "Name": "图鉴",
+    "BaseLevel": "1"
+  },
+  "6": {
+    "ID": "6",
+    "FeatureKey": "Achievement",
+    "Name": "成就",
+    "BaseLevel": "1"
+  },
+  "7": {
+    "ID": "7",
+    "FeatureKey": "Trap",
+    "Name": "陷阱",
+    "BaseLevel": "1"
+  },
+  "8": {
+    "ID": "8",
+    "FeatureKey": "Base",
+    "Name": "基地",
+    "BaseLevel": "1"
+  },
+  "9": {
+    "ID": "9",
+    "FeatureKey": "MainStage",
+    "Name": "主线关卡",
+    "BaseLevel": "1"
+  },
+  "10": {
+    "ID": "10",
+    "FeatureKey": "MainTask",
+    "Name": "主线任务",
+    "BaseLevel": "1"
+  },
+  "11": {
+    "ID": "11",
+    "FeatureKey": "DailyWeeklyTask",
+    "Name": "每日/周任务",
+    "BaseLevel": "2"
+  },
+  "12": {
+    "ID": "12",
+    "FeatureKey": "Skill",
+    "Name": "技能",
+    "BaseLevel": "2"
+  },
+  "13": {
+    "ID": "13",
+    "FeatureKey": "Sweep",
+    "Name": "扫荡",
+    "BaseLevel": "2"
+  },
+  "14": {
+    "ID": "14",
+    "FeatureKey": "SevenDayActivity",
+    "Name": "七日活动",
+    "BaseLevel": "3"
+  },
+  "15": {
+    "ID": "15",
+    "FeatureKey": "SignIn",
+    "Name": "签到",
+    "BaseLevel": "3"
+  },
+  "16": {
+    "ID": "16",
+    "FeatureKey": "Shop",
+    "Name": "商店",
+    "BaseLevel": "3"
+  },
+  "17": {
+    "ID": "17",
+    "FeatureKey": "Equipment",
+    "Name": "装备",
+    "BaseLevel": "4"
+  },
+  "18": {
+    "ID": "18",
+    "FeatureKey": "NightmareStage",
+    "Name": "噩梦关卡",
+    "BaseLevel": "5"
+  },
+  "19": {
+    "ID": "19",
+    "FeatureKey": "Gem",
+    "Name": "宝石",
+    "BaseLevel": "5"
+  },
+  "20": {
+    "ID": "20",
+    "FeatureKey": "Tower",
+    "Name": "爬塔关卡",
+    "BaseLevel": "10"
+  }
+}
