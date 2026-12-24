@@ -102,6 +102,16 @@ public sealed class GemManagerMySqlIntegrationTests
             Assert.Equal(ids[3], Assert.Single(equipped.Slots).InstanceUid);
             Assert.True(equipped.Instances.Single(gem => gem.InstanceUid == ids[3]).IsOnUse);
 
+            // An equipped material must be rejected before the mixed-rarity check.
+            var blocked = GM_GemMgr.Instance.Synthesize(new GemSynthesisCommand
+            {
+                PlayerId = playerId,
+                InstanceUids = ids.Skip(3).Take(3).ToArray(),
+                OperationId = Guid.NewGuid().ToString("N")
+            });
+            Assert.Equal(GemStatus.InUse, blocked.Status);
+            Assert.Equal(ids[3], Assert.Single(GM_GemMgr.Instance.GetState(playerId).Slots).InstanceUid);
+
             GemOperationResult duplicateEffect = GM_GemMgr.Instance.SetSlot(new GemSlotCommand
             {
                 PlayerId = playerId,

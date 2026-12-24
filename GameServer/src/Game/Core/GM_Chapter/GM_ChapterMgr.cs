@@ -217,6 +217,8 @@ namespace Game.Core.GM_Chapter
         {
             if (configuration == null)
                 return SettleError(Respones.StageConfigError, operationId, battleId);
+            string hash = Game.Core.GM_MonsterAtlas.MonsterAtlasSettlement.Hash(
+                "stage-settle", battleId, battleResult, highestWave, elapsedSeconds, encounters);
             for (int attempt = 0; ; attempt++)
             {
                 using var dbLease = DBService.Instance.RentGame();
@@ -225,8 +227,6 @@ namespace Game.Core.GM_Chapter
                 try
                 {
                     db.Ado.BeginTran();
-                    string hash = Game.Core.GM_MonsterAtlas.MonsterAtlasSettlement.Hash(
-                        "stage-settle", battleId, battleResult, highestWave, elapsedSeconds, encounters);
                     StageSettleResult stored = GM_BattleMgr.Instance.TryBegin<StageSettleResult>(
                         db, playerId, operationId, GM_BattleMgr.SettleOperation, battleId, hash);
                     if (stored != null) { db.Ado.CommitTran(); return stored; }
@@ -235,7 +235,7 @@ namespace Game.Core.GM_Chapter
                         "SELECT * FROM player_battle WHERE battle_id=@battleId AND battle_type=1 FOR UPDATE", new { battleId })
                         .SingleOrDefault();
                     StageSettleResult result;
-                    string snapshot = null;
+                    DateTime? settledAt = null;
                     if (battle == null || battle.player_id != playerId)
                         result = SettleError(Respones.StageBattleNotFound, operationId, battleId);
                     else if (battle.status == 1)
@@ -291,10 +291,15 @@ namespace Game.Core.GM_Chapter
                         if (cleared && !stage.IsNightmare)
                         {
                             mainStage = Math.Max(mainStage, configuration.GetNextNormal(stage.StageId));
-                            db.Ado.ExecuteCommand("UPDATE player SET mainStage=@mainStage WHERE id=@playerId",
-                                new { mainStage, playerId });
+                            if (mainStage != player.mainStage && db.Ado.ExecuteCommand(
+                                "UPDATE player SET mainStage=@mainStage WHERE id=@playerId",
+                                new { mainStage, playerId }) != 1)
+                                throw new InvalidOperationException("Failed to advance main stage.");
                         }
-                        List<ChapterProgressSnapshot> progress = ReadProgress(db, playerId);
+                        // GetUnlocked already includes earlier normal stages and their nightmares.
+                        // A legacy mainStage between configured IDs still needs all cleared rows.
+                        int fromStage = configuration.NormalStageIds.Contains(mainStage) ? mainStage : int.MinValue;
+                        var progress = ReadProgress(db, playerId, stage.StageId, fromStage);
                         ChapterProgressSnapshot current = progress.Single(item => item.StageId == stage.StageId);
                         result = new StageSettleResult
                         {
@@ -312,24 +317,19 @@ namespace Game.Core.GM_Chapter
                             UnlockedStageIds = configuration.GetUnlocked(progress, mainStage),
                             MainStage = mainStage
                         };
-                        snapshot = EconomicOperationPersistence.Serialize(result);
-                        if (db.Ado.ExecuteCommand(
-                            "UPDATE player_battle SET status=1,battle_result=@battleResult,highest_wave=@wave,reward_json=@snapshot,settled_at=@now " +
-                            "WHERE battle_id=@battleId AND battle_type=1 AND status=0",
-                            new SugarParameter("@battleResult", battleResult),
-                            new SugarParameter("@wave", highestWave),
-                            new SugarParameter("@snapshot", snapshot),
-                            new SugarParameter("@now", now),
-                            new SugarParameter("@battleId", battleId)) != 1)
-                            throw new InvalidOperationException("Failed to settle stage battle.");
+                        settledAt = now;
                         if (cleared)
                             Game.Core.GM_Task.GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player, now,
                                 new Game.Core.GM_Task.TaskProgressEvent(14, 1, SubjectId: stage.StageId),
                                 new Game.Core.GM_Task.TaskProgressEvent(22, 1, Variant: 1, SubjectId: stage.StageId));
                     }
 
-                    GM_BattleMgr.Instance.CompleteSerialized(db, playerId, operationId, battleId, result.Status,
-                        snapshot ?? EconomicOperationPersistence.Serialize(result));
+                    if (settledAt.HasValue)
+                        GM_BattleMgr.Instance.CompleteSettlement(db, playerId, operationId, battleId,
+                            GM_BattleMgr.ChapterBattleType, battleResult, highestWave, settledAt.Value,
+                            result.Status, EconomicOperationPersistence.Serialize(result));
+                    else
+                        GM_BattleMgr.Instance.Complete(db, playerId, operationId, battleId, result.Status, result);
                     db.Ado.CommitTran();
                     if (result.Status == (int)Respones.OK)
                     {
@@ -466,10 +466,14 @@ namespace Game.Core.GM_Chapter
             }
         }
 
-        private static List<ChapterProgressSnapshot> ReadProgress(SqlSugarClient db, long playerId) =>
+        private static List<ChapterProgressSnapshot> ReadProgress(SqlSugarClient db, long playerId,
+            int? currentStage = null, int fromStage = 0) =>
             db.Ado.SqlQuery<Player_chapter_progress>(
-                "SELECT stage_id,highest_wave,cleared_at FROM player_chapter_progress WHERE player_id=@playerId",
-                new { playerId })
+                "SELECT stage_id,highest_wave,cleared_at FROM player_chapter_progress WHERE player_id=@playerId" +
+                (currentStage.HasValue
+                    ? " AND (stage_id=@currentStage OR (stage_id>=@fromStage AND cleared_at IS NOT NULL))"
+                    : ""),
+                new { playerId, currentStage, fromStage })
                 .Select(row => new ChapterProgressSnapshot
                 {
                     StageId = row.stage_id,

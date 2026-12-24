@@ -123,6 +123,11 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 910101, first.BattleId, 2, 6, 10, Guid.NewGuid().ToString("N"));
 
             Assert.Equal((int)Respones.OK, settled.Status);
+            Assert.Equal(1, await Scalar(db,
+                "SELECT COUNT(*) FROM player_battle b JOIN player_battle_operation o " +
+                "ON b.battle_id=o.battle_id AND b.player_id=o.player_id " +
+                $"WHERE b.battle_id={first.BattleId} AND o.operation_id='{settleOperation}' " +
+                "AND b.status=1 AND o.result_status=1 AND BINARY b.reward_json=BINARY o.response_json"));
             Assert.Equal(new[] { 1, 3 }, settled.NewlyUnlockedAtlasIds);
             Assert.Equal(settled.NewlyUnlockedAtlasIds, duplicateSettle.NewlyUnlockedAtlasIds);
             Assert.Equal(settled.NewlyUnlockedAtlasIds, secondOperation.NewlyUnlockedAtlasIds);

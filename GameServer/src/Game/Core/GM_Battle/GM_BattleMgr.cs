@@ -50,6 +50,25 @@ namespace Game.Core.GM_Battle
             long battleId, int status, T result) =>
             CompleteSerialized(db, playerId, operationId, battleId, status, EconomicOperationPersistence.Serialize(result));
 
+        // TryBegin and the battle read already locked both unique rows. Each must
+        // transition exactly once, with the same snapshot for both replay paths.
+        internal void CompleteSettlement(SqlSugarClient db, long playerId, string operationId,
+            long battleId, short battleType, int battleResult, int wave, DateTime settledAt,
+            int status, string response)
+        {
+            int affected = db.Ado.ExecuteCommand(
+                "UPDATE player_battle b JOIN player_battle_operation o " +
+                "ON o.player_id=b.player_id AND o.battle_id=b.battle_id " +
+                "SET b.status=1,b.battle_result=@battleResult,b.highest_wave=@wave," +
+                "b.reward_json=@response,b.settled_at=@settledAt," +
+                "o.result_status=@status,o.response_json=@response,o.completed_at=@completedAt " +
+                "WHERE b.battle_id=@battleId AND b.player_id=@playerId AND b.battle_type=@battleType " +
+                "AND b.status=0 AND o.operation_id=@operationId AND o.operation_type=@operationType AND o.result_status=-1",
+                new { playerId, operationId, battleId, battleType, battleResult, wave, settledAt,
+                    status, response, completedAt = DateTime.UtcNow, operationType = SettleOperation });
+            if (affected != 2) throw new InvalidOperationException("Incomplete battle settlement.");
+        }
+
         internal void CompleteSerialized(SqlSugarClient db, long playerId, string operationId,
             long battleId, int status, string responseJson)
         {

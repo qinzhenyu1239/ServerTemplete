@@ -260,6 +260,8 @@ namespace Game.Core.GM_Tower
         private TowerSettleResult SettleLocked(long playerId, long battleId, int battleResult,
             int highestWave, int elapsedSeconds, string operationId, IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters)
         {
+            string hash = Game.Core.GM_MonsterAtlas.MonsterAtlasSettlement.Hash(
+                "tower-settle", battleId, battleResult, highestWave, elapsedSeconds, encounters);
             for (int attempt = 0; ; attempt++)
             {
                 using var dbLease = DBService.Instance.RentGame();
@@ -269,8 +271,6 @@ namespace Game.Core.GM_Tower
                 try
                 {
                     db.Ado.BeginTran();
-                    string hash = Game.Core.GM_MonsterAtlas.MonsterAtlasSettlement.Hash(
-                        "tower-settle", battleId, battleResult, highestWave, elapsedSeconds, encounters);
                     TowerSettleResult stored = GM_BattleMgr.Instance.TryBegin<TowerSettleResult>(db, playerId,
                         operationId, GM_BattleMgr.SettleOperation, battleId, hash);
                     if (stored != null) { db.Ado.CommitTran(); return stored; }
@@ -279,7 +279,7 @@ namespace Game.Core.GM_Tower
                         "SELECT * FROM player_battle WHERE battle_id=@battleId AND battle_type=2 FOR UPDATE",
                         new { battleId }).SingleOrDefault();
                     TowerSettleResult result;
-                    string response = null;
+                    DateTime? settledAt = null;
                     if (battle == null || battle.player_id != playerId)
                         result = SettleError(Respones.StageBattleNotFound, operationId, battleId);
                     else if (battle.status == 1)
@@ -360,16 +360,7 @@ namespace Game.Core.GM_Tower
                             InventoryChanges = inventory,
                             Progress = snapshot
                         };
-                        response = EconomicOperationPersistence.Serialize(result);
-                        if (db.Ado.ExecuteCommand(
-                            "UPDATE player_battle SET status=1,battle_result=@battleResult,highest_wave=@wave," +
-                            "reward_json=@response,settled_at=@now WHERE battle_id=@battleId AND battle_type=2 AND status=0",
-                            new SugarParameter("@battleResult", battleResult),
-                            new SugarParameter("@wave", highestWave),
-                            new SugarParameter("@response", response),
-                            new SugarParameter("@now", now),
-                            new SugarParameter("@battleId", battleId)) != 1)
-                            throw new InvalidOperationException("Failed to settle tower battle.");
+                        settledAt = now;
                     }
 
                     CompleteAndCommit(result);
@@ -384,8 +375,12 @@ namespace Game.Core.GM_Tower
 
                     void CompleteAndCommit(TowerSettleResult value)
                     {
-                        GM_BattleMgr.Instance.CompleteSerialized(db, playerId, operationId, battleId, value.Status,
-                            response ?? EconomicOperationPersistence.Serialize(value));
+                        if (settledAt.HasValue)
+                            GM_BattleMgr.Instance.CompleteSettlement(db, playerId, operationId, battleId,
+                                GM_BattleMgr.TowerBattleType, battleResult, highestWave, settledAt.Value,
+                                value.Status, EconomicOperationPersistence.Serialize(value));
+                        else
+                            GM_BattleMgr.Instance.Complete(db, playerId, operationId, battleId, value.Status, value);
                         db.Ado.CommitTran();
                     }
                 }

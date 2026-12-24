@@ -269,6 +269,7 @@ namespace Game.Core.GM_Gem
             if (command.PlayerId <= 0 || ids == null || ids.Length != 3 || ids.Any(id => id <= 0))
                 return Failure(GemStatus.Invalid, command.OperationId);
             string hash = OperationRequestHasher.Compute(ids[0], ids[1], ids[2]);
+            var keys = new { playerId = command.PlayerId, first = ids[0], second = ids[1], third = ids[2] };
             using var dbLease = DBService.Instance.RentGame();
             var db = dbLease.Client;
             try
@@ -283,12 +284,18 @@ namespace Game.Core.GM_Gem
                     return previous;
                 }
 
-                List<Player_item> rows = LockGems(db, command.PlayerId, ids);
+                // One round trip, retaining the material-before-slot lock order.
+                var locked = db.Ado.SqlQuery<Player_item, Player_gem_slot>(
+                    "SELECT id,item_id,affix_id,quantity FROM player_item WHERE player_id=@playerId " +
+                    "AND id IN (@first,@second,@third) ORDER BY id FOR UPDATE; " +
+                    "SELECT gem_item_id FROM player_gem_slot WHERE player_id=@playerId " +
+                    "AND gem_item_id IN (@first,@second,@third) FOR UPDATE", keys);
+                var rows = locked.Item1;
                 GemOperationResult result;
                 ItemChangeSnapshot[] changes = null;
                 if (rows.Count != 3 || rows.Any(row => row.quantity != 1 || row.affix_id == null))
                     result = Failure(GemStatus.NotOwned, command.OperationId);
-                else if (CountEquipped(db, command.PlayerId, ids) != 0)
+                else if (locked.Item2.Count != 0)
                     result = Failure(GemStatus.InUse, command.OperationId);
                 else
                 {
@@ -390,7 +397,7 @@ namespace Game.Core.GM_Gem
                 try
                 {
                     db.Ado.BeginTran();
-                    var player = LockPlayer(db, command.PlayerId);
+                    var (player, slots) = LockSlotOwner(db, command);
                     GemOperationResult previous = GemOperationRepository.Instance.TryBegin(
                         db, command.PlayerId, command.OperationId, GemOperationType.SetSlot, hash);
                     if (previous != null)
@@ -399,11 +406,6 @@ namespace Game.Core.GM_Gem
                         return previous;
                     }
 
-                    // LockPlayer serializes slot changes and synthesis. Read all 6 x 5
-                    // slots once, without range-locking empty slots before the upsert.
-                    var slots = command.InstanceUid == 0 ? null : db.Ado.SqlQuery<Player_gem_slot>(
-                        "SELECT equip_type,slot_index,gem_item_id FROM player_gem_slot WHERE player_id=@playerId",
-                        new { playerId = command.PlayerId });
                     GemOperationResult result = command.InstanceUid == 0
                         ? RemoveSlot(db, command)
                         : PutSlot(db, command, slots);
@@ -516,17 +518,23 @@ namespace Game.Core.GM_Gem
                 new { playerId });
         }
 
-        private static int CountEquipped(SqlSugarClient db, long playerId, IEnumerable<long> instanceUids)
+        private const string LockPlayerSql = "SELECT id,baseLevel,createTime FROM player WHERE id=@playerId FOR UPDATE";
+
+        private static (Player Player, List<Player_gem_slot> Slots) LockSlotOwner(
+            SqlSugarClient db, GemSlotCommand command)
         {
-            string ids = string.Join(",", instanceUids.Distinct().OrderBy(id => id));
-            if (string.IsNullOrEmpty(ids)) return 0;
-            return db.Ado.SqlQuery<long>(
-                $"SELECT gem_item_id FROM player_gem_slot WHERE player_id=@playerId AND gem_item_id IN ({ids}) FOR UPDATE",
-                new { playerId }).Count;
+            if (command.InstanceUid == 0) return (LockPlayer(db, command.PlayerId), null);
+            // All slot writers lock the player first. Only the target equipment and
+            // any other slot containing this gem can affect the result.
+            var result = db.Ado.SqlQuery<Player, Player_gem_slot>(
+                LockPlayerSql + "; SELECT equip_type,slot_index,gem_item_id FROM player_gem_slot " +
+                "WHERE player_id=@playerId AND (equip_type=@equipType OR gem_item_id=@instanceUid)",
+                new { playerId = command.PlayerId, equipType = command.EquipType, instanceUid = command.InstanceUid });
+            return (result.Item1.Single(), result.Item2);
         }
 
         private static Player LockPlayer(SqlSugarClient db, long playerId) =>
-            db.Ado.SqlQuery<Player>("SELECT id,baseLevel,createTime FROM player WHERE id=@playerId FOR UPDATE",
+            db.Ado.SqlQuery<Player>(LockPlayerSql,
                 new { playerId }).SingleOrDefault() ?? throw new InvalidOperationException("Player not found.");
 
         public void InvalidateComponent(long playerId)
