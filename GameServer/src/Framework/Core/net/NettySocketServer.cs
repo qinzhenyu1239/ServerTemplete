@@ -19,6 +19,7 @@ namespace Framework.Core.Net {
 
         IEventLoopGroup bossGroup = null;
         IEventLoopGroup workerGroup = null;
+        private readonly EventLoopProbe loopProbe;
 
         IChannel wsBoundChannel = null;
         IChannel tcpBoundChannel = null;
@@ -34,6 +35,7 @@ namespace Framework.Core.Net {
             int count = int.TryParse(System.Configuration.ConfigurationManager.AppSettings["NetworkWorkerCount"], out int configured)
                 && configured is >= 1 and <= 1024 ? configured : 0;
             this.workerGroup = count == 0 ? new MultithreadEventLoopGroup() : new MultithreadEventLoopGroup(count);
+            loopProbe = new EventLoopProbe(workerGroup);
             logger.Info($"Network worker threads: {System.Linq.Enumerable.Count(workerGroup.Items)}");
         }
 
@@ -247,6 +249,7 @@ namespace Framework.Core.Net {
 
 
         public async Task Shutdown() {
+            loopProbe.Dispose();
             if (wsBoundChannel != null)
             {
                 await wsBoundChannel.CloseAsync();

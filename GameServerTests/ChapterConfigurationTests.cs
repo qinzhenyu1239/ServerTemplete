@@ -12,6 +12,26 @@ using Framework.Core.Utils;
 public sealed class ChapterConfigurationTests
 {
     [Fact]
+    public void IsUnlocked_MatchesFullListForSparseStagesAndLegacyProgress()
+    {
+        var config = ChapterConfiguration.Build(
+            new[] { Chapter(1, 10001), Chapter(3, 10003) },
+            Drops(1, 1).Concat(Drops(10001, 101))
+                .Concat(Drops(3, 201)).Concat(Drops(10003, 301)).ToArray(), _ => true);
+        foreach (int mainStage in new[] { 0, 1, 2, 3, 4 })
+        foreach (int cleared in new[] { 0, 1, 3, 10001 })
+        {
+            var progress = new[] { new ChapterProgressSnapshot { StageId = cleared, ClearedAt = DateTime.UtcNow } };
+            var unlocked = config.GetUnlocked(progress, mainStage);
+            foreach (var stage in config.Stages.Values)
+                Assert.Equal(unlocked.Contains(stage.StageId),
+                    config.IsUnlocked(stage, mainStage, id => id == cleared));
+        }
+        Assert.True(config.IsUnlocked(config.Stages[3], 3, _ => throw new InvalidOperationException()));
+        Assert.True(config.IsUnlocked(config.Stages[10001], 2, _ => throw new InvalidOperationException()));
+    }
+
+    [Fact]
     public void Build_AllowsRepeatedStageWaveRowsAndKeepsEveryDrop()
     {
         ChapterConfiguration configuration = ChapterConfiguration.Build(

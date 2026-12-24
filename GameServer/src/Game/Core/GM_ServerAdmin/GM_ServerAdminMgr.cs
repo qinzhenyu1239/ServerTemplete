@@ -21,7 +21,8 @@ namespace Game.Core.GM_ServerAdmin
         public void Init(int serverId)
         {
             if (serverId <= 0) throw new ArgumentOutOfRangeException(nameof(serverId));
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             db.Ado.ExecuteCommand("INSERT INTO server_status(server_id, operation_status) VALUES (@id,1) ON DUPLICATE KEY UPDATE server_id=server_id",
                 new { id = serverId });
             current = Read(db, serverId);
@@ -35,7 +36,8 @@ namespace Game.Core.GM_ServerAdmin
 
         public long CountPlayers()
         {
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return Convert.ToInt64(db.Ado.GetScalar("SELECT COUNT(*) FROM player"));
         }
 
@@ -73,7 +75,8 @@ namespace Game.Core.GM_ServerAdmin
 
         private static ServerSettings Save(StatusCommand command)
         {
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             db.Ado.BeginTran();
             try
             {

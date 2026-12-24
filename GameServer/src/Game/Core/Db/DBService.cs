@@ -1,22 +1,27 @@
 ﻿using SqlSugar;
 using System;
-using System.Collections.Generic;
+using System.Diagnostics;
 using System.Configuration;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Game.Core.Db
 {
-    class DBService {
+    partial class DBService {
         public static DBService Instance = new DBService();
 
         private ConnectionStringSettings connAuthUserStr;
         private ConnectionStringSettings connGameDataStr;
         private int commandTimeoutSeconds = 5;
+        internal DatabaseTimings Timings { get; private set; }
+
+        internal void ConfigureTimings(bool enabled, Action<string> report = null)
+        {
+            Timings?.Dispose();
+            Timings = enabled ? new DatabaseTimings(report) : null;
+        }
 
 
         public void Init() {
+            ConfigureTimings(bool.TryParse(ConfigurationManager.AppSettings["DatabaseTimingEnabled"], out bool enabled) && enabled);
             connAuthUserStr = ConfigurationManager.ConnectionStrings["connAuthUserStr"];
             connGameDataStr = ConfigurationManager.ConnectionStrings["connGameDataStr"];
             if (int.TryParse(ConfigurationManager.AppSettings["DatabaseCommandTimeoutSeconds"], out int configuredTimeout) &&
@@ -26,48 +31,27 @@ namespace Game.Core.Db
             }
         }
 
-        public SqlSugarClient GetGameInstance() {
-            //创建数据库对象
-            SqlSugarClient db = new SqlSugarClient(new ConnectionConfig()
+        public SqlSugarClient GetGameInstance() => CreateClient(connGameDataStr.ConnectionString);
+
+        public SqlSugarClient GetAuthInstance() => CreateClient(connAuthUserStr.ConnectionString);
+
+        internal SqlSugarClient CreateClient(string connectionString, bool autoClose = true)
+        {
+            var timings = Timings;
+            long start = timings == null ? 0 : Stopwatch.GetTimestamp();
+            var db = new SqlSugarClient(new ConnectionConfig
             {
-                ConnectionString = connGameDataStr.ConnectionString,
+                ConnectionString = connectionString,
                 ConfigureExternalServices = new ConfigureExternalServices { EntityNameService = ConfigureEntityTableName },
                 DbType = DbType.MySql,
-                IsAutoCloseConnection = true,
-                InitKeyType = InitKeyType.Attribute//从特性读取主键自增信息
-            }); ;
-
-
-            //添加Sql打印事件，开发中可以删掉这个代码
-            db.Aop.OnLogExecuting = (sql, pars) =>
-            {
-                //Console.WriteLine(sql);
-            };
+                IsAutoCloseConnection = autoClose,
+                InitKeyType = InitKeyType.Attribute
+            });
             db.Ado.CommandTimeOut = commandTimeoutSeconds;
+            timings?.Attach(db, start);
             return db;
         }
 
-        public SqlSugarClient GetAuthInstance() {
-            //创建数据库对象
-            SqlSugarClient db = new SqlSugarClient(new ConnectionConfig()
-            {
-                ConnectionString = connAuthUserStr.ConnectionString,
-                ConfigureExternalServices = new ConfigureExternalServices { EntityNameService = ConfigureEntityTableName },
-                DbType = DbType.MySql,
-                IsAutoCloseConnection = true,
-                InitKeyType = InitKeyType.Attribute//从特性读取主键自增信息
-            }); ;
-
-
-            //添加Sql打印事件，开发中可以删掉这个代码
-            db.Aop.OnLogExecuting = (sql, pars) =>
-            {
-                //Console.WriteLine(sql);
-            };
-            db.Ado.CommandTimeOut = commandTimeoutSeconds;
-            return db;
-
-        }
         private static void ConfigureEntityTableName(Type entityType, EntityInfo entityInfo)
         {
             // Generated entity names start uppercase, but the SQL schema uses lowercase tables.

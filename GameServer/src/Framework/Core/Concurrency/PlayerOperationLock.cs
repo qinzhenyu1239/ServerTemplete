@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
 
 namespace Framework.Core.Concurrency
 {
     public static class PlayerOperationLock
     {
         private static readonly ConcurrentDictionary<long, Entry> Entries = new();
+
+        internal static event Action<long, long> WaitMeasured;
 
         public static Lease Acquire(long playerId)
         {
@@ -42,6 +46,30 @@ namespace Framework.Core.Concurrency
             public bool IsRemoved { get; set; }
         }
 
+        // Same reentrant monitor as lock (lease.SyncRoot). Report after unlocking.
+        public readonly ref struct Guard
+        {
+            private readonly object gate;
+            private readonly Action<long, long> report;
+            private readonly long start;
+            private readonly long end;
+
+            internal Guard(object gate)
+            {
+                this.gate = gate;
+                report = WaitMeasured;
+                start = report == null ? 0 : Stopwatch.GetTimestamp();
+                Monitor.Enter(gate);
+                end = report == null ? 0 : Stopwatch.GetTimestamp();
+            }
+
+            public void Dispose()
+            {
+                Monitor.Exit(gate);
+                report?.Invoke(start, end);
+            }
+        }
+
         public sealed class Lease : IDisposable
         {
             private readonly long playerId;
@@ -54,6 +82,7 @@ namespace Framework.Core.Concurrency
             }
 
             public object SyncRoot => entry.SyncRoot;
+            public Guard Enter() => new Guard(SyncRoot);
 
             public void Dispose()
             {

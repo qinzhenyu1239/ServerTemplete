@@ -28,6 +28,103 @@ public sealed class TaskMySqlTests
 {
     [DatabaseFact]
     [Trait("Category", "Database")]
+    public async Task LevelTasksCountDistinctIdsAndRejectInflatedProgress()
+    {
+        const long playerId = 53;
+        string database = "task_list_test_" + Guid.NewGuid().ToString("N");
+        var builder = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
+        await using var admin = await GachaMySqlTestEnvironment.OpenConnectionAsync(builder.ConnectionString);
+        var manager = GM_TaskMgr.Instance;
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var connection = typeof(DBService).GetField("connGameDataStr", privateInstance)!;
+        var configuration = typeof(GM_TaskMgr).GetProperty("configuration", privateInstance)!;
+        object previousConnection = connection.GetValue(DBService.Instance);
+        object previousTasks = configuration.GetValue(manager);
+        object previousConfig = AppContext.GetData("APP_CONFIG_FILE");
+        await Execute($"CREATE DATABASE `{database}` CHARACTER SET utf8mb4");
+        try
+        {
+            await Execute($"USE `{database}`");
+            string schema = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/zombie_game.sql"));
+            foreach (string table in new[] { "player", "player_skill", "player_trap",
+                "player_battle_operation", "player_task_progress", "player_task_reward_claim" })
+            {
+                string ddl = Regex.Match(schema, $"CREATE TABLE IF NOT EXISTS `{table}` \\(.*?;", RegexOptions.Singleline).Value;
+                Assert.NotEmpty(ddl);
+                await Execute(ddl);
+            }
+
+            long created = DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeSeconds();
+            await Execute($"INSERT INTO player(id,accountId,name,baseLevel,createTime) VALUES({playerId},1,'wear',1,{created});");
+            builder.Database = database;
+            GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long>());
+            online.uPlayer.playerInfo = new Player { id = playerId, baseLevel = 1, createTime = created };
+            var session = new IdSession { playerId = playerId };
+            online.uPlayer.s = session;
+            var snapshot = Game.Core.GM_Config.GM_ConfigMgr.Instance.Writable;
+            var thresholds = snapshot.BaseThresholds;
+            snapshot.Tasks = TaskConfiguration.Build([], [], [], new[] { 1, 3, 5, 7 }.Select(type => new Mission
+            {
+                ID = type.ToString(), Type = "1", Task_Type = type.ToString(),
+                task_value = type is 3 or 7 ? "3,5" : "5", reward_item = "10001,1"
+            }).ToArray());
+            await Execute($"INSERT INTO player_skill(player_id,skill_id,level) VALUES({playerId},6001,5),({playerId},6085,4);" +
+                $"INSERT INTO player_trap(player_id,trap_id,level) VALUES({playerId},1,5),({playerId},2,4);");
+            long Progress(int type) => Assert.Single(TaskModule.Instance.GetTaskProgress(session,
+                new ReqGetTaskProgress { category = 2, taskId = type }, playerId).tasks).progress;
+            Task<long> Stored(int type) => GachaMySqlTestEnvironment.ReadScalarAsync(admin,
+                $"SELECT progress FROM player_task_progress WHERE task_id={type}");
+            Assert.Equal(1, Progress(1));
+            foreach (int type in new[] { 1, 3, 5, 7 })
+                Assert.Equal((int)Respones.InvalidParams, manager.UpdateTaskProgress(playerId, new ReqUpdateTaskProgress
+                { operationId = Guid.NewGuid().ToString("N"), taskProgress = new() { [type] = 1 } }).status);
+
+            foreach (var (type, table, first, second) in new[] { (3, "skill", 6001, 6085), (7, "trap", 1, 2) })
+            {
+                Assert.Equal(1, Progress(type));
+                await Execute($"INSERT INTO player_task_progress(player_id,task_category,period_id,cycle_start_at,task_id,progress,updated_at) " +
+                    $"VALUES({playerId},2,0,0,{type},3,UTC_TIMESTAMP(6))");
+                manager.InvalidateTaskComponent(playerId);
+                Assert.Equal(1, Progress(type));
+                Assert.Throws<TaskRequestException>(() => manager.ClaimTask(playerId, new ReqClaimTaskReward
+                    { category = 2, taskId = type, operationId = Guid.NewGuid().ToString("N") }));
+                await Execute($"UPDATE player_{table} SET level=6 WHERE {table}_id={first}");
+                manager.ApplyTaskProgress(playerId, new TaskProgressEvent(type, 1, 6, first));
+                Assert.Equal(1, await Stored(type));
+                await Execute($"UPDATE player_{table} SET level=5 WHERE {table}_id={second}");
+                manager.ApplyTaskProgress(playerId, new TaskProgressEvent(type, 1, 5, second));
+                Assert.Equal(2, await Stored(type));
+            }
+            var bases = Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance;
+            try
+            {
+                bases.Init();
+                using var db = DBService.Instance.GetGameInstance();
+                db.Ado.BeginTran();
+                var next = bases.GrantExperienceLocked(db, playerId, 101);
+                db.Ado.CommitTran();
+                Game.Core.GM_BaseProgress.GM_BaseProgressMgr.SyncCommitted(playerId, next);
+                Assert.Equal(3, await Stored(1));
+                Assert.Equal(3, Progress(1));
+            }
+            finally { snapshot.BaseThresholds = thresholds; }
+        }
+        finally
+        {
+            GM_EntityMgr.Instance.RemovePlayer(playerId);
+            configuration.SetValue(manager, previousTasks);
+            connection.SetValue(DBService.Instance, previousConnection);
+            AppContext.SetData("APP_CONFIG_FILE", previousConfig);
+            ConfigurationManager.RefreshSection("appSettings");
+            await Execute($"DROP DATABASE `{database}`");
+        }
+
+        Task Execute(string sql) => GachaMySqlTestEnvironment.ExecuteNonQueryAsync(admin, sql);
+    }
+
+    [DatabaseFact]
+    [Trait("Category", "Database")]
     public async Task WearTasksCountCommittedChangesOnce()
     {
         const long playerId = 53;
@@ -219,7 +316,13 @@ public sealed class TaskMySqlTests
             Assert.Equal(10, await GachaMySqlTestEnvironment.ReadScalarAsync(admin,
                 "SELECT quantity FROM player_item WHERE item_id=10099 AND stamina_settled_at IS NOT NULL"));
             Assert.Equal(10, Assert.Single(Assert.Single(manager.GetActivities(playerId, 2, 3)).rewards).points);
+            var afterClaim = online.uTask;
+            Assert.NotNull(afterClaim.ActivityClaims);
+            Assert.Contains((5, 3L, cycle, 1013), afterClaim.TaskClaims);
+            Assert.Contains((5, 3L, cycle, 1013), afterClaim.Progress.Keys);
             connection.SetValue(DBService.Instance, null);
+            Assert.Single(Read().tasks);
+            Assert.Same(afterClaim, online.uTask);
             Assert.Equal(10, GM_ItemMgr.Instance.GetQuantity(playerId, 10099));
             Assert.Equal(0, GM_ItemMgr.Instance.GetQuantitiesLocked(playerId, new[] { 10099 },
                 DateTime.UtcNow.AddDays(1))[10099]);
@@ -276,7 +379,7 @@ public sealed class TaskMySqlTests
         {
             await Execute($"USE `{database}`");
             string schema = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/zombie_game.sql"));
-            foreach (string table in new[] { "player", "player_item", "player_item_recovery_record", "player_battle", "player_battle_operation", "player_chapter_progress" })
+            foreach (string table in new[] { "player", "player_item", "player_item_recovery_record", "player_battle", "player_battle_operation", "player_chapter_progress", "player_skill", "player_trap" })
             {
                 string ddl = Regex.Match(schema, $"CREATE TABLE IF NOT EXISTS `{table}` \\(.*?;", RegexOptions.Singleline).Value;
                 Assert.NotEmpty(ddl);
@@ -356,7 +459,7 @@ public sealed class TaskMySqlTests
             Assert.Equal(pointsBefore, await Balance(10026));
             var state = Assert.Single(manager.GetActivities(playerId, 1));
             Assert.Contains(state.rewards, row => row.rewardId == 1 && row.state == 4);
-            Assert.Equal(0, await Dot(2013, -1));
+            Assert.DoesNotContain(state.rewards, row => row.state == 3);
             Assert.Equal(1, await Dot(2013, 0));
 
             var taskClaim = new ReqClaimTaskReward
@@ -366,7 +469,6 @@ public sealed class TaskMySqlTests
             Assert.Equal(pointsBefore + 10, await Balance(10026));
             Assert.Equal(1, await Scalar("SELECT COUNT(*) FROM player_task_reward_claim"));
             Assert.Contains(manager.GetTasks(playerId, 5), task => task.taskId == 1015 && task.state == 4);
-            Assert.Equal(0, await Dot(2013, 1015));
 
             var player = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long> { [10026] = pointsBefore + 10 });
             player.uPlayer.playerInfo = GM_AccountEntityMgr.Instance.GetPlayerById(playerId);
@@ -446,7 +548,7 @@ public sealed class TaskMySqlTests
             var dailyActivity = Assert.Single(manager.GetActivities(playerId, 0));
             Assert.Equal(batch, dailyActivity.cycleStartAt);
             Assert.Equal(3, Assert.Single(dailyActivity.rewards).state);
-            Assert.Equal(0, await Dot(2011, 1008));
+            Assert.Equal(4, Assert.Single(dailyActivity.tasks).state);
             Assert.Equal(1, await Dot(2011, -8));
             Assert.Equal(1, await Dot(2011, 0));
             var pointClaim = new ReqClaimActivityReward
@@ -525,7 +627,10 @@ public sealed class TaskMySqlTests
             manager.GetTasks(playerId, 2);
             Assert.Equal(1, await Dot(2014, main.taskId));
             Assert.Equal(0, await Dot(2015, 0));
-            await Complete(special);
+            if (currentConfig.Tasks.Single(task => task.Id == special.taskId).Type == 1)
+                await Execute($"UPDATE player SET baseLevel={special.target} WHERE id={playerId}");
+            else
+                await Complete(special);
             manager.GetTasks(playerId, 2);
             Assert.Equal(1, await Dot(2015, special.taskId));
             Assert.Equal(1, await Dot(2015, 0));

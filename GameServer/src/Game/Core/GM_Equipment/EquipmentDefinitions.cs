@@ -10,8 +10,12 @@ namespace Game.Core.GM_Equipment
         Invalid,
         ItemNotOwned,
         TypeMismatch,
-        Failed
+        Failed,
+        InsufficientItems,
+        LevelChanged
     }
+
+    internal sealed record EquipmentUpgradeDefinition(int SlotType, int MaxLevel, IReadOnlyDictionary<int, long> BaseCosts);
 
     public enum EquipmentDecomposeStatus
     {

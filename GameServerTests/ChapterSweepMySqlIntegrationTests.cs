@@ -48,7 +48,7 @@ public sealed class ChapterSweepMySqlIntegrationTests
                 "avatarId INT NOT NULL DEFAULT 0,createTime BIGINT NOT NULL DEFAULT 0,status INT NOT NULL DEFAULT 0," +
                 "baseLevel INT NOT NULL DEFAULT 1,base_exp BIGINT NOT NULL DEFAULT 0,mainStage INT NOT NULL DEFAULT 1,resonanceLevel INT NOT NULL DEFAULT 0);" +
                 "CREATE TABLE player_item(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,player_id BIGINT NOT NULL,item_id INT NOT NULL," +
-                "quantity BIGINT NOT NULL DEFAULT 0,is_on_use BIT NOT NULL DEFAULT 0,UNIQUE KEY uk_player_item(player_id,item_id));");
+                "quantity BIGINT NOT NULL DEFAULT 0,is_on_use BIT NOT NULL DEFAULT 0,aggregate_item_id INT GENERATED ALWAYS AS (item_id) STORED,UNIQUE KEY uk_player_item(player_id,aggregate_item_id));");
             string root = FindRoot();
             await Execute(db, await File.ReadAllTextAsync(Path.Combine(
                 root, "sql", "migrations", "20261119_001_stage_battle.sql")));
@@ -121,8 +121,7 @@ public sealed class ChapterSweepMySqlIntegrationTests
             Assert.Equal(1, await Scalar(db, "SELECT COUNT(item_changes_json) FROM player_chapter_sweep_operation"));
             await Execute(db, await File.ReadAllTextAsync(Path.Combine(root,
                 "sql/migrations/20261216_002_item_recovery_record.sql")));
-            await Execute(db, "ALTER TABLE player_item ADD COLUMN stamina_settled_at DATETIME(6) NULL, " +
-                "ADD COLUMN aggregate_item_id INT GENERATED ALWAYS AS (item_id) STORED");
+            await Execute(db, "ALTER TABLE player_item ADD COLUMN stamina_settled_at DATETIME(6) NULL");
             GM_ItemMgr.Instance.ConfigureStamina(new[] { new StaminaRecoveryConfiguration
             {
                 ItemId = 10093, NaturalCap = 3, InventoryLimit = 9999, DailyResetTime = TimeSpan.FromHours(4)

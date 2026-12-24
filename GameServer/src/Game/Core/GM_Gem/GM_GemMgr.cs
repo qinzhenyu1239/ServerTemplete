@@ -71,7 +71,7 @@ namespace Game.Core.GM_Gem
         public GemStateResult GetState(long playerId)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
                 return GetStateLocked(playerId);
         }
 
@@ -80,14 +80,14 @@ namespace Game.Core.GM_Gem
         internal GemStateResult GetUpdate(long playerId, long knownVersion)
         {
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
                 return PublishState(GM_EntityMgr.Instance.Get(playerId), GetStateLocked(playerId), knownVersion);
         }
 
         internal bool GemsMatch(long playerId, long version)
         {
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
             {
                 var player = GM_EntityMgr.Instance.Get(playerId);
                 if (version <= 0 || player?.GemBaseline?.Version != version) return false;
@@ -159,32 +159,46 @@ namespace Game.Core.GM_Gem
                         .ThenBy(slot => slot.SlotIndex).ToArray());
             }
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return LoadState(db, playerId);
         }
 
-        public IReadOnlyList<GemInstanceSnapshot> GetInstancesForInventory(long playerId) =>
-            ReadState(playerId).Item1;
+        public IReadOnlyList<GemInstanceSnapshot> GetInstancesForInventory(long playerId)
+        {
+            var entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity == null) return ReadState(playerId).Item1;
+            GemComponent.EnsureLoaded(entity);
+            // The inventory does not consume the sorted equipment slot list.
+            return entity.uGem.instances.Values.OrderBy(gem => gem.InstanceUid).ToArray();
+        }
 
         public void ReloadGemComponent(GM_PlayerEntity entity)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             (IReadOnlyList<GemInstanceSnapshot> instances,
-                IReadOnlyList<GemSlotSnapshot> slots) = LoadState(db, entity.uPlayer.playerInfo.id);
+                IReadOnlyList<GemSlotSnapshot> slots) = LoadState(db, entity.uPlayer.playerInfo.id, entity.uGem.bindingRows);
+            entity.uGem.bindingRows = null;
             entity.uGem.instances = instances.ToDictionary(gem => gem.InstanceUid);
             entity.uGem.slots = slots.ToDictionary(slot => SlotKey(slot.EquipType, slot.SlotIndex));
             entity.uGem.isLoaded = true;
         }
 
         private (IReadOnlyList<GemInstanceSnapshot>, IReadOnlyList<GemSlotSnapshot>) LoadState(
-            SqlSugarClient db, long playerId)
+            SqlSugarClient db, long playerId, IReadOnlyList<Player_item> rows = null)
         {
-            List<Player_item> rows = db.Ado.SqlQuery<Player_item>(
-                "SELECT id,item_id,affix_id FROM player_item " +
-                "WHERE player_id=@playerId AND affix_id IS NOT NULL AND quantity>0", new { playerId });
-            List<Player_gem_slot> slotRows = db.Ado.SqlQuery<Player_gem_slot>(
-                "SELECT equip_type,slot_index,gem_item_id FROM player_gem_slot WHERE player_id=@playerId",
-                new { playerId });
+            const string slotsSql = "SELECT equip_type,slot_index,gem_item_id FROM player_gem_slot WHERE player_id=@playerId";
+            List<Player_gem_slot> slotRows;
+            if (rows == null)
+            {
+                var result = db.Ado.SqlQuery<Player_item, Player_gem_slot>(
+                    "SELECT id,item_id,affix_id FROM player_item " +
+                    "WHERE player_id=@playerId AND affix_id IS NOT NULL AND quantity>0; " + slotsSql, new { playerId });
+                rows = result.Item1;
+                slotRows = result.Item2;
+            }
+            else slotRows = db.Ado.SqlQuery<Player_gem_slot>(slotsSql, new { playerId });
             HashSet<ulong> equipped = slotRows.Select(row => row.gem_item_id).ToHashSet();
             GemInstanceSnapshot[] instances = rows.Select(row => CreateSnapshot(row, equipped.Contains(row.id))).ToArray();
             GemSlotSnapshot[] slots = slotRows.Select(row => new GemSlotSnapshot
@@ -245,7 +259,7 @@ namespace Game.Core.GM_Gem
         public GemOperationResult Synthesize(GemSynthesisCommand command)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(command.PlayerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
                 return SynthesizeLocked(command);
         }
 
@@ -255,11 +269,12 @@ namespace Game.Core.GM_Gem
             if (command.PlayerId <= 0 || ids == null || ids.Length != 3 || ids.Any(id => id <= 0))
                 return Failure(GemStatus.Invalid, command.OperationId);
             string hash = OperationRequestHasher.Compute(ids[0], ids[1], ids[2]);
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             try
             {
                 db.Ado.BeginTran();
-                LockPlayer(db, command.PlayerId);
+                var player = LockPlayer(db, command.PlayerId);
                 GemOperationResult previous = GemOperationRepository.Instance.TryBegin(
                     db, command.PlayerId, command.OperationId, GemOperationType.Synthesize, hash);
                 if (previous != null)
@@ -289,8 +304,12 @@ namespace Game.Core.GM_Gem
                                 gem.InstanceUid, gem.AffixId, gem.EquipType, gem.Rarity)).ToArray();
                     }
                 }
+                bool tasksChanged = result.Status == GemStatus.Success &&
+                    GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player, DateTime.UtcNow,
+                        new TaskProgressEvent(29, 1)).Count > 0;
                 GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result, changes);
                 db.Ado.CommitTran();
+                if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(command.PlayerId);
                 if (result.Status == GemStatus.Success) InvalidateComponent(command.PlayerId);
                 return result;
             }
@@ -327,10 +346,10 @@ namespace Game.Core.GM_Gem
             if (candidates.Length == 0)
                 throw new GemConfigurationException("No synthesis affix candidate exists.");
             GemAffixDefinition selected = candidates[RandomNumberGenerator.GetInt32(candidates.Length)];
-            db.Ado.ExecuteCommand(
-                "INSERT INTO player_item(player_id,item_id,affix_id,quantity,is_on_use) VALUES(@playerId,@itemId,@affixId,1,0)",
-                new { playerId = command.PlayerId, itemId = targetItem.id, affixId = selected.AffixId });
-            long resultUid = db.Ado.SqlQuery<long>("SELECT LAST_INSERT_ID()").Single();
+            long resultUid = db.Ado.SqlQuery<long>(
+                "INSERT INTO player_item(player_id,item_id,affix_id,quantity,is_on_use) VALUES(@playerId,@itemId,@affixId,1,0); " +
+                "SELECT LAST_INSERT_ID()",
+                new { playerId = command.PlayerId, itemId = targetItem.id, affixId = selected.AffixId }).Single();
             string idList = string.Join(",", materials.Select(gem => gem.InstanceUid));
             if (db.Ado.ExecuteCommand(
                 $"DELETE FROM player_item WHERE player_id=@playerId AND id IN ({idList})",
@@ -354,7 +373,7 @@ namespace Game.Core.GM_Gem
         public GemOperationResult SetSlot(GemSlotCommand command)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(command.PlayerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
                 return SetSlotLocked(command);
         }
 
@@ -364,47 +383,55 @@ namespace Game.Core.GM_Gem
                 command.SlotIndex < 0 || command.SlotIndex > 4 || command.InstanceUid < 0)
                 return Failure(GemStatus.Invalid, command.OperationId);
             string hash = OperationRequestHasher.Compute(command.EquipType, command.SlotIndex, command.InstanceUid);
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            try
+            for (int attempt = 0; ; attempt++)
             {
-                db.Ado.BeginTran();
-                LockPlayer(db, command.PlayerId);
-                GemOperationResult previous = GemOperationRepository.Instance.TryBegin(
-                    db, command.PlayerId, command.OperationId, GemOperationType.SetSlot, hash);
-                if (previous != null)
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
+                try
                 {
-                    db.Ado.CommitTran();
-                    return previous;
-                }
+                    db.Ado.BeginTran();
+                    var player = LockPlayer(db, command.PlayerId);
+                    GemOperationResult previous = GemOperationRepository.Instance.TryBegin(
+                        db, command.PlayerId, command.OperationId, GemOperationType.SetSlot, hash);
+                    if (previous != null)
+                    {
+                        db.Ado.CommitTran();
+                        return previous;
+                    }
 
-                var slots = db.Ado.SqlQuery<Player_gem_slot>(
-                    "SELECT * FROM player_gem_slot WHERE player_id=@playerId AND equip_type=@equipType FOR UPDATE",
-                    new { playerId = command.PlayerId, equipType = command.EquipType });
-                GemOperationResult result = command.InstanceUid == 0
-                    ? RemoveSlot(db, command)
-                    : PutSlot(db, command);
-                bool tasksChanged = result.Status == GemStatus.Success && command.InstanceUid > 0 &&
-                    !slots.Any(slot => slot.slot_index == command.SlotIndex && slot.gem_item_id == (ulong)command.InstanceUid) &&
-                    GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, command.PlayerId, DateTime.UtcNow,
-                        new TaskProgressEvent(36, 1)).Count > 0;
-                GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result);
-                db.Ado.CommitTran();
-                if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(command.PlayerId);
-                if (result.Status == GemStatus.Success) InvalidateComponent(command.PlayerId);
-                return result;
-            }
-            catch (IdempotentOperationConflictException)
-            {
-                TryRollback(db);
-                return Failure(GemStatus.Conflict, command.OperationId);
-            }
-            catch (Exception exception)
-            {
-                TryRollback(db);
-                InvalidateComponent(command.PlayerId);
-                logger.Error(exception, "Gem slot update failed.");
-                return Failure(exception is GemConfigurationException ? GemStatus.ConfigError : GemStatus.Failed,
-                    command.OperationId);
+                    // LockPlayer serializes slot changes and synthesis. Read all 6 x 5
+                    // slots once, without range-locking empty slots before the upsert.
+                    var slots = command.InstanceUid == 0 ? null : db.Ado.SqlQuery<Player_gem_slot>(
+                        "SELECT equip_type,slot_index,gem_item_id FROM player_gem_slot WHERE player_id=@playerId",
+                        new { playerId = command.PlayerId });
+                    GemOperationResult result = command.InstanceUid == 0
+                        ? RemoveSlot(db, command)
+                        : PutSlot(db, command, slots);
+                    bool tasksChanged = result.Status == GemStatus.Success && command.InstanceUid > 0 &&
+                        !slots.Any(slot => slot.equip_type == command.EquipType && slot.slot_index == command.SlotIndex &&
+                            slot.gem_item_id == (ulong)command.InstanceUid) &&
+                        GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player, DateTime.UtcNow,
+                            new TaskProgressEvent(36, 1)).Count > 0;
+                    GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result);
+                    db.Ado.CommitTran();
+                    if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(command.PlayerId);
+                    if (result.Status == GemStatus.Success) InvalidateComponent(command.PlayerId);
+                    return result;
+                }
+                catch (IdempotentOperationConflictException)
+                {
+                    TryRollback(db);
+                    return Failure(GemStatus.Conflict, command.OperationId);
+                }
+                catch (Exception exception)
+                {
+                    if (DeadlockRetry.TryRollback(db, exception, attempt)) continue;
+                    TryRollback(db);
+                    InvalidateComponent(command.PlayerId);
+                    logger.Error(exception, "Gem slot update failed.");
+                    return Failure(exception is GemConfigurationException ? GemStatus.ConfigError : GemStatus.Failed,
+                        command.OperationId);
+                }
             }
         }
 
@@ -416,33 +443,25 @@ namespace Game.Core.GM_Gem
             return new GemOperationResult { Status = GemStatus.Success, OperationId = command.OperationId };
         }
 
-        private GemOperationResult PutSlot(SqlSugarClient db, GemSlotCommand command)
+        private GemOperationResult PutSlot(SqlSugarClient db, GemSlotCommand command, List<Player_gem_slot> slots)
         {
-            List<Player_item> rows = LockGems(db, command.PlayerId, new[] { command.InstanceUid });
-            if (rows.Count != 1 || rows[0].quantity != 1 || rows[0].affix_id == null)
+            var equippedIds = slots.Where(slot => slot.equip_type == command.EquipType &&
+                slot.slot_index != command.SlotIndex).Select(slot => checked((long)slot.gem_item_id));
+            var rows = LockGems(db, command.PlayerId, equippedIds.Append(command.InstanceUid));
+            var target = rows.SingleOrDefault(row => row.id == (ulong)command.InstanceUid);
+            if (target == null || target.quantity != 1 || target.affix_id == null)
                 return Failure(GemStatus.NotOwned, command.OperationId);
-            GemInstanceSnapshot gem = CreateSnapshot(rows[0], false);
+            GemInstanceSnapshot gem = CreateSnapshot(target, false);
             if (gem.EquipType != command.EquipType)
                 return Failure(GemStatus.RuleMismatch, command.OperationId);
-            if (db.Ado.SqlQuery<long>(
-                "SELECT gem_item_id FROM player_gem_slot WHERE player_id=@playerId AND gem_item_id=@instanceUid " +
-                "AND NOT(equip_type=@equipType AND slot_index=@slotIndex) FOR UPDATE",
-                new { playerId = command.PlayerId, instanceUid = command.InstanceUid,
-                    equipType = command.EquipType, slotIndex = command.SlotIndex }).Count != 0)
+            if (slots.Any(slot => slot.gem_item_id == (ulong)command.InstanceUid &&
+                (slot.equip_type != command.EquipType || slot.slot_index != command.SlotIndex)))
                 return Failure(GemStatus.InUse, command.OperationId);
 
             GemAffixDefinition incoming = RequireAffix(gem.AffixId);
-            List<long> equippedIds = db.Ado.SqlQuery<long>(
-                "SELECT gem_item_id FROM player_gem_slot WHERE player_id=@playerId AND equip_type=@equipType " +
-                "AND slot_index<>@slotIndex FOR UPDATE",
-                new { playerId = command.PlayerId, equipType = command.EquipType, slotIndex = command.SlotIndex });
-            if (equippedIds.Count > 0)
-            {
-                List<Player_item> equippedRows = LockGems(db, command.PlayerId, equippedIds);
-                if (equippedRows.Select(row => RequireAffix(row.affix_id.Value).EffectKey)
-                    .Contains(incoming.EffectKey, StringComparer.Ordinal))
-                    return Failure(GemStatus.DuplicateEffect, command.OperationId);
-            }
+            if (rows.Any(row => row.id != target.id &&
+                StringComparer.Ordinal.Equals(RequireAffix(row.affix_id.Value).EffectKey, incoming.EffectKey)))
+                return Failure(GemStatus.DuplicateEffect, command.OperationId);
             db.Ado.ExecuteCommand(
                 "INSERT INTO player_gem_slot(player_id,equip_type,slot_index,gem_item_id) " +
                 "VALUES(@playerId,@equipType,@slotIndex,@instanceUid) " +
@@ -493,7 +512,7 @@ namespace Game.Core.GM_Gem
             string ids = string.Join(",", instanceUids.Distinct().OrderBy(id => id));
             if (string.IsNullOrEmpty(ids)) return new List<Player_item>();
             return db.Ado.SqlQuery<Player_item>(
-                $"SELECT * FROM player_item WHERE player_id=@playerId AND id IN ({ids}) ORDER BY id FOR UPDATE",
+                $"SELECT id,item_id,affix_id,quantity FROM player_item WHERE player_id=@playerId AND id IN ({ids}) ORDER BY id FOR UPDATE",
                 new { playerId });
         }
 
@@ -506,12 +525,9 @@ namespace Game.Core.GM_Gem
                 new { playerId }).Count;
         }
 
-        private static void LockPlayer(SqlSugarClient db, long playerId)
-        {
-            if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE",
-                new { playerId }).Count != 1)
-                throw new InvalidOperationException("Player not found.");
-        }
+        private static Player LockPlayer(SqlSugarClient db, long playerId) =>
+            db.Ado.SqlQuery<Player>("SELECT id,baseLevel,createTime FROM player WHERE id=@playerId FOR UPDATE",
+                new { playerId }).SingleOrDefault() ?? throw new InvalidOperationException("Player not found.");
 
         public void InvalidateComponent(long playerId)
         {

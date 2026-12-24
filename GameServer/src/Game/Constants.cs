@@ -211,11 +211,6 @@ namespace Game{
         eGetPlayerBasicInfoRes = 92,
         eUpdatePlayerBasicInfoReq = 93,
         eUpdatePlayerBasicInfoRes = 94,
-        eRedDotInitReq = 95,
-        eRedDotInitRes = 96,
-        eRedDotViewReq = 97,
-        eRedDotViewRes = 98,
-        eRedDotChanged = 99,
         eMailSummaryReq = 110,
         eMailSummaryRes = 111,
         eMailListReq = 112,
@@ -305,6 +300,8 @@ namespace Game{
         eMarkMonsterAtlasViewedReq = 194,
         eMarkMonsterAtlasViewedRes = 195,
         eMailChangedRes = 196,
+        eUpgradeEquipmentReq = 197,
+        eUpgradeEquipmentRes = 198,
         
     }
 

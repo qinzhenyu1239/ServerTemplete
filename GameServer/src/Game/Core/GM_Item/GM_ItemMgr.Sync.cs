@@ -16,13 +16,13 @@ public sealed partial class GM_ItemMgr
     internal ItemInventoryResult GetInventoryUpdate(long playerId, long knownVersion)
     {
         using var lease = PlayerOperationLock.Acquire(playerId);
-        lock (lease.SyncRoot) return GetInventoryUpdateLocked(playerId, knownVersion);
+        using (lease.Enter()) return GetInventoryUpdateLocked(playerId, knownVersion);
     }
 
     internal bool InventoryMatches(long playerId, long version)
     {
         using var lease = PlayerOperationLock.Acquire(playerId);
-        lock (lease.SyncRoot)
+        using (lease.Enter())
         {
             var baseline = GM_EntityMgr.Instance.Get(playerId)?.InventoryBaseline;
             if (version <= 0 || baseline?.Version != version) return false;
@@ -73,11 +73,19 @@ public sealed partial class GM_ItemMgr
         if (knownVersion <= 0 || previous?.Version != knownVersion) return full;
 
         static long Key(PlayerItemSnapshot row) => row.InstanceUid > 0 ? row.InstanceUid : -(long)row.ItemId;
+        static bool Same(PlayerItemSnapshot a, PlayerItemSnapshot b) =>
+            a.InstanceUid == b.InstanceUid && a.ItemId == b.ItemId && a.AffixId == b.AffixId &&
+            a.Quantity == b.Quantity && a.IsOnUse == b.IsOnUse && a.NextRecoveryTime == b.NextRecoveryTime;
+        if (previous.Items.Count == items.Count)
+        {
+            int index = 0;
+            while (index < items.Count && Same(previous.Items[index], items[index])) index++;
+            if (index == items.Count) return View(knownVersion, Array.Empty<PlayerItemSnapshot>());
+        }
         var remaining = previous.Items.ToDictionary(Key);
         var changes = new List<PlayerItemSnapshot>();
         foreach (var row in items)
-            if (!remaining.Remove(Key(row), out var old) || old.Quantity != row.Quantity ||
-                old.NextRecoveryTime != row.NextRecoveryTime || old.IsOnUse != row.IsOnUse || old.ItemId != row.ItemId || old.AffixId != row.AffixId)
+            if (!remaining.Remove(Key(row), out var old) || !Same(old, row))
                 changes.Add(row);
         foreach (var old in remaining.Values)
             changes.Add(new PlayerItemSnapshot { ItemId = old.ItemId, InstanceUid = old.InstanceUid,

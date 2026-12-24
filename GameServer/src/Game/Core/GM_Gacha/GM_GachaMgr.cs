@@ -30,7 +30,8 @@ namespace Game.Core.GM_Gacha
         {
             try
             {
-                using SqlSugarClient db = DBService.Instance.GetGameInstance();
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
                 long backlog = db.Ado.SqlQuery<long>(
                     "SELECT COUNT(*) FROM player_gacha_operation WHERE expires_at < UTC_TIMESTAMP(6)")
                     .Single();
@@ -43,7 +44,7 @@ namespace Game.Core.GM_Gacha
         public GachaPoolInfoResult GetPoolInfo(long playerId, GachaPoolDefinition pool)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
             {
                 return GetPoolInfoLocked(playerId, pool);
             }
@@ -99,7 +100,7 @@ namespace Game.Core.GM_Gacha
             long playerId, GachaPoolDefinition pool, int drawCount, string operationId)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
             {
                 return DrawLocked(playerId, pool, drawCount, operationId);
             }
@@ -108,7 +109,8 @@ namespace Game.Core.GM_Gacha
         private GachaDrawResult DrawLocked(
             long playerId, GachaPoolDefinition pool, int drawCount, string operationId)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             try
             {
                 db.Ado.BeginTran();
@@ -368,7 +370,8 @@ namespace Game.Core.GM_Gacha
 
         internal void ReloadGachaComponent(GM_PlayerEntity entity)
         {
-            entity.uGacha.poolStates = DBService.Instance.GetGameInstance()
+            using var dbLease = DBService.Instance.RentGame();
+            entity.uGacha.poolStates = dbLease.Client
                 .Queryable<Player_gacha_state>()
                 .Where(state => state.player_id == entity.uPlayer.playerInfo.id)
                 .ToList()
@@ -451,7 +454,8 @@ namespace Game.Core.GM_Gacha
                 return entity.uCharacter.characterIds.ToList();
             }
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return db.Queryable<Player_character>()
                 .Where(character => character.player_id == playerId)
                 .Select(character => character.character_id)
@@ -501,7 +505,8 @@ namespace Game.Core.GM_Gacha
                     : null;
             }
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return db.Queryable<Player_gacha_state>()
                 .Where(state => state.player_id == playerId && state.pool_id == poolId)
                 .First();

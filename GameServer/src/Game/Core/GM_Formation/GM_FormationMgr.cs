@@ -20,7 +20,7 @@ namespace Game.Core.GM_Formation
         public FormationOverviewResult GetOverview(long playerId)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
             {
                 return GetOverviewLocked(playerId);
             }
@@ -62,13 +62,15 @@ namespace Game.Core.GM_Formation
                     }).ToList();
             }
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return LoadOwnedCharacters(db, playerId);
         }
 
         private static void ReloadOwnedCharacters(GM_PlayerEntity entity)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             List<Player_character> characters = db.Queryable<Player_character>()
                 .Where(row => row.player_id == entity.uPlayer.playerInfo.id)
                 .OrderBy(row => row.character_id)
@@ -101,13 +103,15 @@ namespace Game.Core.GM_Formation
                 return OrderedFormations(entity.uFormation.formations);
             }
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return OrderedFormations(LoadFormations(db, playerId));
         }
 
         internal void ReloadFormationComponent(GM_PlayerEntity entity)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             entity.uFormation.formations = LoadFormations(
                 db, entity.uPlayer.playerInfo.id);
             entity.uFormation.isLoaded = true;
@@ -181,7 +185,7 @@ namespace Game.Core.GM_Formation
                 .OrderBy(slot => slot.SlotIndex)
                 .ToList();
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
             {
                 return SaveLocked(playerId, moduleId, formationId, expectedVersion,
                     canonicalSlots, afterSlotsWritten);
@@ -191,7 +195,8 @@ namespace Game.Core.GM_Formation
         private SaveFormationResult SaveLocked(long playerId, int moduleId, int formationId,
             long expectedVersion, List<FormationSlotValue> requestedSlots, Action afterSlotsWritten)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             try
             {
                 db.Ado.BeginTran();

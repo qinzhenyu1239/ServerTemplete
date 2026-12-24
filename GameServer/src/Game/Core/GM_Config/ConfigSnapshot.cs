@@ -185,6 +185,7 @@ public sealed class ConfigSnapshot
     internal ShopCatalog Shops { get; set; } = new(Array.Empty<ShopProductDefinition>());
     internal IReadOnlyDictionary<int, ShopProductDefinition> Products => Shops.Products;
     internal IReadOnlyDictionary<int, GachaPoolDefinition> GachaPools { get; set; }
+    internal IReadOnlyDictionary<int, EquipmentUpgradeDefinition> EquipmentUpgrades { get; set; } = new Dictionary<int, EquipmentUpgradeDefinition>();
     internal IReadOnlyDictionary<int, EquipmentDecomposeDefinition> Decomposition { get; set; } = new Dictionary<int, EquipmentDecomposeDefinition>();
     internal IReadOnlyDictionary<int, CharacterStarUpDefinition> StarUp { get; set; }
     internal string ServerZones { get; set; }

@@ -1,4 +1,5 @@
 using Game.Core.GM_Config;
+using Game.Core.GM_Task;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -60,6 +61,8 @@ public sealed class GM_BaseProgressMgr
         int affected = db.Ado.ExecuteCommand("UPDATE player SET baseLevel=@level,base_exp=@exp WHERE id=@playerId",
             new { playerId, level = next.Level, exp = next.Exp });
         if (affected != 1) throw new InvalidOperationException("Failed to write base progression.");
+        if (next.Level != player.baseLevel)
+            GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, DateTime.UtcNow, new TaskProgressEvent(1, next.Level));
         return next;
     }
 

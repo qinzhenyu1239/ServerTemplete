@@ -4,6 +4,7 @@ using Game.Core.Db;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Threading.Tasks;
 using Game.Utils;
 
 
@@ -41,7 +42,7 @@ namespace Game.Core.GM_Bonues
             dbBonues.bonues4 = b4;
             dbBonues.bonues5 = b5;
 
-            DBService.Instance.GetGameInstance().Insertable(dbBonues).ExecuteCommandAsync();
+            _ = SaveBonuesAsync(dbBonues, insert: true);
 
             return true;
         }
@@ -72,7 +73,7 @@ namespace Game.Core.GM_Bonues
             if (dbBonues != null && dbBonues.tid / 100000 == 1) return false;
 
             if (dbBonues != null) {
-                dbBonues = DBService.Instance.GetGameInstance().Queryable<Game.Datas.DBEntities.Bonues>().First(it => it.id == bonuesId);//查询单条
+                dbBonues = GetBonuesBy(bonuesId);
             } 
 
             bool ret = this.ApplayBonuesToPlayer(dbBonues);
@@ -81,7 +82,7 @@ namespace Game.Core.GM_Bonues
             }
 
             dbBonues.status = 1;
-            DBService.Instance.GetGameInstance().Updateable(dbBonues).Where(it => it.id == dbBonues.id).ExecuteCommandAsync();
+            _ = SaveBonuesAsync(dbBonues, insert: false);
 
             return true;
         }
@@ -106,7 +107,7 @@ namespace Game.Core.GM_Bonues
             if (!this.ApplayBonuesToPlayer(dbBonues)) return null;
 
             dbBonues.status = 1;
-            DBService.Instance.GetGameInstance().Insertable(dbBonues).ExecuteCommandAsync();
+            _ = SaveBonuesAsync(dbBonues, insert: true);
 
             return dbBonues;
         }
@@ -136,7 +137,7 @@ namespace Game.Core.GM_Bonues
                 return;
             }
 
-            DBService.Instance.GetGameInstance().Insertable(dbBonues).ExecuteCommandAsync();
+            _ = SaveBonuesAsync(dbBonues, insert: true);
         }
 
         public void GenAndRecvBonuesToPlayer(long playerId, int typeId, object param = null)
@@ -150,16 +151,34 @@ namespace Game.Core.GM_Bonues
             if (!this.ApplayBonuesToPlayer(dbBonues)) return;
             dbBonues.status = 1;
 
-            DBService.Instance.GetGameInstance().Insertable(dbBonues).ExecuteCommandAsync();
+            _ = SaveBonuesAsync(dbBonues, insert: true);
+        }
+
+        // These writes can outlive the worker request and must own their client until completion.
+        private async Task SaveBonuesAsync(Bonues reward, bool insert)
+        {
+            try
+            {
+                using var db = DBService.Instance.GetGameInstance();
+                if (insert)
+                    await db.Insertable(reward).ExecuteCommandAsync().ConfigureAwait(false);
+                else
+                    await db.Updateable(reward).Where(it => it.id == reward.id).ExecuteCommandAsync().ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                logger.Error(error, "Failed to persist reward for player {0}.", reward.uid);
+            }
         }
 
         public Bonues[] PullingBonuesData(long playerId, int typeId) {
-
-            return DBService.Instance.GetGameInstance().Queryable<Bonues>().Where(it => it.uid == playerId).ToArray();
+            using var dbLease = DBService.Instance.RentGame();
+            return dbLease.Client.Queryable<Bonues>().Where(it => it.uid == playerId).ToArray();
         }
 
         public Bonues GetBonuesBy(long bonuesId) {
-            return DBService.Instance.GetGameInstance().Queryable<Bonues>().First(it => it.id == bonuesId);
+            using var dbLease = DBService.Instance.RentGame();
+            return dbLease.Client.Queryable<Bonues>().First(it => it.id == bonuesId);
         }
     }
 }

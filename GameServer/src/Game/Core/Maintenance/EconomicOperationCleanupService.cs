@@ -65,7 +65,8 @@ namespace Game.Core.Maintenance
         private void CleanupStandard()
         {
             DateTime now = DateTime.UtcNow;
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             PurgeStandardOperations(db, now);
             PurgeResourceHistory(db, now);
             snapshots.Purge(db, now);

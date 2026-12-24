@@ -22,7 +22,7 @@ namespace Game.Core.GM_PlayerProfile
         public PlayerBasicInfoResult GetBasicInfo(long playerId)
         {
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot) return GetBasicInfoLocked(playerId);
+            using (lease.Enter()) return GetBasicInfoLocked(playerId);
         }
         private PlayerBasicInfoResult GetBasicInfoLocked(long playerId)
         {
@@ -37,7 +37,7 @@ namespace Game.Core.GM_PlayerProfile
         {
             if (playerId <= 0 || accountId <= 0 || update?.IsValid() != true) return Result(PlayerProfileStatus.InvalidInput);
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
             {
                 try
                 {
@@ -48,7 +48,8 @@ namespace Game.Core.GM_PlayerProfile
                     int? avatarId = rename ? null : update.AvatarId;
 
                     long start = Stopwatch.GetTimestamp();
-                    if (!WriteProfile(playerId, accountId, name, avatarId)) return Result(PlayerProfileStatus.NotFound);
+                    bool unchanged = rename ? player.name == name : player.avatarId == avatarId;
+                    if (!WriteProfile(playerId, accountId, name, avatarId, unchanged)) return Result(PlayerProfileStatus.NotFound);
                     long written = Stopwatch.GetTimestamp();
                     player = GM_AccountEntityMgr.Instance.ApplyCommittedProfile(player, name, avatarId);
                     long cached = Stopwatch.GetTimestamp();
@@ -69,11 +70,23 @@ namespace Game.Core.GM_PlayerProfile
             UpdateDuration.Record(Stopwatch.GetElapsedTime(start, end).TotalMilliseconds,
                 new KeyValuePair<string, object>("stage", stage));
 
-        private static bool WriteProfile(long id, long accountId, string name, int? avatarId)
+        private static bool WriteProfile(long id, long accountId, string name, int? avatarId, bool verifyFirst)
         {
             // A single assignment is atomic. The ownership check must be part of the write even on a cache hit.
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             const string owner = " WHERE id=@id AND accountId=@accountId";
+            Player ReadCurrent() => db.Ado.SqlQuerySingle<Player>(
+                "SELECT name, avatarId FROM player" + owner, new { id, accountId });
+            bool Matches(Player row) => name != null ? row.name == name : row.avatarId == avatarId;
+
+            // A cached match is only a hint. Ownership or the stored value may have changed.
+            if (verifyFirst)
+            {
+                var stored = ReadCurrent();
+                if (stored == null) return false;
+                if (Matches(stored)) return true;
+            }
             int affected = name != null
                 ? db.Ado.ExecuteCommand("UPDATE player SET name=@name" + owner, new { id, accountId, name })
                 : db.Ado.ExecuteCommand("UPDATE player SET avatarId=@avatarId" + owner, new { id, accountId, avatarId });
@@ -81,9 +94,9 @@ namespace Game.Core.GM_PlayerProfile
             if (affected != 0) throw new InvalidOperationException("Unexpected player update count.");
 
             // With UseAffectedRows enabled a repeated value also returns zero. Verify it before updating the cache.
-            var current = db.Ado.SqlQuerySingle<Player>("SELECT name, avatarId FROM player" + owner, new { id, accountId });
+            var current = ReadCurrent();
             if (current == null) return false;
-            if (name != null ? current.name != name : current.avatarId != avatarId)
+            if (!Matches(current))
                 throw new InvalidOperationException("Player profile value was not persisted.");
             return true;
         }

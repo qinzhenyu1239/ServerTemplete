@@ -24,7 +24,7 @@ public sealed class GM_TrapLayoutMgr
     public TrapLayoutResult Get(long playerId)
     {
         using var lease = PlayerOperationLock.Acquire(playerId);
-        lock (lease.SyncRoot) return GetLocked(playerId);
+        using (lease.Enter()) return GetLocked(playerId);
     }
 
     private TrapLayoutResult GetLocked(long playerId)
@@ -47,7 +47,8 @@ public sealed class GM_TrapLayoutMgr
         var state = entity?.uTrapLayout;
         if (state == null || player == null)
         {
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             player ??= db.Ado.SqlQuery<Player>("SELECT id,baseLevel FROM player WHERE id=@playerId", new { playerId }).SingleOrDefault();
             if (player == null) return new(TrapLayoutStatus.Unauthorized);
             state = ReadState(db, player);
@@ -61,9 +62,10 @@ public sealed class GM_TrapLayoutMgr
     public TrapLayoutResult Save(long playerId, ulong expectedVersion, TrapPlacement[] placements)
     {
         using var lease = PlayerOperationLock.Acquire(playerId);
-        lock (lease.SyncRoot)
+        using (lease.Enter())
         {
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             try
             {
                 db.Ado.BeginTran();
@@ -92,7 +94,7 @@ public sealed class GM_TrapLayoutMgr
             placements.OrderBy(row => row.TrapId).Zip(current.Placements, (left, right) =>
                 left.TrapId == right.TrapId && left.CellIds.OrderBy(id => id).SequenceEqual(right.CellIds)).All(equal => equal);
         if (!same && expectedVersion != current.Version) return new(TrapLayoutStatus.Conflict, current);
-        var levels = db.Queryable<Player_trap>().Where(row => row.player_id == player.id).ToList()
+        var levels = DatabaseTimings.BeginSql(db).Queryable<Player_trap>().Where(row => row.player_id == player.id).ToList()
             .ToDictionary(row => row.trap_id, row => row.level);
         var status = configuration.Validate(current, levels, placements);
         if (status != TrapLayoutStatus.Success || same) return new(status, current);
@@ -110,7 +112,7 @@ public sealed class GM_TrapLayoutMgr
 
     private static TrapLayoutState ReadState(SqlSugarClient db, Player player)
     {
-        var saved = db.Queryable<Player_trap_layout>().Where(row => row.player_id == player.id).Single();
+        var saved = DatabaseTimings.BeginSql(db).Queryable<Player_trap_layout>().Where(row => row.player_id == player.id).Single();
         return new(saved?.version ?? 0, saved == null
             ? Array.Empty<TrapPlacement>() : EconomicOperationPersistence.Deserialize<TrapPlacement[]>(saved.placements_json));
     }

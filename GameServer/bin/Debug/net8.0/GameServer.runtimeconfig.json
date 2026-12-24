@@ -12,6 +12,9 @@
       }
     ],
     "configProperties": {
+      "System.GC.HeapCount": 4,
+      "System.GC.NoAffinitize": true,
+      "System.GC.Server": true,
       "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false
     }
   }

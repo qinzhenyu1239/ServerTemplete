@@ -237,6 +237,36 @@ public class LogoutAndTcpLifecycleTests
     }
 
     [Fact]
+    public void FullGameReturnsAdmissionStatusWithoutReplacingAnotherAccount()
+    {
+        var original = SessionMgr.Instance;
+        var sessions = new SessionMgr();
+        SessionMgr.Instance = sessions;
+        try
+        {
+            var game = Manager();
+            Set(game, "admission", new GameAdmission(1, 0, 0, 0));
+            var login = Manager();
+            string first = login.CreateLoginSession(701), second = login.CreateLoginSession(702);
+            var online = new IdSession();
+            var waiting = new IdSession();
+            Assert.Equal(AuthOperationStatus.Success,
+                game.AuthenticateGameSession(online, login.IssueGameTicket(first, 1).Ticket, 1).Status);
+            string ticket = login.IssueGameTicket(second, 1).Ticket;
+            Assert.Equal(AuthOperationStatus.AdmissionLimited,
+                game.AuthenticateGameSession(waiting, ticket, 1).Status);
+            Assert.Equal(0, waiting.accountId);
+            Assert.True(sessions.IsCurrentConnection(online));
+            sessions.UnbindAuthenticatedAccount(online);
+            Assert.Equal(AuthOperationStatus.InvalidGameTicket,
+                game.AuthenticateGameSession(waiting, ticket, 1).Status);
+            Assert.Equal(AuthOperationStatus.Success,
+                game.AuthenticateGameSession(waiting, login.IssueGameTicket(second, 1).Ticket, 1).Status);
+        }
+        finally { SessionMgr.Instance = original; }
+    }
+
+    [Fact]
     public void OldUnbindAndIdleClosureCannotRemoveNewSession()
     {
         var manager = new SessionMgr();

@@ -6,8 +6,11 @@ namespace GameServerTests.Concurrency;
 
 public sealed class TaskWorkerPoolTests
 {
-    [Fact]
-    public void AddTask_RejectsWhenTheSelectedWorkerQueueIsFull()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void AddTask_RejectsWhenTheSelectedWorkerQueueIsFull(int schedulers)
     {
         var pool = new TaskWorkerPool();
         using var started = new ManualResetEventSlim(false);
@@ -16,7 +19,7 @@ public sealed class TaskWorkerPoolTests
 
         try
         {
-            pool.Start(1, 1);
+            pool.Start(1, 1, schedulerThreadCount: schedulers);
             Assert.True(pool.AddTask(new ActionTask(1, () =>
             {
                 started.Set();
@@ -38,15 +41,17 @@ public sealed class TaskWorkerPoolTests
         }
     }
 
-    [Fact]
-    public void Worker_ContinuesAfterAHandlerThrows()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Worker_ContinuesAfterAHandlerThrows(int schedulers)
     {
         var pool = new TaskWorkerPool();
         using var completed = new ManualResetEventSlim(false);
 
         try
         {
-            pool.Start(1, 2);
+            pool.Start(1, 2, schedulerThreadCount: schedulers);
             Assert.True(pool.AddTask(new ActionTask(1,
                 () => throw new InvalidOperationException("forced"))));
             Assert.True(pool.AddTask(new ActionTask(1, completed.Set)));
@@ -61,9 +66,11 @@ public sealed class TaskWorkerPoolTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(64)]
-    public void DifferentSessionsRunInParallelWhileEachSessionRemainsSequential(int shards)
+    [InlineData(1, 0)]
+    [InlineData(64, 0)]
+    [InlineData(1, 1)]
+    [InlineData(1, 3)]
+    public void DifferentSessionsRunInParallelWhileEachSessionRemainsSequential(int shards, int schedulers)
     {
         var pool = new TaskWorkerPool();
         using var firstStarted = new ManualResetEventSlim(false);
@@ -74,7 +81,7 @@ public sealed class TaskWorkerPoolTests
 
         try
         {
-            pool.Start(2, 8, shards);
+            pool.Start(2, 8, shards, schedulers);
             Assert.True(pool.AddTask(new ActionTask(1, () =>
             {
                 firstStarted.Set();
@@ -105,17 +112,19 @@ public sealed class TaskWorkerPoolTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(3)]
-    [InlineData(64)]
-    public void ConcurrentProducersRespectGlobalLimitAndRestart(int shards)
+    [InlineData(1, 0)]
+    [InlineData(64, 0)]
+    [InlineData(1, 1)]
+    [InlineData(1, 3)]
+    [InlineData(3, 0)]
+    public void ConcurrentProducersRespectGlobalLimitAndRestart(int shards, int schedulers)
     {
         var pool = new TaskWorkerPool();
         using var release = new ManualResetEventSlim();
         using var active = new CountdownEvent(2);
         try
         {
-            pool.Start(2, 8, shards);
+            pool.Start(2, 8, shards, schedulers);
             foreach (long key in new[] { long.MinValue, -1L })
                 Assert.True(pool.AddTask(new ActionTask(key, () => { active.Signal(); release.Wait(); })));
             Assert.True(active.Wait(TimeSpan.FromSeconds(5)));
@@ -142,6 +151,167 @@ public sealed class TaskWorkerPoolTests
             release.Set();
             pool.Stop();
         }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void IndependentSchedulerDrainsAllSessionsInOrderOnStop(int schedulers)
+    {
+        var pool = new TaskWorkerPool();
+        var counters = new int[32];
+        int errors = 0;
+        pool.Start(8, 1024, schedulerThreadCount: schedulers);
+        try
+        {
+            System.Threading.Tasks.Parallel.For(0, counters.Length, key =>
+            {
+                for (int i = 0; i < 200; i++)
+                {
+                    int expected = i;
+                    Assert.True(pool.AddTask(new ActionTask(key, () =>
+                    {
+                        if (Interlocked.Increment(ref counters[key]) != expected + 1)
+                            Interlocked.Increment(ref errors);
+                    })));
+                }
+            });
+        }
+        finally { pool.Stop(); }
+        Assert.Equal(0, errors);
+        Assert.All(counters, count => Assert.Equal(200, count));
+        Assert.Equal(6400, pool.GetMetrics().CompletedTasks);
+        Assert.Equal(0, pool.GetMetrics().ActiveSessionLanes);
+        Assert.Equal(0, pool.ActiveThreadCount);
+    }
+
+    [Fact]
+    public void SameSessionLimitDoesNotPreventOtherSessionsFromSubmitting()
+    {
+        var pool = new TaskWorkerPool();
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        using var other = new ManualResetEventSlim();
+        pool.Start(2, 1, schedulerThreadCount: 1);
+        try
+        {
+            Assert.True(pool.AddTask(new ActionTask(1, () => { started.Set(); release.Wait(); })));
+            Assert.True(started.Wait(5000));
+            Assert.True(pool.AddTask(new ActionTask(1, () => { })));
+            Assert.False(pool.AddTask(new ActionTask(1, () => { })));
+            Assert.True(pool.AddTask(new ActionTask(2, other.Set)));
+            Assert.True(other.Wait(5000));
+        }
+        finally
+        {
+            release.Set();
+            pool.Stop();
+        }
+        Assert.Equal(3, pool.GetMetrics().CompletedTasks);
+    }
+
+    [Fact]
+    public void WriteLimitIsSharedAcrossSchedulersAndDoesNotBlockUnrelatedReads()
+    {
+        var pool = new TaskWorkerPool();
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        using var read = new ManualResetEventSlim();
+        var order = new List<int>();
+        pool.Start(2, schedulerThreadCount: 2, writeConcurrencyLimit: 1, writeOperations: new[] { "write" });
+        try
+        {
+            Assert.True(pool.AddTask(new ActionTask(1, () =>
+            {
+                started.Set();
+                release.Wait();
+                throw new InvalidOperationException("test failed write");
+            }) { OperationName = "write" }));
+            Assert.True(started.Wait(5000));
+            Assert.True(pool.AddTask(new ActionTask(2, () => order.Add(1)) { OperationName = "write" }));
+            Assert.True(SpinWait.SpinUntil(() => pool.DeferredWriteCount == 1, 5000));
+            Assert.True(pool.AddTask(new ActionTask(2, () => order.Add(2))));
+            Assert.True(pool.AddTask(new ActionTask(4, read.Set)));
+            Assert.True(read.Wait(5000));
+            Assert.Empty(order);
+            Assert.Equal(2, pool.GetMetrics().QueuedTasks);
+        }
+        finally
+        {
+            release.Set();
+            pool.Stop();
+        }
+        Assert.Equal(new[] { 1, 2 }, order);
+        Assert.Equal(4, pool.GetMetrics().CompletedTasks);
+        Assert.Equal(0, pool.GetMetrics().ActiveSessionLanes);
+    }
+
+    [Fact]
+    public void LightHeadRunsDuringSaturationWithoutPassingAnEarlierSameSessionWrite()
+    {
+        var pool = new TaskWorkerPool();
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        using var heartbeat = new ManualResetEventSlim();
+        var order = new List<int>();
+        pool.Start(2, schedulerThreadCount: 2, writeConcurrencyLimit: 1, writeOperations: new[] { "write" },
+            lightTaskReservedWorkers: 1, lightOperations: new[] { "heartbeat" });
+        try
+        {
+            Assert.True(pool.AddTask(new ActionTask(1, () => { started.Set(); release.Wait(); })));
+            Assert.True(started.Wait(5000));
+            Assert.True(pool.AddTask(new ActionTask(2, () => order.Add(1)) { OperationName = "write" }));
+            Assert.True(SpinWait.SpinUntil(() => pool.DeferredWriteCount == 1, 5000));
+            Assert.True(pool.AddTask(new ActionTask(2, () => order.Add(2)) { OperationName = "heartbeat" }));
+            Assert.True(pool.AddTask(new ActionTask(4, heartbeat.Set) { OperationName = "heartbeat" }));
+            Assert.True(heartbeat.Wait(5000));
+            Assert.Empty(order);
+        }
+        finally { release.Set(); pool.Stop(); }
+        Assert.Equal(new[] { 1, 2 }, order);
+        Assert.Equal(4, pool.GetMetrics().CompletedTasks);
+    }
+
+    [Fact]
+    public void InvalidLightReservationCannotBlockAllRegularTasks()
+    {
+        var pool = new TaskWorkerPool();
+        Assert.Throws<ArgumentOutOfRangeException>(() => pool.Start(2, lightTaskReservedWorkers: 2));
+        Assert.Throws<ArgumentException>(() => pool.Start(2, lightTaskReservedWorkers: 1));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void WriteLimitDrainsAcrossShardsAndPreservesCapacity(int reserved)
+    {
+        var pool = new TaskWorkerPool();
+        int active = 0, violations = 0;
+        pool.Start(8, schedulerThreadCount: 3, writeConcurrencyLimit: 2, writeOperations: new[] { "write" },
+            lightTaskReservedWorkers: reserved, lightOperations: new[] { "heartbeat" });
+        try
+        {
+            for (int i = 0; i < 500; i++)
+                Assert.True(pool.AddTask(new ActionTask(i % 25, () =>
+                {
+                    if (Interlocked.Increment(ref active) > 2) Interlocked.Increment(ref violations);
+                    Thread.SpinWait(4000);
+                    Interlocked.Decrement(ref active);
+                }) { OperationName = "write" }));
+        }
+        finally { pool.Stop(); }
+        Assert.Equal(0, violations);
+        Assert.Equal(500, pool.GetMetrics().CompletedTasks);
+        Assert.Equal(0, pool.GetMetrics().QueuedTasks);
+    }
+
+    [Fact]
+    public void InvalidWriteLimitsAreRejectedBeforeStartup()
+    {
+        var pool = new TaskWorkerPool();
+        Assert.Throws<ArgumentOutOfRangeException>(() => pool.Start(2, schedulerThreadCount: 1, writeConcurrencyLimit: 3));
+        Assert.Throws<ArgumentException>(() => pool.Start(2, writeConcurrencyLimit: 1, writeOperations: new[] { "write" }));
+        Assert.Throws<ArgumentException>(() => pool.Start(2, schedulerThreadCount: 1, writeConcurrencyLimit: 1));
     }
 
     private sealed class ActionTask : AbstractDistributeTask

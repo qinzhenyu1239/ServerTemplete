@@ -17,10 +17,28 @@ namespace Game.Core.GM_Tower
         private readonly object rankGate = new();
         private string activeRankKey;
         private long retryRankAfter;
+        private volatile bool rankConnecting;
+
+        // ConnectionMultiplexer.Connect can block for the full connect timeout.
+        // Never make an entire group of first-time readers wait behind rankGate.
+        internal void WarmRankConnection()
+        {
+            if (!GM_ConfigMgr.Instance.UseRedis) return;
+            rankConnecting = true;
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                try { RedisService.Instance.GetRankDatabase(); }
+                catch (Exception error)
+                {
+                    lock (rankGate) SuspendRank(error);
+                }
+                finally { rankConnecting = false; }
+            });
+        }
 
         private TowerRankResult ReadRedisRank(TowerSeasonDefinition season, long playerId, int limit)
         {
-            if (!GM_ConfigMgr.Instance.UseRedis) return null;
+            if (!GM_ConfigMgr.Instance.UseRedis || rankConnecting) return null;
             lock (rankGate)
             {
                 if (Environment.TickCount64 < retryRankAfter) return null;
@@ -32,7 +50,8 @@ namespace Game.Core.GM_Tower
                     TowerRankResult hit = activeRankKey == key ? ReadBoard(redis, key, season, playerId, limit) : null;
                     if (hit != null) return hit;
 
-                    using SqlSugarClient db = DBService.Instance.GetGameInstance();
+                    using var dbLease = DBService.Instance.RentGame();
+                    var db = dbLease.Client;
                     var rows = db.Ado.SqlQuery<TowerRankRow>(
                         "SELECT t.player_id,p.name,p.avatarId avatar_id,t.highest_floor,t.highest_floor_reached_at " +
                         "FROM player_tower_progress t JOIN player p ON p.id=t.player_id " +

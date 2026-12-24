@@ -27,6 +27,15 @@ namespace Framework.Core.Net
         public IdSession[] OnlineSessions() => accountSessions.Values
             .Where(s => s.playerId > 0 && s.client?.Active == true).ToArray();
 
+        // Counts authenticated accounts, including those still preparing a player.
+        // Read and update under BindingSync, without scanning all sessions per login.
+        private int boundAccounts;
+        internal bool HasAdmissionSlot(long accountId, int limit)
+        {
+            lock (BindingSync)
+                return limit == 0 || boundAccounts < limit || accountSessions.ContainsKey(accountId);
+        }
+
         public int OnlinePlayerCount => accountSessions.Values
             .Where(s => s.playerId > 0 && s.client?.Active == true)
             .Select(s => s.playerId).Distinct().Count();
@@ -35,7 +44,11 @@ namespace Framework.Core.Net
 
         public void Init() {
             this.autoId = 0;
-            this.accountSessions.Clear();
+            lock (BindingSync)
+            {
+                accountSessions.Clear();
+                boundAccounts = 0;
+            }
             StartIdleChecks();
         }
 
@@ -99,7 +112,8 @@ namespace Framework.Core.Net
                 session.MarkValidActivity();
                 if (accountSessions.TryGetValue(accountId, out IdSession previous) && !ReferenceEquals(previous, session))
                     previous.client?.CloseAsync();
-                accountSessions[accountId] = session;
+                if (!accountSessions.TryAdd(accountId, session)) accountSessions[accountId] = session;
+                else boundAccounts++;
             }
         }
 
@@ -116,7 +130,9 @@ namespace Framework.Core.Net
             lock (BindingSync)
             {
                 if (accountSessions.TryGetValue(session.accountId, out IdSession current) && ReferenceEquals(current, session))
-                    accountSessions.TryRemove(session.accountId, out _);
+                {
+                    if (accountSessions.TryRemove(session.accountId, out _)) boundAccounts--;
+                }
             }
         }
 

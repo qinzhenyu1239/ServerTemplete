@@ -14,6 +14,11 @@ namespace Game.Entries.Controllers
             EquipmentModule.Instance.HandlerGet(session, request, playerId);
 
         [RequestMapping]
+        public object DoUpgradeEquipment(
+            IdSession session, ReqUpgradeEquipment request, long playerId) =>
+            EquipmentModule.Instance.HandlerUpgrade(session, request, playerId);
+
+        [RequestMapping]
         public object DoSetEquipment(
             IdSession session, ReqSetEquipment request, long playerId) =>
             EquipmentModule.Instance.HandlerSet(session, request, playerId);

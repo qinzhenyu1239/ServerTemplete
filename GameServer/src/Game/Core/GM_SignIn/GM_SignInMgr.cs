@@ -43,19 +43,25 @@ namespace Game.Core.GM_SignIn
 
         public void ReloadSignInComponent(GM_PlayerEntity entity)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             long playerId = entity.uPlayer.playerInfo.id;
-            entity.uSignIn.records = db.Queryable<Player_sign_in_record>()
-                .Where(row => row.player_id == playerId && row.record_type == 1).ToList();
-            entity.uSignIn.milestoneClaims = db.Queryable<Player_sign_in_milestone_claim>()
-                .Where(row => row.player_id == playerId).ToList().ToDictionary(row => row.milestone_id);
+            var snapshot = ReadSignInSnapshot(db, playerId);
+            entity.uSignIn.records = snapshot.Item1;
+            entity.uSignIn.milestoneClaims = snapshot.Item2.ToDictionary(row => row.milestone_id);
             entity.uSignIn.isLoaded = true;
         }
+
+        private static Tuple<List<Player_sign_in_record>, List<Player_sign_in_milestone_claim>> ReadSignInSnapshot(
+            SqlSugarClient db, long playerId) =>
+            DatabaseTimings.BeginSql(db).Ado.SqlQuery<Player_sign_in_record, Player_sign_in_milestone_claim>(
+                "SELECT * FROM player_sign_in_record WHERE player_id=@playerId AND record_type=1; " +
+                "SELECT * FROM player_sign_in_milestone_claim WHERE player_id=@playerId", new { playerId });
 
         public SignInSnapshotResult GetSnapshot(long playerId)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot) return GetSnapshotLocked(playerId);
+            using (lease.Enter()) return GetSnapshotLocked(playerId);
         }
 
         private SignInSnapshotResult GetSnapshotLocked(long playerId)
@@ -74,11 +80,11 @@ namespace Game.Core.GM_SignIn
                 }
                 else
                 {
-                    using SqlSugarClient db = DBService.Instance.GetGameInstance();
-                    records = db.Queryable<Player_sign_in_record>()
-                        .Where(row => row.player_id == playerId && row.record_type == 1).ToList();
-                    claims = db.Queryable<Player_sign_in_milestone_claim>()
-                        .Where(row => row.player_id == playerId).ToList().ToDictionary(row => row.milestone_id);
+                    using var dbLease = DBService.Instance.RentGame();
+                    var db = dbLease.Client;
+                    var snapshot = ReadSignInSnapshot(db, playerId);
+                    records = snapshot.Item1;
+                    claims = snapshot.Item2.ToDictionary(row => row.milestone_id);
                 }
                 return BuildSnapshot(businessDate, records, claims);
             }
@@ -95,16 +101,35 @@ namespace Game.Core.GM_SignIn
         internal AutoSignInResult AutoSignIn(long playerId, bool newlyCreated)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot) return AutoSignInLocked(playerId, newlyCreated);
+            using (lease.Enter()) return AutoSignInLocked(playerId, newlyCreated);
         }
 
         private AutoSignInResult AutoSignInLocked(long playerId, bool newlyCreated)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             bool transaction = false;
             Dictionary<int, long> committedQuantities = null;
             try
             {
+                // An existing committed daily record needs no write lock. On a miss the
+                // transaction below rechecks the date and record under the player lock.
+                if (!newlyCreated)
+                {
+                    var signed = db.Ado.SqlQuery<DateTime>(
+                        "SELECT r.sign_date FROM player_sign_in_record r JOIN player p ON p.id=r.player_id " +
+                        "WHERE r.player_id=@playerId AND r.record_type=1 " +
+                        "AND r.sign_date=DATE(TIMESTAMPADD(MINUTE,@offsetMinutes,UTC_TIMESTAMP(6))) LIMIT 1",
+                        new { playerId, offsetMinutes = (int)ChinaOffset.TotalMinutes });
+                    if (signed.Count != 0)
+                    {
+                        GetDailyDefinition(signed[0]);
+                        return new AutoSignInResult
+                        {
+                            Status = SignInStatus.Success, BusinessDate = signed[0].Date, Created = false
+                        };
+                    }
+                }
                 db.Ado.BeginTran();
                 transaction = true;
                 LockPlayer(db, playerId);
@@ -164,90 +189,96 @@ namespace Game.Core.GM_SignIn
             if (command == null || command.PlayerId <= 0)
                 return OperationFailure(SignInStatus.Invalid, command?.OperationId);
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(command.PlayerId);
-            lock (lease.SyncRoot) return MakeUpLocked(command);
+            using (lease.Enter()) return MakeUpLocked(command);
         }
 
         private SignInOperationResult MakeUpLocked(MakeUpSignInCommand command)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            bool transaction = false;
-            try
+            for (int attempt = 0; ; attempt++)
             {
-                db.Ado.BeginTran();
-                transaction = true;
-                LockPlayer(db, command.PlayerId);
-                string target = command.TargetDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                string hash = OperationRequestHasher.Compute(MakeUpOperation, target);
-                SignInOperationResult previous = TryBeginOperation(
-                    db, command.PlayerId, command.OperationId, MakeUpOperation, target, hash);
-                if (previous != null)
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
+                bool transaction = false;
+                try
                 {
+                    db.Ado.BeginTran();
+                    transaction = true;
+                    LockPlayer(db, command.PlayerId);
+                    string target = command.TargetDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    string hash = OperationRequestHasher.Compute(MakeUpOperation, target);
+                    SignInOperationResult previous = TryBeginOperation(
+                        db, command.PlayerId, command.OperationId, MakeUpOperation, target, hash);
+                    if (previous != null)
+                    {
+                        db.Ado.CommitTran();
+                        transaction = false;
+                        InvalidateComponent(command.PlayerId);
+                        return previous;
+                    }
+
+                    DateTime utcNow = ReadUtcNow(db);
+                    DateTime today = ToBusinessDate(utcNow);
+                    DateTime targetDate = command.TargetDate.Date;
+                    if (targetDate >= today || targetDate.Year != today.Year || targetDate.Month != today.Month)
+                        return CompleteFailure(SignInStatus.DateNotEligible);
+                    DailySignInDefinition definition = GetDailyDefinition(targetDate);
+                    if (ReadDailyRecord(db, command.PlayerId, targetDate) != null)
+                        return CompleteFailure(SignInStatus.AlreadySigned);
+
+                    long costBalance = GM_ItemMgr.Instance.DeductItemLocked(
+                        db, command.PlayerId, definition.MakeUpCostItemId, definition.MakeUpCostQuantity);
+                    if (costBalance < 0)
+                        return CompleteFailure(SignInStatus.CostNotEnough, definition.MakeUpCostItemId);
+                    ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(
+                        db, command.PlayerId, definition.Rewards);
+                    InsertSignRecord(db, command.PlayerId, targetDate, true, utcNow, grant);
+                    long lifetimeDays = CountLifetimeDays(db, command.PlayerId);
+                    UnlockMilestones(db, command.PlayerId, lifetimeDays, utcNow);
+                    var balances = new Dictionary<int, long>(grant.Quantities);
+                    if (!balances.ContainsKey(definition.MakeUpCostItemId))
+                        balances[definition.MakeUpCostItemId] = costBalance;
+                    var result = new SignInOperationResult
+                    {
+                        Status = SignInStatus.Success,
+                        OperationId = command.OperationId,
+                        Rewards = new Dictionary<int, long>(grant.Rewards),
+                        GemInstances = grant.GemInstances,
+                        ItemBalances = balances
+                    };
+                    CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow,
+                        new ItemChangeSnapshot(definition.MakeUpCostItemId,
+                            checked(costBalance + definition.MakeUpCostQuantity), costBalance));
                     db.Ado.CommitTran();
                     transaction = false;
-                    InvalidateComponent(command.PlayerId);
-                    return previous;
-                }
-
-                DateTime utcNow = ReadUtcNow(db);
-                DateTime today = ToBusinessDate(utcNow);
-                DateTime targetDate = command.TargetDate.Date;
-                if (targetDate >= today || targetDate.Year != today.Year || targetDate.Month != today.Month)
-                    return CompleteFailure(SignInStatus.DateNotEligible);
-                DailySignInDefinition definition = GetDailyDefinition(targetDate);
-                if (ReadDailyRecord(db, command.PlayerId, targetDate) != null)
-                    return CompleteFailure(SignInStatus.AlreadySigned);
-
-                long costBalance = GM_ItemMgr.Instance.DeductItemLocked(
-                    db, command.PlayerId, definition.MakeUpCostItemId, definition.MakeUpCostQuantity);
-                if (costBalance < 0) return CompleteFailure(SignInStatus.CostNotEnough);
-                ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(
-                    db, command.PlayerId, definition.Rewards);
-                InsertSignRecord(db, command.PlayerId, targetDate, true, utcNow, grant);
-                long lifetimeDays = CountLifetimeDays(db, command.PlayerId);
-                UnlockMilestones(db, command.PlayerId, lifetimeDays, utcNow);
-                var balances = new Dictionary<int, long>(grant.Quantities);
-                if (!balances.ContainsKey(definition.MakeUpCostItemId))
-                    balances[definition.MakeUpCostItemId] = costBalance;
-                var result = new SignInOperationResult
-                {
-                    Status = SignInStatus.Success,
-                    OperationId = command.OperationId,
-                    Rewards = new Dictionary<int, long>(grant.Rewards),
-                    GemInstances = grant.GemInstances,
-                    ItemBalances = balances
-                };
-                CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow,
-                    new ItemChangeSnapshot(definition.MakeUpCostItemId,
-                        checked(costBalance + definition.MakeUpCostQuantity), costBalance));
-                db.Ado.CommitTran();
-                transaction = false;
-                SyncCommitted(command.PlayerId, balances, grant);
-                return result;
-
-                SignInOperationResult CompleteFailure(SignInStatus status)
-                {
-                    var result = OperationFailure(status, command.OperationId);
-                    CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow);
-                    db.Ado.CommitTran();
-                    transaction = false;
+                    SyncCommitted(command.PlayerId, balances, grant);
                     return result;
+
+                    SignInOperationResult CompleteFailure(SignInStatus status, int missingItemId = 0)
+                    {
+                        var result = OperationFailure(status, command.OperationId, missingItemId);
+                        CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow);
+                        db.Ado.CommitTran();
+                        transaction = false;
+                        return result;
+                    }
                 }
-            }
-            catch (IdempotentOperationConflictException)
-            {
-                if (transaction) TryRollback(db);
-                return OperationFailure(SignInStatus.Conflict, command.OperationId);
-            }
-            catch (Exception error)
-            {
-                if (transaction) TryRollback(db);
-                InvalidateComponent(command.PlayerId);
-                logger.Error(error, $"Make-up sign-in failed for player {command.PlayerId}.");
-                return OperationFailure(
-                    error is ItemRewardConfigurationException || error is OverflowException
-                        ? SignInStatus.ConfigError
-                        : SignInStatus.Failed,
-                    command.OperationId);
+                catch (IdempotentOperationConflictException)
+                {
+                    if (transaction) TryRollback(db);
+                    return OperationFailure(SignInStatus.Conflict, command.OperationId);
+                }
+                catch (Exception error)
+                {
+                    if (DeadlockRetry.TryRollback(db, error, attempt)) continue;
+                    if (transaction) TryRollback(db);
+                    InvalidateComponent(command.PlayerId);
+                    logger.Error(error, $"Make-up sign-in failed for player {command.PlayerId}.");
+                    return OperationFailure(
+                        error is ItemRewardConfigurationException || error is OverflowException
+                            ? SignInStatus.ConfigError
+                            : SignInStatus.Failed,
+                        command.OperationId);
+                }
             }
         }
 
@@ -257,89 +288,94 @@ namespace Game.Core.GM_SignIn
                 !milestones.TryGetValue(command.MilestoneId, out TotalSignInDefinition definition))
                 return OperationFailure(SignInStatus.Invalid, command?.OperationId);
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(command.PlayerId);
-            lock (lease.SyncRoot) return ClaimMilestoneLocked(command, definition);
+            using (lease.Enter()) return ClaimMilestoneLocked(command, definition);
         }
 
         private SignInOperationResult ClaimMilestoneLocked(
             ClaimTotalSignInCommand command, TotalSignInDefinition definition)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            bool transaction = false;
-            try
+            for (int attempt = 0; ; attempt++)
             {
-                db.Ado.BeginTran();
-                transaction = true;
-                LockPlayer(db, command.PlayerId);
-                string target = command.MilestoneId.ToString(CultureInfo.InvariantCulture);
-                string hash = OperationRequestHasher.Compute(ClaimOperation, target);
-                SignInOperationResult previous = TryBeginOperation(
-                    db, command.PlayerId, command.OperationId, ClaimOperation, target, hash);
-                if (previous != null)
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
+                bool transaction = false;
+                try
                 {
-                    db.Ado.CommitTran();
-                    transaction = false;
-                    InvalidateComponent(command.PlayerId);
-                    return previous;
-                }
+                    db.Ado.BeginTran();
+                    transaction = true;
+                    LockPlayer(db, command.PlayerId);
+                    string target = command.MilestoneId.ToString(CultureInfo.InvariantCulture);
+                    string hash = OperationRequestHasher.Compute(ClaimOperation, target);
+                    SignInOperationResult previous = TryBeginOperation(
+                        db, command.PlayerId, command.OperationId, ClaimOperation, target, hash);
+                    if (previous != null)
+                    {
+                        db.Ado.CommitTran();
+                        transaction = false;
+                        InvalidateComponent(command.PlayerId);
+                        return previous;
+                    }
 
-                DateTime utcNow = ReadUtcNow(db);
-                long lifetimeDays = CountLifetimeDays(db, command.PlayerId);
-                if (lifetimeDays < definition.TotalDays)
-                    return CompleteFailure(SignInStatus.MilestoneLocked);
-                UnlockMilestones(db, command.PlayerId, lifetimeDays, utcNow);
-                Player_sign_in_milestone_claim claim = db.Ado.SqlQuery<Player_sign_in_milestone_claim>(
-                    "SELECT * FROM player_sign_in_milestone_claim WHERE player_id=@playerId AND milestone_id=@milestoneId FOR UPDATE",
-                    new { playerId = command.PlayerId, milestoneId = definition.ConfigId }).SingleOrDefault();
-                if (claim == null) throw new InvalidOperationException("Milestone claim was not created.");
-                if (claim.claim_status == 1)
-                    return CompleteFailure(SignInStatus.MilestoneClaimed);
+                    DateTime utcNow = ReadUtcNow(db);
+                    long lifetimeDays = CountLifetimeDays(db, command.PlayerId);
+                    if (lifetimeDays < definition.TotalDays)
+                        return CompleteFailure(SignInStatus.MilestoneLocked);
+                    UnlockMilestones(db, command.PlayerId, lifetimeDays, utcNow);
+                    Player_sign_in_milestone_claim claim = db.Ado.SqlQuery<Player_sign_in_milestone_claim>(
+                        "SELECT * FROM player_sign_in_milestone_claim WHERE player_id=@playerId AND milestone_id=@milestoneId",
+                        new { playerId = command.PlayerId, milestoneId = definition.ConfigId }).SingleOrDefault();
+                    if (claim == null) throw new InvalidOperationException("Milestone claim was not created.");
+                    if (claim.claim_status == 1)
+                        return CompleteFailure(SignInStatus.MilestoneClaimed);
 
-                Dictionary<int, long> rewards = EconomicOperationPersistence.Deserialize<Dictionary<int, long>>(
-                    claim.reward_snapshot_json);
-                ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, command.PlayerId, rewards);
-                int updated = db.Ado.ExecuteCommand(
-                    "UPDATE player_sign_in_milestone_claim SET claim_status=1,claimed_at=@now " +
-                    "WHERE player_id=@playerId AND milestone_id=@milestoneId AND claim_status=0",
-                    new { now = utcNow, playerId = command.PlayerId, milestoneId = definition.ConfigId });
-                if (updated != 1) throw new InvalidOperationException("Milestone claim state changed concurrently.");
-                var result = new SignInOperationResult
-                {
-                    Status = SignInStatus.Success,
-                    OperationId = command.OperationId,
-                    Rewards = new Dictionary<int, long>(grant.Rewards),
-                    GemInstances = grant.GemInstances,
-                    ItemBalances = new Dictionary<int, long>(grant.Quantities)
-                };
-                CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow);
-                db.Ado.CommitTran();
-                transaction = false;
-                SyncCommitted(command.PlayerId, result.ItemBalances, grant);
-                return result;
-
-                SignInOperationResult CompleteFailure(SignInStatus status)
-                {
-                    var result = OperationFailure(status, command.OperationId);
+                    Dictionary<int, long> rewards = EconomicOperationPersistence.Deserialize<Dictionary<int, long>>(
+                        claim.reward_snapshot_json);
+                    ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, command.PlayerId, rewards);
+                    int updated = db.Ado.ExecuteCommand(
+                        "UPDATE player_sign_in_milestone_claim SET claim_status=1,claimed_at=@now " +
+                        "WHERE player_id=@playerId AND milestone_id=@milestoneId AND claim_status=0",
+                        new { now = utcNow, playerId = command.PlayerId, milestoneId = definition.ConfigId });
+                    if (updated != 1) throw new InvalidOperationException("Milestone claim state changed concurrently.");
+                    var result = new SignInOperationResult
+                    {
+                        Status = SignInStatus.Success,
+                        OperationId = command.OperationId,
+                        Rewards = new Dictionary<int, long>(grant.Rewards),
+                        GemInstances = grant.GemInstances,
+                        ItemBalances = new Dictionary<int, long>(grant.Quantities)
+                    };
                     CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow);
                     db.Ado.CommitTran();
                     transaction = false;
+                    SyncCommitted(command.PlayerId, result.ItemBalances, grant);
                     return result;
+
+                    SignInOperationResult CompleteFailure(SignInStatus status)
+                    {
+                        var result = OperationFailure(status, command.OperationId);
+                        CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow);
+                        db.Ado.CommitTran();
+                        transaction = false;
+                        return result;
+                    }
                 }
-            }
-            catch (IdempotentOperationConflictException)
-            {
-                if (transaction) TryRollback(db);
-                return OperationFailure(SignInStatus.Conflict, command.OperationId);
-            }
-            catch (Exception error)
-            {
-                if (transaction) TryRollback(db);
-                InvalidateComponent(command.PlayerId);
-                logger.Error(error, $"Milestone claim failed for player {command.PlayerId}.");
-                return OperationFailure(
-                    error is ItemRewardConfigurationException || error is OverflowException
-                        ? SignInStatus.ConfigError
-                        : SignInStatus.Failed,
-                    command.OperationId);
+                catch (IdempotentOperationConflictException)
+                {
+                    if (transaction) TryRollback(db);
+                    return OperationFailure(SignInStatus.Conflict, command.OperationId);
+                }
+                catch (Exception error)
+                {
+                    if (DeadlockRetry.TryRollback(db, error, attempt)) continue;
+                    if (transaction) TryRollback(db);
+                    InvalidateComponent(command.PlayerId);
+                    logger.Error(error, $"Milestone claim failed for player {command.PlayerId}.");
+                    return OperationFailure(
+                        error is ItemRewardConfigurationException || error is OverflowException
+                            ? SignInStatus.ConfigError
+                            : SignInStatus.Failed,
+                        command.OperationId);
+                }
             }
         }
 
@@ -467,7 +503,7 @@ namespace Game.Core.GM_SignIn
             string targetValue, string requestHash)
         {
             Player_sign_in_operation existing = db.Ado.SqlQuery<Player_sign_in_operation>(
-                "SELECT * FROM player_sign_in_operation WHERE player_id=@playerId AND operation_id=@operationId FOR UPDATE",
+                "SELECT * FROM player_sign_in_operation WHERE player_id=@playerId AND operation_id=@operationId",
                 new { playerId, operationId }).SingleOrDefault();
             if (existing != null)
             {
@@ -529,8 +565,9 @@ namespace Game.Core.GM_SignIn
             }
         }
 
-        private static SignInOperationResult OperationFailure(SignInStatus status, string operationId) =>
-            new() { Status = status, OperationId = operationId };
+        private static SignInOperationResult OperationFailure(
+            SignInStatus status, string operationId, int missingItemId = 0) =>
+            new() { Status = status, OperationId = operationId, MissingItemId = missingItemId };
 
         private static void TryRollback(SqlSugarClient db)
         {

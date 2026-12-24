@@ -7,6 +7,8 @@ using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Chapter;
 using Game.Core.GM_Trap;
+using Game.Core.GM_Task;
+using Game.Core.GM_Config;
 using Game.Datas.Excels;
 using Game.Datas.Messages;
 using GameServerTests.Gacha;
@@ -79,11 +81,12 @@ public sealed class TrapTests
         var chapterField = typeof(GM_ChapterMgr).GetProperty("configuration", BindingFlags.Instance | BindingFlags.NonPublic)!;
         object oldChapter = chapterField.GetValue(GM_ChapterMgr.Instance);
         var manager = GM_TrapMgr.Instance;
+        var previousTasks = GM_ConfigMgr.Instance.Current.Tasks;
         try
         {
             await Execute($"CREATE DATABASE `{database}` CHARACTER SET utf8mb4; USE `{database}`");
             string schema = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/zombie_game.sql"));
-            foreach (string table in new[] { "player", "player_item", "player_chapter_progress" })
+            foreach (string table in new[] { "player", "player_item", "player_chapter_progress", "player_task_progress", "player_task_reward_claim" })
             {
                 var definition = Regex.Match(schema, $@"CREATE TABLE IF NOT EXISTS `{table}` \([\s\S]+?\) ENGINE=[^;]+;");
                 Assert.True(definition.Success, table);
@@ -104,10 +107,20 @@ public sealed class TrapTests
             Game.Entries.Modules.ResonanceModule.Instance.Init();
             manager.Configure(LoadConfiguration());
 
+            GM_ConfigMgr.Instance.Writable.Tasks = TaskConfiguration.Build([
+                new Activity { ID = "5", Activity_ID = "2", Activity_Group = "104", Activity_Priority = "1",
+                    Activity_DataID = "5", ResourcesName = "MainQuestUI", Activity_Switch = "1",
+                    Activity_OpenSever = "0", Activity_OpenLevel = "1" }
+            ], [new Activity_Data { Activity_DataID = "5", Day_Task_IDS = "2202" }], [], [
+                new Mission { ID = "2202", Task_Type = "5", task_value = "1", reward_item = "10001,1" },
+                new Mission { ID = "1010", Type = "1", Task_Type = "5", task_value = "5", reward_item = "10001,1" },
+                new Mission { ID = "1037", Type = "1", Task_Type = "7", task_value = "3,2", reward_item = "10001,1" }
+            ]);
             Assert.Equal(0, CurrentLevel());
             var unlock = Command(0);
             Assert.Equal(TrapStatus.Success, manager.Change(unlock).Status);
             Assert.Equal(1, CurrentLevel());
+            Assert.Equal(0, await GachaMySqlTestEnvironment.ReadScalarAsync(db, "SELECT COUNT(*) FROM player_task_progress"));
             Assert.Equal(20, await GachaMySqlTestEnvironment.ReadScalarAsync(db, "SELECT resonance_exp FROM player WHERE id=1"));
             Assert.Equal(2, await GachaMySqlTestEnvironment.ReadScalarAsync(db, "SELECT resonanceLevel FROM player WHERE id=1"));
             Assert.Equal(3000, await Gold());
@@ -140,10 +153,15 @@ public sealed class TrapTests
             Assert.Equal(TrapStatus.Failed, manager.Change(Command(2)).Status);
             Assert.Equal(2, CurrentLevel());
             Assert.Equal(2000, await Gold());
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db, "SELECT progress FROM player_task_progress WHERE task_id=1010"));
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+                "SELECT progress FROM player_task_progress WHERE task_category=5 AND period_id=5 AND task_id=2202"));
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db, "SELECT progress FROM player_task_progress WHERE task_id=1037"));
             Assert.Equal(21, await GachaMySqlTestEnvironment.ReadScalarAsync(db, "SELECT resonance_exp FROM player WHERE id=1"));
         }
         finally
         {
+            GM_ConfigMgr.Instance.Writable.Tasks = previousTasks;
             field.SetValue(DBService.Instance, oldConnection);
             chapterField.SetValue(GM_ChapterMgr.Instance, oldChapter);
             await Execute($"DROP DATABASE IF EXISTS `{database}`");

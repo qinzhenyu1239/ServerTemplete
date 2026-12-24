@@ -24,6 +24,18 @@ public sealed class TaskProgressPacketTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void FullRewardsAreSortedAndNeverSharedAcrossResponses()
+    {
+        var task = new TaskDefinition(11, 1, 1, [1], 10, new Dictionary<int, long> { [9] = 25, [2] = 8 });
+        var view = new TaskProgressView(task, 3, 0, 0, 4, 2);
+        var first = GM_TaskMgr.MapTask(view);
+        first.rewards[0].quantity = 0;
+        first.rewards.Clear();
+        var second = GM_TaskMgr.MapTask(view);
+        Assert.Equal(new[] { (2, 8L), (9, 25L) }, second.rewards.Select(r => (r.itemId, r.quantity)));
+    }
+
+    [Fact]
     public void OptInAndFiltersSurviveRoundTrip()
     {
         Assert.False(Decode<ReqGetTaskProgress>([]).compact);

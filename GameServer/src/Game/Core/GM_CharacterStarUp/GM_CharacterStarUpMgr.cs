@@ -25,7 +25,7 @@ namespace Game.Core.GM_CharacterStarUp
         public CharacterStarUpInfoResult GetCharacterInfo(long playerId, CharacterStarUpDefinition definition)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
             {
                 return GetCharacterInfoLocked(playerId, definition);
             }
@@ -75,9 +75,10 @@ namespace Game.Core.GM_CharacterStarUp
             string operationId, Action afterDeduction)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
             {
-                using SqlSugarClient db = DBService.Instance.GetGameInstance();
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
                 try
                 {
                     db.Ado.BeginTran();
@@ -190,7 +191,8 @@ namespace Game.Core.GM_CharacterStarUp
 
         internal void ReloadCharacterComponent(GM_PlayerEntity entity)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             List<Player_character> characters = db.Queryable<Player_character>()
                 .Where(character => character.player_id == entity.uPlayer.playerInfo.id)
                 .ToList();
@@ -213,7 +215,8 @@ namespace Game.Core.GM_CharacterStarUp
                 return new CharacterInfoSnapshot { Star = star };
             }
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             Player_character character = db.Queryable<Player_character>()
                 .Where(row => row.player_id == playerId && row.character_id == characterId)
                 .First();

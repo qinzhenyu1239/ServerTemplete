@@ -53,6 +53,20 @@ public sealed class SnapshotPacketTests(ITestOutputHelper output)
         var balances = active.SelectMany(a => a.Activity.Rewards).Select(r => r.ItemId).Distinct().ToDictionary(id => id, _ => 50L);
         var first = active.First(a => a.Activity.Rewards.Count > 0);
         var claim = (first.Activity.Type, (long)first.Activity.Id, first.Cycle, first.Activity.Rewards[0].Id);
+        var original = GM_TaskMgr.MapActivities(active, tasks, balances, new() { claim }, false, 0);
+        var other = GM_TaskMgr.MapActivities(active, tasks, balances, new() { claim }, false, 0);
+        foreach (var (a, b) in original.Zip(other))
+        {
+            var configured = active.Single(v => v.Activity.Id == a.activityId).Activity;
+            Assert.Equal(configured.Rewards.Count, a.rewards.Count);
+            foreach (var (reward, copy) in a.rewards.Zip(b.rewards))
+            {
+                var expected = configured.Rewards.Single(r => r.Id == reward.rewardId).Rewards.OrderBy(x => x.Key);
+                Assert.Equal(expected.Select(x => (x.Key, x.Value)), reward.rewards.Select(x => (x.itemId, x.quantity)));
+                Assert.NotSame(reward.rewards, copy.rewards);
+                foreach (var (item, otherItem) in reward.rewards.Zip(copy.rewards)) Assert.NotSame(item, otherItem);
+            }
+        }
         byte[] Query(bool compact, long stamp) => Pack(new ResGetActivityProgress
         {
             status = 1, activities = GM_TaskMgr.MapActivities(active, tasks, balances, [claim], compact, stamp)

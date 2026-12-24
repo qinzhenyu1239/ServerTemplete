@@ -12,6 +12,7 @@ using Game.Core.GM_Backpack;
 using Game.Core.GM_Bonues;
 using Game.Core.GM_Trading;
 using Game.Entries.Modules;
+using Game.Entries.Controllers;
 using Game.LogicServer;
 using Game.Utils;
 using NLog;
@@ -25,6 +26,33 @@ namespace Game
     public class GameServer
     {
         private readonly Logger logger = LogManager.GetCurrentClassLogger();
+        // Limit only known gameplay mutations. Authentication, reads and heartbeats
+        // must remain eligible while database writers are busy.
+        private static readonly string[] LightOperations =
+        {
+            nameof(HeartbeatController.DoHeartbeat), nameof(ConfigController.Version),
+            nameof(PlayerController.DoGetPlayerBasicInfo)
+        };
+
+        private static readonly string[] GameplayWrites =
+        {
+            nameof(ChapterController.DoStartStageBattle), nameof(ChapterController.DoSettleStageBattle),
+            nameof(ChapterController.DoSweepChapter), nameof(TowerController.DoStartTowerBattle),
+            nameof(TowerController.DoSettleTowerBattle), nameof(GemController.DoSynthesizeGem),
+            nameof(GemController.DoSetGemSlot), nameof(EquipmentController.DoUpgradeEquipment),
+            nameof(EquipmentController.DoSetEquipment), nameof(EquipmentController.DoDecomposeEquipment),
+            nameof(TrapController.DoChangeTrap), nameof(TrapController.DoSaveTrapLayout),
+            nameof(TaskController.DoUpdateTaskProgress), nameof(TaskController.DoClaimTaskReward),
+            nameof(TaskController.DoClaimActivityReward), nameof(MailController.DoReadMail),
+            nameof(MailController.DoClaimMail), nameof(MailController.DoClaimAllMail),
+            nameof(MailController.DoDeleteMail), nameof(MailController.DoDeleteReadMail),
+            nameof(SignInController.DoMakeUpSignIn), nameof(SignInController.DoClaimTotalSignIn),
+            nameof(MonsterAtlasController.DoMarkMonsterAtlasViewed), nameof(ShopController.DoPurchaseShopProduct),
+            nameof(SkillUpgradeController.DoUpgradeSkill), nameof(TalentController.DoSaveTalentState),
+            nameof(PlayerController.DoUpdatePlayerBasicInfo), nameof(ItemController.DoUseItem),
+            nameof(ItemController.DoSetBaseSkin), nameof(FormationController.DoSavePlayerFormation),
+            nameof(GuideProgressController.Save)
+        };
         public static GameServer Instance = new GameServer();
 
         private NettySocketServer server;
@@ -134,8 +162,27 @@ namespace Game
                 : 256;
             int shards = int.TryParse(ConfigurationManager.AppSettings["TaskSchedulerShardCount"], out int configuredShards)
                 && configuredShards is >= 1 and <= 4096 ? configuredShards : 1;
-            TaskWorkerPool.Instance.Start(workerCount, queueCapacity, shards);
-            NLog.LogManager.GetCurrentClassLogger().Info($"Task scheduler shards: {shards}");
+            bool independent = bool.TryParse(ConfigurationManager.AppSettings["IndependentSchedulerEnabled"], out bool enabled) && enabled;
+            int schedulerThreads = int.TryParse(ConfigurationManager.AppSettings["SchedulerThreadCount"], out int configuredThreads)
+                && configuredThreads is >= 1 and <= 64 ? configuredThreads : 1;
+            var writeSetting = ConfigurationManager.AppSettings["GameplayWriteConcurrencyLimit"] ?? "0";
+            if (!int.TryParse(writeSetting, out int writeLimit) || writeLimit < 0 || writeLimit > workerCount)
+                throw new ConfigurationErrorsException("GameplayWriteConcurrencyLimit must be between 0 and TaskWorkerCount.");
+            if (role != ServerRole.Game) writeLimit = 0;
+            if (writeLimit > 0 && !independent)
+                throw new ConfigurationErrorsException("GameplayWriteConcurrencyLimit requires IndependentSchedulerEnabled.");
+            var reserveSetting = ConfigurationManager.AppSettings["LightTaskReservedWorkers"] ?? "0";
+            if (!int.TryParse(reserveSetting, out int reserved) || reserved < 0 || reserved >= workerCount)
+                throw new ConfigurationErrorsException("LightTaskReservedWorkers must be nonnegative and below TaskWorkerCount.");
+            if (role != ServerRole.Game) reserved = 0;
+            if (reserved > 0 && !independent)
+                throw new ConfigurationErrorsException("LightTaskReservedWorkers requires IndependentSchedulerEnabled.");
+            TaskWorkerPool.Instance.BeginWorkerScope = DBService.Instance.ConfigureWorkers();
+            TaskWorkerPool.Instance.Start(workerCount, queueCapacity, shards, independent ? schedulerThreads : 0,
+                writeLimit, GameplayWrites, reserved, LightOperations);
+            NLog.LogManager.GetCurrentClassLogger().Info(independent
+                ? $"Independent scheduler threads: {schedulerThreads}"
+                : $"Task scheduler shards: {shards}");
         }
 
         internal static void ReloadConfiguration(System.Func<System.Type, string> readCsv = null) =>
@@ -172,6 +219,7 @@ namespace Game
             }
 
             DBService.Instance.Init();
+            MessageTask.BeginDatabaseTiming = DBService.Instance.Timings is { } timings ? timings.BeginRequest : null;
             RedisService.Instance.Init();
             GM_AccountEntityMgr.Instance.Init();
             if (role == ServerRole.Login)
@@ -185,6 +233,8 @@ namespace Game
             GM_ConfigMgr.Instance.Init();
             long version = GM_ConfigAdminMgr.Instance.Recover();
             GM_ConfigMgr.Instance.Reload(BuildModuleConfigurations, minimumVersion: version);
+            if (role == ServerRole.Game)
+                GM_TowerMgr.Instance.WarmRankConnection();
             GM_TowerMgr.Instance.EnsureSeasonActivities();
             MailModule.Instance.Init();
             RuleProcesserFactory.Init();
@@ -219,6 +269,16 @@ namespace Game
         }
 
         public async Task Shutdown()
+        {
+            try { await ShutdownServices(); }
+            finally
+            {
+                MessageTask.BeginDatabaseTiming = null;
+                DBService.Instance.ConfigureTimings(false);
+            }
+        }
+
+        private async Task ShutdownServices()
         {
             await SessionMgr.Instance.StopAsync();
             await GM_AuthSessionMgr.Instance.StopLogoutRetriesAsync();

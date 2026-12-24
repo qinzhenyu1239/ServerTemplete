@@ -41,7 +41,7 @@ internal sealed class GM_PlayerAdminMgr
     private static object Inspect(long id, Func<Player, object> read)
     {
         using var lease = PlayerOperationLock.Acquire(id);
-        lock (lease.SyncRoot)
+        using (lease.Enter())
         {
             var player = GM_AccountEntityMgr.Instance.ReadForAdmin(id);
             return player == null ? null : read(player);
@@ -243,7 +243,8 @@ internal sealed class GM_PlayerAdminMgr
     {
         // No player lock while scanning historical records. They are immutable after commit.
         if (Inspect(id, player => player.createTime) is not long createdAt) return null;
-        using var db = DBService.Instance.GetGameInstance();
+        using var dbLease = DBService.Instance.RentGame();
+        var db = dbLease.Client;
         var start = ResourceFilter.Utc(filter.Start);
         var end = ResourceFilter.Utc(filter.End.AddDays(1));
         var cutoff = (asOfUtc ?? DateTime.UtcNow).AddDays(-EconomicOperationPersistence.StandardRetentionDays);

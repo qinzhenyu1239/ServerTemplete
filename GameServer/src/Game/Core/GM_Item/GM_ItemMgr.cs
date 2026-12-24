@@ -76,9 +76,22 @@ namespace Game.Core.GM_Item
             entity.uItem.usedItemIds ??= new HashSet<int>();
         }
 
+        // Called once under the player lock when binding an existing player.
+        internal void LoadBindingInventory(GM_PlayerEntity entity)
+        {
+            using var dbLease = DBService.Instance.RentGame();
+            long playerId = entity.uPlayer.playerInfo.id;
+            var rows = dbLease.Client.Queryable<Player_item>().Where(item => item.player_id == playerId).ToList();
+            var gems = rows.Where(row => row.affix_id != null && row.quantity > 0).ToArray();
+            rows.RemoveAll(row => row.affix_id != null);
+            PopulateItems(entity, rows);
+            entity.uGem.bindingRows = gems;
+        }
+
         public void ReloadItemComponent(GM_PlayerEntity entity)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             var rows = db.Queryable<Player_item>()
                 .Where(item => item.player_id == entity.uPlayer.playerInfo.id && item.affix_id == null)
                 .ToList();
@@ -99,7 +112,7 @@ namespace Game.Core.GM_Item
         public Dictionary<int, long> GetQuantities(long playerId, params int[] itemIds)
         {
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot) return GetQuantitiesLocked(playerId, itemIds, DateTime.UtcNow, settleExpired: true);
+            using (lease.Enter()) return GetQuantitiesLocked(playerId, itemIds, DateTime.UtcNow, settleExpired: true);
         }
 
         // The activity manager already holds the player lock and has selected a cycle at utc.
@@ -115,7 +128,8 @@ namespace Game.Core.GM_Item
                     itemId => EffectiveQuantity(entity, itemId, utc));
             }
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             var rows = db.Queryable<Player_item>()
                 .Where(item => item.player_id == playerId && item.affix_id == null && itemIds.Contains(item.item_id))
                 .ToList();
@@ -129,9 +143,10 @@ namespace Game.Core.GM_Item
         internal BaseSkinChangeStatus SetBaseSkin(long playerId, int targetItemId, int[] skinItemIds)
         {
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
             {
-                using SqlSugarClient db = DBService.Instance.GetGameInstance();
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
                 try
                 {
                     db.Ado.BeginTran();
@@ -191,7 +206,7 @@ namespace Game.Core.GM_Item
         public ItemInventoryResult GetAllItems(long playerId)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
             {
                 return GetAllItemsLocked(playerId);
             }
@@ -247,7 +262,8 @@ namespace Game.Core.GM_Item
                 return items;
             }
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             var rows = db.Queryable<Player_item>()
                 .Where(item => item.player_id == playerId && item.affix_id == null).ToList();
             ResetExpiredPoints(playerId, rows, utc);
@@ -287,7 +303,8 @@ namespace Game.Core.GM_Item
                 .OrderBy(configuration => configuration.ItemId).ToArray();
             if (configurations.Length == 0) return;
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             bool transactionStarted = false;
             try
             {
@@ -395,13 +412,29 @@ namespace Game.Core.GM_Item
         {
             var key = new { playerId, itemId };
             const string select = "SELECT * FROM player_item WHERE player_id=@playerId AND aggregate_item_id=@itemId";
-            var row = db.Ado.SqlQuery<Player_item>(select, key).SingleOrDefault();
-            if (row != null) return row;
-
-            db.Ado.ExecuteCommand(
-                "INSERT IGNORE INTO player_item(player_id,item_id,quantity) VALUES(@playerId,@itemId,0)", key);
-            // Use a current read after the insert in case the transaction already had an older snapshot.
+            EnsureAggregateItem(db, playerId, itemId);
             return db.Ado.SqlQuery<Player_item>(select + " FOR UPDATE", key).Single();
+        }
+
+        // Caller holds the player row lock. A locking read of a missing key under
+        // REPEATABLE READ would lock the gap before we try to insert into it.
+        private static void EnsureAggregateItem(SqlSugarClient db, long playerId, int itemId)
+        {
+            var key = new { playerId, itemId };
+            if (db.Ado.SqlQuery<int>(
+                "SELECT 1 FROM player_item WHERE player_id=@playerId AND aggregate_item_id=@itemId", key).Count != 0)
+                return;
+
+            InsertMissingAggregate(db, playerId, itemId);
+        }
+
+        private static void InsertMissingAggregate(SqlSugarClient db, long playerId, int itemId)
+        {
+            // A snapshot predating the player lock can miss a committed row.
+            // Preserve its quantity and let the caller read the current value FOR UPDATE.
+            db.Ado.ExecuteCommand(
+                "INSERT INTO player_item(player_id,item_id,quantity) VALUES(@playerId,@itemId,0) " +
+                "ON DUPLICATE KEY UPDATE quantity=quantity", new { playerId, itemId });
         }
 
         private static void SaveRecoveryItem(SqlSugarClient db, ulong id, long quantity, DateTime? settledAt)
@@ -412,16 +445,36 @@ namespace Game.Core.GM_Item
                 throw new InvalidOperationException("Failed to persist item recovery.");
         }
 
-        // Caller owns the transaction. Lock even missing rows before checking additions.
+        // Caller owns the player lock and transaction. Affixed gems are separate instances.
         public Dictionary<int, long> LockRewardQuantities(SqlSugarClient db, long playerId, IEnumerable<int> itemIds)
         {
             var result = new Dictionary<int, long>();
-            foreach (int id in itemIds.Distinct().OrderBy(id => id))
+            var ids = itemIds.Distinct().OrderBy(id => id).ToArray();
+            if (ids.Length == 1)
             {
-                db.Ado.ExecuteCommand("INSERT IGNORE INTO player_item(player_id,item_id,quantity) VALUES(@pid,@id,0)",
-                    new { pid = playerId, id });
-                result[id] = db.Ado.SqlQuery<long>("SELECT quantity FROM player_item WHERE player_id=@pid AND item_id=@id FOR UPDATE",
+                int id = ids[0];
+                EnsureAggregateItem(db, playerId, id);
+                result[id] = db.Ado.SqlQuery<long>("SELECT quantity FROM player_item WHERE player_id=@pid AND aggregate_item_id=@id FOR UPDATE",
                     new { pid = playerId, id }).Single();
+                return result;
+            }
+            foreach (var batch in ids.Chunk(256))
+            {
+                // Discover missing keys without taking gap locks. Only the subsequent
+                // locking read supplies balances, including earlier writes in this transaction.
+                var names = batch.Select((_, index) => $"@id{index}").ToArray();
+                var values = batch.Select((id, index) => new SugarParameter(names[index], id))
+                    .Append(new SugarParameter("@playerId", playerId)).ToArray();
+                string filter = " FROM player_item WHERE player_id=@playerId AND aggregate_item_id IN (" +
+                    string.Join(",", names) + ")";
+                var existing = db.Ado.SqlQuery<int>("SELECT aggregate_item_id" + filter, values).ToHashSet();
+                foreach (int id in batch)
+                    if (!existing.Contains(id)) InsertMissingAggregate(db, playerId, id);
+                var rows = db.Ado.SqlQuery<Player_item>("SELECT item_id,quantity" + filter +
+                    " ORDER BY aggregate_item_id FOR UPDATE", values);
+                foreach (var row in rows) result.Add(row.item_id, checked((long)row.quantity));
+                if (rows.Count != batch.Length || batch.Any(id => !result.ContainsKey(id)))
+                    throw new InvalidOperationException("Incomplete locked inventory.");
             }
             return result;
         }
@@ -435,7 +488,7 @@ namespace Game.Core.GM_Item
                 : SettleActivityPointQuantityLocked(db, playerId, itemId);
             if (current < amount) return -1;
             int affected = db.Ado.ExecuteCommand(
-                "UPDATE player_item SET quantity=quantity-@amount WHERE player_id=@pid AND item_id=@id AND quantity>=@amount",
+                "UPDATE player_item SET quantity=quantity-@amount WHERE player_id=@pid AND aggregate_item_id=@id AND quantity>=@amount",
                 new { amount, pid = playerId, id = itemId });
             if (affected != 1) throw new InvalidOperationException("Item deduction failed.");
             return current - amount;
@@ -456,7 +509,19 @@ namespace Game.Core.GM_Item
             var recovery = new ItemRecoveryBatch();
             var gemGrants = new List<(Item Item, long Quantity, ItemGrantResult Receipt)>();
             int expanded = 0;
-            foreach (var entry in additions.OrderBy(item => item.ItemId))
+            var ordered = additions.OrderBy(item => item.ItemId).ToArray();
+            // Only pre-lock simple rewards. Wrappers, gems and timed items must keep
+            // their individual expansion, instance and settlement rules.
+            if (ordered.Length > 1 && ordered[0].ItemId != ordered[^1].ItemId &&
+                ordered.All(entry => entry.Amount > 0 &&
+                    entry.ItemId != Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId &&
+                    !staminaConfigurations.ContainsKey(entry.ItemId) && !activityPointCycles.ContainsKey(entry.ItemId) &&
+                    GM_ConfigMgr.Instance.Get<Item>(entry.ItemId.ToString()) is Item { type: not (4 or 7), ItemMAX: >= 0 }))
+            {
+                foreach (var pair in LockRewardQuantities(db, playerId, ordered.Select(entry => entry.ItemId)))
+                    result.Quantities.Add(pair.Key, pair.Value);
+            }
+            foreach (var entry in ordered)
                 Grant(entry.ItemId, entry.Amount, new HashSet<int>(), entry.Receipt);
             recovery.Save(db, playerId);
             if (result.Rewards.TryGetValue(Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId, out long exp))
@@ -475,7 +540,7 @@ namespace Game.Core.GM_Item
                 }
                 int affected = db.Ado.ExecuteCommand(
                     "UPDATE player_item SET quantity=CASE item_id " + string.Join(" ", quantities) +
-                    " END WHERE player_id=@playerId AND item_id IN (" + string.Join(",", itemIds) + ")",
+                    " END WHERE player_id=@playerId AND aggregate_item_id IN (" + string.Join(",", itemIds) + ")",
                     parameters.ToArray());
                 // MySQL affected-row mode can report zero when an existing quantity is unchanged.
                 if (affected < 0 || affected > batch.Length) throw new InvalidOperationException("Invalid item update count.");
@@ -699,7 +764,7 @@ namespace Game.Core.GM_Item
         public ItemUseResult UseItem(long playerId, int itemId, string operationId)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
             {
                 return UseItemLocked(playerId, itemId, operationId);
             }
@@ -709,75 +774,80 @@ namespace Game.Core.GM_Item
         {
             if (playerId <= 0 || itemId <= 0 || !OperationIdValidator.IsValid(operationId))
                 return new ItemUseResult { Status = ItemUseStatus.NotAllowed, ItemId = itemId, OperationId = operationId };
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            try
+            for (int attempt = 0; ; attempt++)
             {
-                db.Ado.BeginTran();
-                LockItemPlayer(db, playerId);
-                ItemUseResult previous = TryBeginItemUse(
-                    db, playerId, operationId, itemId);
-                if (previous != null)
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
+                try
                 {
-                    db.Ado.CommitTran();
-                    return previous;
-                }
-                Item item = GM_ConfigMgr.Instance.Get<Item>(itemId.ToString()) as Item;
-                ItemUseResult result;
-                ItemChangeSnapshot change = null;
-                Dictionary<int, long> committedQuantities = null;
-                ItemGrantResult grant = null;
-                if (item == null || item.isusable != 1 || item.ISBox != "1" || item.type != 3 && item.type != 4)
-                    result = Result(ItemUseStatus.NotAllowed);
-                else if (useConfiguration == null) result = Result(ItemUseStatus.ConfigError);
-                else
-                {
-                    long quantity = LockRewardQuantities(
-                        db, playerId, new[] { itemId })[itemId];
-                    if (quantity <= 0) result = Result(ItemUseStatus.NotEnough);
+                    db.Ado.BeginTran();
+                    LockItemPlayer(db, playerId);
+                    ItemUseResult previous = TryBeginItemUse(
+                        db, playerId, operationId, itemId);
+                    if (previous != null)
+                    {
+                        db.Ado.CommitTran();
+                        return previous;
+                    }
+                    Item item = GM_ConfigMgr.Instance.Get<Item>(itemId.ToString()) as Item;
+                    ItemUseResult result;
+                    ItemChangeSnapshot change = null;
+                    Dictionary<int, long> committedQuantities = null;
+                    ItemGrantResult grant = null;
+                    if (item == null || item.isusable != 1 || item.ISBox != "1" || item.type != 3 && item.type != 4)
+                        result = Result(ItemUseStatus.NotAllowed);
+                    else if (useConfiguration == null) result = Result(ItemUseStatus.ConfigError);
                     else
                     {
-                        if (db.Ado.ExecuteCommand("UPDATE player_item SET quantity=quantity-1 WHERE player_id=@pid AND item_id=@id AND quantity>0",
-                            new { pid = playerId, id = itemId }) != 1) throw new InvalidOperationException("Item deduction failed.");
-                        change = new ItemChangeSnapshot(itemId, quantity, quantity - 1);
-                        grant = GrantRewardsLocked(
-                            db, playerId, RollItem(item, item.type == 4));
-                        committedQuantities = new Dictionary<int, long>(grant.Quantities);
-                        committedQuantities.TryAdd(itemId, quantity - 1);
-                        result = new ItemUseResult
+                        long quantity = LockRewardQuantities(
+                            db, playerId, new[] { itemId })[itemId];
+                        if (quantity <= 0) result = Result(ItemUseStatus.NotEnough);
+                        else
                         {
-                            Status = ItemUseStatus.Success,
-                            GemInstances = grant.GemInstances,
-                            ItemId = itemId,
-                            OperationId = operationId,
-                            Rewards = grant.Rewards.OrderBy(pair => pair.Key)
-                                .Select(pair => new ItemReward
-                                {
-                                    ItemId = pair.Key,
-                                    Quantity = pair.Value
-                                }).ToArray()
-                        };
+                            if (db.Ado.ExecuteCommand("UPDATE player_item SET quantity=quantity-1 WHERE player_id=@pid AND aggregate_item_id=@id AND quantity>0",
+                                new { pid = playerId, id = itemId }) != 1) throw new InvalidOperationException("Item deduction failed.");
+                            change = new ItemChangeSnapshot(itemId, quantity, quantity - 1);
+                            grant = GrantRewardsLocked(
+                                db, playerId, RollItem(item, item.type == 4));
+                            committedQuantities = new Dictionary<int, long>(grant.Quantities);
+                            committedQuantities.TryAdd(itemId, quantity - 1);
+                            result = new ItemUseResult
+                            {
+                                Status = ItemUseStatus.Success,
+                                GemInstances = grant.GemInstances,
+                                ItemId = itemId,
+                                OperationId = operationId,
+                                Rewards = grant.Rewards.OrderBy(pair => pair.Key)
+                                    .Select(pair => new ItemReward
+                                    {
+                                        ItemId = pair.Key,
+                                        Quantity = pair.Value
+                                    }).ToArray()
+                            };
+                        }
                     }
+                    CompleteItemUse(
+                        db, playerId, operationId, itemId, result, change);
+                    db.Ado.CommitTran();
+                    if (committedQuantities != null)
+                        SyncCommittedGrant(playerId, grant, committedQuantities);
+                    return result;
                 }
-                CompleteItemUse(
-                    db, playerId, operationId, itemId, result, change);
-                db.Ado.CommitTran();
-                if (committedQuantities != null)
-                    SyncCommittedGrant(playerId, grant, committedQuantities);
-                return result;
-            }
-            catch (IdempotentOperationConflictException)
-            {
-                try { db.Ado.RollbackTran(); }
-                catch (Exception rollbackException) { logger.Error(rollbackException); }
-                return Result(ItemUseStatus.Conflict);
-            }
-            catch (Exception error)
-            {
-                try { db.Ado.RollbackTran(); }
-                catch (Exception rollbackException) { logger.Error(rollbackException); }
-                InvalidateItemComponent(playerId);
-                logger.Error(error, "Item use failed.");
-                return Result(error is ItemRewardConfigurationException || error is OverflowException ? ItemUseStatus.ConfigError : ItemUseStatus.Failed);
+                catch (IdempotentOperationConflictException)
+                {
+                    try { db.Ado.RollbackTran(); }
+                    catch (Exception rollbackException) { logger.Error(rollbackException); }
+                    return Result(ItemUseStatus.Conflict);
+                }
+                catch (Exception error)
+                {
+                    if (DeadlockRetry.TryRollback(db, error, attempt)) continue;
+                    try { db.Ado.RollbackTran(); }
+                    catch (Exception rollbackException) { logger.Error(rollbackException); }
+                    InvalidateItemComponent(playerId);
+                    logger.Error(error, "Item use failed.");
+                    return Result(error is ItemRewardConfigurationException || error is OverflowException ? ItemUseStatus.ConfigError : ItemUseStatus.Failed);
+                }
             }
             ItemUseResult Result(ItemUseStatus status) => new() { Status = status, ItemId = itemId, OperationId = operationId };
         }
@@ -895,7 +965,8 @@ namespace Game.Core.GM_Item
         {
             int[] ids = expired.OrderBy(id => id).ToArray();
             if (ids.Length == 0) return;
-            using var db = Db.DBService.Instance.GetGameInstance();
+            using var dbLease = Db.DBService.Instance.RentGame();
+            var db = dbLease.Client;
             var quantities = new Dictionary<int, long>();
             var cycles = new Dictionary<int, long>();
             var recovery = new ItemRecoveryBatch();
@@ -1039,9 +1110,11 @@ namespace Game.Core.GM_Item
             }
             else
             {
-                using var db = DBService.Instance.GetGameInstance();
+                List<Player_item> rows;
+                using (var dbLease = DBService.Instance.RentGame())
+                    rows = dbLease.Client.Queryable<Player_item>().Where(x => x.player_id == playerId && x.affix_id == null).ToList();
                 stamina = new();
-                foreach (var row in db.Queryable<Player_item>().Where(x => x.player_id == playerId && x.affix_id == null).ToList())
+                foreach (var row in rows)
                 {
                     if (staminaConfigurations.ContainsKey(row.item_id)) stamina[row.item_id] = ReadStaminaState(row);
                     else yield return new PlayerItemSnapshot { ItemId = row.item_id, Quantity = EffectiveQuantity(row, now),

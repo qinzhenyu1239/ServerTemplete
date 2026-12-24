@@ -37,7 +37,7 @@ public sealed class SignInMySqlIntegrationTests
                 "CREATE TABLE player(id BIGINT PRIMARY KEY);" +
                 "CREATE TABLE player_item(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY," +
                 "player_id BIGINT NOT NULL,item_id INT NOT NULL,quantity BIGINT NOT NULL DEFAULT 0," +
-                "is_on_use BIT NOT NULL DEFAULT 0,UNIQUE KEY uk_player_item(player_id,item_id));");
+                "is_on_use BIT NOT NULL DEFAULT 0,aggregate_item_id INT GENERATED ALWAYS AS (item_id) STORED,UNIQUE KEY uk_player_item(player_id,aggregate_item_id));");
             await Execute(db, await File.ReadAllTextAsync(Path.Combine(
                 AppContext.BaseDirectory, "sql/20261127_002_player_sign_in.sql")));
             await Execute(db, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory,
@@ -104,6 +104,21 @@ public sealed class SignInMySqlIntegrationTests
             {
                 Assert.Equal(0, await Scalar(db, "SELECT COUNT(item_changes_json) FROM player_sign_in_operation"));
                 DateTime target = today.AddDays(-1);
+                var insufficient = new MakeUpSignInCommand
+                {
+                    PlayerId = newPlayers[0],
+                    TargetDate = target,
+                    OperationId = Guid.NewGuid().ToString("N")
+                };
+                SignInOperationResult failed = GM_SignInMgr.Instance.MakeUp(insufficient);
+                Assert.Equal(SignInStatus.CostNotEnough, failed.Status);
+                Assert.Equal(10092, failed.MissingItemId);
+                await Execute(db, "UPDATE player_item SET quantity=3 " +
+                    $"WHERE player_id={newPlayers[0]} AND item_id=10092");
+                SignInOperationResult retried = GM_SignInMgr.Instance.MakeUp(insufficient);
+                Assert.Equal(SignInStatus.CostNotEnough, retried.Status);
+                Assert.Equal(failed.MissingItemId, retried.MissingItemId);
+
                 string makeUpId = Guid.NewGuid().ToString("N");
                 var makeUp = new MakeUpSignInCommand
                 {

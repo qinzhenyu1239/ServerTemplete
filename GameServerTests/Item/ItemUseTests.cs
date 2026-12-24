@@ -57,6 +57,60 @@ public sealed class ItemUseTests
     });
 
     [DatabaseFact]
+    public async System.Threading.Tasks.Task ExistingStacksSkipInsertAndLeaveAffixedRowsAlone() => await Run(async e =>
+    {
+        await e.Stock(10, 2);
+        await e.Stock(1, 4);
+        await e.Sql($"INSERT INTO player_item(player_id,item_id,quantity,affix_id) VALUES({e.PlayerId},1,1,42)");
+        await e.Sql("CREATE TRIGGER reject_insert BEFORE INSERT ON player_item FOR EACH ROW " +
+            "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='unexpected stack insert'");
+
+        Assert.Equal(1, e.Use(10).status);
+        Assert.Equal(1, await e.Quantity(10));
+        Assert.Equal(7, await e.Scalar("SELECT quantity FROM player_item WHERE aggregate_item_id=1"));
+        Assert.Equal(1, await e.Scalar("SELECT quantity FROM player_item WHERE affix_id=42"));
+    });
+
+    [DatabaseFact]
+    public async System.Threading.Tasks.Task DeadlockAfterDeductionReplaysWholeOperationOnce() => await Run(async e =>
+    {
+        await e.Stock(10, 2);
+        // InnoDB rolls back the row but does not reuse its auto-increment value.
+        await e.Sql("CREATE TABLE attempts(n INT AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB");
+        await e.Sql("CREATE TRIGGER deadlock_once BEFORE INSERT ON player_item FOR EACH ROW BEGIN " +
+            "INSERT INTO attempts VALUES(NULL); IF LAST_INSERT_ID()=1 THEN " +
+            "SIGNAL SQLSTATE '40001' SET MYSQL_ERRNO=1213, MESSAGE_TEXT='test deadlock'; END IF; END");
+        string operation = Guid.NewGuid().ToString("N");
+        Assert.Equal(1, e.Use(10, operation).status);
+        Assert.Equal(1, e.Use(10, operation).status);
+        Assert.Equal(2, await e.Scalar("SELECT n FROM attempts"));
+        Assert.Equal(1, await e.Quantity(10));
+        Assert.Equal(3, await e.Quantity(1));
+        Assert.Equal(1, await e.Scalar("SELECT COUNT(*) FROM player_item_use_operation"));
+    });
+
+    [DatabaseFact]
+    public async System.Threading.Tasks.Task PersistentDeadlockStopsAfterOneRetryAndTimeoutIsNotRetried() => await Run(async e =>
+    {
+        await e.Stock(10, 2);
+        await e.Sql("CREATE TABLE attempts(n INT AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB");
+        foreach (int code in new[] { 1213, 1205 })
+        {
+            await e.Sql("CREATE TRIGGER reject_reward BEFORE INSERT ON player_item FOR EACH ROW BEGIN " +
+                "INSERT INTO attempts VALUES(NULL); " +
+                $"SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO={code}, MESSAGE_TEXT='reject reward'; END");
+            Assert.Equal((int)Game.Respones.ItemUseFailed, e.Use(10).status);
+            await e.Sql("DROP TRIGGER reject_reward");
+            Assert.Equal(2, await e.Quantity(10));
+            Assert.Equal(0, await e.Quantity(1));
+            Assert.Equal(0, await e.Scalar("SELECT COUNT(*) FROM player_item_use_operation"));
+            await e.Sql("INSERT INTO attempts VALUES(NULL)");
+            Assert.Equal(code == 1213 ? 3 : 2, await e.Scalar("SELECT n FROM attempts"));
+            await e.Sql("TRUNCATE TABLE attempts");
+        }
+    });
+
+    [DatabaseFact]
     public async System.Threading.Tasks.Task ConcurrentDuplicateNeverConsumesTwice() => await Run(async e =>
     {
         await e.Stock(10, 3); string op = Guid.NewGuid().ToString("N");

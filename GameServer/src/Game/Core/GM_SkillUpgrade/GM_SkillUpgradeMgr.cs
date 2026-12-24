@@ -34,7 +34,7 @@ public sealed class GM_SkillUpgradeMgr
     public SkillQueryResult GetSkills(long playerId)
     {
         using var lease = PlayerOperationLock.Acquire(playerId);
-        lock (lease.SyncRoot)
+        using (lease.Enter())
             return GetSkillsLocked(playerId);
     }
 
@@ -62,7 +62,19 @@ public sealed class GM_SkillUpgradeMgr
 
     private static Dictionary<int, int> LoadLevels(long playerId)
     {
-        using var db = DBService.Instance.GetGameInstance();
+        using var dbLease = DBService.Instance.RentGame();
+        var db = dbLease.Client;
+        return LoadLevels(db, playerId);
+    }
+
+    internal IEnumerable<int> TaskLevels(long playerId, SqlSugarClient transaction)
+    {
+        var levels = transaction == null ? GetLevels(playerId) : LoadLevels(transaction, playerId);
+        return configuration == null ? levels.Values : configuration.SkillIds.Select(id => levels.GetValueOrDefault(id, 1));
+    }
+
+    private static Dictionary<int, int> LoadLevels(SqlSugarClient db, long playerId)
+    {
         return db.Queryable<Player_skill>().Where(row => row.player_id == playerId)
             .ToList().ToDictionary(row => row.skill_id, row => (int)row.level);
     }
@@ -70,7 +82,7 @@ public sealed class GM_SkillUpgradeMgr
     public SkillUpgradeResult Upgrade(SkillUpgradeCommand command)
     {
         using var lease = PlayerOperationLock.Acquire(command.PlayerId);
-        lock (lease.SyncRoot)
+        using (lease.Enter())
             return UpgradeLocked(command);
     }
 
@@ -81,77 +93,84 @@ public sealed class GM_SkillUpgradeMgr
         var operationId = command.OperationId;
         string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             FormattableString.Invariant($"{skillId}:{command.ExpectedLevel}"))));
-        using var db = DBService.Instance.GetGameInstance();
-        try
+        for (int attempt = 0; ; attempt++)
         {
-            db.Ado.BeginTran();
-            var player = db.Ado.SqlQuery<Player>("SELECT id,baseLevel,resonanceLevel,resonance_exp FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
-            var previous = db.Ado.SqlQuery<Player_skill_upgrade_operation>(
-                "SELECT * FROM player_skill_upgrade_operation WHERE player_id=@playerId AND operation_id=@operationId FOR UPDATE",
-                new { playerId, operationId }).SingleOrDefault();
-            if (previous != null)
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
+            try
             {
-                var replay = previous.request_hash == hash
-                    ? JsonSerializer.Deserialize<SkillUpgradeResult>(previous.response_json)
-                    : new SkillUpgradeResult(SkillUpgradeStatus.OperationConflict);
+                db.Ado.BeginTran();
+                var player = db.Ado.SqlQuery<Player>("SELECT id,baseLevel,resonanceLevel,resonance_exp FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
+                // Establish the snapshot only after serializing this player's writes.
+                // Missing operation and skill keys must not acquire gap locks before INSERT.
+                var previous = db.Ado.SqlQuery<Player_skill_upgrade_operation>(
+                    "SELECT * FROM player_skill_upgrade_operation WHERE player_id=@playerId AND operation_id=@operationId",
+                    new { playerId, operationId }).SingleOrDefault();
+                if (previous != null)
+                {
+                    var replay = previous.request_hash == hash
+                        ? JsonSerializer.Deserialize<SkillUpgradeResult>(previous.response_json)
+                        : new SkillUpgradeResult(SkillUpgradeStatus.OperationConflict);
+                    db.Ado.CommitTran();
+                    return replay;
+                }
+
+                if (!configuration.Contains(skillId))
+                {
+                    db.Ado.RollbackTran();
+                    return new SkillUpgradeResult(SkillUpgradeStatus.Invalid);
+                }
+
+                var row = db.Ado.SqlQuery<Player_skill>(
+                    "SELECT * FROM player_skill WHERE player_id=@playerId AND skill_id=@skillId",
+                    new { playerId, skillId }).SingleOrDefault();
+                int level = row?.level ?? 1;
+                var state = configuration.Describe(skillId, level);
+                SkillUpgradeResult result = ExecuteUpgrade(db, command, player.baseLevel, state, row != null);
+                if (result.Status == SkillUpgradeStatus.Success)
+                    GM_ResonanceMgr.GrantExperienceLocked(db, player, configuration.ResonanceExperience(skillId, result.Skill.Level));
+                var now = DateTime.UtcNow;
+                bool taskChanged = result.Status == SkillUpgradeStatus.Success &&
+                    GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, now,
+                        new TaskProgressEvent(2, 1),
+                        new TaskProgressEvent(3, 1, Variant: result.Skill.Level, SubjectId: skillId)).Count > 0;
+                int inserted = db.Insertable(new Player_skill_upgrade_operation
+                {
+                    player_id = playerId, operation_id = operationId, skill_id = skillId,
+                    expected_level = checked((ushort)command.ExpectedLevel),
+                    previous_level = checked((ushort)level), current_level = checked((ushort)result.Skill.Level),
+                    request_hash = hash, result_status = (int)result.Status,
+                    cost_snapshot_json = result.Status == SkillUpgradeStatus.Success ? JsonSerializer.Serialize(state.Costs) : null,
+                    item_changes_json = result.Status == SkillUpgradeStatus.Success
+                        ? ItemChangeSnapshot.Costs(state.Costs.Select(x => (x.ItemId, x.Quantity)),
+                            result.Items.Select(x => (x.ItemId, x.Quantity))) : null,
+                    response_json = JsonSerializer.Serialize(result), created_at = now, completed_at = now,
+                    expires_at = now.AddDays(EconomicOperationPersistence.StandardRetentionDays)
+                }).ExecuteCommand();
+                if (inserted != 1) throw new InvalidOperationException("Skill upgrade operation could not be recorded.");
                 db.Ado.CommitTran();
-                return replay;
-            }
 
-            if (!configuration.Contains(skillId))
+                var entity = GM_EntityMgr.Instance.Get(playerId);
+                if (entity?.uSkillUpgrade != null)
+                    entity.uSkillUpgrade.Levels[skillId] = result.Skill.Level;
+                if (result.Status == SkillUpgradeStatus.Success)
+                {
+                    GM_ResonanceMgr.SyncCommitted(player);
+                    GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.Items.ToDictionary(item => item.ItemId, item => item.Quantity));
+                }
+                if (taskChanged)
+                    GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
+                return result;
+            }
+            catch (Exception exception)
             {
+                if (DeadlockRetry.TryRollback(db, exception, attempt)) continue;
                 db.Ado.RollbackTran();
-                return new SkillUpgradeResult(SkillUpgradeStatus.Invalid);
+                var entity = GM_EntityMgr.Instance.Get(playerId);
+                if (entity != null) entity.uSkillUpgrade = null;
+                Log.Error(exception, $"Failed to upgrade skill {skillId} for {playerId}");
+                return new SkillUpgradeResult(SkillUpgradeStatus.Failed);
             }
-
-            var row = db.Ado.SqlQuery<Player_skill>(
-                "SELECT * FROM player_skill WHERE player_id=@playerId AND skill_id=@skillId FOR UPDATE",
-                new { playerId, skillId }).SingleOrDefault();
-            int level = row?.level ?? 1;
-            var state = configuration.Describe(skillId, level);
-            SkillUpgradeResult result = ExecuteUpgrade(db, command, player.baseLevel, state, row != null);
-            if (result.Status == SkillUpgradeStatus.Success)
-                GM_ResonanceMgr.GrantExperienceLocked(db, player, configuration.ResonanceExperience(skillId, result.Skill.Level));
-            var now = DateTime.UtcNow;
-            bool taskChanged = result.Status == SkillUpgradeStatus.Success &&
-                GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, now,
-                    new TaskProgressEvent(2, 1),
-                    new TaskProgressEvent(3, 1, Variant: result.Skill.Level, SubjectId: skillId)).Count > 0;
-            int inserted = db.Insertable(new Player_skill_upgrade_operation
-            {
-                player_id = playerId, operation_id = operationId, skill_id = skillId,
-                expected_level = checked((ushort)command.ExpectedLevel),
-                previous_level = checked((ushort)level), current_level = checked((ushort)result.Skill.Level),
-                request_hash = hash, result_status = (int)result.Status,
-                cost_snapshot_json = result.Status == SkillUpgradeStatus.Success ? JsonSerializer.Serialize(state.Costs) : null,
-                item_changes_json = result.Status == SkillUpgradeStatus.Success
-                    ? ItemChangeSnapshot.Costs(state.Costs.Select(x => (x.ItemId, x.Quantity)),
-                        result.Items.Select(x => (x.ItemId, x.Quantity))) : null,
-                response_json = JsonSerializer.Serialize(result), created_at = now, completed_at = now,
-                expires_at = now.AddDays(EconomicOperationPersistence.StandardRetentionDays)
-            }).ExecuteCommand();
-            if (inserted != 1) throw new InvalidOperationException("Skill upgrade operation could not be recorded.");
-            db.Ado.CommitTran();
-
-            var entity = GM_EntityMgr.Instance.Get(playerId);
-            if (entity?.uSkillUpgrade != null)
-                entity.uSkillUpgrade.Levels[skillId] = result.Skill.Level;
-            if (result.Status == SkillUpgradeStatus.Success)
-            {
-                GM_ResonanceMgr.SyncCommitted(player);
-                GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.Items.ToDictionary(item => item.ItemId, item => item.Quantity));
-            }
-            if (taskChanged)
-                GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
-            return result;
-        }
-        catch (Exception exception)
-        {
-            db.Ado.RollbackTran();
-            var entity = GM_EntityMgr.Instance.Get(playerId);
-            if (entity != null) entity.uSkillUpgrade = null;
-            Log.Error(exception, $"Failed to upgrade skill {skillId} for {playerId}");
-            return new SkillUpgradeResult(SkillUpgradeStatus.Failed);
         }
     }
 
@@ -186,7 +205,8 @@ public sealed class GM_SkillUpgradeMgr
 
     internal Dictionary<int, (int Level, DateTime? Updated)> ReadForAdmin(long id)
     {
-        using var db = DBService.Instance.GetGameInstance();
+        using var dbLease = DBService.Instance.RentGame();
+        var db = dbLease.Client;
         var rows = db.Queryable<Player_skill>().Where(x => x.player_id == id).ToList()
             .ToDictionary(x => x.skill_id, x => (Level: (int)x.level, Updated: (DateTime?)x.updated_at));
         var levels = GM_EntityMgr.Instance.Get(id)?.uSkillUpgrade?.Levels;

@@ -1,3 +1,11 @@
+using Framework.Core.Net;
+using Framework.Core.Serializer;
+using Game.Core.GM_Config;
+using Game.Datas.Messages;
+using Game.Entries.Controllers;
+using Game.Core.GM_Item;
+using Game;
+using System.Text.RegularExpressions;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Equipment;
 using Game.Datas.DBEntities;
@@ -8,6 +16,104 @@ namespace GameServerTests.Equipment;
 
 public sealed class EquipmentManagerMySqlIntegrationTests
 {
+    [Fact]
+    public void UpgradeRequestPreservesTargetAndInventoryVersion()
+    {
+        var request = new ReqUpgradeEquipment { slotType = 3, targetLevel = 99, inventoryVersion = 5000000000 };
+        using var stream = new MemoryStream();
+        Assert.True(GoogleProtocolCodec.TrySerialize(request, stream, out string error), error);
+        stream.Position = 0;
+        Assert.True(GoogleProtocolCodec.TryDeserialize(typeof(ReqUpgradeEquipment), stream, out var decoded, out error), error);
+        var actual = Assert.IsType<ReqUpgradeEquipment>(decoded);
+        Assert.Equal((3, 99, 5000000000L), (actual.slotType, actual.targetLevel, actual.inventoryVersion));
+    }
+
+    [DatabaseFact]
+    [Trait("Category", "Database")]
+    public async Task UpgradeChecksBothBalancesAndChargesOnlyOnce()
+    {
+        const long playerId = 9000000000403;
+        var config = GM_ConfigMgr.Instance;
+        using var scope = config.Use(config.Build(Game.GameServer.BuildModuleConfigurations, null, false, null));
+        var definition = config.Current.EquipmentUpgrades[1];
+        var manager = GM_EquipmentMgr.Instance;
+        string database = "equipment_test_" + Guid.NewGuid().ToString("N");
+        var builder = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
+        await using var db = await GachaMySqlTestEnvironment.OpenConnectionAsync(builder.ConnectionString);
+        Task Execute(string sql) => GachaMySqlTestEnvironment.ExecuteNonQueryAsync(db, sql);
+        await Execute($"CREATE DATABASE `{database}` CHARACTER SET utf8mb4");
+        try
+        {
+            await Execute($"USE `{database}`");
+            string schema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "sql/zombie_game.sql"));
+            foreach (string table in new[] { "player", "player_item", "player_equipment_slot", "player_task_progress",
+                "player_task_reward_claim", "player_item_recovery_record", "player_gem_slot" })
+                await Execute(Regex.Match(schema, $"CREATE TABLE IF NOT EXISTS `{table}` [(].*?;", RegexOptions.Singleline).Value);
+            builder.Database = database;
+            GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
+            await Execute($"INSERT INTO player(id,accountId,name) VALUES({playerId},123,'upgrade-test');" +
+                $"INSERT INTO player_item(player_id,item_id,quantity) VALUES({playerId},10001,599),({playerId},10010,10)");
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long> { [10001] = 600, [10010] = 10 });
+            online.uPlayer.playerInfo = new Player { id = playerId, accountId = 123 };
+            var session = new IdSession { playerId = playerId };
+            online.uPlayer.s = session;
+            var controller = new EquipmentController();
+            ResUpgradeEquipment Send(IdSession caller, int target, int slot = 1, long version = 0) =>
+                Assert.IsType<ResUpgradeEquipment>(controller.DoUpgradeEquipment(caller,
+                    new ReqUpgradeEquipment { slotType = slot, targetLevel = target, inventoryVersion = version }, playerId));
+            Assert.Equal((int)Respones.AccountIsNotLogin, Send(null, 2).status);
+            Assert.Equal((int)Respones.AccountIsNotLogin, Send(new IdSession { playerId = playerId }, 2).status);
+            Assert.Equal((int)Respones.InvalidParams, Send(session, 2, 7).status);
+            Assert.Equal((int)Respones.InvalidParams, Send(session, 1).status);
+            Assert.Equal((int)Respones.InvalidParams, Send(session, 101).status);
+            Assert.Equal((int)Respones.InvalidParams, Send(session, 3).status);
+            Assert.Equal((int)Respones.ItemUseNotEnough, Send(session, 2).status);
+            Assert.Equal(10, await ItemQuantity(db, playerId, 10010));
+            await Execute($"UPDATE player_item SET quantity=IF(item_id=10001,600,9) WHERE player_id={playerId}");
+            Assert.Equal((int)Respones.ItemUseNotEnough, Send(session, 2).status);
+            Assert.Equal(600, await ItemQuantity(db, playerId, 10001));
+            await Execute($"UPDATE player_item SET quantity=10 WHERE player_id={playerId} AND item_id=10010");
+            var baseline = GM_ItemMgr.Instance.GetInventoryUpdate(playerId, 0);
+            Assert.Equal(ItemInventoryStatus.Success, baseline.Status);
+            var response = Send(session, 2, version: baseline.Version);
+            Assert.True(response.status == (int)Respones.OK, response.errorMessage);
+            Assert.Equal(2, response.slots.First().slotLevel);
+            Assert.Equal(6, response.slots.Count);
+            Assert.Equal(baseline.Version, response.inventory.baseVersion);
+            Assert.Contains(response.inventory.items, item => item.itemId == 10001 && item.quantity == 0);
+            Assert.Contains(response.inventory.items, item => item.itemId == 10010 && item.quantity == 0);
+            Assert.Equal((int)Respones.OK, Send(session, 2).status);
+            Assert.Equal(2, manager.GetOverview(playerId).Slots.First().SlotLevel);
+            Assert.Equal(0, await ItemQuantity(db, playerId, 10001));
+            Assert.Equal(0, await ItemQuantity(db, playerId, 10010));
+
+            // Fail after the deductions to verify transactional rollback.
+            await Execute($"INSERT INTO player_item(player_id,item_id,quantity) VALUES({playerId},10001,1800),({playerId},10010,30) " +
+                "ON DUPLICATE KEY UPDATE quantity=VALUES(quantity)");
+            await Execute("CREATE TRIGGER fail_upgrade BEFORE UPDATE ON player_equipment_slot FOR EACH ROW " +
+                "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='forced upgrade failure'");
+            Assert.Equal((int)Respones.EquipmentUpdateFailed, Send(session, 3).status);
+            Assert.Equal(1800, await ItemQuantity(db, playerId, 10001));
+            Assert.Equal(30, await ItemQuantity(db, playerId, 10010));
+            Assert.Equal(2, manager.GetOverview(playerId).Slots.First().SlotLevel);
+            await Execute("DROP TRIGGER fail_upgrade");
+
+            var duplicates = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
+                Task.Run(() => manager.Upgrade(playerId, definition, 3))));
+            Assert.All(duplicates, result => Assert.Equal(EquipmentStatus.Success, result.Status));
+            Assert.Equal(900, await ItemQuantity(db, playerId, 10001));
+            Assert.Equal(15, await ItemQuantity(db, playerId, 10010));
+            GM_EntityMgr.Instance.RemovePlayer(playerId);
+            Assert.Equal(3, manager.GetOverview(playerId).Slots.First().SlotLevel);
+        }
+        finally
+        {
+            GM_EntityMgr.Instance.RemovePlayer(playerId);
+            await Execute($"DROP DATABASE `{database}`");
+            GachaMySqlTestEnvironment.InitializeServerServices(GachaMySqlTestEnvironment.ReadConnectionString());
+        }
+    }
+
     [DatabaseFact]
     [Trait("Category", "Database")]
     public async Task Decompose_UsesItemIdPreservesEquippedCopyAndIsIdempotent()
@@ -135,6 +241,13 @@ public sealed class EquipmentManagerMySqlIntegrationTests
             EquipmentChangeResult unequipped = GM_EquipmentMgr.Instance.SetEquipment(playerId, 2, null);
             Assert.Equal(EquipmentStatus.Success, unequipped.Status);
             Assert.Equal(0, unequipped.Slots.Single(slot => slot.SlotType == 2).EquippedItemId);
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
+                $"UPDATE player_equipment_slot SET updated_at='2020-01-01' WHERE player_id={playerId} AND slot_type=2");
+            var repeated = GM_EquipmentMgr.Instance.SetEquipment(playerId, 2, null);
+            Assert.Equal(EquipmentStatus.Success, repeated.Status);
+            Assert.Equal(0, repeated.Slots.Single(slot => slot.SlotType == 2).EquippedItemId);
+            Assert.Equal(2020, await Scalar(connection,
+                $"SELECT YEAR(updated_at) FROM player_equipment_slot WHERE player_id={playerId} AND slot_type=2"));
             Assert.Equal(0, await Scalar(connection,
                 $"SELECT is_on_use FROM player_item WHERE player_id={playerId} AND item_id={secondItemId}"));
         }

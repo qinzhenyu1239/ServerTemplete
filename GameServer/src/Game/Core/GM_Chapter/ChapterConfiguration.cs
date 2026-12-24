@@ -123,6 +123,18 @@ namespace Game.Core.GM_Chapter
             }
         }
 
+        internal bool IsUnlocked(ChapterStageDefinition stage, int mainStage, Func<int, bool> isCleared)
+        {
+            int frontier = Math.Max(1, mainStage);
+            if (stage.IsNightmare)
+                return NightmareByNormal.TryGetValue(stage.NormalStageId, out int paired) &&
+                    paired == stage.StageId && (stage.NormalStageId < frontier || isCleared(stage.NormalStageId));
+
+            if (stage.StageId <= frontier) return true;
+            int index = NormalStageIds.IndexOf(stage.StageId);
+            return index == 0 || (index > 0 && isCleared(NormalStageIds[index - 1]));
+        }
+
         public IReadOnlyList<int> GetUnlocked(
             IEnumerable<ChapterProgressSnapshot> progress, int mainStage = 1)
         {

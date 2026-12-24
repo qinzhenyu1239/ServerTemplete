@@ -23,7 +23,7 @@ namespace Game.Core.GM_Equipment
         public EquipmentOverviewResult GetOverview(long playerId)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
                 return GetOverviewLocked(playerId);
         }
 
@@ -54,16 +54,89 @@ namespace Game.Core.GM_Equipment
                 return Ordered(entity.uEquipment.slots.Values);
             }
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return Ordered(LoadSlots(db, playerId).Values);
         }
 
         internal void ReloadEquipmentComponent(GM_PlayerEntity entity)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             long playerId = entity.uPlayer.playerInfo.id;
             entity.uEquipment.slots = LoadSlots(db, playerId);
             entity.uEquipment.isLoaded = true;
+        }
+
+        internal EquipmentChangeResult Upgrade(long playerId, EquipmentUpgradeDefinition definition, int targetLevel)
+        {
+            if (playerId <= 0 || definition == null || targetLevel < 2 || targetLevel > definition.MaxLevel)
+                return Failure(EquipmentStatus.Invalid);
+
+            using var playerLock = PlayerOperationLock.Acquire(playerId);
+            using var guard = playerLock.Enter();
+            using var lease = DBService.Instance.RentGame();
+            var db = lease.Client;
+            int slotType = definition.SlotType;
+            try
+            {
+                db.Ado.BeginTran();
+                if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE",
+                        new SugarParameter("@playerId", playerId)).Count != 1)
+                    throw new InvalidOperationException("Player not found.");
+                var slot = LockSlot(db, playerId, slotType);
+                if (slot == null)
+                {
+                    RepairSlots(db, playerId);
+                    slot = LockSlot(db, playerId, slotType) ?? throw new InvalidOperationException("Slot missing.");
+                }
+
+                // Slot levels only increase. The persisted target level identifies a completed upgrade.
+                if (targetLevel > slot.slot_level + 1)
+                {
+                    db.Ado.RollbackTran();
+                    return Failure(EquipmentStatus.LevelChanged);
+                }
+                var items = GM_ItemMgr.Instance;
+                var remaining = new Dictionary<int, long>();
+                bool tasksChanged = false;
+                if (targetLevel == slot.slot_level + 1)
+                {
+                    var costs = definition.BaseCosts.ToDictionary(p => p.Key, p => checked(p.Value * targetLevel));
+                    var balances = items.LockRewardQuantities(db, playerId, costs.Keys);
+                    if (costs.Any(p => balances[p.Key] < p.Value))
+                    {
+                        db.Ado.RollbackTran();
+                        return Failure(EquipmentStatus.InsufficientItems);
+                    }
+                    foreach (var cost in costs)
+                    {
+                        long balance = items.DeductItemLocked(db, playerId, cost.Key, cost.Value);
+                        if (balance < 0) throw new InvalidOperationException("Equipment cost deduction failed.");
+                        remaining.Add(cost.Key, balance);
+                    }
+                    if (db.Ado.ExecuteCommand(
+                        "UPDATE player_equipment_slot SET slot_level=@targetLevel,updated_at=UTC_TIMESTAMP(6) " +
+                        "WHERE player_id=@playerId AND slot_type=@slotType AND slot_level=@previous",
+                        new { playerId, slotType, targetLevel, previous = slot.slot_level }) != 1)
+                        throw new InvalidOperationException("Equipment level update failed.");
+                    tasksChanged = GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, DateTime.UtcNow,
+                        new TaskProgressEvent(30, 1)).Count > 0;
+                }
+                var slots = LoadSlots(db, playerId);
+                db.Ado.CommitTran();
+                if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
+                if (remaining.Count > 0) items.SyncCommittedQuantities(playerId, remaining);
+                PutCommitted(playerId, slots, null, 0);
+                return new EquipmentChangeResult { Status = EquipmentStatus.Success, Slots = Ordered(slots.Values) };
+            }
+            catch (Exception error)
+            {
+                TryRollback(db);
+                InvalidateComponents(playerId);
+                logger.Error(error, $"Failed to upgrade equipment slot {slotType} for player {playerId}.");
+                return Failure(EquipmentStatus.Failed);
+            }
         }
 
         public EquipmentChangeResult SetEquipment(
@@ -77,14 +150,15 @@ namespace Game.Core.GM_Equipment
             }
 
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
                 return SetEquipmentLocked(playerId, slotType, definition);
         }
 
         private EquipmentChangeResult SetEquipmentLocked(
             long playerId, int slotType, EquipmentDefinition definition)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             try
             {
                 db.Ado.BeginTran();
@@ -146,12 +220,17 @@ namespace Game.Core.GM_Equipment
                         new SugarParameter("@itemId", newItemId)));
                 }
 
-                RequireOneOrZero(db.Ado.ExecuteCommand(
-                    "UPDATE player_equipment_slot SET equipped_item_id=@itemId,updated_at=UTC_TIMESTAMP(6) " +
-                    "WHERE player_id=@playerId AND slot_type=@slotType",
-                    new SugarParameter("@itemId", newItemId == 0 ? null : newItemId),
-                    new SugarParameter("@playerId", playerId),
-                    new SugarParameter("@slotType", slotType)));
+                // Compare the locked row, including after slot repair. Empty-to-empty must preserve updated_at.
+                int? requestedItem = definition?.ItemId;
+                if (target.equipped_item_id != requestedItem)
+                {
+                    RequireOneOrZero(db.Ado.ExecuteCommand(
+                        "UPDATE player_equipment_slot SET equipped_item_id=@itemId,updated_at=UTC_TIMESTAMP(6) " +
+                        "WHERE player_id=@playerId AND slot_type=@slotType",
+                        new SugarParameter("@itemId", requestedItem),
+                        new SugarParameter("@playerId", playerId),
+                        new SugarParameter("@slotType", slotType)));
+                }
 
                 Dictionary<int, EquipmentSlotSnapshot> committed = LoadSlots(db, playerId);
                 bool tasksChanged = newItemId > 0 && target.equipped_item_id != newItemId &&
@@ -182,7 +261,7 @@ namespace Game.Core.GM_Equipment
                 return DecomposeFailure(EquipmentDecomposeStatus.Invalid, null, 0);
             using PlayerOperationLock.Lease playerLock =
                 PlayerOperationLock.Acquire(command.PlayerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
                 return DecomposeLocked(command);
         }
 
@@ -198,7 +277,8 @@ namespace Game.Core.GM_Equipment
                 return DecomposeFailure(EquipmentDecomposeStatus.Invalid,
                     command.OperationId, command.ItemId);
 
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             try
             {
                 db.Ado.BeginTran();
@@ -389,7 +469,8 @@ namespace Game.Core.GM_Equipment
         {
             var entity = GM_EntityMgr.Instance.Get(id);
             if (entity?.uEquipment.isLoaded == true) return entity.uEquipment.slots.Values.ToArray();
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return db.Queryable<Player_equipment_slot>().Where(s => s.player_id == id)
                 .ToList().Select(s => new EquipmentSlotSnapshot
                 {

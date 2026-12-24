@@ -87,7 +87,7 @@ public sealed class SkillUpgradeTests
             await Exec("CREATE TABLE player(id bigint NOT NULL PRIMARY KEY, baseLevel int NOT NULL," +
                 "resonance_exp bigint NOT NULL DEFAULT 0,resonanceLevel int NOT NULL DEFAULT 0) ENGINE=InnoDB;" +
                 "CREATE TABLE player_item(player_id bigint NOT NULL,item_id int NOT NULL,quantity bigint unsigned NOT NULL," +
-                "affix_id int NULL, PRIMARY KEY(player_id,item_id)) ENGINE=InnoDB;" +
+                "affix_id int NULL, aggregate_item_id INT GENERATED ALWAYS AS (item_id) STORED, UNIQUE KEY uk_player_item(player_id,aggregate_item_id)) ENGINE=InnoDB;" +
                 "INSERT INTO player(id,baseLevel,resonance_exp) VALUES(1,17,9);" +
                 "INSERT INTO player_item(player_id,item_id,quantity) VALUES(1,10001,10000),(1,10010,1000)");
             string ddl = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261207_001_player_skill_upgrade.sql"));

@@ -26,7 +26,8 @@ internal sealed class GM_MailAdminMgr
 
     internal IReadOnlyList<MailReport> List(MailDraft c)
     {
-        using var db = DBService.Instance.GetGameInstance();
+        using var dbLease = DBService.Instance.RentGame();
+        var db = dbLease.Client;
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         string status = c.Filter switch
         {
@@ -55,7 +56,8 @@ internal sealed class GM_MailAdminMgr
 
     internal MailAdminResult Revoke(MailDraft c)
     {
-        using var db = DBService.Instance.GetGameInstance();
+        using var dbLease = DBService.Instance.RentGame();
+        var db = dbLease.Client;
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         int changed = db.Ado.ExecuteCommand(@"UPDATE mailmessage SET revokedAt=@now,revokedBy=@actor
             WHERE id=@id AND sourceType=100005 AND serverId=@zone AND revokedAt=0 AND expireTime>@now",
@@ -70,7 +72,8 @@ internal sealed class GM_MailAdminMgr
     internal MailAdminResult Send(MailDraft c)
     {
         if (c.Action != "send" || !MailAdminRules.ValidDraft(c)) return new(Error: "无效邮件");
-        using var db = DBService.Instance.GetGameInstance();
+        using var dbLease = DBService.Instance.RentGame();
+        var db = dbLease.Client;
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         long send = c.SendTime == 0 ? now : c.SendTime;
         string hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(c)));
@@ -124,7 +127,8 @@ internal sealed class GM_MailAdminMgr
     internal (Dictionary<long, Mailmessage> Mail, ILookup<long, Mailattachment> Items, HashSet<long> Purged)
         ReadForAdmin(long playerId, long[] ids)
     {
-        using var db = DBService.Instance.GetGameInstance();
+        using var dbLease = DBService.Instance.RentGame();
+        var db = dbLease.Client;
         var mail = ids.Length == 0 ? new Dictionary<long, Mailmessage>() : db.Queryable<Mailmessage>()
             .Where(m => m.toPlayerId == playerId && ids.Contains(m.id)).ToList().ToDictionary(m => m.id);
         var owned = mail.Keys.ToArray();

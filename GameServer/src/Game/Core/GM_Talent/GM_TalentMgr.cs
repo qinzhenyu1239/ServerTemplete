@@ -40,7 +40,7 @@ namespace Game.Core.GM_Talent
         public TalentQueryResult GetState(long playerId)
         {
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(playerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
             {
                 try
                 {
@@ -49,11 +49,12 @@ namespace Game.Core.GM_Talent
                         return QueryFailure(TalentStatus.SeasonClosed);
                     if (!Configured(seasonId.Value))
                         return QueryFailure(TalentStatus.ConfigError);
-                    using SqlSugarClient db = DBService.Instance.GetGameInstance();
+                    using var dbLease = DBService.Instance.RentGame();
+                    var db = dbLease.Client;
                     return new TalentQueryResult
                     {
                         Status = TalentStatus.Success,
-                        Snapshot = ReadSnapshot(db, playerId, seasonId.Value, false)
+                        Snapshot = ReadSnapshot(db, playerId, seasonId.Value)
                     };
                 }
                 catch (Exception exception)
@@ -83,7 +84,7 @@ namespace Game.Core.GM_Talent
             string requestHash = OperationRequestHasher.Compute(
                 command.SeasonId, command.ExpectedRevision, canonical);
             using PlayerOperationLock.Lease playerLock = PlayerOperationLock.Acquire(command.PlayerId);
-            lock (playerLock.SyncRoot)
+            using (playerLock.Enter())
                 return SaveLocked(command, requested, requestHash);
         }
 
@@ -92,114 +93,126 @@ namespace Game.Core.GM_Talent
             TalentNodeSnapshot[] requested,
             string requestHash)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            try
+            for (int attempt = 0; ; attempt++)
             {
-                db.Ado.BeginTran();
-                LockPlayer(db, command.PlayerId);
-                TalentSaveResult previous = TalentOperationRepository.Instance.TryBegin(db, command, requestHash);
-                if (previous != null)
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
+                try
                 {
-                    db.Ado.CommitTran();
-                    InvalidateItems(command.PlayerId);
-                    return previous;
-                }
+                    db.Ado.BeginTran();
+                    LockPlayer(db, command.PlayerId);
+                    TalentSaveResult previous = TalentOperationRepository.Instance.TryBegin(db, command, requestHash);
+                    if (previous != null)
+                    {
+                        db.Ado.CommitTran();
+                        InvalidateItems(command.PlayerId);
+                        return previous;
+                    }
 
-                int? activeSeason = currentSeason?.Invoke(DateTime.UtcNow);
-                if (!activeSeason.HasValue || activeSeason.Value != command.SeasonId)
-                    return CompleteFailure(db, command, TalentStatus.SeasonClosed);
-                IReadOnlyDictionary<int, TalentNodeDefinition> definitions =
-                    configuration?.GetSeason(command.SeasonId);
-                int pointItemId = configuration?.GetPointItemId(command.SeasonId) ?? 0;
-                long pointItemMaximum = configuration?.GetPointItemMaximum(command.SeasonId) ?? 0L;
-                if (definitions == null || pointItemId <= 0)
-                    return CompleteFailure(db, command, TalentStatus.ConfigError);
-
-                List<NodeRow> existing = ReadRows(db, command.PlayerId, command.SeasonId, true);
-                long currentRevision = GetRevision(existing);
-                if (currentRevision != command.ExpectedRevision)
-                    return CompleteFailure(db, command, TalentStatus.VersionConflict,
-                        ReadSnapshot(db, command.PlayerId, command.SeasonId, false));
-                if (!ValidateRequested(requested, definitions) ||
-                    existing.Any(row => !requested.Any(node => node.TreeType == row.tree_type)))
-                    return CompleteFailure(db, command, TalentStatus.RuleMismatch);
-
-                long oldCost = Cost(existing.Select(row => new TalentNodeSnapshot
-                    { TalentId = row.talent_id, Level = row.level }), definitions);
-                long newCost = Cost(requested, definitions);
-                long balance = GM_ItemMgr.Instance.LockRewardQuantities(
-                    db, command.PlayerId, new[] { pointItemId })[pointItemId];
-                long difference = checked(newCost - oldCost);
-                long previousBalance = balance;
-                if (difference > 0)
-                {
-                    long remaining = GM_ItemMgr.Instance.DeductItemLocked(
-                        db, command.PlayerId, pointItemId, difference);
-                    if (remaining < 0)
-                        return CompleteFailure(db, command, TalentStatus.PointNotEnough);
-                    balance = remaining;
-                }
-                else if (difference < 0)
-                {
-                    long refund = checked(-difference);
-                    if (pointItemMaximum > 0 && balance > pointItemMaximum - refund)
+                    int? activeSeason = currentSeason?.Invoke(DateTime.UtcNow);
+                    if (!activeSeason.HasValue || activeSeason.Value != command.SeasonId)
+                        return CompleteFailure(db, command, TalentStatus.SeasonClosed);
+                    IReadOnlyDictionary<int, TalentNodeDefinition> definitions =
+                        configuration?.GetSeason(command.SeasonId);
+                    int pointItemId = configuration?.GetPointItemId(command.SeasonId) ?? 0;
+                    long pointItemMaximum = configuration?.GetPointItemMaximum(command.SeasonId) ?? 0L;
+                    if (definitions == null || pointItemId <= 0)
                         return CompleteFailure(db, command, TalentStatus.ConfigError);
-                    if (db.Ado.ExecuteCommand(
-                        "UPDATE player_item SET quantity=quantity+@refund WHERE player_id=@playerId " +
-                        "AND item_id=@itemId AND affix_id IS NULL",
-                        new { refund, playerId = command.PlayerId, itemId = pointItemId }) != 1)
-                        throw new InvalidOperationException("Failed to refund talent points.");
-                    balance = checked(balance + refund);
-                }
 
-                long nextRevision = checked(currentRevision + 1);
-                db.Ado.ExecuteCommand(
-                    "DELETE FROM player_talent_node WHERE player_id=@playerId AND season_id=@seasonId",
-                    new { playerId = command.PlayerId, seasonId = command.SeasonId });
-                foreach (TalentNodeSnapshot node in requested)
-                {
-                    db.Ado.ExecuteCommand(
-                        "INSERT INTO player_talent_node " +
-                        "(player_id,season_id,tree_type,tree_id,talent_id,level,revision,created_at,updated_at) " +
-                        "VALUES(@playerId,@seasonId,@treeType,@treeId,@talentId,@level,@revision," +
-                        "UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
-                        new
-                        {
-                            playerId = command.PlayerId,
-                            seasonId = command.SeasonId,
-                            treeType = node.TreeType,
-                            treeId = node.TreeId,
-                            talentId = node.TalentId,
-                            level = node.Level,
-                            revision = nextRevision
-                        });
-                }
+                    // LockPlayer serializes saves before the first snapshot read. A range
+                    // lock on a missing season can block another player's first insert.
+                    List<NodeRow> existing = ReadRows(db, command.PlayerId, command.SeasonId);
+                    long currentRevision = GetRevision(existing);
+                    if (currentRevision != command.ExpectedRevision)
+                        return CompleteFailure(db, command, TalentStatus.VersionConflict,
+                            ReadSnapshot(db, command.PlayerId, command.SeasonId));
+                    if (!ValidateRequested(requested, definitions) ||
+                        existing.Any(row => !requested.Any(node => node.TreeType == row.tree_type)))
+                        return CompleteFailure(db, command, TalentStatus.RuleMismatch);
 
-                var result = new TalentSaveResult
+                    long oldCost = Cost(existing.Select(row => new TalentNodeSnapshot
+                        { TalentId = row.talent_id, Level = row.level }), definitions);
+                    long newCost = Cost(requested, definitions);
+                    long balance = GM_ItemMgr.Instance.LockRewardQuantities(
+                        db, command.PlayerId, new[] { pointItemId })[pointItemId];
+                    long difference = checked(newCost - oldCost);
+                    long previousBalance = balance;
+                    if (difference > 0)
+                    {
+                        long remaining = GM_ItemMgr.Instance.DeductItemLocked(
+                            db, command.PlayerId, pointItemId, difference);
+                        if (remaining < 0)
+                            return CompleteFailure(db, command, TalentStatus.PointNotEnough);
+                        balance = remaining;
+                    }
+                    else if (difference < 0)
+                    {
+                        long refund = checked(-difference);
+                        if (pointItemMaximum > 0 && balance > pointItemMaximum - refund)
+                            return CompleteFailure(db, command, TalentStatus.ConfigError);
+                        if (db.Ado.ExecuteCommand(
+                            "UPDATE player_item SET quantity=quantity+@refund WHERE player_id=@playerId " +
+                            "AND item_id=@itemId AND affix_id IS NULL",
+                            new { refund, playerId = command.PlayerId, itemId = pointItemId }) != 1)
+                            throw new InvalidOperationException("Failed to refund talent points.");
+                        balance = checked(balance + refund);
+                    }
+
+                    long nextRevision = checked(currentRevision + 1);
+                    if (existing.Count != 0)
+                    {
+                        int removed = db.Ado.ExecuteCommand(
+                            "DELETE FROM player_talent_node WHERE player_id=@playerId AND season_id=@seasonId AND revision=@currentRevision",
+                            new { playerId = command.PlayerId, seasonId = command.SeasonId, currentRevision });
+                        if (removed != existing.Count)
+                            throw new InvalidOperationException("Talent revision changed during save.");
+                    }
+                    foreach (TalentNodeSnapshot node in requested)
+                    {
+                        db.Ado.ExecuteCommand(
+                            "INSERT INTO player_talent_node " +
+                            "(player_id,season_id,tree_type,tree_id,talent_id,level,revision,created_at,updated_at) " +
+                            "VALUES(@playerId,@seasonId,@treeType,@treeId,@talentId,@level,@revision," +
+                            "UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
+                            new
+                            {
+                                playerId = command.PlayerId,
+                                seasonId = command.SeasonId,
+                                treeType = node.TreeType,
+                                treeId = node.TreeId,
+                                talentId = node.TalentId,
+                                level = node.Level,
+                                revision = nextRevision
+                            });
+                    }
+
+                    var result = new TalentSaveResult
+                    {
+                        Status = TalentStatus.Success,
+                        OperationId = command.OperationId,
+                        Snapshot = Snapshot(command.SeasonId, nextRevision, balance, pointItemId, requested)
+                    };
+                    TalentOperationRepository.Instance.Complete(
+                        db, command.PlayerId, command.OperationId, result,
+                        difference == 0 ? null : new ItemChangeSnapshot(pointItemId, previousBalance, balance));
+                    db.Ado.CommitTran();
+                    GM_ItemMgr.Instance.SyncCommittedQuantities(command.PlayerId,
+                        new Dictionary<int, long> { [pointItemId] = balance });
+                    return result;
+                }
+                catch (IdempotentOperationConflictException)
                 {
-                    Status = TalentStatus.Success,
-                    OperationId = command.OperationId,
-                    Snapshot = Snapshot(command.SeasonId, nextRevision, balance, pointItemId, requested)
-                };
-                TalentOperationRepository.Instance.Complete(
-                    db, command.PlayerId, command.OperationId, result,
-                    difference == 0 ? null : new ItemChangeSnapshot(pointItemId, previousBalance, balance));
-                db.Ado.CommitTran();
-                GM_ItemMgr.Instance.SyncCommittedQuantities(command.PlayerId,
-                    new Dictionary<int, long> { [pointItemId] = balance });
-                return result;
-            }
-            catch (IdempotentOperationConflictException)
-            {
-                TryRollback(db);
-                return Failure(TalentStatus.Conflict, command.OperationId);
-            }
-            catch (Exception exception)
-            {
-                TryRollback(db);
-                InvalidateItems(command.PlayerId);
-                logger.Error(exception, $"Talent save failed for player {command.PlayerId}.");
-                return Failure(TalentStatus.Failed, command.OperationId);
+                    TryRollback(db);
+                    return Failure(TalentStatus.Conflict, command.OperationId);
+                }
+                catch (Exception exception)
+                {
+                    if (DeadlockRetry.TryRollback(db, exception, attempt)) continue;
+                    TryRollback(db);
+                    InvalidateItems(command.PlayerId);
+                    logger.Error(exception, $"Talent save failed for player {command.PlayerId}.");
+                    return Failure(TalentStatus.Failed, command.OperationId);
+                }
             }
         }
 
@@ -280,10 +293,9 @@ namespace Game.Core.GM_Talent
         private TalentSnapshot ReadSnapshot(
             SqlSugarClient db,
             long playerId,
-            int seasonId,
-            bool forUpdate)
+            int seasonId)
         {
-            List<NodeRow> rows = ReadRows(db, playerId, seasonId, forUpdate);
+            List<NodeRow> rows = ReadRows(db, playerId, seasonId);
             int pointItemId = configuration?.GetPointItemId(seasonId) ?? 0;
             long balance = pointItemId <= 0 ? 0 :
                 db.Ado.SqlQuery<long>(
@@ -318,11 +330,9 @@ namespace Game.Core.GM_Talent
         private static List<NodeRow> ReadRows(
             SqlSugarClient db,
             long playerId,
-            int seasonId,
-            bool forUpdate) => db.Ado.SqlQuery<NodeRow>(
+            int seasonId) => db.Ado.SqlQuery<NodeRow>(
                 "SELECT tree_type,tree_id,talent_id,level,revision FROM player_talent_node " +
-                "WHERE player_id=@playerId AND season_id=@seasonId ORDER BY tree_type,tree_id,talent_id" +
-                (forUpdate ? " FOR UPDATE" : string.Empty),
+                "WHERE player_id=@playerId AND season_id=@seasonId ORDER BY tree_type,tree_id,talent_id",
                 new { playerId, seasonId });
 
         private static long GetRevision(IReadOnlyCollection<NodeRow> rows)
@@ -357,7 +367,8 @@ namespace Game.Core.GM_Talent
 
         internal List<Game.Datas.DBEntities.Player_talent_node> ReadForAdmin(long id, int offset, int limit)
         {
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return db.Queryable<Game.Datas.DBEntities.Player_talent_node>().Where(t => t.player_id == id)
                 .OrderBy("season_id DESC, tree_type, tree_id, talent_id").Skip(offset).Take(limit).ToList();
         }

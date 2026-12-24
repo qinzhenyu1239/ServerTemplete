@@ -16,7 +16,8 @@ namespace Game.Core.GM_GuideProgress
 
         public int Read(long playerId)
         {
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return Read(db, playerId);
         }
 
@@ -24,9 +25,10 @@ namespace Game.Core.GM_GuideProgress
         {
             if (playerId <= 0 || !IsValidStep(step)) throw new ArgumentOutOfRangeException();
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
             {
-                using var db = DBService.Instance.GetGameInstance();
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
                 db.Ado.ExecuteCommand(
                     "UPDATE player SET last_completed_guide_step=@step WHERE id=@id AND last_completed_guide_step<@step",
                     new SugarParameter("@step", step), new SugarParameter("@id", playerId));

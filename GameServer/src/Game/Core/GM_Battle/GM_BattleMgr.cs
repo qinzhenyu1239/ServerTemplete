@@ -47,14 +47,18 @@ namespace Game.Core.GM_Battle
         }
 
         public void Complete<T>(SqlSugarClient db, long playerId, string operationId,
-            long battleId, int status, T result)
+            long battleId, int status, T result) =>
+            CompleteSerialized(db, playerId, operationId, battleId, status, EconomicOperationPersistence.Serialize(result));
+
+        internal void CompleteSerialized(SqlSugarClient db, long playerId, string operationId,
+            long battleId, int status, string responseJson)
         {
             int affected = db.Ado.ExecuteCommand(
                 "UPDATE player_battle_operation SET battle_id=@battleId,result_status=@status,response_json=@response,completed_at=@now " +
                 "WHERE player_id=@playerId AND operation_id=@operationId AND result_status=-1",
                 new SugarParameter("@battleId", battleId),
                 new SugarParameter("@status", status),
-                new SugarParameter("@response", EconomicOperationPersistence.Serialize(result)),
+                new SugarParameter("@response", responseJson),
                 new SugarParameter("@now", DateTime.UtcNow),
                 new SugarParameter("@playerId", playerId),
                 new SugarParameter("@operationId", operationId));

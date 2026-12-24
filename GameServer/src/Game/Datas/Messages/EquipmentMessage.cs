@@ -45,6 +45,25 @@ namespace Game.Datas.Messages
     }
 
     [WireMessage]
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eUpgradeEquipmentReq)]
+    public sealed class ReqUpgradeEquipment : Message
+    {
+        [WireField(1)] public int slotType;
+        [WireField(2)] public int targetLevel;
+        [WireField(10)] public long inventoryVersion;
+    }
+
+    [WireMessage]
+    [MessageMeta((short)Module.PLAYER, (short)Cmd.eUpgradeEquipmentRes)]
+    public sealed class ResUpgradeEquipment : Message
+    {
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+        [WireField(3)] public List<EquipmentSlotMessage> slots = new();
+        [WireField(4)] public ResGetPlayerItems inventory;
+    }
+
+    [WireMessage]
     public sealed class EquipmentDecomposeResultMessage
     {
         [WireField(1)] public int status;

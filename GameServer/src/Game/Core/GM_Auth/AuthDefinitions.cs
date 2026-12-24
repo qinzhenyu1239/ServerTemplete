@@ -7,7 +7,8 @@ namespace Game.Core.GM_Auth
         InvalidGameTicket,
         SupersededSession,
         Failed,
-        NotificationPending
+        NotificationPending,
+        AdmissionLimited
     }
 
     public sealed class AccessTokenValidationResult

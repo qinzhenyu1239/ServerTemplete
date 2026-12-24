@@ -312,7 +312,8 @@ namespace Game.Core.EntityMgr
             }
 
             if (misses.Count == 0) return result;
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             Player[] loaded = db.Queryable<Player>()
                 .Where(player => misses.Contains(player.id))
                 .ToArray();
@@ -348,7 +349,8 @@ namespace Game.Core.EntityMgr
 
                 CreatedInventory created;
                 player = BuildPlayer(accountId, command);
-                using SqlSugarClient db = DBService.Instance.GetGameInstance();
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
                 bool transactionStarted = false;
                 try
                 {
@@ -658,27 +660,43 @@ namespace Game.Core.EntityMgr
         private static Account LoadAccountById(long accountId)
         {
             ulong uid = checked((ulong)accountId);
-            return DBService.Instance.GetAuthInstance().Queryable<Account>()
+            using var auth = DBService.Instance.GetAuthInstance();
+            return auth.Queryable<Account>()
                 .First(it => it.uid == uid);
         }
 
-        private static Account LoadAccountByUsername(string username) =>
-            DBService.Instance.GetAuthInstance().Queryable<Account>()
+        private static Account LoadAccountByUsername(string username)
+        {
+            using var auth = DBService.Instance.GetAuthInstance();
+            return auth.Queryable<Account>()
                 .First(it => it.uname == username);
+        }
 
-        private static Task<Account> LoadAccountByUsernameAsync(string username) =>
-            DBService.Instance.GetAuthInstance().Queryable<Account>()
-                .FirstAsync(it => it.uname == username);
+        private static async Task<Account> LoadAccountByUsernameAsync(string username)
+        {
+            using var auth = DBService.Instance.GetAuthInstance();
+            return await auth.Queryable<Account>()
+                .FirstAsync(it => it.uname == username).ConfigureAwait(false);
+        }
 
-        private static Account LoadAccountByGuestKey(string guestKey) =>
-            DBService.Instance.GetAuthInstance().Queryable<Account>()
+        private static Account LoadAccountByGuestKey(string guestKey)
+        {
+            using var auth = DBService.Instance.GetAuthInstance();
+            return auth.Queryable<Account>()
                 .First(it => it.guest_key == guestKey);
+        }
 
-        private static int InsertAccount(Account account) =>
-            DBService.Instance.GetAuthInstance().Insertable(account).ExecuteCommand();
+        private static int InsertAccount(Account account)
+        {
+            using var auth = DBService.Instance.GetAuthInstance();
+            return auth.Insertable(account).ExecuteCommand();
+        }
 
-        private static Task<int> InsertAccountAsync(Account account) =>
-            DBService.Instance.GetAuthInstance().Insertable(account).ExecuteCommandAsync();
+        private static async Task<int> InsertAccountAsync(Account account)
+        {
+            using var auth = DBService.Instance.GetAuthInstance();
+            return await auth.Insertable(account).ExecuteCommandAsync().ConfigureAwait(false);
+        }
 
         private static int UpdateGuestAccountInDatabase(
             long accountId,
@@ -687,7 +705,8 @@ namespace Game.Core.EntityMgr
             string nickname)
         {
             ulong uid = checked((ulong)accountId);
-            return DBService.Instance.GetAuthInstance().Updateable<Account>()
+            using var auth = DBService.Instance.GetAuthInstance();
+            return auth.Updateable<Account>()
                 .SetColumns(it => new Account
                 {
                     is_guest = 0,
@@ -700,30 +719,48 @@ namespace Game.Core.EntityMgr
                 .ExecuteCommand();
         }
 
-        private static Player LoadPlayerById(long playerId) =>
-            DBService.Instance.GetGameInstance().Queryable<Player>()
+        private static Player LoadPlayerById(long playerId)
+        {
+            using var dbLease = DBService.Instance.RentGame();
+            return dbLease.Client.Queryable<Player>()
                 .First(it => it.id == playerId);
+        }
 
-        private static Player LoadPlayerByAccountId(long accountId) =>
-            DBService.Instance.GetGameInstance().Queryable<Player>()
+        private static Player LoadPlayerByAccountId(long accountId)
+        {
+            using var dbLease = DBService.Instance.RentGame();
+            return dbLease.Client.Queryable<Player>()
                 .First(it => it.accountId == accountId);
+        }
 
-        private static int UpdatePlayerInDatabase(Player player) =>
-            DBService.Instance.GetGameInstance().Updateable(player)
+        private static int UpdatePlayerInDatabase(Player player)
+        {
+            using var dbLease = DBService.Instance.RentGame();
+            return dbLease.Client.Updateable(player)
                 .Where(it => it.id == player.id)
                 .ExecuteCommand();
+        }
 
-        private static Loginbonues LoadLoginBonues(long playerId) =>
-            DBService.Instance.GetGameInstance().Queryable<Loginbonues>()
+        private static Loginbonues LoadLoginBonues(long playerId)
+        {
+            using var dbLease = DBService.Instance.RentGame();
+            return dbLease.Client.Queryable<Loginbonues>()
                 .First(it => it.uid == playerId);
+        }
 
-        private static int InsertLoginBonues(Loginbonues loginBonues) =>
-            DBService.Instance.GetGameInstance().Insertable(loginBonues).ExecuteCommand();
+        private static int InsertLoginBonues(Loginbonues loginBonues)
+        {
+            using var dbLease = DBService.Instance.RentGame();
+            return dbLease.Client.Insertable(loginBonues).ExecuteCommand();
+        }
 
-        private static int UpdateLoginBonuesInDatabase(Loginbonues loginBonues) =>
-            DBService.Instance.GetGameInstance().Updateable(loginBonues)
+        private static int UpdateLoginBonuesInDatabase(Loginbonues loginBonues)
+        {
+            using var dbLease = DBService.Instance.RentGame();
+            return dbLease.Client.Updateable(loginBonues)
                 .Where(it => it.uid == loginBonues.uid)
                 .ExecuteCommand();
+        }
 
         internal List<Player> SearchForAdmin(int mode, string keyword, int offset, int limit)
         {
@@ -735,7 +772,8 @@ namespace Game.Core.EntityMgr
                 if (uid == 0 || uid > long.MaxValue) return new List<Player>();
                 number = (long)uid;
             }
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             var query = db.Queryable<Player>();
             query = mode switch
             {
@@ -751,7 +789,8 @@ namespace Game.Core.EntityMgr
         {
             var player = GM_EntityMgr.Instance.Get(id)?.uPlayer.playerInfo;
             if (player?.id == id) return player;
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return db.Queryable<Player>().Where(p => p.id == id).First();
         }
 

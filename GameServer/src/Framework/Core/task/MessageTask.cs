@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 namespace Framework.Core.task {
     public class MessageTask : AbstractDistributeTask
     {
+        internal static Func<string, IDisposable> BeginDatabaseTiming { get; set; }
         internal static Func<IDisposable> BeginRequest { get; set; }
         /** io session context */
         private IdSession session;
@@ -49,6 +50,7 @@ namespace Framework.Core.task {
             try
             {
                 using var scope = MessageTask.BeginRequest?.Invoke();
+                using var timing = MessageTask.BeginDatabaseTiming?.Invoke(method.Name);
                 object response = method.Invoke(handler, @params);
                 if (response != null) {
                     MessagePusher.PushMessage(this.session, (Message)response, routeTag, requestId: requestId);
@@ -102,6 +104,7 @@ namespace Framework.Core.task {
             try
             {
                 using var scope = MessageTask.BeginRequest?.Invoke();
+                using var timing = MessageTask.BeginDatabaseTiming?.Invoke(method.Name);
                 object response = method.Invoke(handler, @params);
                 if (response != null)
                 {

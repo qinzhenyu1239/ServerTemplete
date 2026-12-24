@@ -121,6 +121,7 @@ namespace Game.Entries.Modules
                 status = (int)MapStatus(result.Status),
                 errorMessage = result.Status == SignInStatus.Success ? null : ErrorText(result.Status),
                 operationId = result.OperationId,
+                missingItemId = result.MissingItemId,
                 state = snapshot.Status == SignInStatus.Success ? MapState(snapshot) : null,
                 rewards = MapRewards(result.Rewards),
                 inventory = result.Status == SignInStatus.Success ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,

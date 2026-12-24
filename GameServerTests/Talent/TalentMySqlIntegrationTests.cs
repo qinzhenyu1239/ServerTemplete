@@ -29,7 +29,7 @@ public sealed class TalentMySqlIntegrationTests
             await Execute(admin, $"USE `{database}`");
             await Execute(admin, "CREATE TABLE player(id bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB;" +
                 "CREATE TABLE player_item(player_id bigint NOT NULL,item_id int NOT NULL,quantity bigint NOT NULL DEFAULT 0," +
-                "affix_id int NULL,PRIMARY KEY(player_id,item_id)) ENGINE=InnoDB;" +
+                "affix_id int NULL, aggregate_item_id INT GENERATED ALWAYS AS (item_id) STORED, UNIQUE KEY uk_player_item(player_id,aggregate_item_id)) ENGINE=InnoDB;" +
                 "INSERT INTO player VALUES(1); INSERT INTO player_item(player_id,item_id,quantity) VALUES(1,9001,6);");
             string migration = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "sql/20261202_001_player_talent.sql"));
             await Execute(admin, migration.Replace("USE `zombie_game`;", $"USE `{database}`;"));

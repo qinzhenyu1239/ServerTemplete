@@ -10,6 +10,30 @@ namespace GameServerTests.Tasks;
 public sealed class TaskConfigurationTests
 {
     [Fact]
+    public void MainQuestCountsSlotUpgradesAndGemSynthesis()
+    {
+        var activity = new Activity
+        {
+            ID = "5", Activity_ID = "2", Activity_Group = "5", Activity_Priority = "1",
+            ResourcesName = "MainQuestUI", Activity_DataID = "5", Activity_Switch = "1",
+            Activity_OpenSever = "0", Activity_OpenLevel = "1"
+        };
+        var data = new Activity_Data { Activity_DataID = "5", Day_Task_IDS = "2207,2215,2216" };
+        var missions = new[] { "2207", "2215", "2216" }.Select(id => new Mission
+        {
+            ID = id, Task_Type = id == "2216" ? "29" : "30",
+            task_value = id == "2215" ? "3" : "1", reward_item = "10026,10"
+        }).ToArray();
+        TaskConfiguration Build() => TaskConfiguration.Build(new[] { activity }, new[] { data },
+            Array.Empty<SevenIntegral>(), missions);
+        var config = Build();
+        Assert.Equal(new[] { (2207, 30, 1L), (2215, 30, 3L), (2216, 29, 1L) },
+            config.ActivityTasks(5).Select(t => (t.Task.Id, t.Task.Type, t.Task.Target)));
+        missions[0].Task_Type = "999";
+        Assert.Throws<InvalidOperationException>(() => Build());
+    }
+
+    [Fact]
     public void IndexesPreserveTaskOrderActivityDaysAndCompleteCachePeriodsAcrossReloads()
     {
         var activities = new[] { "1", "2", "3" }.Select(id => new Activity

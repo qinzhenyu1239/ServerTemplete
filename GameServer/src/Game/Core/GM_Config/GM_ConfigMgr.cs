@@ -102,6 +102,7 @@ public sealed class GM_ConfigMgr
         building.LoadServer<GachaPoolConfig>(serverSource);
         building.LoadServer<GachaPoolRewardConfig>(serverSource);
         building.LoadShared<Item>(current);
+        building.LoadShared<Equip>(current);
         building.LoadShared<PhysicalPower>(current);
         building.LoadShared<Activity>(current);
         building.LoadShared<Activity_Data>(current);

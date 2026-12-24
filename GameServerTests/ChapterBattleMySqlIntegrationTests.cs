@@ -51,7 +51,7 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 "avatarId INT NOT NULL DEFAULT 0,createTime BIGINT NOT NULL DEFAULT 0,status INT NOT NULL DEFAULT 0," +
                 "baseLevel INT NOT NULL DEFAULT 1,mainStage INT NOT NULL DEFAULT 1,resonanceLevel INT NOT NULL DEFAULT 0);" +
                 "CREATE TABLE player_item(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,player_id BIGINT NOT NULL,item_id INT NOT NULL," +
-                "quantity BIGINT NOT NULL DEFAULT 0,is_on_use BIT NOT NULL DEFAULT 0,UNIQUE KEY uk_player_item(player_id,item_id));");
+                "quantity BIGINT NOT NULL DEFAULT 0,is_on_use BIT NOT NULL DEFAULT 0,aggregate_item_id INT GENERATED ALWAYS AS (item_id) STORED,UNIQUE KEY uk_player_item(player_id,aggregate_item_id));");
             string baseMigration = await File.ReadAllTextAsync(Path.Combine(
                 FindRoot(), "sql", "migrations", "20261207_002_player_base_exp.sql"));
             await Execute(db, baseMigration);
@@ -137,9 +137,15 @@ public sealed class ChapterBattleMySqlIntegrationTests
             Assert.Equal(0, await Scalar(db,
                 "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='playerreddot'"));
             Assert.Equal((int)Respones.InvalidParams, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 2));
+            var beforeViewed = online.uMonsterAtlas;
             Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 1));
+            Assert.NotNull(online.uMonsterAtlas);
+            Assert.True(beforeViewed.Single(entry => entry.AtlasId == 1).HasNew);
+            Assert.False(online.uMonsterAtlas.Single(entry => entry.AtlasId == 1).HasNew);
+            var afterViewed = online.uMonsterAtlas;
             Assert.Equal(3, Assert.Single(GM_MonsterAtlasMgr.Instance.Get(910101).Entries.Where(entry => entry.HasNew)).AtlasId);
             Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 1));
+            Assert.Same(afterViewed, online.uMonsterAtlas);
             Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 3));
             GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters);
             Assert.DoesNotContain(GM_MonsterAtlasMgr.Instance.Get(910101).Entries, entry => entry.HasNew);

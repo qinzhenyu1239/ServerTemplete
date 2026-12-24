@@ -46,7 +46,7 @@ namespace Game.Core.GM_MailMessage
         public MailResult Execute(long playerId, MailAction action, long mailId = 0)
         {
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot) return ExecuteLocked(playerId, action, mailId);
+            using (lease.Enter()) return ExecuteLocked(playerId, action, mailId);
         }
         private MailResult ExecuteLocked(long playerId, MailAction action, long mailId)
         {
@@ -71,9 +71,10 @@ namespace Game.Core.GM_MailMessage
             if (command.Rewards.Any(r => GM_ConfigMgr.Instance.Get<Item>(r.ItemId.ToString()) == null))
                 return new MailResult { Status = MailStatus.InvalidReward };
             using var lease = PlayerOperationLock.Acquire(command.PlayerId);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
             {
-                using var db = DBService.Instance.GetGameInstance();
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
                 try
                 {
                     db.Ado.BeginTran(); LockPlayer(db, command.PlayerId);
@@ -156,7 +157,8 @@ namespace Game.Core.GM_MailMessage
 
         private MailResult ReadSummary(long playerId)
         {
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             long now = Now();
             var result = new MailResult { Status = MailStatus.Success, Generation = Volatile.Read(ref generation) };
             var mails = ReadValid(db, playerId, now, summary: true);
@@ -167,7 +169,8 @@ namespace Game.Core.GM_MailMessage
 
         private MailResult RunTransaction(long playerId, MailAction action, long mailId)
         {
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             try
             {
                 db.Ado.BeginTran(System.Data.IsolationLevel.ReadCommitted); LockPlayer(db, playerId);
@@ -430,7 +433,8 @@ namespace Game.Core.GM_MailMessage
         internal void Start()
         {
             if (Capacity <= 0) throw new InvalidOperationException("MailboxCapacity is required.");
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             ReloadSchedule(db, 0);
             deliveryWorker.Start();
         }
@@ -482,7 +486,8 @@ namespace Game.Core.GM_MailMessage
         internal int PurgeDeletedMail(DateTime now)
         {
             long cutoff = new DateTimeOffset(now.AddDays(-EconomicOperationPersistence.StandardRetentionDays)).ToUnixTimeSeconds();
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             // Keep both ranges bounded and use ix_mail_expiry(deleteTime, expireTime).
             var candidates = db.Ado.SqlQuery<Mailmessage>($@"
                 (SELECT id,toPlayerId,deleteTime AS retiredAt FROM mailmessage
@@ -497,7 +502,7 @@ namespace Game.Core.GM_MailMessage
             foreach (var recipient in candidates.GroupBy(mail => mail.toPlayerId))
             {
                 using var lease = PlayerOperationLock.Acquire(recipient.Key);
-                lock (lease.SyncRoot)
+                using (lease.Enter())
                 {
                     try
                     {

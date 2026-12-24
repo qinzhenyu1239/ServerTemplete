@@ -42,6 +42,15 @@ foreach ($role in $roles) {
     $roleConfig = $sourceConfig.Clone()
     ($roleConfig.configuration.appSettings.add | Where-Object { $_.GetAttribute('key') -eq 'ServerRole' }).SetAttribute('value', $role)
     $roleConfig.Save((Join-Path $roleDirectory 'GameServer.dll.config'))
+    # The shared build includes the Game role's GC settings.
+    if ($role -ne 'Game') {
+        $runtimePath = Join-Path $roleDirectory 'GameServer.runtimeconfig.json'
+        $runtime = Get-Content -LiteralPath $runtimePath -Raw | ConvertFrom-Json -AsHashtable
+        $properties = $runtime.runtimeOptions.configProperties
+        $properties.Remove('System.GC.HeapCount')
+        $properties.Remove('System.GC.NoAffinitize')
+        $runtime | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $runtimePath -Encoding utf8NoBOM
+    }
 }
 if ($PrepareOnly) { Write-Output "Zombie role configurations prepared: $runtimeRoot"; return }
 

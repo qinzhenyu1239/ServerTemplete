@@ -267,6 +267,12 @@ public sealed class PlayerProfileUpdateTests
             var cachedAfterReload = GM_AccountEntityMgr.Instance.GetPlayerById(id);
             var sameName = new PlayerProfileUpdate { Fields = new[] { ProfileField.Name }, Name = " 新名称 " };
             Assert.Equal(PlayerProfileStatus.Success, manager.UpdateBasicInfo(id, id, sameName).Status);
+            // The cache still matches the request, but the database now needs a real update.
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
+                $"UPDATE player SET name='external-change' WHERE id={id}");
+            Assert.Equal(PlayerProfileStatus.Success, manager.UpdateBasicInfo(id, id, sameName).Status);
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(connection,
+                $"SELECT COUNT(*) FROM player WHERE id={id} AND name='新名称'"));
             // A cached account can lose ownership. Neither repeated nor changed values may bypass the SQL predicate.
             await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
                 $"UPDATE player SET accountId={id + 1} WHERE id={id}");

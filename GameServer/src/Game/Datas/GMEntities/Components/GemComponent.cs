@@ -1,4 +1,5 @@
 using Game.Core.GM_Gem;
+using Game.Datas.DBEntities;
 using System.Collections.Generic;
 
 namespace Game.Datas.GMEntities
@@ -6,6 +7,7 @@ namespace Game.Datas.GMEntities
     public struct GemComponent
     {
         public bool isLoaded;
+        internal Player_item[] bindingRows;
         public Dictionary<long, GemInstanceSnapshot> instances;
         public Dictionary<int, GemSlotSnapshot> slots;
 
@@ -15,6 +17,7 @@ namespace Game.Datas.GMEntities
         public static void Invalidate(GM_PlayerEntity entity)
         {
             entity.uGem.isLoaded = false;
+            entity.uGem.bindingRows = null;
             entity.uGem.instances = new Dictionary<long, GemInstanceSnapshot>();
             entity.uGem.slots = new Dictionary<int, GemSlotSnapshot>();
         }

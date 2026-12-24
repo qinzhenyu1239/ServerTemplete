@@ -23,8 +23,9 @@ namespace Game.Core.GM_Shop
 
         public void ReloadShopComponent(GM_PlayerEntity entity)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            entity.uShop.productStates = db.Queryable<Player_shop_product_state>()
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
+            entity.uShop.productStates = DatabaseTimings.BeginSql(db).Queryable<Player_shop_product_state>()
                 .Where(row => row.player_id == entity.uPlayer.playerInfo.id).ToList()
                 .ToDictionary(row => row.product_id);
             entity.uShop.isLoaded = true;
@@ -39,7 +40,7 @@ namespace Game.Core.GM_Shop
         private ShopSnapshotResult GetSortedSnapshot(long playerId, IReadOnlyList<ShopProductDefinition> products)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot) return GetSnapshotLocked(playerId, products);
+            using (lease.Enter()) return GetSnapshotLocked(playerId, products);
         }
 
         private ShopSnapshotResult GetSnapshotLocked(long playerId, IReadOnlyCollection<ShopProductDefinition> products)
@@ -101,8 +102,9 @@ namespace Game.Core.GM_Shop
                 ShopComponent.EnsureLoaded(entity);
                 return entity.uShop.productStates;
             }
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
-            return db.Queryable<Player_shop_product_state>().Where(row => row.player_id == playerId)
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
+            return DatabaseTimings.BeginSql(db).Queryable<Player_shop_product_state>().Where(row => row.player_id == playerId)
                 .ToList().ToDictionary(row => row.product_id);
         }
 
@@ -112,7 +114,7 @@ namespace Game.Core.GM_Shop
                 command.PurchaseCount < 1 || command.PurchaseCount > ShopPurchaseRules.MaxPurchaseCount)
                 return Failure(ShopStatus.Unavailable, command?.OperationId);
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(command.PlayerId);
-            lock (lease.SyncRoot) return PurchaseLocked(command);
+            using (lease.Enter()) return PurchaseLocked(command);
         }
 
         private ShopPurchaseResult PurchaseLocked(ShopPurchaseCommand command)
@@ -125,7 +127,8 @@ namespace Game.Core.GM_Shop
                     return Failure(ShopStatus.Failed, command.OperationId);
                 towerProgress = towerResult.Progress;
             }
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             bool transaction = false;
             try
             {
@@ -270,7 +273,8 @@ namespace Game.Core.GM_Shop
 
         public int CleanupExpiredOperations(int batchSize = 10000)
         {
-            using SqlSugarClient db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             return db.Ado.ExecuteCommand(
                 $"DELETE FROM player_shop_purchase_operation WHERE expires_at < UTC_TIMESTAMP(6) LIMIT {Math.Max(1, batchSize)}");
         }

@@ -22,7 +22,7 @@ public sealed class GM_MonsterAtlasMgr
     public MonsterAtlasQueryResult Get(long playerId)
     {
         using var lease = PlayerOperationLock.Acquire(playerId);
-        lock (lease.SyncRoot) return GetLocked(playerId);
+        using (lease.Enter()) return GetLocked(playerId);
     }
 
     private static MonsterAtlasQueryResult GetLocked(long playerId)
@@ -43,7 +43,8 @@ public sealed class GM_MonsterAtlasMgr
     {
         var entity = GM_EntityMgr.Instance.Get(playerId);
         if (entity?.uMonsterAtlas != null) return entity.uMonsterAtlas;
-        using var db = DBService.Instance.GetGameInstance();
+        using var dbLease = DBService.Instance.RentGame();
+        var db = dbLease.Client;
         var entries = db.Queryable<Player_monster_atlas>().Where(row => row.player_id == playerId)
             .OrderBy(row => row.atlas_id).ToList()
             .Select(row => new MonsterAtlasEntry(row.atlas_id,
@@ -77,46 +78,63 @@ public sealed class GM_MonsterAtlasMgr
     {
         if (atlasId <= 0) return (int)Respones.InvalidParams;
         using var lease = PlayerOperationLock.Acquire(playerId);
-        lock (lease.SyncRoot)
+        using (lease.Enter())
         {
             try
             {
-                using var db = DBService.Instance.GetGameInstance();
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
                 db.Ado.BeginTran();
-                int changed;
                 try
                 {
                     if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Count != 1)
                         throw new InvalidOperationException("Player does not exist.");
-                    if (!db.Queryable<Player_monster_atlas>()
-                        .Any(row => row.player_id == playerId && row.atlas_id == atlasId))
-                    {
-                        db.Ado.RollbackTran();
-                        return (int)Respones.InvalidParams;
-                    }
-
                     const long seenVersion = 1;
-                    changed = db.Ado.ExecuteCommand(
+                    int changed = db.Ado.ExecuteCommand(
                         "UPDATE player_monster_atlas SET seen_version=GREATEST(seen_version,@seenVersion) " +
                         "WHERE player_id=@playerId AND atlas_id=@atlasId AND seen_version<@seenVersion",
                         new { playerId, atlasId, seenVersion });
-                    db.Ado.CommitTran();
+                    if (changed == 0)
+                    {
+                        bool exists = db.Queryable<Player_monster_atlas>()
+                            .Any(row => row.player_id == playerId && row.atlas_id == atlasId);
+                        db.Ado.RollbackTran();
+                        if (!exists) return (int)Respones.InvalidParams;
+                    }
+                    else db.Ado.CommitTran();
                 }
                 catch
                 {
                     db.Ado.RollbackTran();
                     throw;
                 }
-                if (changed > 0 && GM_EntityMgr.Instance.Get(playerId) is { } entity)
-                    entity.uMonsterAtlas = null;
+                SyncViewed(playerId, atlasId);
                 return (int)Respones.OK;
             }
             catch (Exception error)
             {
+                if (GM_EntityMgr.Instance.Get(playerId) is { } entity) entity.uMonsterAtlas = null;
                 Log.Error(error, $"Failed to mark atlas entry {atlasId} viewed for player {playerId}.");
                 return (int)Respones.SystemErr;
             }
         }
+    }
+
+    private static void SyncViewed(long playerId, int atlasId)
+    {
+        var entity = GM_EntityMgr.Instance.Get(playerId);
+        if (entity?.uMonsterAtlas is not { } entries) return;
+        int index = Array.FindIndex(entries, entry => entry.AtlasId == atlasId);
+        if (index < 0)
+        {
+            entity.uMonsterAtlas = null;
+            return;
+        }
+        if (!entries[index].HasNew) return;
+        // A previous response may still hold the original array.
+        var updated = (MonsterAtlasEntry[])entries.Clone();
+        updated[index] = entries[index] with { HasNew = false };
+        entity.uMonsterAtlas = updated;
     }
 
     internal static void InvalidateCommitted(long playerId, IReadOnlyList<int> added)

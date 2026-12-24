@@ -3,9 +3,15 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
     <!-- Legacy third-party pathfinding/litjson sources intentionally contain dead compatibility code. -->
     <NoWarn>$(NoWarn);CS3021;CS0162;CS0168;CS0414</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.HeapCount" Value="4" />
+    <RuntimeHostConfigurationOption Include="System.GC.NoAffinitize" Value="true" />
+  </ItemGroup>
 
   <ItemGroup>
     <Compile Remove="src\3rd\RVO\examples\Blocks.cs" />

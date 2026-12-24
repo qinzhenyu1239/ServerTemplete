@@ -33,7 +33,7 @@ namespace Game.Core.EntityMgr
             }
 
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
             {
                 if (!CanBind()) return false;
                 var prepared = PrepareBinding(session, playerId, created);
@@ -78,7 +78,7 @@ namespace Game.Core.EntityMgr
         internal int AddPlayer(IdSession s, long playerId, CreatedInventory created)
         {
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
             {
                 var prepared = PrepareBinding(s, playerId, created);
                 lock (SessionMgr.Instance.BindingSync)
@@ -99,7 +99,7 @@ namespace Game.Core.EntityMgr
             player.uPlayer.s = session;
             if (existing != null)
             {
-                ItemComponent.Reload(player);
+                GM_Item.GM_ItemMgr.Instance.LoadBindingInventory(player);
                 CharacterComponent.Reload(player);
                 // The legacy backpack reloads lazily under the same player lock.
                 return (player, existing);
@@ -107,14 +107,14 @@ namespace Game.Core.EntityMgr
 
             foreach (var field in typeof(GM_PlayerEntity).GetFields())
             {
-                if (field.FieldType == typeof(PlayerComponent)) continue;
-                if (created?.PlayerId == playerId &&
-                    (field.FieldType == typeof(ItemComponent) || field.FieldType == typeof(CharacterComponent)))
+                if (field.FieldType == typeof(PlayerComponent) || field.FieldType == typeof(ItemComponent)) continue;
+                if (created?.PlayerId == playerId && field.FieldType == typeof(CharacterComponent))
                     continue;
                 var init = field.FieldType.GetMethod("Init", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
                 init?.Invoke(null, new object[] { player });
             }
             if (created?.PlayerId == playerId) InitializeCreatedPlayer(player, created);
+            else GM_Item.GM_ItemMgr.Instance.LoadBindingInventory(player);
             return (player, null);
         }
 
@@ -141,6 +141,7 @@ namespace Game.Core.EntityMgr
             FormationComponent.Reset(player);
             GachaComponent.Reset(player);
             GemComponent.Reset(player);
+            player.uGem.bindingRows = prepared.uGem.bindingRows;
             MailComponent.Reset(player);
             ShopComponent.Reset(player);
             SignInComponent.Reset(player);

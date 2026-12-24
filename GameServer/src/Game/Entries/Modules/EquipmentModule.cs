@@ -25,8 +25,64 @@ namespace Game.Entries.Modules
 
         public void Init()
         {
-            decomposeDefinitions = BuildDecomposeDefinitions(
-                GM_ConfigMgr.Instance.GetAll<Item>());
+            var config = GM_ConfigMgr.Instance;
+            var items = config.GetAll<Item>();
+            decomposeDefinitions = BuildDecomposeDefinitions(items);
+            config.Writable.EquipmentUpgrades = BuildUpgrades(config.GetAll<Equip>(), items);
+        }
+
+        internal static IReadOnlyDictionary<int, EquipmentUpgradeDefinition> BuildUpgrades(
+            IEnumerable<Equip> rows, IEnumerable<Item> items)
+        {
+            var ids = items.Select(item => item.id).ToHashSet();
+            var result = new Dictionary<int, EquipmentUpgradeDefinition>();
+            foreach (var row in rows)
+            {
+                if (row.EquipTypeNum is < 1 or > 6 || !int.TryParse(row.LevelMax, out int max) || max != 100)
+                    throw new InvalidOperationException($"Invalid equipment slot or level limit: {row.ID}");
+                var costs = new Dictionary<int, long>();
+                foreach (string token in (row.ItemID ?? "").Split('|'))
+                {
+                    var parts = token.Split(',');
+                    if (parts.Length != 2 || !int.TryParse(parts[0], out int id) || !ids.Contains(id) ||
+                        !int.TryParse(parts[1], out int amount) || amount <= 0 || !costs.TryAdd(id, amount))
+                        throw new InvalidOperationException($"Invalid equipment cost for slot {row.ID}: {token}");
+                }
+                result.Add(row.EquipTypeNum, new(row.EquipTypeNum, max, costs));
+            }
+            if (result.Count != 6) throw new InvalidOperationException("Expected six equipment slots.");
+            return result;
+        }
+
+        public ResUpgradeEquipment HandlerUpgrade(IdSession session, ReqUpgradeEquipment request, long playerId)
+        {
+            static ResUpgradeEquipment Error(Respones status, string message) =>
+                new() { status = (int)status, errorMessage = message };
+
+            if (!CanMutate(session, playerId))
+                return Error(Respones.AccountIsNotLogin, "请先登录。");
+            if (request == null || !GM_ConfigMgr.Instance.Current.EquipmentUpgrades.TryGetValue(
+                    request.slotType, out var definition) || request.targetLevel < 2 || request.targetLevel > definition.MaxLevel)
+                return Error(Respones.InvalidParams, "装备槽或目标等级无效。");
+            if (!setLimiter.TryAcquire(session, playerId))
+                return Error(Respones.RequestRateLimited, BusinessRequestRateLimiter.ErrorMessage);
+
+            var result = GM_EquipmentMgr.Instance.Upgrade(playerId, definition, request.targetLevel);
+            if (result.Status == EquipmentStatus.InsufficientItems)
+                return Error(Respones.ItemUseNotEnough, "升级所需金币或材料不足。");
+            if (result.Status == EquipmentStatus.LevelChanged)
+                return Error(Respones.InvalidParams, "装备等级已变化，请刷新后重试。");
+            if (result.Status != EquipmentStatus.Success)
+                return Error(Respones.EquipmentUpdateFailed, "装备升级失败，请刷新后重试。");
+            var inventory = GM_ItemMgr.Instance.GetInventoryUpdate(playerId, request.inventoryVersion);
+            if (inventory.Status != ItemInventoryStatus.Success)
+                return Error(Respones.SystemErr, "装备已升级，请刷新背包。");
+            return new ResUpgradeEquipment
+            {
+                status = (int)Respones.OK,
+                slots = MapSlots(result.Slots),
+                inventory = ItemModule.MapInventoryResponse(inventory)
+            };
         }
 
         public ResGetEquipmentSlots HandlerGet(

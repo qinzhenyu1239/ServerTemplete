@@ -12,13 +12,17 @@ namespace Game.Core.GM_Task
     internal sealed record TaskDefinition(int Id, int Category, int Type, int[] Arguments, long Target,
         IReadOnlyDictionary<int, long> Rewards)
     {
+        private readonly KeyValuePair<int, long>[] orderedRewards = Rewards.OrderBy(x => x.Key).ToArray();
+        internal ReadOnlySpan<KeyValuePair<int, long>> OrderedRewards => orderedRewards;
+
         public bool Matches(TaskProgressEvent value)
         {
             if (value.Type != Type || value.Amount < 0 || value.Amount == 0 && Type is not (1 or 9 or 10))
                 return false;
             return Type switch
             {
-                3 or 7 => Arguments.Length == 2 && value.Variant >= Arguments[1] && value.SubjectId > 0,
+                // Any successful level change triggers a recount, including upgrades below the threshold.
+                3 or 7 => Arguments.Length == 2 && value.SubjectId > 0,
                 4 => Arguments.Length == 2 && value.Variant == Arguments[1],
                 6 => Arguments.Length == 2 && MatchesQuality(Arguments[1], value.Variant),
                 11 => Arguments.Length == 2 && value.Variant == Arguments[1],
@@ -38,7 +42,11 @@ namespace Game.Core.GM_Task
     }
 
     public readonly record struct TaskProgressEvent(int Type, long Amount, int Variant = 0, int SubjectId = 0, int Level = 0);
-    internal sealed record PointRewardDefinition(int Id, int ItemId, long Threshold, IReadOnlyDictionary<int, long> Rewards);
+    internal sealed record PointRewardDefinition(int Id, int ItemId, long Threshold, IReadOnlyDictionary<int, long> Rewards)
+    {
+        private readonly KeyValuePair<int, long>[] orderedRewards = Rewards.OrderBy(x => x.Key).ToArray();
+        internal ReadOnlySpan<KeyValuePair<int, long>> OrderedRewards => orderedRewards;
+    }
     internal sealed record TaskActivityDefinition(int Id, int Group, int Type, int Priority, int MaxDay, DateTime StartsAt, DateTime EndsAt,
         int Cycle, bool Enabled, int OpenHours, int OpenLevel, IReadOnlyDictionary<int, int> Days, IReadOnlyList<PointRewardDefinition> Rewards)
     {
@@ -152,7 +160,7 @@ namespace Game.Core.GM_Task
                 int category = activityTasks.Contains(id) ? 5 : row.Type?.Trim() == "1" ? 2 : 0;
                 if (category == 0) continue;
                 if (category is < 1 or > 5 || (category == 5) != activityTasks.Contains(id) ||
-                    type is not (>= 1 and <= 23 or 35 or 36))
+                    type is not (>= 1 and <= 23 or 29 or 30 or 35 or 36))
                     throw new InvalidOperationException($"Invalid Mission category or type for {id}.");
                 int[] args = Split(row.task_value, ',').Select(Number).ToArray();
                 if (args.Length == 0 || args.Any(value => value < 0))

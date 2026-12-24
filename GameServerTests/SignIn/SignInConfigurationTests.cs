@@ -31,6 +31,15 @@ public sealed class SignInConfigurationTests
         Assert.Equal(new DateTime(year, month, day), actual);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10092)]
+    public void MakeUpResponse_RoundTripsMissingItemId(int missingItemId)
+    {
+        var response = new ResMakeUpSignIn { missingItemId = missingItemId };
+        Assert.Equal(missingItemId, RoundTrip(response).missingItemId);
+    }
+
     [Fact]
     public void GoogleCodec_RoundTripsAuthenticationAndSignInState()
     {

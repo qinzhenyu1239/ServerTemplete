@@ -1,5 +1,0 @@
-数据不能重复,体力上限,体力最高上限,恢复间隔（s）,广告ID,刷新时间（填写具体时间）,备注,体力ID
-int,int,int,int,int,string,string,int
-ID,Vit_Max,Vit_Limit,RecoverSec,AdvertisingID,Refresh_Time,Description,ItemID
-1,60,9999,720,1,4:00,寻常体力,10027
-2,3,9999,0,0,4:00,扫荡券,10093

@@ -42,6 +42,7 @@
         public ChapterComponent uChapter;
         public TowerComponent uTower;
         public SkillUpgradeComponent uSkillUpgrade;
+        internal System.Collections.Generic.Dictionary<int, int> uTrapLevels;
         internal Game.Core.GM_MonsterAtlas.MonsterAtlasEntry[] uMonsterAtlas;
 
         public FormationComponent uFormation;

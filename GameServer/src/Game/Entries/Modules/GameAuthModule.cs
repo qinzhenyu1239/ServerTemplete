@@ -47,6 +47,13 @@ namespace Game.Entries.Modules
                 session,
                 request.gameTicket,
                 request.serverId);
+            if (result.Status == AuthOperationStatus.AdmissionLimited)
+            {
+                response.status = (int)Respones.RequestRateLimited;
+                response.errorMessage = "服务器繁忙或人数已满，请稍后重新获取登录票据再试。";
+                SessionMgr.Instance.CloseAfterNextResponse(session);
+                return response;
+            }
             if (result.Status == AuthOperationStatus.InvalidGameTicket)
             {
                 response.status = (int)Respones.AccountIsNotLogin;

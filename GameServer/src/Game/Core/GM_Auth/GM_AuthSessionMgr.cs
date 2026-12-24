@@ -28,6 +28,7 @@ namespace Game.Core.GM_Auth
         private readonly ConcurrentDictionary<string, long> consumedNonces = new();
         private readonly ConcurrentDictionary<long, long> sessionVersions = new();
         private readonly ConcurrentDictionary<long, AcceptedGameSession> latestGameSessions = new();
+        private GameAdmission admission = new(0, 0, 0, 0);
         private readonly object gameSessionLock = new();
         private readonly object loginSessionLocksSync = new();
         private readonly Dictionary<long, LoginSessionCreationLock> loginSessionLocks = new();
@@ -65,6 +66,7 @@ namespace Game.Core.GM_Auth
 
         public void Init(IReadOnlyDictionary<int, string> notificationUrls = null)
         {
+            admission = GameAdmission.FromConfig();
             accessLifetime = TimeSpan.FromMinutes(ReadPositiveInt("AuthAccessTokenMinutes", 30));
             ticketLifetime = TimeSpan.FromSeconds(ReadPositiveInt("GameTicketSeconds", 60));
 
@@ -219,14 +221,10 @@ namespace Game.Core.GM_Auth
             if (!ticketResult.IsSuccess)
                 return new GameAuthenticationResult { Status = AuthOperationStatus.InvalidGameTicket };
 
-            if (!TryBindAuthenticatedGameSession(
-                    connection,
-                    ticketResult.AccountId,
-                    ticketResult.SessionId,
-                    ticketResult.SessionVersion))
-            {
-                return new GameAuthenticationResult { Status = AuthOperationStatus.SupersededSession };
-            }
+            var status = BindGameSession(connection, ticketResult.AccountId, ticketResult.SessionId,
+                ticketResult.SessionVersion);
+            if (status != AuthOperationStatus.Success)
+                return new GameAuthenticationResult { Status = status };
 
             return new GameAuthenticationResult
             {
@@ -359,18 +357,29 @@ namespace Game.Core.GM_Auth
         }
 
         public bool TryBindAuthenticatedGameSession(IdSession connection, long accountId, string sessionId,
+            long sessionVersion) =>
+            BindGameSession(connection, accountId, sessionId, sessionVersion) == AuthOperationStatus.Success;
+
+        private AuthOperationStatus BindGameSession(IdSession connection, long accountId, string sessionId,
             long sessionVersion)
         {
             if (connection == null || accountId <= 0 || string.IsNullOrWhiteSpace(sessionId) || sessionVersion <= 0)
-                return false;
+                return AuthOperationStatus.Failed;
 
             lock (gameSessionLock)
             lock (SessionMgr.Instance.BindingSync)
             {
-                if (!connection.isWebSocket && Game.Core.GM_ServerAdmin.GM_ServerAdminMgr.Instance.Maintenance) return false;
-                if (!TryAcceptGameSession(accountId, sessionId, sessionVersion)) return false;
+                if (!connection.isWebSocket && Game.Core.GM_ServerAdmin.GM_ServerAdminMgr.Instance.Maintenance)
+                    return AuthOperationStatus.SupersededSession;
+                // A queued authentication may outlive its channel. Never leave an orphaned slot
+                // or bind a second account to a connection whose logout would only release one.
+                if (connection.client is { Active: false } || (connection.accountId > 0 && connection.accountId != accountId))
+                    return AuthOperationStatus.Failed;
+                if (!admission.TryEnter(SessionMgr.Instance, accountId, Framework.Core.task.TaskWorkerPool.Instance.QueueDepth))
+                    return AuthOperationStatus.AdmissionLimited;
+                if (!TryAcceptGameSession(accountId, sessionId, sessionVersion)) return AuthOperationStatus.SupersededSession;
                 SessionMgr.Instance.BindAuthenticatedAccount(connection, accountId, sessionId);
-                return true;
+                return AuthOperationStatus.Success;
             }
         }
 

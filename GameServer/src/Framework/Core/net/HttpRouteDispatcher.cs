@@ -310,6 +310,7 @@ namespace Framework.Core.Net
             {
                 object[] @params = ConvertToMethodParams(ctx, request, cmdExecutor.@params);
                 using var scope = Framework.Core.task.MessageTask.BeginRequest?.Invoke();
+                using var timing = Framework.Core.task.MessageTask.BeginDatabaseTiming?.Invoke(cmdExecutor.method.Name);
                 object response = await AwaitInvocationResult(cmdExecutor.method.Invoke(cmdExecutor.handler, @params));
                 if (response != null) {
                     this.SendHttpRespones(ctx, response);
@@ -347,6 +348,7 @@ namespace Framework.Core.Net
             if (cmdExecutor != null) {
                 object[] @params = ConvertToMethodParams(ctx,request, cmdExecutor.@params);
                 using var scope = Framework.Core.task.MessageTask.BeginRequest?.Invoke();
+                using var timing = Framework.Core.task.MessageTask.BeginDatabaseTiming?.Invoke(cmdExecutor.method.Name);
                 object response = await AwaitInvocationResult(cmdExecutor.method.Invoke(cmdExecutor.handler, @params));
                 if (response != null) {
                     this.SendHttpRespones(ctx, response);

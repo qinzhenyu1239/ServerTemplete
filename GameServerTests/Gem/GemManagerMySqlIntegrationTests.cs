@@ -37,9 +37,16 @@ public sealed class GemManagerMySqlIntegrationTests
             online.uPlayer.playerInfo = new Game.Datas.DBEntities.Player { id = playerId };
 
             long[] ids = await ReadIds(connection, playerId);
+            GM_ItemMgr.Instance.LoadBindingInventory(online);
+            Assert.Empty(online.uItem.quantities);
+            Assert.Equal(6, online.uGem.bindingRows.Length);
+            GM_GemMgr.Instance.InvalidateComponent(playerId);
+            Assert.Null(online.uGem.bindingRows);
+            GM_ItemMgr.Instance.LoadBindingInventory(online);
             GemStateResult initial = GM_GemMgr.Instance.GetState(playerId);
             Assert.Equal(GemStatus.Success, initial.Status);
             Assert.Equal(6, initial.Instances.Count);
+            Assert.Null(online.uGem.bindingRows);
             Assert.True(online.uGem.isLoaded);
             Assert.All(initial.Instances, gem => Assert.True(gem.InstanceUid > 0));
             Assert.Equal(5, initial.Instances.Count(gem => gem.ItemId == 3001 && gem.Rarity == 1));

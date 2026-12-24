@@ -1,3 +1,4 @@
+using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Config;
 using Game.Core.GM_Tower;
@@ -43,7 +44,7 @@ public sealed class TowerPreviewTests
                 $"SELECT COUNT(*) FROM player_tower_season_transition WHERE player_id={id}"));
             await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(db,
                 $"DELETE FROM player_tower_progress WHERE player_id={id} AND season_id=71");
-            Assert.Equal(0, tower.GetSnapshot(id, now).Progress.HighestFloor);
+            VerifySeasonUsesWorkerConnection(tower, id, now, connectionString);
             Assert.True(online.uTower.isLoaded);
             Assert.Equal(0, tower.GetShopFloor(player, current));
             Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
@@ -56,5 +57,21 @@ public sealed class TowerPreviewTests
                 $"DELETE FROM player_tower_season_transition WHERE player_id={id} AND target_season_id=72;" +
                 $"DELETE FROM player_tower_progress WHERE player_id={id} AND season_id IN (71,72)");
         }
+    }
+
+    private static void VerifySeasonUsesWorkerConnection(GM_TowerMgr tower, long id, DateTime now, string cs)
+    {
+        // Keep the worker scope synchronous. A direct GetGameInstance() here would open a second connection.
+        var lines = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var startWorker = DBService.Instance.WorkerFactory(cs, 1);
+        using var worker = startWorker();
+        using (var warmup = DBService.Instance.RentGame())
+            Assert.Equal(1, warmup.Client.Ado.GetInt("SELECT 1"));
+        using (var timings = new DatabaseTimings(lines.Enqueue))
+        using (timings.BeginRequest("TowerSeason"))
+            Assert.Equal(0, tower.GetSnapshot(id, now).Progress.HighestFloor);
+        var sample = Assert.Single(lines.Where(line => line.Contains("operation=TowerSeason ")));
+        Assert.Contains("Execute[n=", sample);
+        Assert.DoesNotContain("Open[n=", sample);
     }
 }

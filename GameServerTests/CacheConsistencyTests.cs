@@ -145,6 +145,17 @@ public sealed class CacheConsistencyTests : IDisposable
             using (var game = DBService.Instance.GetGameInstance())
             {
                 game.Ado.BeginTran();
+                game.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@id FOR UPDATE", new { id = Id }).Single();
+                var locked = GM_ItemMgr.Instance.LockRewardQuantities(game, Id, new[] { 10002, 10001, 10002 });
+                Assert.Equal(2, locked.Count);
+                Assert.Equal(800, locked[10001]);
+                Assert.Equal(0, locked[10002]);
+                game.Ado.RollbackTran();
+                Assert.Equal(0, game.Ado.SqlQuery<int>(
+                    "SELECT COUNT(*) FROM player_item WHERE player_id=@id AND aggregate_item_id=10002", new { id = Id }).Single());
+                Assert.Equal(800, player.uItem.quantities[10001]);
+
+                game.Ado.BeginTran();
                 var grant = GM_ItemMgr.Instance.GrantRewardsLocked(game, Id,
                     new Dictionary<int, long> { [GM_BaseProgressMgr.ExperienceItemId] = 101 });
                 Assert.Equal(1, player.uPlayer.playerInfo.baseLevel);

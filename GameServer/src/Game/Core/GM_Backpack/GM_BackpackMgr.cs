@@ -31,7 +31,8 @@ namespace Game.Core.GM_Backpack
         public void LoadBackpackComponent(GM_PlayerEntity entity)
         {
             var loaded = new Dictionary<int, List<PackItem>>();
-            using var db = DBService.Instance.GetGameInstance();
+            using var dbLease = DBService.Instance.RentGame();
+            var db = dbLease.Client;
             Gamegoods[] gameGoods = db
                 .Queryable<Game.Datas.DBEntities.Gamegoods>()
                 .Where(it => it.uid == entity.uPlayer.playerInfo.id)
@@ -54,7 +55,7 @@ namespace Game.Core.GM_Backpack
         public Dictionary<int, List<GoodsItem>> GetBackpackData(GM_PlayerEntity player)
         {
             using var lease = PlayerOperationLock.Acquire(player.uPlayer.playerInfo.id);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
             {
                 if (player.uBackpack.packItems == null) LoadBackpackComponent(player);
                 return GetBackpackData(ref player.uBackpack);
@@ -94,12 +95,13 @@ namespace Game.Core.GM_Backpack
             if (tid <= 0 || num == 0) return false;
             long playerId = entity.uPlayer.playerInfo.id;
             using var lease = PlayerOperationLock.Acquire(playerId);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
             {
                 try
                 {
                     if (entity.uBackpack.packItems == null) LoadBackpackComponent(entity);
-                    using var db = DBService.Instance.GetGameInstance();
+                    using var dbLease = DBService.Instance.RentGame();
+                    var db = dbLease.Client;
                     if (!entity.uBackpack.packItems.TryGetValue(tid, out var items))
                     {
                         if (num < 0) return false;
@@ -136,7 +138,7 @@ namespace Game.Core.GM_Backpack
         public bool DoGoodsActionWithTid(GM_PlayerEntity entity, int tid, string actionName, object param)
         {
             using var lease = PlayerOperationLock.Acquire(entity.uPlayer.playerInfo.id);
-            lock (lease.SyncRoot)
+            using (lease.Enter())
             {
                 if (entity.uBackpack.packItems == null) LoadBackpackComponent(entity);
                 return DoGoodsActionLocked(entity, tid, actionName, param);
