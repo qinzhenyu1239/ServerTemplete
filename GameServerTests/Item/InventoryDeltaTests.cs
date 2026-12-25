@@ -12,6 +12,35 @@ namespace GameServerTests.Inventory;
 
 public sealed class InventoryDeltaTests
 {
+    [Fact]
+    public void UnchangedInventoryReusesRowsButStillDetectsUseFlagsAndGemReplacement()
+    {
+        using var scope = GM_ConfigMgr.Instance.Use(new ConfigSnapshot(0));
+        const long id = -992183;
+        GM_EntityMgr.Instance.Init();
+        var player = GachaMySqlTestEnvironment.AddOnlinePlayer(id, new Dictionary<int,long> { [1] = 5, [2] = 0 });
+        try
+        {
+            player.uGem.isLoaded = true;
+            player.uGem.instances = new() { [8] = new() { InstanceUid = 8, ItemId = 10, AffixId = 1 } };
+            var manager = GM_ItemMgr.Instance;
+            var first = manager.GetInventoryUpdate(id, 0);
+            var unchanged = manager.GetInventoryUpdate(id, first.Version);
+            Assert.Empty(unchanged.Items);
+            Assert.NotEqual(first.Version, unchanged.Version);
+            Assert.Same(first.Items, player.InventoryBaseline.Items);
+            player.uItem.usedItemIds.Add(1);
+            var equipped = manager.GetInventoryUpdate(id, unchanged.Version);
+            Assert.True(Assert.Single(equipped.Items).IsOnUse);
+            player.uGem.instances[8] = new() { InstanceUid = 8, ItemId = 10, AffixId = 2 };
+            var updated = manager.GetInventoryUpdate(id, equipped.Version);
+            Assert.Equal(2, Assert.Single(updated.Items).AffixId);
+            player.uItem.quantities[2] = 1;
+            Assert.Equal(2, Assert.Single(manager.GetInventoryUpdate(id, updated.Version).Items).ItemId);
+        }
+        finally { GM_EntityMgr.Instance.RemovePlayer(id); }
+    }
+
     private static ResGetPlayerItems Update(GM_PlayerEntity player, long known, params PlayerItemSnapshot[] rows) =>
         ItemModule.MapInventoryResponse(GM_ItemMgr.PublishInventory(player, rows, known, 100, 500));
 

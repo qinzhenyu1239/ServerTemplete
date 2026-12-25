@@ -110,8 +110,8 @@ public sealed class ChapterBattleMySqlIntegrationTests
             await Execute(db,
                 $"UPDATE player_battle SET started_at=UTC_TIMESTAMP(6)-INTERVAL 10 SECOND WHERE battle_id={first.BattleId}");
             string settleOperation = Guid.NewGuid().ToString("N");
-            var encounters = new[] { new MonsterEncounter(1, 1), new MonsterEncounter(3, 7),
-                new MonsterEncounter(2, 8), new MonsterEncounter(52, 1) };
+            var encounters = new[] { new MonsterEncounter(1, 1), new MonsterEncounter(2, 7),
+                new MonsterEncounter(3, 8), new MonsterEncounter(52, 1) };
             var replays = await Task.WhenAll(
                 Task.Run(() => GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters)),
                 Task.Run(() => GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters.Reverse().ToArray())));
@@ -119,8 +119,10 @@ public sealed class ChapterBattleMySqlIntegrationTests
             long inventoryAfterSettle = await Scalar(db,
                 "SELECT COALESCE(SUM(quantity),0) FROM player_item WHERE player_id=910101");
             StageSettleResult duplicateSettle = replays[1];
+            var liveProgress = online.uChapter.progress[1];
             StageSettleResult secondOperation = GM_ChapterMgr.Instance.Settle(
                 910101, first.BattleId, 2, 6, 10, Guid.NewGuid().ToString("N"));
+            Assert.Same(liveProgress, online.uChapter.progress[1]);
 
             Assert.Equal((int)Respones.OK, settled.Status);
             Assert.Equal(1, await Scalar(db,
@@ -128,32 +130,63 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 "ON b.battle_id=o.battle_id AND b.player_id=o.player_id " +
                 $"WHERE b.battle_id={first.BattleId} AND o.operation_id='{settleOperation}' " +
                 "AND b.status=1 AND o.result_status=1 AND BINARY b.reward_json=BINARY o.response_json"));
-            Assert.Equal(new[] { 1, 3 }, settled.NewlyUnlockedAtlasIds);
+            Assert.Equal(new[] { 1, 2 }, settled.NewlyUnlockedAtlasIds);
             Assert.Equal(settled.NewlyUnlockedAtlasIds, duplicateSettle.NewlyUnlockedAtlasIds);
             Assert.Equal(settled.NewlyUnlockedAtlasIds, secondOperation.NewlyUnlockedAtlasIds);
             Assert.Equal((int)Respones.EconomicOperationConflict, GM_ChapterMgr.Instance.Settle(
                 910101, first.BattleId, 2, 6, 10, settleOperation, Array.Empty<MonsterEncounter>()).Status);
+            Assert.NotNull(online.uMonsterAtlas);
             var atlas = GM_MonsterAtlasMgr.Instance.Get(910101).Entries;
-            Assert.Equal(new[] { 1, 3 }, atlas.Select(entry => entry.AtlasId));
+            Assert.Same(online.uMonsterAtlas, atlas);
+            Assert.Equal(new[] { 1, 2 }, atlas.Select(entry => entry.AtlasId));
             Assert.All(atlas, entry => Assert.True(entry.UnlockedAtUnix > 0));
             online.uMonsterAtlas = null;
             Assert.Equal(atlas, GM_MonsterAtlasMgr.Instance.Get(910101).Entries);
             Assert.All(atlas, entry => Assert.True(entry.HasNew));
             Assert.Equal(0, await Scalar(db,
                 "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='playerreddot'"));
-            Assert.Equal((int)Respones.InvalidParams, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 2));
+            Assert.Equal((int)Respones.InvalidParams, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 3));
+            // Known unlocks must not access SQL, even with a new operation ID.
+            Assert.Empty(GM_MonsterAtlasMgr.Instance.UnlockLocked(null, 910101, 1, 1, 2, 6, 20, encounters, DateTime.UtcNow));
             var beforeViewed = online.uMonsterAtlas;
+            Assert.Equal((int)Respones.InvalidParams, GM_MonsterAtlasMgr.Instance.MarkViewedBatch(910101, new[] { 1, 3 }));
+            Assert.Equal(0, await Scalar(db, "SELECT SUM(seen_version) FROM player_monster_atlas WHERE player_id=910101"));
+            Assert.Same(beforeViewed, online.uMonsterAtlas);
             Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 1));
             Assert.NotNull(online.uMonsterAtlas);
             Assert.True(beforeViewed.Single(entry => entry.AtlasId == 1).HasNew);
             Assert.False(online.uMonsterAtlas.Single(entry => entry.AtlasId == 1).HasNew);
             var afterViewed = online.uMonsterAtlas;
-            Assert.Equal(3, Assert.Single(GM_MonsterAtlasMgr.Instance.Get(910101).Entries.Where(entry => entry.HasNew)).AtlasId);
+            Assert.Equal(2, Assert.Single(GM_MonsterAtlasMgr.Instance.Get(910101).Entries.Where(entry => entry.HasNew)).AtlasId);
             Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 1));
             Assert.Same(afterViewed, online.uMonsterAtlas);
-            Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 3));
+            Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 2));
             GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters);
             Assert.DoesNotContain(GM_MonsterAtlasMgr.Instance.Get(910101).Entries, entry => entry.HasNew);
+
+            // One batch can contain duplicates and a new entry. Only new IDs may be reported.
+            await Execute(db, "DELETE FROM player_monster_atlas WHERE player_id=910101 AND atlas_id=2");
+            online.uMonsterAtlas = null;
+            var existing = GM_MonsterAtlasMgr.Instance.Get(910101).Entries;
+            using (var tx = DBService.Instance.GetGameInstance())
+            {
+                tx.Ado.BeginTran();
+                tx.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=910101 FOR UPDATE");
+                var timestamp = DateTime.UtcNow;
+                var added = GM_MonsterAtlasMgr.Instance.UnlockLocked(tx, 910101, 1, 1, 2, 6, 20, encounters, timestamp);
+                Assert.Equal(new[] { 2 }, added);
+                tx.Ado.CommitTran();
+                GM_MonsterAtlasMgr.SyncCommittedUnlocks(910101, added, timestamp);
+            }
+            Assert.Single(existing);
+            Assert.False(online.uMonsterAtlas[0].HasNew);
+            Assert.True(online.uMonsterAtlas[1].HasNew);
+            var snapshot = online.uMonsterAtlas;
+            Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewedBatch(910101, new[] { 2, 1, 2 }));
+            Assert.True(snapshot[1].HasNew);
+            Assert.All(online.uMonsterAtlas, e => Assert.False(e.HasNew));
+            Assert.Equal(2, await Scalar(db, "SELECT SUM(seen_version) FROM player_monster_atlas WHERE player_id=910101"));
+            Assert.Equal((int)Respones.OK, GM_MonsterAtlasMgr.Instance.MarkViewed(910101, 2));
 
             // Tower uses the same unlock operation with its own spawn and stage scope.
             var manager = GM_MonsterAtlasMgr.Instance;
@@ -161,14 +194,14 @@ public sealed class ChapterBattleMySqlIntegrationTests
             {
                 atlasTransaction.Ado.BeginTran();
                 atlasTransaction.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE", new { playerId = 910101 });
-                var added = manager.UnlockLocked(atlasTransaction, 910101, 2, 2, 1, 7, 7,
-                    new[] { new MonsterEncounter(2, 1) }, DateTime.UtcNow);
-                Assert.Equal(new[] { 2 }, added);
+                var added = manager.UnlockLocked(atlasTransaction, 910101, 2, 3, 1, 7, 7,
+                    new[] { new MonsterEncounter(3, 1) }, DateTime.UtcNow);
+                Assert.Equal(new[] { 3 }, added);
                 atlasTransaction.Ado.CommitTran();
                 GM_MonsterAtlasMgr.InvalidateCommitted(910101, added);
             }
-            Assert.Equal(2, Assert.Single(manager.Get(910101).Entries.Where(entry => entry.HasNew)).AtlasId);
-            Assert.Equal((int)Respones.OK, manager.MarkViewed(910101, 2));
+            Assert.Equal(3, Assert.Single(manager.Get(910101).Entries.Where(entry => entry.HasNew)).AtlasId);
+            Assert.Equal((int)Respones.OK, manager.MarkViewed(910101, 3));
 
             // Records from before the red-dot rollout have no corresponding instance.
             await Execute(db, "INSERT INTO player_monster_atlas(player_id,atlas_id,unlocked_at,seen_version) VALUES(910101,99,UTC_TIMESTAMP(6),1)");
@@ -195,6 +228,7 @@ public sealed class ChapterBattleMySqlIntegrationTests
             Assert.Equal(1, online.uPlayer.playerInfo.mainStage);
             ChapterSnapshotResult cached = GM_ChapterMgr.Instance.GetSnapshot(910101);
             Assert.Equal(6, Assert.Single(cached.Progress).HighestWave);
+            Assert.Same(cached, GM_ChapterMgr.Instance.GetSnapshot(910101));
 
             StageStartResult zeroWaveBattle = GM_ChapterMgr.Instance.Start(
                 910101, 1, Guid.NewGuid().ToString("N"));
@@ -206,6 +240,7 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 910101, zeroWaveBattle.BattleId, 2, 0, 10, Guid.NewGuid().ToString("N"));
 
             Assert.Equal((int)Respones.OK, zeroWaveSettlement.Status);
+            Assert.NotSame(cached, GM_ChapterMgr.Instance.GetSnapshot(910101));
             Assert.Empty(zeroWaveSettlement.Rewards);
             Assert.Empty(zeroWaveSettlement.InventoryChanges);
             Assert.Equal(1, await Scalar(db,

@@ -42,12 +42,17 @@ public sealed class MonsterAtlasModule
     {
         if (!IsCurrentSession(session, playerId))
             return new() { status = (int)Respones.AccountIsNotLogin, errorMessage = "请先登录。" };
-        if (request == null || request.atlasId <= 0)
+        bool batch = request?.atlasIds is { Count: > 0 };
+        if (request == null || (batch
+            ? request.atlasId != 0 || request.atlasIds.Count > GM_MonsterAtlasMgr.MaxViewedBatch
+            : request.atlasId <= 0))
             return new() { status = (int)Respones.InvalidParams, errorMessage = "请求无效。" };
 
         if (!markViewedLimiter.TryAcquire(session, playerId))
             return new() { status = (int)Respones.RequestRateLimited, errorMessage = BusinessRequestRateLimiter.ErrorMessage };
-        int status = GM_MonsterAtlasMgr.Instance.MarkViewed(playerId, request.atlasId);
+        int status = batch
+            ? GM_MonsterAtlasMgr.Instance.MarkViewedBatch(playerId, request.atlasIds)
+            : GM_MonsterAtlasMgr.Instance.MarkViewed(playerId, request.atlasId);
         return new()
         {
             status = status,

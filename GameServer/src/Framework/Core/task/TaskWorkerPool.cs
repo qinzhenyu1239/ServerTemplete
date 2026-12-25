@@ -82,7 +82,8 @@ namespace Framework.Core.task
         public void Start(int threadNum, int queueCapacityPerWorker = DefaultQueueCapacityPerWorker, int shardCount = 1,
             int schedulerThreadCount = 0, int writeConcurrencyLimit = 0,
             IReadOnlyCollection<string> writeOperations = null,
-            int lightTaskReservedWorkers = 0, IReadOnlyCollection<string> lightOperations = null)
+            int lightTaskReservedWorkers = 0, IReadOnlyCollection<string> lightOperations = null,
+            IReadOnlyCollection<string> quickQueries = null)
         {
             threadNum = Math.Clamp(threadNum, 1, 1000);
             if (queueCapacityPerWorker <= 0)
@@ -140,7 +141,7 @@ namespace Framework.Core.task
                 this.queueCapacityPerWorker = queueCapacityPerWorker;
                 scheduler = schedulerThreadCount == 0 ? null :
                     new SchedulerGroup(this, schedulerThreadCount, writeConcurrencyLimit, writeOperations,
-                        lightTaskReservedWorkers, lightOperations);
+                        lightTaskReservedWorkers, lightOperations, quickQueries);
                 Volatile.Write(ref running, 1);
                 metricsTimer = new Timer(_ =>
                 {

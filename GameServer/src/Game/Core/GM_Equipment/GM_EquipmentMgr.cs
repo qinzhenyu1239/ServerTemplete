@@ -51,7 +51,7 @@ namespace Game.Core.GM_Equipment
             if (entity != null)
             {
                 EquipmentComponent.EnsureLoaded(entity);
-                return Ordered(entity.uEquipment.slots.Values);
+                return entity.uEquipment.ordered ??= Ordered(entity.uEquipment.slots.Values);
             }
 
             using var dbLease = DBService.Instance.RentGame();
@@ -65,12 +65,13 @@ namespace Game.Core.GM_Equipment
             var db = dbLease.Client;
             long playerId = entity.uPlayer.playerInfo.id;
             entity.uEquipment.slots = LoadSlots(db, playerId);
+            entity.uEquipment.ordered = null;
             entity.uEquipment.isLoaded = true;
         }
 
         internal EquipmentChangeResult Upgrade(long playerId, EquipmentUpgradeDefinition definition, int targetLevel)
         {
-            if (playerId <= 0 || definition == null || targetLevel < 2 || targetLevel > definition.MaxLevel)
+            if (playerId <= 0 || definition == null || targetLevel < 1 || targetLevel > definition.MaxLevel)
                 return Failure(EquipmentStatus.Invalid);
 
             using var playerLock = PlayerOperationLock.Acquire(playerId);
@@ -127,8 +128,7 @@ namespace Game.Core.GM_Equipment
                 db.Ado.CommitTran();
                 if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
                 if (remaining.Count > 0) items.SyncCommittedQuantities(playerId, remaining);
-                PutCommitted(playerId, slots, null, 0);
-                return new EquipmentChangeResult { Status = EquipmentStatus.Success, Slots = Ordered(slots.Values) };
+                return new EquipmentChangeResult { Status = EquipmentStatus.Success, Slots = PutCommitted(playerId, slots, null, 0) };
             }
             catch (Exception error)
             {
@@ -238,11 +238,10 @@ namespace Game.Core.GM_Equipment
                         new TaskProgressEvent(35, 1)).Count > 0;
                 db.Ado.CommitTran();
                 if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
-                PutCommitted(playerId, committed, target.equipped_item_id, newItemId);
                 return new EquipmentChangeResult
                 {
                     Status = EquipmentStatus.Success,
-                    Slots = Ordered(committed.Values)
+                    Slots = PutCommitted(playerId, committed, target.equipped_item_id, newItemId)
                 };
             }
             catch (Exception exception)
@@ -411,19 +410,22 @@ namespace Game.Core.GM_Equipment
 
         private static IReadOnlyList<EquipmentSlotSnapshot> Ordered(
             IEnumerable<EquipmentSlotSnapshot> slots) =>
-            slots.OrderBy(slot => slot.SlotType).ToArray();
+            Array.AsReadOnly(slots.OrderBy(slot => slot.SlotType).ToArray());
 
-        private static void PutCommitted(long playerId,
+        private static IReadOnlyList<EquipmentSlotSnapshot> PutCommitted(long playerId,
             Dictionary<int, EquipmentSlotSnapshot> slots, int? oldItemId, int newItemId)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
-            if (entity == null) return;
+            var ordered = Ordered(slots.Values);
+            if (entity == null) return ordered;
             entity.uEquipment.slots = slots;
+            entity.uEquipment.ordered = ordered;
             entity.uEquipment.isLoaded = true;
-            if (entity.uItem.usedItemIds == null) return;
+            if (entity.uItem.usedItemIds == null) return ordered;
             if (oldItemId.HasValue && oldItemId.Value != newItemId)
                 entity.uItem.usedItemIds.Remove(oldItemId.Value);
             if (newItemId > 0) entity.uItem.usedItemIds.Add(newItemId);
+            return ordered;
         }
 
         private static void InvalidateComponents(long playerId)

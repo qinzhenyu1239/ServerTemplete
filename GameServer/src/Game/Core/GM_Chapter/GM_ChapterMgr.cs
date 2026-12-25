@@ -6,6 +6,7 @@ using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Battle;
 using Game.Core.GM_Item;
+using Game.Core.GM_Task;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
 using SqlSugar;
@@ -53,6 +54,7 @@ namespace Game.Core.GM_Chapter
             var db = dbLease.Client;
             entity.uChapter.progress = ReadProgress(db, entity.uPlayer.playerInfo.id)
                 .ToDictionary(item => item.StageId);
+            entity.uChapter.snapshot = null;
             entity.uChapter.isLoaded = true;
         }
 
@@ -65,14 +67,26 @@ namespace Game.Core.GM_Chapter
                 {
                     Player player = ReadPlayer(playerId);
                     if (player == null) return new ChapterSnapshotResult { Status = (int)Respones.PlayerIsNotExist };
-                    List<ChapterProgressSnapshot> progress = ReadCachedProgress(playerId);
-                    return new ChapterSnapshotResult
+                    var entity = GM_EntityMgr.Instance.Get(playerId);
+                    var config = configuration;
+                    if (entity != null && entity.uChapter.isLoaded &&
+                        ReferenceEquals(entity.uChapter.snapshotConfig, config) &&
+                        entity.uChapter.snapshot is { } cached && cached.MainStage == player.mainStage)
+                        return cached;
+                    var progress = ReadCachedProgress(playerId).AsReadOnly();
+                    var result = new ChapterSnapshotResult
                     {
                         Status = (int)Respones.OK,
                         MainStage = player.mainStage,
                         Progress = progress,
-                        UnlockedStageIds = configuration.GetUnlocked(progress, player.mainStage)
+                        UnlockedStageIds = Array.AsReadOnly(config.GetUnlocked(progress, player.mainStage).ToArray())
                     };
+                    if (entity != null)
+                    {
+                        entity.uChapter.snapshotConfig = config;
+                        entity.uChapter.snapshot = result;
+                    }
+                    return result;
                 }
                 catch (Exception exception)
                 {
@@ -93,6 +107,7 @@ namespace Game.Core.GM_Chapter
         {
             if (configuration == null)
                 return StartError(Respones.StageConfigError, operationId, stageId);
+            string hash = OperationRequestHasher.Compute("stage-start", stageId);
             for (int attempt = 0; ; attempt++)
             {
                 using var dbLease = DBService.Instance.RentGame();
@@ -100,7 +115,6 @@ namespace Game.Core.GM_Chapter
                 try
                 {
                     db.Ado.BeginTran();
-                    string hash = OperationRequestHasher.Compute("stage-start", stageId);
                     StageStartResult stored = GM_BattleMgr.Instance.TryBegin<StageStartResult>(
                         db, playerId, operationId, GM_BattleMgr.StartOperation, 0, hash);
                     if (stored != null) { db.Ado.CommitTran(); return stored; }
@@ -108,37 +122,33 @@ namespace Game.Core.GM_Chapter
                     Player player = db.Ado.SqlQuery<Player>(
                         "SELECT id,mainStage,baseLevel,createTime FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).SingleOrDefault();
                     StageStartResult result;
-                    Dictionary<int, long> committedStamina = null;
+                    Player_battle started = null;
+                    GM_TaskMgr.PendingProgress taskChanges = default;
+                    GM_ItemMgr.StaminaDebit? debit = null;
                     if (player == null) result = StartError(Respones.PlayerIsNotExist, operationId, stageId);
                     else if (!configuration.Stages.TryGetValue(stageId, out ChapterStageDefinition stage))
                         result = StartError(Respones.StageNotFound, operationId, stageId);
                     else
                     {
                         if (!configuration.IsUnlocked(stage, player.mainStage, required =>
+                            HasClearedStage(playerId, required) ||
                             db.Ado.SqlQuery<int>("SELECT 1 FROM player_chapter_progress WHERE player_id=@playerId " +
                                 "AND stage_id=@required AND cleared_at IS NOT NULL LIMIT 1",
                                 new { playerId, required }).Count != 0))
                             result = StartError(Respones.StageLocked, operationId, stageId);
                         else
                         {
-                            long quantity = GM_ItemMgr.Instance.SettleStaminaQuantityLocked(
-                                db, playerId, stage.StaminaItemId);
-                            committedStamina = new Dictionary<int, long>
-                            {
-                                [stage.StaminaItemId] = quantity
-                            };
+                            debit = GM_ItemMgr.Instance.SpendStaminaLocked(
+                                db, playerId, stage.StaminaItemId, stage.StaminaCost);
+                            long quantity = debit.Value.Before;
                             if (quantity < stage.StaminaCost)
                                 result = StartError(Respones.StageStaminaNotEnough, operationId, stageId);
                             else
                             {
-                                if (stage.StaminaCost > 0 && db.Ado.ExecuteCommand(
-                                    "UPDATE player_item SET quantity=quantity-@cost WHERE player_id=@playerId AND aggregate_item_id=@itemId AND quantity>=@cost",
-                                    new { cost = stage.StaminaCost, playerId, itemId = stage.StaminaItemId }) != 1)
-                                    throw new InvalidOperationException("Stage stamina deduction failed.");
                                 long battleId = IdGenerator.GetNextId();
                                 DateTime now = DateTime.UtcNow;
                                 DateTime expires = now.Add(BattleLifetime);
-                                if (db.Insertable(new Player_battle
+                                started = new Player_battle
                                 {
                                     battle_id = battleId,
                                     player_id = playerId,
@@ -156,10 +166,10 @@ namespace Game.Core.GM_Chapter
                                     started_at = now,
                                     settled_at = null,
                                     expires_at = expires
-                                }).ExecuteCommand() != 1) throw new InvalidOperationException("Failed to create stage battle.");
+                                };
                                 if (stage.StaminaCost > 0)
-                                    Game.Core.GM_Task.GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player, now,
-                                        new Game.Core.GM_Task.TaskProgressEvent(20, stage.StaminaCost));
+                                    taskChanges = GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player, now,
+                                        new TaskProgressEvent(20, stage.StaminaCost));
                                 result = new StageStartResult
                                 {
                                     Status = (int)Respones.OK,
@@ -171,18 +181,18 @@ namespace Game.Core.GM_Chapter
                                     RemainingStamina = quantity - stage.StaminaCost,
                                     ExpiresAt = expires
                                 };
-                                committedStamina[stage.StaminaItemId] = result.RemainingStamina;
                             }
                         }
                     }
 
-                    GM_BattleMgr.Instance.Complete(
-                        db, playerId, operationId, result.BattleId, result.Status, result);
+                    if (started != null)
+                        GM_BattleMgr.Instance.CompleteChapterStart(db, started, operationId, result.Status, result);
+                    else
+                        GM_BattleMgr.Instance.Complete(db, playerId, operationId, result.BattleId, result.Status, result);
                     db.Ado.CommitTran();
-                    if (result.Status == (int)Respones.OK && result.StaminaCost > 0)
-                        Game.Core.GM_Task.GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
-                    if (committedStamina != null)
-                        GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, committedStamina);
+                    taskChanges.Publish();
+                    if (debit is { } committed)
+                        GM_ItemMgr.Instance.SyncCommittedDebit(playerId, committed);
                     return result;
                 }
                 catch (IdempotentOperationConflictException)
@@ -231,10 +241,14 @@ namespace Game.Core.GM_Chapter
                         db, playerId, operationId, GM_BattleMgr.SettleOperation, battleId, hash);
                     if (stored != null) { db.Ado.CommitTran(); return stored; }
 
-                    Player_battle battle = db.Ado.SqlQuery<Player_battle>(
-                        "SELECT * FROM player_battle WHERE battle_id=@battleId AND battle_type=1 FOR UPDATE", new { battleId })
-                        .SingleOrDefault();
+                    var locked = db.Ado.SqlQuery<Player_battle, Player>(
+                        "SELECT player_id,status,stage_id,started_at,expires_at,reward_json FROM player_battle " +
+                        "WHERE battle_id=@battleId AND battle_type=1 FOR UPDATE; " +
+                        "SELECT id,mainStage,baseLevel,createTime FROM player WHERE id=@playerId FOR UPDATE",
+                        new { battleId, playerId });
+                    Player_battle battle = locked.Item1.SingleOrDefault();
                     StageSettleResult result;
+                    GM_TaskMgr.PendingProgress taskChanges = default;
                     DateTime? settledAt = null;
                     if (battle == null || battle.player_id != playerId)
                         result = SettleError(Respones.StageBattleNotFound, operationId, battleId);
@@ -270,36 +284,19 @@ namespace Game.Core.GM_Chapter
                                 rolled[reward.Key] = checked(accumulated + reward.Value);
                             }
                         }
-                        Player player = db.Ado.SqlQuery<Player>(
-                            "SELECT id,mainStage,baseLevel,createTime FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Single();
+                        Player player = locked.Item2.Single();
                         grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
                         if (grant.BaseProgress != null) player.baseLevel = grant.BaseProgress.Level;
                         DateTime now = DateTime.UtcNow;
                         bool cleared = battleResult == 1;
-                        db.Ado.ExecuteCommand(
-                            "INSERT INTO player_chapter_progress(player_id,stage_id,highest_wave,cleared_at,updated_at) " +
-                            "VALUES(@playerId,@stageId,@wave,@clearedAt,@now) ON DUPLICATE KEY UPDATE " +
-                            "highest_wave=GREATEST(highest_wave,VALUES(highest_wave))," +
-                            "cleared_at=CASE WHEN cleared_at IS NULL THEN VALUES(cleared_at) ELSE cleared_at END,updated_at=VALUES(updated_at)",
-                            new SugarParameter("@playerId", playerId),
-                            new SugarParameter("@stageId", stage.StageId),
-                            new SugarParameter("@wave", highestWave),
-                            new SugarParameter("@clearedAt", cleared ? now : null),
-                            new SugarParameter("@now", now));
-
                         int mainStage = player.mainStage;
                         if (cleared && !stage.IsNightmare)
-                        {
                             mainStage = Math.Max(mainStage, configuration.GetNextNormal(stage.StageId));
-                            if (mainStage != player.mainStage && db.Ado.ExecuteCommand(
-                                "UPDATE player SET mainStage=@mainStage WHERE id=@playerId",
-                                new { mainStage, playerId }) != 1)
-                                throw new InvalidOperationException("Failed to advance main stage.");
-                        }
                         // GetUnlocked already includes earlier normal stages and their nightmares.
                         // A legacy mainStage between configured IDs still needs all cleared rows.
                         int fromStage = configuration.NormalStageIds.Contains(mainStage) ? mainStage : int.MinValue;
-                        var progress = ReadProgress(db, playerId, stage.StageId, fromStage);
+                        var progress = SaveAndReadProgress(db, playerId, stage.StageId, highestWave,
+                            cleared ? now : null, now, fromStage, mainStage != player.mainStage ? mainStage : null);
                         ChapterProgressSnapshot current = progress.Single(item => item.StageId == stage.StageId);
                         result = new StageSettleResult
                         {
@@ -319,9 +316,9 @@ namespace Game.Core.GM_Chapter
                         };
                         settledAt = now;
                         if (cleared)
-                            Game.Core.GM_Task.GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player, now,
-                                new Game.Core.GM_Task.TaskProgressEvent(14, 1, SubjectId: stage.StageId),
-                                new Game.Core.GM_Task.TaskProgressEvent(22, 1, Variant: 1, SubjectId: stage.StageId));
+                            taskChanges = GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player, now,
+                                new TaskProgressEvent(14, 1, SubjectId: stage.StageId),
+                                new TaskProgressEvent(22, 1, Variant: 1, SubjectId: stage.StageId));
                     }
 
                     if (settledAt.HasValue)
@@ -331,13 +328,15 @@ namespace Game.Core.GM_Chapter
                     else
                         GM_BattleMgr.Instance.Complete(db, playerId, operationId, battleId, result.Status, result);
                     db.Ado.CommitTran();
-                    if (result.Status == (int)Respones.OK)
+                    // A replay under another operation ID returns historical balances.
+                    // Only a new settlement may publish them to the online components.
+                    if (settledAt.HasValue && result.Status == (int)Respones.OK)
                     {
-                        Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.InvalidateCommitted(playerId, result.NewlyUnlockedAtlasIds);
+                        Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.SyncCommittedUnlocks(
+                            playerId, result.NewlyUnlockedAtlasIds, settledAt.Value);
                         GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, result.InventoryChanges);
                         SyncCommittedChapterState(playerId, result.MainStage, result.Progress);
-                        if (result.BattleResult == 1)
-                            Game.Core.GM_Task.GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
+                        taskChanges.Publish();
                     }
                     return result;
                 }
@@ -367,6 +366,7 @@ namespace Game.Core.GM_Chapter
         {
             if (configuration == null)
                 return SweepError(Respones.ChapterSweepConfigError, operationId, stageId);
+            string hash = OperationRequestHasher.Compute("chapter-sweep", stageId);
             for (int attempt = 0; ; attempt++)
             {
                 using var dbLease = DBService.Instance.RentGame();
@@ -375,8 +375,7 @@ namespace Game.Core.GM_Chapter
                 try
                 {
                     db.Ado.BeginTran();
-                    string hash = OperationRequestHasher.Compute("chapter-sweep", stageId);
-                    ChapterSweepResult stored = ChapterSweepOperationRepository.Instance.TryBegin(
+                    var (stored, cleared) = ChapterSweepOperationRepository.Instance.BeginAndLockStage(
                         db, playerId, operationId, stageId, hash);
                     if (stored != null)
                     {
@@ -385,11 +384,9 @@ namespace Game.Core.GM_Chapter
                     }
 
                     ChapterSweepResult result;
+                    GM_ItemMgr.StaminaDebit? debit = null;
                     ItemChangeSnapshot change = null;
-                    Player player = db.Ado.SqlQuery<Player>(
-                        "SELECT id,mainStage,baseLevel,createTime FROM player WHERE id=@playerId FOR UPDATE", new { playerId })
-                        .SingleOrDefault();
-                    if (player == null)
+                    if (cleared == null)
                         result = SweepError(Respones.PlayerIsNotExist, operationId, stageId);
                     else if (!configuration.Stages.TryGetValue(stageId, out ChapterStageDefinition stage) ||
                         stage.IsNightmare)
@@ -398,28 +395,22 @@ namespace Game.Core.GM_Chapter
                         result = SweepError(Respones.ChapterSweepConfigError, operationId, stageId);
                     else
                     {
-                        Player_chapter_progress progress = db.Ado.SqlQuery<Player_chapter_progress>(
-                            "SELECT * FROM player_chapter_progress WHERE player_id=@playerId AND stage_id=@stageId FOR UPDATE",
-                            new { playerId, stageId }).SingleOrDefault();
-                        if (progress?.cleared_at == null)
+                        if (cleared == 0)
                             result = SweepError(Respones.ChapterSweepNotCleared, operationId, stageId);
                         else
                         {
-                            long before = GM_ItemMgr.Instance.SettleStaminaQuantityLocked(db, playerId, SweepTicketItemId);
+                            debit = GM_ItemMgr.Instance.SpendStaminaLocked(db, playerId, SweepTicketItemId, 1);
+                            long before = debit.Value.Before;
                             if (before < 1)
                                 result = SweepError(Respones.ChapterSweepTicketNotEnough, operationId, stageId);
                             else
                             {
-                                if (db.Ado.ExecuteCommand(
-                                    "UPDATE player_item SET quantity=quantity-1 " +
-                                    "WHERE player_id=@playerId AND aggregate_item_id=@itemId AND quantity>=1",
-                                    new { playerId, itemId = SweepTicketItemId }) != 1)
-                                    throw new InvalidOperationException("Sweep ticket deduction failed.");
-
                                 change = new ItemChangeSnapshot(SweepTicketItemId, before, before - 1);
                                 IReadOnlyDictionary<int, long> rolled =
                                     GM_ItemMgr.Instance.RollConfiguredDrop(dropId);
                                 grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
+                                if (debit.Value.Cursor is DateTime cursor)
+                                    (grant.StaminaCursors ??= new()).TryAdd(SweepTicketItemId, cursor);
                                 var inventory = new Dictionary<int, long>(grant.Quantities);
                                 long remainingTickets = change.AfterQuantity;
                                 if (inventory.TryGetValue(SweepTicketItemId, out long grantedTickets))
@@ -445,6 +436,8 @@ namespace Game.Core.GM_Chapter
                     db.Ado.CommitTran();
                     if (result.Status == (int)Respones.OK)
                         GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, result.InventoryChanges);
+                    else if (debit is { } committed)
+                        GM_ItemMgr.Instance.SyncCommittedDebit(playerId, committed);
                     return result;
                 }
                 catch (IdempotentOperationConflictException)
@@ -466,20 +459,53 @@ namespace Game.Core.GM_Chapter
             }
         }
 
-        private static List<ChapterProgressSnapshot> ReadProgress(SqlSugarClient db, long playerId,
-            int? currentStage = null, int fromStage = 0) =>
-            db.Ado.SqlQuery<Player_chapter_progress>(
-                "SELECT stage_id,highest_wave,cleared_at FROM player_chapter_progress WHERE player_id=@playerId" +
-                (currentStage.HasValue
-                    ? " AND (stage_id=@currentStage OR (stage_id>=@fromStage AND cleared_at IS NOT NULL))"
-                    : ""),
-                new { playerId, currentStage, fromStage })
-                .Select(row => new ChapterProgressSnapshot
+        private const string ProgressSql =
+            "SELECT stage_id,highest_wave,cleared_at FROM player_chapter_progress WHERE player_id=@playerId";
+
+        private static List<ChapterProgressSnapshot> ReadProgress(SqlSugarClient db, long playerId) =>
+            MapProgress(db.Ado.SqlQuery<Player_chapter_progress>(ProgressSql, new { playerId }));
+
+        private sealed class StageUpdate
+        {
+            public int Affected { get; set; }
+        }
+
+        private static List<ChapterProgressSnapshot> SaveAndReadProgress(SqlSugarClient db, long playerId,
+            int stageId, int wave, DateTime? clearedAt, DateTime now, int fromStage, int? mainStage)
+        {
+            const string saveProgress =
+                "INSERT INTO player_chapter_progress(player_id,stage_id,highest_wave,cleared_at,updated_at) " +
+                "VALUES(@playerId,@stageId,@wave,@clearedAt,@now) ON DUPLICATE KEY UPDATE " +
+                "highest_wave=GREATEST(highest_wave,VALUES(highest_wave))," +
+                "cleared_at=COALESCE(cleared_at,VALUES(cleared_at)),updated_at=VALUES(updated_at); " +
+                ProgressSql + " AND (stage_id=@stageId OR (stage_id>=@fromStage AND cleared_at IS NOT NULL))";
+            var args = new { playerId, stageId, wave, clearedAt, now, fromStage, mainStage };
+            if (!mainStage.HasValue)
+                return MapProgress(db.Ado.SqlQuery<Player_chapter_progress>(saveProgress, args));
+
+            // Capture the affected count before the progress upsert changes ROW_COUNT().
+            var saved = db.Ado.SqlQuery<StageUpdate, Player_chapter_progress>(
+                "UPDATE player SET mainStage=@mainStage WHERE id=@playerId; " +
+                "SELECT ROW_COUNT() AS Affected; " + saveProgress, args);
+            if (saved.Item1.Single().Affected != 1)
+                throw new InvalidOperationException("Failed to advance main stage.");
+            return MapProgress(saved.Item2);
+        }
+
+        private static List<ChapterProgressSnapshot> MapProgress(IEnumerable<Player_chapter_progress> rows) =>
+            rows.Select(row => new ChapterProgressSnapshot
                 {
                     StageId = row.stage_id,
                     HighestWave = row.highest_wave,
                     ClearedAt = row.cleared_at
                 }).ToList();
+
+        private static bool HasClearedStage(long playerId, int stageId)
+        {
+            var entity = GM_EntityMgr.Instance.Get(playerId);
+            return entity != null && entity.uChapter.isLoaded &&
+                entity.uChapter.progress?.GetValueOrDefault(stageId)?.ClearedAt != null;
+        }
 
         private static Player ReadPlayer(long playerId)
         {
@@ -514,6 +540,7 @@ namespace Game.Core.GM_Chapter
             if (!entity.uChapter.isLoaded || progress == null) return;
             entity.uChapter.progress ??= new Dictionary<int, ChapterProgressSnapshot>();
             entity.uChapter.progress[progress.StageId] = progress;
+            entity.uChapter.snapshot = null;
         }
 
         private static void InvalidateChapterComponent(long playerId)

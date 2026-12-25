@@ -216,13 +216,15 @@ public sealed class StaminaRecoveryMySqlTests
             Assert.Equal(1, await Count("recovery_type=2 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=3"));
             Assert.Equal(1, await Count("recovery_type=4 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-40"));
 
-            await Execute(db, $"UPDATE player_item SET quantity=60,stamina_settled_at=UTC_TIMESTAMP(6) " +
+            await Execute(db, $"UPDATE player_item SET quantity=60,stamina_settled_at=NULL " +
                 $"WHERE player_id={playerId} AND item_id=10027");
             var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long>());
             online.uPlayer.playerInfo = new Player { id = playerId };
             online.uItem = default;
             var manager = GM_ItemMgr.Instance;
             Assert.Equal(60, manager.GetAllItems(playerId).Items.Single(item => item.ItemId == 10027).Quantity);
+            Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+                $"SELECT COUNT(*) FROM player_item WHERE player_id={playerId} AND item_id=10027 AND stamina_settled_at IS NULL"));
 
             object liveConnection = connectionField.GetValue(DBService.Instance);
             try
@@ -244,9 +246,31 @@ public sealed class StaminaRecoveryMySqlTests
             }
 
             Assert.Equal(3, await Count());
-            await Execute(db, $"UPDATE player_item SET quantity=59,stamina_settled_at=UTC_TIMESTAMP(6) " +
-                $"WHERE player_id={playerId} AND item_id=10027");
+            using (var writer = DBService.Instance.GetGameInstance())
+            {
+                writer.Ado.BeginTran();
+                writer.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE", new { playerId });
+                var debit = manager.SpendStaminaLocked(writer, playerId, 10027, 1);
+                Assert.Equal(60, debit.Before);
+                Assert.Equal(59, debit.After);
+                Assert.Equal(60, online.uItem.quantities[10027]);
+                writer.Ado.CommitTran();
+                manager.SyncCommittedDebit(playerId, debit);
+            }
+            Assert.Equal(59, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+                $"SELECT quantity FROM player_item WHERE player_id={playerId} AND item_id=10027"));
+            try
+            {
+                connectionField.SetValue(DBService.Instance, null);
+                var snapshot = manager.GetInventoryUpdate(playerId, 0);
+                Assert.Equal(ItemInventoryStatus.Success, snapshot.Status);
+                Assert.Equal(59, snapshot.Items.Single(row => row.ItemId == 10027).Quantity);
+            }
+            finally { connectionField.SetValue(DBService.Instance, liveConnection); }
+
+            // A caller without a committed cursor must still force a reload.
             manager.SyncCommittedQuantities(playerId, new Dictionary<int, long> { [10027] = 59 });
+            Assert.False(online.uItem.staminaStates.ContainsKey(10027));
             Assert.Equal(59, manager.GetAllItems(playerId).Items.Single(item => item.ItemId == 10027).Quantity);
 
             await Execute(db, $"UPDATE player_item SET stamina_settled_at=UTC_TIMESTAMP(6)-INTERVAL 8 DAY " +

@@ -182,7 +182,12 @@ namespace Game.Core.GM_Tower
                     else
                     {
                         if (!player.HasProgress) EnsureProgressRow(db, playerId, season.SeasonId);
-                        Player_tower_progress progress = LockProgress(db, playerId, season.SeasonId);
+                        // Read the current progress under lock before looking up prior starts.
+                        var locked = db.Ado.SqlQuery<Player_tower_progress, ActiveBattle>(
+                            ProgressLockSql + "; SELECT battle_id FROM player_battle " +
+                            "WHERE player_id=@playerId AND battle_type=2 AND status=0",
+                            new { playerId, seasonId = season.SeasonId });
+                        Player_tower_progress progress = locked.Item1.Single();
                         if (floor != progress.highest_floor + 1)
                             result = StartError(Respones.TowerFloorLocked, operationId, floor);
                         else
@@ -190,13 +195,10 @@ namespace Game.Core.GM_Tower
                             DateTime now = DateTime.UtcNow;
                             // The player lock serializes starts. Avoid a range UPDATE on an
                             // empty idx_battle_player interval before inserting the first battle.
-                            var activeBattles = db.Ado.SqlQuery<long>(
-                                "SELECT battle_id FROM player_battle WHERE player_id=@playerId AND battle_type=2 AND status=0",
-                                new { playerId });
-                            foreach (long activeId in activeBattles)
+                            foreach (var active in locked.Item2)
                                 db.Ado.ExecuteCommand(
                                     "UPDATE player_battle SET status=3 WHERE battle_id=@activeId AND player_id=@playerId AND battle_type=2 AND status=0",
-                                    new { activeId, playerId });
+                                    new { activeId = active.battle_id, playerId });
                             long battleId = IdGenerator.GetNextId();
                             DateTime expires = now.Add(BattleLifetime);
                             if (db.Insertable(new Player_battle
@@ -276,7 +278,8 @@ namespace Game.Core.GM_Tower
                     if (stored != null) { db.Ado.CommitTran(); return stored; }
 
                     Player_battle battle = db.Ado.SqlQuery<Player_battle>(
-                        "SELECT * FROM player_battle WHERE battle_id=@battleId AND battle_type=2 FOR UPDATE",
+                        "SELECT player_id,status,stage_id,season_id,started_at,expires_at,reward_json " +
+                        "FROM player_battle WHERE battle_id=@battleId AND battle_type=2 FOR UPDATE",
                         new { battleId }).SingleOrDefault();
                     TowerSettleResult result;
                     DateTime? settledAt = null;
@@ -303,10 +306,17 @@ namespace Game.Core.GM_Tower
                         result = SettleError(Respones.StageSettlementInvalid, operationId, battleId);
                     else
                     {
-                        var player = LockBattlePlayer(db, playerId, battle.season_id)
-                            ?? throw new InvalidOperationException("Player not found.");
-                        if (!player.HasProgress) EnsureProgressRow(db, playerId, battle.season_id);
-                        Player_tower_progress progress = LockProgress(db, playerId, battle.season_id);
+                        // Keep the player-before-progress lock order in one round trip.
+                        var locked = db.Ado.SqlQuery<Player, Player_tower_progress>(
+                            "SELECT id FROM player WHERE id=@playerId FOR UPDATE; " + ProgressLockSql,
+                            new { playerId, seasonId = battle.season_id });
+                        if (locked.Item1.Count != 1) throw new InvalidOperationException("Player not found.");
+                        var progress = locked.Item2.SingleOrDefault();
+                        if (progress == null)
+                        {
+                            EnsureProgressRow(db, playerId, battle.season_id);
+                            progress = LockProgress(db, playerId, battle.season_id);
+                        }
                         var rewards = new Dictionary<int, long>();
                         var inventory = new Dictionary<int, long>();
                         DateTime now = DateTime.UtcNow;
@@ -365,9 +375,11 @@ namespace Game.Core.GM_Tower
 
                     CompleteAndCommit(result);
                     if (advanced) PublishRank(playerId, result.Progress);
-                    if (result.Status == (int)Respones.OK)
+                    // A different operation ID can replay an old battle after later floors were cleared.
+                    if (settledAt.HasValue && result.Status == (int)Respones.OK)
                     {
-                        Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.InvalidateCommitted(playerId, result.NewlyUnlockedAtlasIds);
+                        Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.SyncCommittedUnlocks(
+                            playerId, result.NewlyUnlockedAtlasIds, settledAt.Value);
                         GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, result.InventoryChanges);
                         if (result.Progress != null) SyncCommittedProgress(playerId, result.Progress);
                     }
@@ -484,6 +496,9 @@ namespace Game.Core.GM_Tower
             Player player, TowerSeasonDefinition season)
         {
             long playerId = player.id;
+            var cached = GetCachedProgressForPlayerLocked(player, season);
+            if (cached != null && GM_EntityMgr.Instance.Get(playerId)?.uTower.retrySettlement == false)
+                return cached;
             Player_tower_season_transition transition;
             Player_tower_progress progress;
             List<Rank_settlement> pendingRankRewards;
@@ -494,8 +509,11 @@ namespace Game.Core.GM_Tower
                 try
                 {
                     db.Ado.BeginTran();
-                    EnsureProgressRow(db, playerId, season.SeasonId);
-                    progress = LockProgress(db, playerId, season.SeasonId);
+                    // An inserted row is already exclusively locked by this transaction.
+                    // A duplicate still needs a current locking read, even under REPEATABLE READ.
+                    progress = EnsureProgressRow(db, playerId, season.SeasonId) == 1
+                        ? new Player_tower_progress { player_id = playerId, season_id = season.SeasonId }
+                        : LockProgress(db, playerId, season.SeasonId);
                     // The locked progress row serializes transition creation for this player and season.
                     transition = DatabaseTimings.BeginSql(db).Ado.SqlQuery<Player_tower_season_transition>(
                         "SELECT * FROM player_tower_season_transition " +
@@ -578,13 +596,14 @@ namespace Game.Core.GM_Tower
             TowerProgressSnapshot snapshot = MapProgress(progress, season);
             if (inherited) PublishRank(playerId, snapshot);
             SyncCommittedProgress(playerId, snapshot);
-            var online = GM_EntityMgr.Instance.Get(playerId);
-            if (online != null)
-                online.uTower.retrySettlement = pendingRankRewards.Count > 0 || transition.mail_status == TransitionPending;
+            bool retry = false;
             foreach (Rank_settlement rankReward in pendingRankRewards)
-                TrySendRankRewardMail(rankReward);
+                retry |= !TrySendRankRewardMail(rankReward);
             if (transition.mail_status == TransitionPending)
-                TrySendInheritanceMail(transition);
+                retry |= !TrySendInheritanceMail(transition);
+            var online = GM_EntityMgr.Instance.Get(playerId);
+            if (online != null && online.uTower.seasonId == season.SeasonId)
+                online.uTower.retrySettlement = retry;
             return snapshot;
         }
 
@@ -642,7 +661,7 @@ namespace Game.Core.GM_Tower
                 {
                     Player_tower_progress progress = endedSeason.SeasonId == lockedSeason?.SeasonId
                         ? lockedProgress : DatabaseTimings.BeginSql(db).Ado.SqlQuery<Player_tower_progress>(
-                        "SELECT * FROM player_tower_progress WHERE player_id=@playerId AND season_id=@seasonId FOR UPDATE",
+                        ProgressLockSql,
                         new { playerId, seasonId = endedSeason.SeasonId }).SingleOrDefault();
                     if (progress == null || progress.highest_floor <= 0) continue;
                     if (!progress.highest_floor_reached_at.HasValue)
@@ -696,7 +715,7 @@ namespace Game.Core.GM_Tower
             return pending;
         }
 
-        private void TrySendRankRewardMail(Rank_settlement settlement)
+        private bool TrySendRankRewardMail(Rank_settlement settlement)
         {
             try
             {
@@ -708,7 +727,7 @@ namespace Game.Core.GM_Tower
                         new SugarParameter("@sending", RankRewardSending),
                         new SugarParameter("@id", settlement.id),
                         new SugarParameter("@pending", RankRewardPending));
-                    if (changed != 1) return;
+                    if (changed != 1) return false;
                 }
 
                 Dictionary<int, long> rewards =
@@ -739,8 +758,9 @@ namespace Game.Core.GM_Tower
                 });
                 bool success = result.Status == MailStatus.Success;
                 bool permanent = result.Status is MailStatus.Invalid or MailStatus.InvalidReward or MailStatus.SourceConflict;
+                int recorded;
                 using (var dbLease = DBService.Instance.RentGame())
-                    dbLease.Client.Ado.ExecuteCommand(
+                    recorded = dbLease.Client.Ado.ExecuteCommand(
                         "UPDATE rank_settlement SET reward_status=@status,mail_id=@mailId,reward_error=@error " +
                         "WHERE id=@id AND reward_status=@sending",
                         new SugarParameter("@status", success ? RankRewardSent :
@@ -752,6 +772,7 @@ namespace Game.Core.GM_Tower
                 if (!success)
                     logger.Error(
                         $"Tower rank mail failed for player {settlement.player_id}: {result.Status}.");
+                return recorded == 1 && (success || permanent);
             }
             catch (Exception error)
             {
@@ -774,6 +795,7 @@ namespace Game.Core.GM_Tower
                 }
                 logger.Error(error,
                     $"Failed to deliver tower rank mail for player {settlement.player_id}.");
+                return false;
             }
         }
 
@@ -795,7 +817,7 @@ namespace Game.Core.GM_Tower
             return rewards;
         }
 
-        private void TrySendInheritanceMail(Player_tower_season_transition transition)
+        private bool TrySendInheritanceMail(Player_tower_season_transition transition)
         {
             try
             {
@@ -822,22 +844,23 @@ namespace Game.Core.GM_Tower
                 if (result.Status != MailStatus.Success)
                 {
                     logger.Error($"Tower inheritance mail failed for player {transition.player_id}: {result.Status}.");
-                    return;
+                    return false;
                 }
                 using var dbLease = DBService.Instance.RentGame();
                 var db = dbLease.Client;
-                db.Ado.ExecuteCommand(
+                return db.Ado.ExecuteCommand(
                     "UPDATE player_tower_season_transition SET mail_status=@sent,mail_id=@mailId," +
                     "updated_at=UTC_TIMESTAMP(6) WHERE id=@id AND mail_status=@pending",
                     new SugarParameter("@sent", TransitionSent),
                     new SugarParameter("@mailId", result.MailId),
                     new SugarParameter("@id", transition.id),
-                    new SugarParameter("@pending", TransitionPending));
+                    new SugarParameter("@pending", TransitionPending)) == 1;
             }
             catch (Exception error)
             {
                 logger.Error(error,
                     $"Failed to deliver tower inheritance mail for player {transition.player_id}.");
+                return false;
             }
         }
 
@@ -866,11 +889,19 @@ namespace Game.Core.GM_Tower
                 "WHERE player_id=@playerId AND season_id=@seasonId) AS HasProgress " +
                 "FROM player WHERE id=@playerId FOR UPDATE", new { playerId, seasonId }).SingleOrDefault();
 
-        private static void EnsureProgressRow(SqlSugarClient db, long playerId, int seasonId) =>
+        private static int EnsureProgressRow(SqlSugarClient db, long playerId, int seasonId) =>
             DatabaseTimings.BeginSql(db).Ado.ExecuteCommand(
                 "INSERT IGNORE INTO player_tower_progress(player_id,season_id,highest_floor,version,created_at,updated_at) " +
                 "VALUES(@playerId,@seasonId,0,0,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
                 new { playerId, seasonId });
+
+        private sealed class ActiveBattle
+        {
+            public long battle_id { get; set; }
+        }
+
+        private const string ProgressLockSql =
+            "SELECT * FROM player_tower_progress WHERE player_id=@playerId AND season_id=@seasonId FOR UPDATE";
 
         private static Player_tower_progress LockProgress(SqlSugarClient db, long playerId, int seasonId) =>
             DatabaseTimings.BeginSql(db).Ado.SqlQuery<Player_tower_progress>(

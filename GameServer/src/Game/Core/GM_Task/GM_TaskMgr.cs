@@ -35,17 +35,21 @@ namespace Game.Core.GM_Task
             InPlayerTransaction(playerId, db => ApplyTaskProgressLocked(db, playerId, DateTime.UtcNow, events),
                 result => result.Count > 0);
 
-        // Callers owning a transaction invalidate the component after committing changes.
+        // Callers owning a transaction synchronize or invalidate the component after commit.
         public List<TaskProgressState> ApplyTaskProgressLocked(SqlSugarClient db, long playerId, DateTime utc,
             params TaskProgressEvent[] events)
         {
             if (configuration == null || events.Length == 0) return new();
-            return ApplyTaskProgressForPlayerLocked(db, ReadPlayer(db, playerId), utc, events);
+            return ApplyProgress(db, ReadPlayer(db, playerId), utc, events);
         }
 
         // The caller holds the player lock and supplies the current baseLevel and createTime.
-        internal List<TaskProgressState> ApplyTaskProgressForPlayerLocked(SqlSugarClient db, Player player,
-            DateTime utc, params TaskProgressEvent[] events)
+        internal PendingProgress ApplyTaskProgressForPlayerLocked(SqlSugarClient db, Player player,
+            DateTime utc, params TaskProgressEvent[] events) =>
+            new(player.id, ApplyProgress(db, player, utc, events));
+
+        private List<TaskProgressState> ApplyProgress(SqlSugarClient db, Player player,
+            DateTime utc, TaskProgressEvent[] events)
         {
             if (configuration == null || events.Length == 0) return new();
             long playerId = player.id;
@@ -203,7 +207,10 @@ namespace Game.Core.GM_Task
             var active = ActiveActivities(player, now).ToArray();
             var requested = ScopeTasks(active, now, category, taskId).ToArray();
             if (requested.Length == 0) return new();
-            var state = GetTaskState(playerId, GetCurrentPeriods(configuration, active, now));
+            // Full online refreshes also request activity rewards. Include their claims in
+            // the cold snapshot only, so a task cache hit never triggers a speculative read.
+            var state = GetTaskState(playerId, GetCurrentPeriods(configuration, active, now),
+                preloadActivities: category == 0 && taskId == 0 ? active : null);
             return ProgressViews(requested, state.Progress, state.TaskClaims, new LevelProgress(player)).ToList();
         }
 
@@ -222,8 +229,7 @@ namespace Game.Core.GM_Task
             if (active.Length == 0) return new();
             // The client stamp covers all active tasks, even for a single-activity response.
             var scopes = ScopeTasks(compact && taskStamp != 0 ? allActivities : active, now, category: 5);
-            var activityPeriods = allActivities.Select(value => ((long)value.Activity.Id, value.Cycle))
-                .OrderBy(id => id).ToArray();
+            var activityPeriods = GetActivityPeriods(allActivities);
             var state = GetTaskState(playerId, GetCurrentPeriods(configuration, allActivities, now), activityPeriods);
             var tasks = ProgressViews(scopes, state.Progress, state.TaskClaims, new LevelProgress(player)).ToArray();
             var itemIds = active.Length == 1 ? active[0].Activity.RewardItemIds :
@@ -343,12 +349,15 @@ namespace Game.Core.GM_Task
                     .Select(value => (5, (long)value.Activity.Id, value.Cycle)))
                 .Distinct().OrderBy(period => period).ToArray();
 
+        private static (long Period, long Cycle)[] GetActivityPeriods(ActiveActivity[] active) =>
+            active.Select(value => ((long)value.Activity.Id, value.Cycle)).OrderBy(id => id).ToArray();
+
         private static TaskComponent GetTaskState(long playerId, (int Category, long Period, long Cycle)[] periods,
-            (long Period, long Cycle)[] activityPeriods = null)
+            (long Period, long Cycle)[] activityPeriods = null, ActiveActivity[] preloadActivities = null)
         {
             var entity = GM_EntityMgr.Instance.Get(playerId);
             var cached = entity?.uTask;
-            // All task writes invalidate uTask after commit. Bind periods only when requested.
+            // A known-empty component needs no database read until the first committed change.
             if (cached?.KnownEmpty == true)
             {
                 if (cached.Periods == null || !cached.Periods.SequenceEqual(periods))
@@ -373,6 +382,8 @@ namespace Game.Core.GM_Task
                 return cached;
             }
 
+            if (entity != null && preloadActivities is { Length: > 0 })
+                activityPeriods ??= GetActivityPeriods(preloadActivities);
             using var lease = DBService.Instance.RentGame();
             var state = ReadTaskSnapshot(lease.Client, playerId, periods, activityPeriods);
             if (entity != null) entity.uTask = state;
@@ -384,6 +395,30 @@ namespace Game.Core.GM_Task
         {
             if (activityPeriods.Length == 0) return new();
             return ReadTaskSnapshot(db, playerId, Array.Empty<(int, long, long)>(), activityPeriods).ActivityClaims;
+        }
+
+        // The owner publishes absolute progress only after the battle transaction commits.
+        internal readonly struct PendingProgress(long playerId, List<TaskProgressState> changes)
+        {
+            internal int Count => changes?.Count ?? 0;
+            internal void Publish() => SyncCommittedProgress(playerId, changes);
+        }
+
+        private static void SyncCommittedProgress(long playerId, List<TaskProgressState> changes)
+        {
+            if (changes == null || changes.Count == 0) return;
+            var entity = GM_EntityMgr.Instance.Get(playerId);
+            if (entity?.uTask is not { } state) return;
+            foreach (var row in changes)
+            {
+                if (state.KnownEmpty || state.Periods == null ||
+                    Array.IndexOf(state.Periods, (row.category, row.periodId, row.cycleStartAt)) < 0)
+                {
+                    entity.uTask = null;
+                    return;
+                }
+                state.Progress[(row.category, row.periodId, row.cycleStartAt, row.taskId)] = row.progress;
+            }
         }
 
         internal void InvalidateTaskComponent(long playerId)
@@ -438,20 +473,20 @@ namespace Game.Core.GM_Task
                 {
                     // Serialize claims before the first snapshot read. Locking a missing
                     // claim instead can block other players inserting into the same gap.
-                    var player = db.Ado.SqlQuery<Player>(
-                        "SELECT id,baseLevel,createTime FROM player WHERE id=@playerId FOR UPDATE",
-                        new { playerId }).SingleOrDefault() ?? throw new TaskRequestException("角色不存在。");
-                    DateTime now = DateTime.UtcNow;
                     string claimTable = activity ? "player_activity_point_reward_claim" : "player_task_reward_claim";
                     string keyColumns = activity ? "activity_type AS Category,activity_period_id AS PeriodId,cycle_start_at AS Cycle,reward_id AS RewardId" :
                         "task_category AS Category,period_id AS PeriodId,cycle_start_at AS Cycle,target_id AS RewardId";
                     string targetFilter = activity ? "activity_type=@category AND activity_period_id=@period AND cycle_start_at=@cycle AND reward_id=@rewardId" :
                         "task_category=@category AND period_id=@period AND cycle_start_at=@cycle AND reward_kind=1 AND target_id=@rewardId";
                     string kindFilter = activity ? "" : " AND reward_kind=1";
-                    var prior = db.Ado.SqlQuery<ClaimRow>(
+                    var locked = db.Ado.SqlQuery<Player, ClaimRow>(
+                        "SELECT id,baseLevel,createTime FROM player WHERE id=@playerId FOR UPDATE; " +
                         $"SELECT {keyColumns},reward_snapshot_json AS Snapshot,operation_id AS OperationId FROM {claimTable} " +
                         $"WHERE player_id=@playerId{kindFilter} AND (operation_id=@operationId OR ({targetFilter}))",
                         new { playerId, category, period, cycle, rewardId, operationId });
+                    var player = locked.Item1.SingleOrDefault() ?? throw new TaskRequestException("角色不存在。");
+                    var prior = locked.Item2;
+                    DateTime now = DateTime.UtcNow;
                     var operation = prior.FirstOrDefault(row => row.OperationId == operationId);
                     if (operation != null && (operation.Category != category || operation.PeriodId != period || operation.Cycle != cycle || operation.RewardId != rewardId))
                         throw new IdempotentOperationConflictException(operationId);

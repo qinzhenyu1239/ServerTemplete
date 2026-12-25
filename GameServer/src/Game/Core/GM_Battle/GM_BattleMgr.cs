@@ -50,6 +50,24 @@ namespace Game.Core.GM_Battle
             long battleId, int status, T result) =>
             CompleteSerialized(db, playerId, operationId, battleId, status, EconomicOperationPersistence.Serialize(result));
 
+        internal void CompleteChapterStart<T>(SqlSugarClient db, Player_battle battle, string operationId,
+            int status, T result)
+        {
+            int affected = db.Ado.ExecuteCommand(
+                "INSERT INTO player_battle(battle_id,player_id,battle_type,stage_id,stamina_item_id," +
+                "stamina_cost,item_changes_json,started_at,expires_at) " +
+                "VALUES(@battleId,@playerId,@type,@stage,@item,@cost,@changes,@started,@expires); " +
+                "UPDATE player_battle_operation SET battle_id=@battleId,result_status=@status," +
+                "response_json=@response,completed_at=@now WHERE player_id=@playerId AND operation_id=@operationId " +
+                "AND operation_type=@operationType AND result_status=-1",
+                new { battleId = battle.battle_id, playerId = battle.player_id, type = ChapterBattleType,
+                    stage = battle.stage_id, item = battle.stamina_item_id, cost = battle.stamina_cost,
+                    changes = battle.item_changes_json, started = battle.started_at, expires = battle.expires_at,
+                    operationId, status, operationType = StartOperation,
+                    response = EconomicOperationPersistence.Serialize(result), now = DateTime.UtcNow });
+            if (affected != 2) throw new InvalidOperationException("Incomplete chapter start.");
+        }
+
         // TryBegin and the battle read already locked both unique rows. Each must
         // transition exactly once, with the same snapshot for both replay paths.
         internal void CompleteSettlement(SqlSugarClient db, long playerId, string operationId,

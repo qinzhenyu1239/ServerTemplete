@@ -27,19 +27,25 @@ namespace Framework.Core.task
             private readonly HashSet<string> light;
             private readonly Queue<SessionTaskLane> pendingLight = new();
             private readonly Queue<SessionTaskLane> pendingReads = new();
+            private readonly HashSet<string> quickQueries;
+            private readonly Queue<SessionTaskLane> pendingQueries = new();
+            private const int QueryBurst = 3;
+            private int queryBudget = QueryBurst;
             private int freeWorkers, freeRegular;
-            private bool preferLight = true, preferWrite;
+            private bool preferLight = true;
             private long deferredWrites;
             internal long DeferredWrites => Interlocked.Read(ref deferredWrites);
 
             internal SchedulerGroup(TaskWorkerPool pool, int count, int writeLimit, IReadOnlyCollection<string> operations,
-                int reserved, IReadOnlyCollection<string> lightOperations)
+                int reserved, IReadOnlyCollection<string> lightOperations, IReadOnlyCollection<string> quickQueries)
             {
                 this.pool = pool;
                 availableWrites = writeLimit;
                 if (reserved > 0)
                 {
                     light = new HashSet<string>(lightOperations, StringComparer.Ordinal);
+                    if (quickQueries is { Count: > 0 })
+                        this.quickQueries = new HashSet<string>(quickQueries, StringComparer.Ordinal);
                     freeWorkers = pool.ThreadCount;
                     freeRegular = pool.ThreadCount - reserved;
                 }
@@ -205,6 +211,7 @@ namespace Framework.Core.task
                             pendingWrites.Enqueue(lane);
                         }
                         else if (lane.LightTask) pendingLight.Enqueue(lane);
+                        else if (quickQueries?.Contains(task.OperationName) == true) pendingQueries.Enqueue(lane);
                         else pendingReads.Enqueue(lane);
                         DispatchReady();
                     }
@@ -248,19 +255,33 @@ namespace Framework.Core.task
                     bool canWrite = freeRegular > 0 && availableWrites > 0 && pendingWrites.Count > 0;
                     bool canRead = freeRegular > 0 && pendingReads.Count > 0;
                     SessionTaskLane next;
-                    if (pendingLight.Count > 0 && (preferLight || !(canRead || canWrite)))
+                    bool canQuery = freeRegular > 0 && pendingQueries.Count > 0;
+                    if (pendingLight.Count > 0 && (preferLight || !(canRead || canWrite || canQuery)))
                     {
                         next = pendingLight.Dequeue();
                         preferLight = false;
                     }
+                    // Queries share regular slots only. Under contention give the
+                    // oldest eligible ordinary task at least one turn in four.
+                    else if (canQuery && (queryBudget > 0 || !(canRead || canWrite)))
+                    {
+                        next = pendingQueries.Dequeue();
+                        if (queryBudget > 0) queryBudget--;
+                        freeRegular--;
+                        preferLight = true;
+                    }
                     else if (canRead || canWrite)
                     {
-                        // Alternate eligible classes under contention. No class owns a thread.
-                        bool write = canWrite && (preferWrite || !canRead);
+                        queryBudget = QueryBurst;
+                        // Don't make an older write alternate with newly arrived reads
+                        // after it has already waited for a write permit. A hard cap
+                        // still applies, and only the head of a session can compete.
+                        bool write = canWrite && (!canRead ||
+                            pendingWrites.Peek().DispatchedTask.QueuedTimestamp <=
+                            pendingReads.Peek().DispatchedTask.QueuedTimestamp);
                         next = write ? pendingWrites.Dequeue() : pendingReads.Dequeue();
                         if (write) availableWrites--;
                         freeRegular--;
-                        preferWrite = !write;
                         preferLight = true;
                     }
                     else break;

@@ -37,6 +37,7 @@ namespace Game.Datas.Messages
     public sealed class ReqMarkMonsterAtlasViewed : Message
     {
         [WireField(1)] public int atlasId;
+        [WireField(2)] public List<int> atlasIds = new();
     }
 
     [WireMessage]

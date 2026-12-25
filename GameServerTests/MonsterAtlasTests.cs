@@ -10,6 +10,14 @@ namespace GameServerTests;
 public sealed class MonsterAtlasTests
 {
     [Fact]
+    public void InvalidViewedBatchesAreRejectedBeforeDatabaseAccess()
+    {
+        var manager = GM_MonsterAtlasMgr.Instance;
+        foreach (var ids in new[] { null, Array.Empty<int>(), new[] { 1, 0 }, Enumerable.Range(1, 65).ToArray() })
+            Assert.Equal((int)Game.Respones.InvalidParams, manager.MarkViewedBatch(1, ids));
+    }
+
+    [Fact]
     public void SameStageAndWaveUseTheCorrectGameplayType()
     {
         var config = new MonsterAtlasConfiguration(
@@ -17,8 +25,9 @@ public sealed class MonsterAtlasTests
             ExcelUtils.GetConfigDatas<EnemyStageData>(nameof(EnemyStageData)),
             ExcelUtils.GetConfigDatas<Monster>(nameof(Monster)));
 
-        var reported = new[] { new MonsterEncounter(2, 1), new MonsterEncounter(3, 7), new MonsterEncounter(1, 1) };
-        Assert.Equal(new[] { 1, 3 }, config.Resolve(1, 1, 7, reported));
+        var reported = new[] { new MonsterEncounter(2, 1), new MonsterEncounter(2, 7), new MonsterEncounter(1, 1) };
+        Assert.Equal(new[] { 1, 2 }, config.Resolve(1, 1, 7, reported));
+        Assert.Equal(new[] { 1 }, config.Resolve(1, 1, 6, reported));
         Assert.Equal(new[] { 1 }, config.Resolve(2, 1, 7, reported));
         Assert.Equal(new[] { 2 }, config.Resolve(2, 2, 7, reported));
     }
@@ -46,6 +55,7 @@ public sealed class MonsterAtlasTests
             { status = 1, unlockedEntries = new() { new() { atlasId = 3, unlockedAtUnix = 123, hasNew = true } } }).unlockedEntries);
         Assert.Equal(123L, entry.unlockedAtUnix);
         Assert.True(entry.hasNew);
+        Assert.Equal(new[] { 3, 5 }, RoundTrip(new ReqMarkMonsterAtlasViewed { atlasIds = new() { 3, 5 } }).atlasIds);
         Assert.Equal(3, RoundTrip(new ReqMarkMonsterAtlasViewed { atlasId = 3 }).atlasId);
         Assert.Equal(1, RoundTrip(new ResMarkMonsterAtlasViewed { status = 1 }).status);
     }

@@ -98,7 +98,7 @@ internal sealed class GM_PlayerAdminMgr
             var row = slots.GetValueOrDefault(slot);
             var itemId = row?.EquippedItemId ?? 0;
             var item = FindItem(itemId);
-            return new { slot, level = row?.SlotLevel ?? 1, itemId, name = item?.name_cn, rarity = item?.rarity };
+            return new { slot, level = row?.SlotLevel ?? 0, itemId, name = item?.name_cn, rarity = item?.rarity };
         }));
     });
 

@@ -83,6 +83,28 @@ public sealed class ChapterSweepMySqlIntegrationTests
                 ExcelUtils.GetConfigDatas<Sweepdrop>(nameof(Sweepdrop)),
                 items.AllDrops.ContainsKey));
 
+            // A positive cache entry only signals existence. Neither single nor
+            // batch grants may use a stale cached quantity as the starting balance.
+            online.uItem.quantities[10093] = 999;
+            online.uItem.quantities[10004] = 888;
+            using (var tx = DBService.Instance.GetGameInstance())
+            {
+                tx.Ado.BeginTran();
+                tx.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=920101 FOR UPDATE");
+                var locked = GM_ItemMgr.Instance.LockRewardQuantities(tx, 920101, new[] { 10093, 10004 });
+                Assert.Equal(2, locked[10093]);
+                Assert.Equal(77, locked[10004]);
+                Assert.Equal(2, GM_ItemMgr.Instance.LockRewardQuantities(tx, 920101, new[] { 10093 })[10093]);
+                tx.Ado.RollbackTran();
+            }
+            online.uItem.quantities.Remove(10004);
+            var missingId = Guid.NewGuid().ToString("N");
+            Assert.Equal((int)Respones.PlayerIsNotExist, GM_ChapterMgr.Instance.Sweep(920102, 1, missingId).Status);
+            // Replaying a failed operation must not re-evaluate a player created later.
+            await Execute(db, "INSERT INTO player(id,mainStage) VALUES(920102,2)");
+            Assert.Equal((int)Respones.PlayerIsNotExist, GM_ChapterMgr.Instance.Sweep(920102, 1, missingId).Status);
+            Assert.Equal((int)Respones.ChapterSweepNotCleared,
+                GM_ChapterMgr.Instance.Sweep(920102, 1, Guid.NewGuid().ToString("N")).Status);
             string operationId = Guid.NewGuid().ToString("N");
             ChapterSweepResult first = GM_ChapterMgr.Instance.Sweep(920101, 1, operationId);
             ChapterSweepResult replay = GM_ChapterMgr.Instance.Sweep(920101, 1, operationId);
@@ -98,6 +120,11 @@ public sealed class ChapterSweepMySqlIntegrationTests
             Assert.Equal(baseProgress.Exp, online.uPlayer.playerInfo.base_exp);
             Assert.Equal(77, await Scalar(db, "SELECT quantity FROM player_item WHERE player_id=920101 AND item_id=10004"));
             Assert.False(first.InventoryChanges.ContainsKey(10004));
+            // A mixed XP drop must persist every ordinary balance exactly once, even on replay.
+            Assert.True(first.InventoryChanges.Keys.Count(id => id != 10093) >= 2);
+            foreach (var (id, balance) in first.InventoryChanges)
+                Assert.Equal(balance, await Scalar(db,
+                    $"SELECT quantity FROM player_item WHERE player_id=920101 AND aggregate_item_id={id}"));
             Assert.Equal(first.Rewards, replay.Rewards);
             Assert.Equal(1, first.RemainingTickets);
             Assert.Equal(1, await Scalar(db,

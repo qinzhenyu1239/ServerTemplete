@@ -1,0 +1,17 @@
+# C 盘隔离压测参考配置，MySQL 26.10，32 GiB 内存，SSD。
+# 这是 mysqld 配置片段，作用于整个实例。先用独立数据目录验证。
+# 导入前保存原配置和持久化覆盖项，回退时恢复原配置并重启测试实例。
+[mysqld]
+innodb_buffer_pool_size=4G
+innodb_redo_log_capacity=2G
+innodb_io_capacity=500
+innodb_io_capacity_max=1500
+innodb_log_writer_threads=ON
+binlog_group_commit_sync_delay=0
+binlog_group_commit_sync_no_delay_count=0
+
+# 压测保留原有的二进制日志和事务持久性设置。
+# binlog 的启用状态与文件路径由原实例配置负责。
+innodb_flush_log_at_trx_commit=1
+sync_binlog=1
+innodb_doublewrite=ON

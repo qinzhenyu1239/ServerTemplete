@@ -19,6 +19,7 @@ namespace Framework.Core.task
         public long getEndMillis() => endMillis;
 
         internal void MarkQueued() => Volatile.Write(ref queuedTimestamp, Stopwatch.GetTimestamp());
+        internal long QueuedTimestamp => Volatile.Read(ref queuedTimestamp);
 
         internal double GetQueueWaitMilliseconds(long startedAt) =>
             Stopwatch.GetElapsedTime(Volatile.Read(ref queuedTimestamp), startedAt).TotalMilliseconds;

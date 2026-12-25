@@ -27,7 +27,8 @@ internal sealed record SkillUpgradeLevel(int Level, int UnlockLevel, SkillCost[]
 internal sealed class SkillUpgradeConfiguration
 {
     private readonly Dictionary<int, SkillUpgradeLevel[]> skills;
-    public IEnumerable<int> SkillIds => skills.Keys.OrderBy(id => id);
+    private readonly Dictionary<int, SkillState[]> descriptions;
+    public IEnumerable<int> SkillIds { get; }
     public bool Contains(int id) => skills.ContainsKey(id);
     internal long ResonanceExperience(int id, int level) => skills[id][level - 1].ResonanceExperience;
 
@@ -51,15 +52,19 @@ internal sealed class SkillUpgradeConfiguration
             return levels;
         });
         if (skills.Count == 0) throw new InvalidOperationException("SkillUpgrade configuration is empty.");
+        SkillIds = Array.AsReadOnly(skills.Keys.OrderBy(id => id).ToArray());
+        descriptions = skills.ToDictionary(pair => pair.Key, pair => pair.Value.Select((row, index) =>
+            new SkillState(pair.Key, index + 1, pair.Value.Length,
+                index + 1 == pair.Value.Length ? 0 : Math.Max(row.UnlockLevel, pair.Value[index + 1].UnlockLevel),
+                row.Costs)).ToArray());
     }
 
     public SkillState Describe(int skillId, int level)
     {
-        var levels = skills[skillId];
+        var levels = descriptions[skillId];
         if (level < 1 || level > levels.Length)
             throw new InvalidOperationException($"Invalid saved skill level {skillId}/{level}.");
-        int required = level == levels.Length ? 0 : Math.Max(levels[level - 1].UnlockLevel, levels[level].UnlockLevel);
-        return new SkillState(skillId, level, levels.Length, required, levels[level - 1].Costs);
+        return levels[level - 1];
     }
 
     private static int Positive(string value) =>

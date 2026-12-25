@@ -502,11 +502,11 @@ EXECUTE lookup_stmt;
 DEALLOCATE PREPARE lookup_stmt;
 
 -- 玩家装备槽：每个玩家固定拥有1~6类型各一个槽位。
--- slot_level 初始为1，最高100；equipped_item_id 为空表示未穿戴装备。
+-- slot_level 初始为0，最高100；equipped_item_id 为空表示未穿戴装备。
 CREATE TABLE IF NOT EXISTS `player_equipment_slot` (
   `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
   `slot_type` tinyint(3) unsigned NOT NULL COMMENT '装备槽类型：1~6，对应Item表装备类型',
-  `slot_level` tinyint(3) unsigned NOT NULL DEFAULT '1' COMMENT '槽位等级：1~100',
+  `slot_level` tinyint(3) unsigned NOT NULL DEFAULT '0' COMMENT '槽位等级：0~100',
   `equipped_item_id` int(11) DEFAULT NULL COMMENT '当前穿戴的Item配置表ID，NULL表示未穿戴',
   `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
@@ -514,7 +514,7 @@ CREATE TABLE IF NOT EXISTS `player_equipment_slot` (
   UNIQUE KEY `uk_player_equipment_item` (`player_id`,`equipped_item_id`),
   CONSTRAINT `fk_player_equipment_slot_player` FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE,
   CONSTRAINT `chk_player_equipment_slot_type` CHECK (`slot_type` BETWEEN 1 AND 6),
-  CONSTRAINT `chk_player_equipment_slot_level` CHECK (`slot_level` BETWEEN 1 AND 100)
+  CONSTRAINT `chk_player_equipment_slot_level_0_100` CHECK (`slot_level` BETWEEN 0 AND 100)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家六类装备槽及槽位等级';
 
 CREATE TABLE IF NOT EXISTS `player_equipment_decompose_operation` (
@@ -566,6 +566,26 @@ CREATE TABLE IF NOT EXISTS `player_gem_operation` (
   CONSTRAINT `fk_player_gem_operation_player` FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='宝石经济操作幂等记录';
 
+-- 保留已有强化等级，仅修改新槽位的默认值和等级下限。
+SET @slot_ddl = IF(EXISTS(
+  SELECT 1 FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_equipment_slot'
+    AND COLUMN_NAME='slot_level' AND (COLUMN_DEFAULT IS NULL OR COLUMN_DEFAULT <> '0' OR COLUMN_COMMENT <> '槽位等级：0~100')
+), 'ALTER TABLE player_equipment_slot MODIFY COLUMN slot_level TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT ''槽位等级：0~100''', 'SELECT 1');
+PREPARE slot_stmt FROM @slot_ddl;
+EXECUTE slot_stmt;
+DEALLOCATE PREPARE slot_stmt;
+
+-- 5.7 不保存 CHECK；仅在存在旧版约束时替换，避免在 5.7 执行 DROP CHECK。
+SET @slot_ddl = IF(EXISTS(
+  SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+  WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='player_equipment_slot'
+    AND CONSTRAINT_TYPE='CHECK' AND CONSTRAINT_NAME='chk_player_equipment_slot_level'
+), 'ALTER TABLE player_equipment_slot DROP CHECK chk_player_equipment_slot_level, ADD CONSTRAINT chk_player_equipment_slot_level_0_100 CHECK (slot_level BETWEEN 0 AND 100)', 'SELECT 1');
+PREPARE slot_stmt FROM @slot_ddl;
+EXECUTE slot_stmt;
+DEALLOCATE PREPARE slot_stmt;
+
 -- MySQL 5.7会忽略CHECK约束，使用触发器确保槽位类型和等级边界真实生效。
 DROP TRIGGER IF EXISTS `trg_player_equipment_slot_bi`;
 DROP TRIGGER IF EXISTS `trg_player_equipment_slot_bu`;
@@ -578,8 +598,8 @@ BEGIN
   IF NEW.`slot_type` < 1 OR NEW.`slot_type` > 6 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'equipment slot_type must be between 1 and 6';
   END IF;
-  IF NEW.`slot_level` < 1 OR NEW.`slot_level` > 100 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'equipment slot_level must be between 1 and 100';
+  IF NEW.`slot_level` > 100 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'equipment slot_level must be between 0 and 100';
   END IF;
 END//
 CREATE TRIGGER `trg_player_equipment_slot_bu`
@@ -589,23 +609,23 @@ BEGIN
   IF NEW.`slot_type` < 1 OR NEW.`slot_type` > 6 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'equipment slot_type must be between 1 and 6';
   END IF;
-  IF NEW.`slot_level` < 1 OR NEW.`slot_level` > 100 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'equipment slot_level must be between 1 and 100';
+  IF NEW.`slot_level` > 100 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'equipment slot_level must be between 0 and 100';
   END IF;
 END//
 CREATE TRIGGER `trg_player_equipment_slot_player_ai`
 AFTER INSERT ON `player`
 FOR EACH ROW
 BEGIN
-  INSERT IGNORE INTO `player_equipment_slot` (`player_id`,`slot_type`,`slot_level`) VALUES
-    (NEW.`id`,1,1),(NEW.`id`,2,1),(NEW.`id`,3,1),
-    (NEW.`id`,4,1),(NEW.`id`,5,1),(NEW.`id`,6,1);
+  INSERT IGNORE INTO `player_equipment_slot` (`player_id`,`slot_type`) VALUES
+    (NEW.`id`,1),(NEW.`id`,2),(NEW.`id`,3),
+    (NEW.`id`,4),(NEW.`id`,5),(NEW.`id`,6);
 END//
 DELIMITER ;
 
 -- 为已有玩家补齐六个装备槽；重复执行不会覆盖槽位等级或已穿戴装备。
-INSERT IGNORE INTO `player_equipment_slot` (`player_id`,`slot_type`,`slot_level`)
-SELECT p.`id`, slot_types.`slot_type`, 1
+INSERT IGNORE INTO `player_equipment_slot` (`player_id`,`slot_type`)
+SELECT p.`id`, slot_types.`slot_type`
 FROM `player` p
 CROSS JOIN (
   SELECT 1 AS `slot_type` UNION ALL SELECT 2 UNION ALL SELECT 3

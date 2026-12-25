@@ -72,6 +72,7 @@ public sealed partial class GM_ItemMgr
         if (!probe) player.InventoryBaseline = full;
         if (knownVersion <= 0 || previous?.Version != knownVersion) return full;
 
+        if (ReferenceEquals(previous.Items, items)) return View(knownVersion, Array.Empty<PlayerItemSnapshot>());
         static long Key(PlayerItemSnapshot row) => row.InstanceUid > 0 ? row.InstanceUid : -(long)row.ItemId;
         static bool Same(PlayerItemSnapshot a, PlayerItemSnapshot b) =>
             a.InstanceUid == b.InstanceUid && a.ItemId == b.ItemId && a.AffixId == b.AffixId &&

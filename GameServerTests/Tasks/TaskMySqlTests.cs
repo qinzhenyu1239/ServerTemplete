@@ -299,6 +299,16 @@ public sealed class TaskMySqlTests
             Assert.Equal(0, await GachaMySqlTestEnvironment.ReadScalarAsync(admin, "SELECT COUNT(*) FROM player_item"));
             Assert.Same(cached, online.uTask);
 
+            // A full online refresh loads current activity claims in the same snapshot.
+            manager.InvalidateTaskComponent(playerId);
+            Assert.Contains(manager.GetTasks(playerId, 0), row => row.taskId == 1013 && row.progress == 11);
+            var full = online.uTask;
+            Assert.Contains((2, 3L, cycle, reward.Id), full.ActivityClaims);
+            connection.SetValue(DBService.Instance, null);
+            Assert.Equal(4, Assert.Single(Assert.Single(manager.GetActivities(playerId, 2, 3)).rewards).state);
+            Assert.Same(full, online.uTask);
+            connection.SetValue(DBService.Instance, liveConnection);
+
             manager.ApplyTaskProgress(playerId, new TaskProgressEvent(20, 60));
             var claim = new ReqClaimTaskReward
             {

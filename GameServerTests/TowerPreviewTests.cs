@@ -46,6 +46,8 @@ public sealed class TowerPreviewTests
                 $"DELETE FROM player_tower_progress WHERE player_id={id} AND season_id=71");
             VerifySeasonUsesWorkerConnection(tower, id, now, connectionString);
             Assert.True(online.uTower.isLoaded);
+            Assert.Same(online.uTower.progress, tower.EnsureCurrentTowerSeason(id, now));
+            Assert.False(online.uTower.retrySettlement);
             Assert.Equal(0, tower.GetShopFloor(player, current));
             Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
                 $"SELECT COUNT(*) FROM player_tower_season_transition WHERE player_id={id}"));
@@ -56,6 +58,52 @@ public sealed class TowerPreviewTests
             await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(db,
                 $"DELETE FROM player_tower_season_transition WHERE player_id={id} AND target_season_id=72;" +
                 $"DELETE FROM player_tower_progress WHERE player_id={id} AND season_id IN (71,72)");
+        }
+    }
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public async Task ReplayingSettledBattleDoesNotReplaceNewerOnlineProgress()
+    {
+        long id = Random.Shared.NextInt64(100000000000, 200000000000);
+        var cs = GachaMySqlTestEnvironment.ReadConnectionString();
+        await using var db = await GachaMySqlTestEnvironment.OpenConnectionAsync(cs);
+        GachaMySqlTestEnvironment.InitializeServerServices(cs);
+        using var scope = GM_ConfigMgr.Instance.Use(new ConfigSnapshot(0));
+        var now = DateTime.UtcNow;
+        var tower = GM_TowerMgr.Instance;
+        tower.Configure(new TowerConfiguration
+        {
+            Seasons = [new TowerSeasonDefinition { SeasonId = 92, StartUtc = now.AddDays(-1), EndUtc = now.AddDays(1) }],
+            Stages = new Dictionary<int, TowerStageDefinition> { [1] = new() { Floor = 1 } }
+        });
+        await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(db, $"INSERT INTO player(id,baseLevel) VALUES({id},1)");
+        try
+        {
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(id, new Dictionary<int, long>());
+            online.uPlayer.playerInfo = new Player { id = id, baseLevel = 1 };
+            var first = tower.Start(id, 1, Guid.NewGuid().ToString("N"));
+            Assert.Equal(1, first.Status);
+            var next = tower.Start(id, 1, Guid.NewGuid().ToString("N"));
+            Assert.Equal(1, next.Status);
+            Assert.Equal(3L, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+                $"SELECT status FROM player_battle WHERE battle_id={first.BattleId}"));
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(db,
+                $"UPDATE player_battle SET started_at=UTC_TIMESTAMP(6)-INTERVAL 20 SECOND WHERE battle_id={next.BattleId}");
+            Assert.Equal(1, tower.Settle(id, next.BattleId, 2, 1, 20, Guid.NewGuid().ToString("N")).Status);
+            var newer = new TowerProgressSnapshot { SeasonId = 92, HighestFloor = 2 };
+            online.uTower.progress = newer;
+            var replay = tower.Settle(id, next.BattleId, 2, 1, 20, Guid.NewGuid().ToString("N"));
+            Assert.Equal(1, replay.Status);
+            Assert.Equal(0, replay.Progress.HighestFloor);
+            Assert.Same(newer, online.uTower.progress);
+        }
+        finally
+        {
+            GM_EntityMgr.Instance.RemovePlayer(id);
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(db,
+                $"DELETE FROM player_battle_operation WHERE player_id={id};DELETE FROM player_battle WHERE player_id={id};" +
+                $"DELETE FROM player_tower_season_transition WHERE player_id={id};DELETE FROM player_tower_progress WHERE player_id={id};" +
+                $"DELETE FROM player WHERE id={id}");
         }
     }
 

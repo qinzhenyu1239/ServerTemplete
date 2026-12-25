@@ -62,16 +62,116 @@ public sealed class GM_MonsterAtlasMgr
             return Array.Empty<int>();
         var config = configuration ?? throw new InvalidOperationException("Monster atlas configuration has not been loaded.");
         int eligibleWave = result == 1 ? maximumWave : Math.Min(maximumWave, highestWave + 1);
-        var added = new List<int>();
-        foreach (int atlasId in config.Resolve(type, stageId, eligibleWave, encounters))
+        var ids = config.Resolve(type, stageId, eligibleWave, encounters);
+        // Unlocks are permanent. Both sequences are sorted. A missing ID
+        // still goes through INSERT IGNORE to handle concurrent sessions.
+        if (GM_EntityMgr.Instance.Get(playerId)?.uMonsterAtlas is { Length: > 0 } known)
         {
-            int rows = db.Ado.ExecuteCommand(
-                "INSERT IGNORE INTO player_monster_atlas(player_id,atlas_id,unlocked_at) VALUES(@playerId,@atlasId,@utcNow)",
-                new { playerId, atlasId, utcNow });
-            if (rows != 1) continue;
-            added.Add(atlasId);
+            int index = 0, count = 0;
+            foreach (int id in ids)
+            {
+                while (index < known.Length && known[index].AtlasId < id) index++;
+                if (index == known.Length || known[index].AtlasId != id) ids[count++] = id;
+            }
+            if (count != ids.Length) Array.Resize(ref ids, count);
+        }
+        if (ids.Length == 0) return ids;
+        const string insert = "INSERT IGNORE INTO player_monster_atlas(player_id,atlas_id,unlocked_at) ";
+        if (ids.Length == 1)
+            return db.Ado.ExecuteCommand(insert + "VALUES(@playerId,@atlasId,@utcNow)",
+                new { playerId, atlasId = ids[0], utcNow }) == 1 ? ids : Array.Empty<int>();
+
+        // Preserve the per-ID insert result on retries, even when a batch mixes
+        // newly unlocked and existing entries. Use one network trip per batch.
+        var added = new List<int>();
+        foreach (var batch in ids.Chunk(64))
+        {
+            var sql = new System.Text.StringBuilder();
+            var args = new List<SugarParameter> { new("@playerId", playerId), new("@utcNow", utcNow) };
+            for (int i = 0; i < batch.Length; i++)
+            {
+                sql.Append(insert).Append($"VALUES(@playerId,@id{i},@utcNow);SELECT ROW_COUNT();");
+                args.Add(new SugarParameter($"@id{i}", batch[i]));
+            }
+            using var reader = db.Ado.GetDataReader(sql.ToString(), args.ToArray());
+            for (int i = 0; i < batch.Length; i++)
+            {
+                if ((i != 0 && !reader.NextResult()) || !reader.Read())
+                    throw new InvalidOperationException("Missing atlas insert result.");
+                if (reader.GetInt64(0) == 1) added.Add(batch[i]);
+            }
         }
         return added.ToArray();
+    }
+
+    internal const int MaxViewedBatch = 64;
+
+    public int MarkViewedBatch(long playerId, IReadOnlyList<int> atlasIds)
+    {
+        if (atlasIds == null || atlasIds.Count is 0 or > MaxViewedBatch || atlasIds.Any(id => id <= 0))
+            return (int)Respones.InvalidParams;
+        var ids = atlasIds.Distinct().OrderBy(id => id).ToArray();
+        if (ids.Length == 1) return MarkViewed(playerId, ids[0]);
+
+        using var lease = PlayerOperationLock.Acquire(playerId);
+        using (lease.Enter())
+        {
+            try
+            {
+                var entity = GM_EntityMgr.Instance.Get(playerId);
+                var entries = entity?.uMonsterAtlas;
+                if (entries != null && ids.All(id => Array.Exists(entries, e => e.AtlasId == id && !e.HasNew)))
+                    return (int)Respones.OK;
+
+                using var dbLease = DBService.Instance.RentGame();
+                var db = dbLease.Client;
+                var args = ids.Select((id, i) => new SugarParameter($"@id{i}", id))
+                    .Append(new SugarParameter("@playerId", playerId)).ToArray();
+                string filter = "player_id=@playerId AND atlas_id IN (" +
+                    string.Join(",", ids.Select((_, i) => $"@id{i}")) + ")";
+                db.Ado.BeginTran();
+                try
+                {
+                    var versions = db.Ado.SqlQuery<int>(
+                        "SELECT a.seen_version FROM player_monster_atlas a JOIN player p ON p.id=a.player_id " +
+                        "WHERE " + filter + " ORDER BY a.atlas_id FOR UPDATE", args);
+                    if (versions.Count != ids.Length)
+                    {
+                        db.Ado.RollbackTran();
+                        return (int)Respones.InvalidParams;
+                    }
+                    int unseen = versions.Count(version => version < 1);
+                    if (unseen > 0 && db.Ado.ExecuteCommand(
+                        "UPDATE player_monster_atlas SET seen_version=1 WHERE " + filter + " AND seen_version<1", args) != unseen)
+                        throw new InvalidOperationException("Incomplete atlas batch.");
+                    db.Ado.CommitTran();
+                }
+                catch
+                {
+                    db.Ado.RollbackTran();
+                    throw;
+                }
+                if (entries != null)
+                {
+                    var updated = (MonsterAtlasEntry[])entries.Clone();
+                    int matched = 0;
+                    for (int i = 0; i < updated.Length; i++)
+                    {
+                        if (Array.BinarySearch(ids, updated[i].AtlasId) < 0) continue;
+                        updated[i] = updated[i] with { HasNew = false };
+                        matched++;
+                    }
+                    entity.uMonsterAtlas = matched == ids.Length ? updated : null;
+                }
+                return (int)Respones.OK;
+            }
+            catch (Exception error)
+            {
+                if (GM_EntityMgr.Instance.Get(playerId) is { } entity) entity.uMonsterAtlas = null;
+                Log.Error(error, $"Failed to mark atlas entries viewed for player {playerId}.");
+                return (int)Respones.SystemErr;
+            }
+        }
     }
 
     public int MarkViewed(long playerId, int atlasId)
@@ -82,32 +182,28 @@ public sealed class GM_MonsterAtlasMgr
         {
             try
             {
+                // Seen is monotonic. A cached positive result is sufficient, but
+                // a missing entry may have just been unlocked by another session.
+                if (GM_EntityMgr.Instance.Get(playerId)?.uMonsterAtlas is { } entries &&
+                    Array.Exists(entries, entry => entry.AtlasId == atlasId && !entry.HasNew))
+                    return (int)Respones.OK;
+
                 using var dbLease = DBService.Instance.RentGame();
                 var db = dbLease.Client;
-                db.Ado.BeginTran();
-                try
+                // One atomic statement covers ownership, unlock and the version guard.
+                var key = new { playerId, atlasId };
+                int changed = db.Ado.ExecuteCommand(
+                    "UPDATE player_monster_atlas a JOIN player p ON p.id=a.player_id " +
+                    "SET a.seen_version=1 WHERE p.id=@playerId AND a.atlas_id=@atlasId AND a.seen_version<1", key);
+                if (changed == 0)
                 {
-                    if (db.Ado.SqlQuery<long>("SELECT id FROM player WHERE id=@playerId FOR UPDATE", new { playerId }).Count != 1)
-                        throw new InvalidOperationException("Player does not exist.");
-                    const long seenVersion = 1;
-                    int changed = db.Ado.ExecuteCommand(
-                        "UPDATE player_monster_atlas SET seen_version=GREATEST(seen_version,@seenVersion) " +
-                        "WHERE player_id=@playerId AND atlas_id=@atlasId AND seen_version<@seenVersion",
-                        new { playerId, atlasId, seenVersion });
-                    if (changed == 0)
-                    {
-                        bool exists = db.Queryable<Player_monster_atlas>()
-                            .Any(row => row.player_id == playerId && row.atlas_id == atlasId);
-                        db.Ado.RollbackTran();
-                        if (!exists) return (int)Respones.InvalidParams;
-                    }
-                    else db.Ado.CommitTran();
+                    var seen = db.Ado.SqlQuery<int>(
+                        "SELECT EXISTS(SELECT 1 FROM player_monster_atlas a WHERE a.player_id=p.id " +
+                        "AND a.atlas_id=@atlasId AND a.seen_version>=1) FROM player p WHERE p.id=@playerId", key);
+                    if (seen.Count == 0) return (int)Respones.SystemErr;
+                    if (seen[0] == 0) return (int)Respones.InvalidParams;
                 }
-                catch
-                {
-                    db.Ado.RollbackTran();
-                    throw;
-                }
+                else if (changed != 1) throw new InvalidOperationException("Unexpected atlas update count.");
                 SyncViewed(playerId, atlasId);
                 return (int)Respones.OK;
             }
@@ -135,6 +231,31 @@ public sealed class GM_MonsterAtlasMgr
         var updated = (MonsterAtlasEntry[])entries.Clone();
         updated[index] = entries[index] with { HasNew = false };
         entity.uMonsterAtlas = updated;
+    }
+
+    internal static void SyncCommittedUnlocks(long playerId, IReadOnlyList<int> added, DateTime unlockedAt)
+    {
+        if (added == null || added.Count == 0) return;
+        var entity = GM_EntityMgr.Instance.Get(playerId);
+        if (entity?.uMonsterAtlas is not { } previous) return;
+        long unix = new DateTimeOffset(DateTime.SpecifyKind(unlockedAt, DateTimeKind.Utc)).ToUnixTimeSeconds();
+        // Both inputs are ordered. Do not mutate an array held by an earlier response.
+        var merged = new MonsterAtlasEntry[previous.Length + added.Count];
+        int i = 0, j = 0;
+        while (i < previous.Length || j < added.Count)
+        {
+            int next = i + j;
+            if (j == added.Count || (i < previous.Length && previous[i].AtlasId < added[j]))
+                merged[next] = previous[i++];
+            else if (i == previous.Length || previous[i].AtlasId > added[j])
+                merged[next] = new MonsterAtlasEntry(added[j++], unix, true);
+            else
+            {
+                InvalidateCommitted(playerId, added);
+                return;
+            }
+        }
+        entity.uMonsterAtlas = merged;
     }
 
     internal static void InvalidateCommitted(long playerId, IReadOnlyList<int> added)

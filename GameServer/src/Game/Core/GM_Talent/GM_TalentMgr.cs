@@ -167,24 +167,7 @@ namespace Game.Core.GM_Talent
                         if (removed != existing.Count)
                             throw new InvalidOperationException("Talent revision changed during save.");
                     }
-                    foreach (TalentNodeSnapshot node in requested)
-                    {
-                        db.Ado.ExecuteCommand(
-                            "INSERT INTO player_talent_node " +
-                            "(player_id,season_id,tree_type,tree_id,talent_id,level,revision,created_at,updated_at) " +
-                            "VALUES(@playerId,@seasonId,@treeType,@treeId,@talentId,@level,@revision," +
-                            "UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
-                            new
-                            {
-                                playerId = command.PlayerId,
-                                seasonId = command.SeasonId,
-                                treeType = node.TreeType,
-                                treeId = node.TreeId,
-                                talentId = node.TalentId,
-                                level = node.Level,
-                                revision = nextRevision
-                            });
-                    }
+                    InsertNodes(db, command.PlayerId, command.SeasonId, nextRevision, requested);
 
                     var result = new TalentSaveResult
                     {
@@ -213,6 +196,33 @@ namespace Game.Core.GM_Talent
                     logger.Error(exception, $"Talent save failed for player {command.PlayerId}.");
                     return Failure(TalentStatus.Failed, command.OperationId);
                 }
+            }
+        }
+
+        private static void InsertNodes(SqlSugarClient db, long playerId, int seasonId, long revision,
+            TalentNodeSnapshot[] nodes)
+        {
+            foreach (var batch in nodes.Chunk(256))
+            {
+                var parameters = new List<SugarParameter>(3 + 4 * batch.Length)
+                {
+                    new("@playerId", playerId), new("@seasonId", seasonId), new("@revision", revision)
+                };
+                var values = new string[batch.Length];
+                for (int i = 0; i < batch.Length; i++)
+                {
+                    var node = batch[i];
+                    parameters.Add(new($"@type{i}", node.TreeType));
+                    parameters.Add(new($"@tree{i}", node.TreeId));
+                    parameters.Add(new($"@talent{i}", node.TalentId));
+                    parameters.Add(new($"@level{i}", node.Level));
+                    values[i] = $"(@playerId,@seasonId,@type{i},@tree{i},@talent{i},@level{i},@revision,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))";
+                }
+                int inserted = db.Ado.ExecuteCommand(
+                    "INSERT INTO player_talent_node " +
+                    "(player_id,season_id,tree_type,tree_id,talent_id,level,revision,created_at,updated_at) VALUES " +
+                    string.Join(",", values), parameters.ToArray());
+                if (inserted != batch.Length) throw new InvalidOperationException("Incomplete talent node save.");
             }
         }
 

@@ -154,13 +154,11 @@ namespace Game.Core.GM_Shop
                 if (product.PayType == 2 || product.PayType == 5)
                     return CompleteFailure(ShopStatus.PaymentUnsupported);
 
-                db.Ado.ExecuteCommand(
-                    "INSERT IGNORE INTO player_shop_product_state(player_id,product_id,period_purchase_count,lifetime_purchase_count,updated_at) " +
-                    "VALUES(@playerId,@productId,0,0,@now)", new SugarParameter("@playerId", command.PlayerId),
-                    new SugarParameter("@productId", product.ProductId), new SugarParameter("@now", now));
                 Player_shop_product_state state = db.Ado.SqlQuery<Player_shop_product_state>(
+                    "INSERT IGNORE INTO player_shop_product_state(player_id,product_id,period_purchase_count,lifetime_purchase_count,updated_at) " +
+                    "VALUES(@playerId,@productId,0,0,@now); " +
                     "SELECT * FROM player_shop_product_state WHERE player_id=@playerId AND product_id=@productId FOR UPDATE",
-                    new SugarParameter("@playerId", command.PlayerId), new SugarParameter("@productId", product.ProductId)).Single();
+                    new { playerId = command.PlayerId, productId = product.ProductId, now }).Single();
                 ShopPeriod period = ShopPeriodCalculator.GetPeriod(product, now);
                 long periodCount = state.period_start_utc.HasValue && state.period_start_utc.Value == period.StartUtc
                     ? checked((long)state.period_purchase_count) : 0;

@@ -62,7 +62,7 @@ namespace Game.Entries.Modules
             if (!CanMutate(session, playerId))
                 return Error(Respones.AccountIsNotLogin, "请先登录。");
             if (request == null || !GM_ConfigMgr.Instance.Current.EquipmentUpgrades.TryGetValue(
-                    request.slotType, out var definition) || request.targetLevel < 2 || request.targetLevel > definition.MaxLevel)
+                    request.slotType, out var definition) || request.targetLevel < 1 || request.targetLevel > definition.MaxLevel)
                 return Error(Respones.InvalidParams, "装备槽或目标等级无效。");
             if (!setLimiter.TryAcquire(session, playerId))
                 return Error(Respones.RequestRateLimited, BusinessRequestRateLimiter.ErrorMessage);

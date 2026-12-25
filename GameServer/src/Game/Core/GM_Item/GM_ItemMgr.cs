@@ -217,6 +217,16 @@ namespace Game.Core.GM_Item
             try
             {
                 SettleStaminaForSnapshot(playerId);
+                var entity = GM_EntityMgr.Instance.Get(playerId);
+                if (entity != null)
+                {
+                    EnsureLoaded(entity);
+                    var utc = DateTime.UtcNow;
+                    ResetExpiredPoints(playerId, entity, activityPointCycles.Keys, utc);
+                    if (includeTimers && entity.InventoryBaseline is { } previous &&
+                        MatchesInventory(entity, previous.Items, utc))
+                        return previous;
+                }
                 return new ItemInventoryResult
                 {
                     Status = ItemInventoryStatus.Success,
@@ -232,14 +242,47 @@ namespace Game.Core.GM_Item
             }
         }
 
+        // The published list is immutable. Validate against live components, including
+        // use flags and recovery cursors, without constructing or sorting a second bag.
+        private bool MatchesInventory(GM_PlayerEntity entity, IReadOnlyList<PlayerItemSnapshot> rows, DateTime utc)
+        {
+            var items = entity.uItem;
+            var gems = entity.uGem;
+            if (!gems.isLoaded || gems.instances == null) return false;
+            int count = items.quantities.Count + gems.instances.Count;
+            if (rows.Count != count)
+            {
+                // Depleted balances without a recovery timer are omitted on the wire.
+                foreach (var pair in items.quantities)
+                    if (pair.Value <= 0 && Timer(pair.Key) == 0) count--;
+                if (rows.Count != count) return false;
+            }
+            foreach (var row in rows)
+            {
+                if (row.InstanceUid > 0)
+                {
+                    if (!gems.instances.TryGetValue(row.InstanceUid, out var gem) ||
+                        gem.ItemId != row.ItemId || gem.AffixId != row.AffixId || gem.IsOnUse != row.IsOnUse)
+                        return false;
+                }
+                else if (!items.quantities.ContainsKey(row.ItemId) ||
+                    EffectiveQuantity(entity, row.ItemId, utc) != row.Quantity ||
+                    items.usedItemIds.Contains(row.ItemId) != row.IsOnUse ||
+                    Timer(row.ItemId) != row.NextRecoveryTime) return false;
+            }
+            return true;
+
+            long Timer(int id) => items.staminaStates != null &&
+                items.staminaStates.TryGetValue(id, out var state) &&
+                staminaConfigurations.TryGetValue(id, out var rule) ? RecoveryDeadline(rule, state) : 0;
+        }
+
         private IReadOnlyList<PlayerItemSnapshot> ReadAllItems(long playerId, bool includeTimers)
         {
             GM_PlayerEntity entity = GM_EntityMgr.Instance.Get(playerId);
             DateTime utc = DateTime.UtcNow;
             if (entity != null)
             {
-                EnsureLoaded(entity);
-                ResetExpiredPoints(playerId, entity, activityPointCycles.Keys, utc);
                 var rules = staminaConfigurations;
                 var states = entity.uItem.staminaStates;
                 List<PlayerItemSnapshot> items = entity.uItem.quantities.Select(item => new PlayerItemSnapshot
@@ -352,7 +395,6 @@ namespace Game.Core.GM_Item
             }
         }
 
-        // Caller owns the player operation lock, player row lock and SQL transaction.
         private static bool NeedsStaminaSettlement(
             GM_PlayerEntity entity, StaminaRecoveryConfiguration configuration, DateTime now)
         {
@@ -363,8 +405,59 @@ namespace Game.Core.GM_Item
                 quantity != state.Quantity)
                 return true;
 
+            // Legacy full balances may not have a cursor. There is no recovery
+            // to persist or timer to display. The first debit settles under the
+            // row lock and starts its own cursor, so no elapsed time is banked.
+            if (state.SettledAtUtc == null && quantity >= configuration.NaturalCap)
+                return false;
+
             StaminaSettlementResult next = StaminaRecoveryCalculator.SettleForSnapshot(configuration, state, now);
             return next.Quantity != state.Quantity || next.SettledAtUtc != state.SettledAtUtc;
+        }
+
+        // Caller owns the player row lock and transaction. Keep the recovery cursor
+        // with the balance so a committed spend doesn't force a second settlement.
+        internal readonly record struct StaminaDebit(int ItemId, long Before, long After, DateTime? Cursor);
+
+        internal void SyncCommittedDebit(long playerId, StaminaDebit debit) =>
+            SyncCommittedQuantities(playerId, new Dictionary<int, long> { [debit.ItemId] = debit.After },
+                staminaCursors: debit.Cursor is DateTime cursor
+                    ? new Dictionary<int, DateTime> { [debit.ItemId] = cursor } : null);
+
+        private sealed class DebitBalance
+        {
+            public int Affected { get; set; }
+            public long Remaining { get; set; }
+        }
+
+        internal StaminaDebit SpendStaminaLocked(SqlSugarClient db, long playerId, int itemId, long cost)
+        {
+            if (cost < 0) throw new ArgumentOutOfRangeException(nameof(cost));
+            if (staminaConfigurations.TryGetValue(itemId, out var rule))
+            {
+                var settled = SettleConfiguredStaminaLocked(db, playerId, rule, cost: cost);
+                long after = settled.Quantity >= cost ? settled.Quantity - cost : settled.Quantity;
+                return new(itemId, settled.Quantity, after, settled.SettledAtUtc);
+            }
+
+            return DebitOrdinaryItemLocked(db, playerId, itemId, cost);
+        }
+
+        private static StaminaDebit DebitOrdinaryItemLocked(SqlSugarClient db, long playerId, int itemId, long cost)
+        {
+            // For non-recovering balances the guarded UPDATE locks the row. Read the
+            // resulting balance and affected count on this transaction's connection.
+            EnsureAggregateItem(db, playerId, itemId);
+            var balance = db.Ado.SqlQuery<DebitBalance>(
+                "UPDATE player_item SET quantity=quantity-@cost WHERE player_id=@playerId " +
+                "AND aggregate_item_id=@itemId AND quantity>=@cost AND @cost>0; " +
+                "SELECT ROW_COUNT() AS Affected,quantity AS Remaining FROM player_item " +
+                "WHERE player_id=@playerId AND aggregate_item_id=@itemId FOR UPDATE",
+                new { playerId, itemId, cost }).Single();
+            if (balance.Affected == 0 && (cost == 0 || balance.Remaining < cost))
+                return new(itemId, balance.Remaining, balance.Remaining, null);
+            if (balance.Affected != 1) throw new InvalidOperationException("Item deduction failed.");
+            return new(itemId, checked(balance.Remaining + cost), balance.Remaining, null);
         }
 
         public long SettleStaminaQuantityLocked(
@@ -380,16 +473,28 @@ namespace Game.Core.GM_Item
             SqlSugarClient db,
             long playerId,
             StaminaRecoveryConfiguration configuration,
-            DateTime? snapshotUtc = null, ItemRecoveryBatch recovery = null)
+            DateTime? snapshotUtc = null, ItemRecoveryBatch recovery = null, long cost = 0)
         {
-            Player_item row = GetOrCreateRecoveryItemLocked(db, playerId, configuration.ItemId);
+            var (row, now) = GetOrCreateRecoveryItemLocked(db, playerId, configuration.ItemId, snapshotUtc);
             StaminaSettlementState state = ReadStaminaState(row);
             StaminaSettlementResult result = snapshotUtc.HasValue
                 ? StaminaRecoveryCalculator.SettleForSnapshot(configuration, state, snapshotUtc.Value)
-                : StaminaRecoveryCalculator.Settle(configuration, state,
-                    db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single());
+                : StaminaRecoveryCalculator.Settle(configuration, state, now);
 
-            if (state.Quantity != result.Quantity || state.SettledAtUtc != result.SettledAtUtc)
+            if (cost > 0 && result.Quantity >= cost)
+            {
+                // The locked row contains the pre-recovery balance. Persist both
+                // changes in one statement, but audit the full recovery below.
+                long final = result.Quantity - cost;
+                if (state.Quantity != final || state.SettledAtUtc != result.SettledAtUtc)
+                {
+                    int changed = db.Ado.ExecuteCommand(
+                        "UPDATE player_item SET quantity=@final,stamina_settled_at=@cursor WHERE id=@id AND quantity=@before",
+                        new { final, cursor = result.SettledAtUtc, row.id, before = state.Quantity });
+                    if (changed != 1) throw new InvalidOperationException("Stamina balance changed during deduction.");
+                }
+            }
+            else if (state.Quantity != result.Quantity || state.SettledAtUtc != result.SettledAtUtc)
                 SaveRecoveryItem(db, row.id, result.Quantity, result.SettledAtUtc);
             if (state.Quantity != result.Quantity)
             {
@@ -408,18 +513,32 @@ namespace Game.Core.GM_Item
         };
 
         // The caller locks the player row before any recovery lookup or write.
-        private static Player_item GetOrCreateRecoveryItemLocked(SqlSugarClient db, long playerId, int itemId)
+        private static (Player_item Row, DateTime Utc) GetOrCreateRecoveryItemLocked(
+            SqlSugarClient db, long playerId, int itemId, DateTime? snapshotUtc)
         {
             var key = new { playerId, itemId };
             const string select = "SELECT * FROM player_item WHERE player_id=@playerId AND aggregate_item_id=@itemId";
             EnsureAggregateItem(db, playerId, itemId);
-            return db.Ado.SqlQuery<Player_item>(select + " FOR UPDATE", key).Single();
+            if (snapshotUtc.HasValue)
+                return (db.Ado.SqlQuery<Player_item>(select + " FOR UPDATE", key).Single(), snapshotUtc.Value);
+            // Sample database time after acquiring the row lock, even if the lock waited.
+            var locked = db.Ado.SqlQuery<Player_item, SettlementClock>(
+                select + " FOR UPDATE; SELECT UTC_TIMESTAMP(6) AS ClockUtc", key);
+            return (locked.Item1.Single(), locked.Item2.Single().ClockUtc);
+        }
+
+        private sealed class SettlementClock
+        {
+            public DateTime ClockUtc { get; set; }
         }
 
         // Caller holds the player row lock. A locking read of a missing key under
         // REPEATABLE READ would lock the gap before we try to insert into it.
         private static void EnsureAggregateItem(SqlSugarClient db, long playerId, int itemId)
         {
+            // Only skip discovery. Locking reads and guarded debits still verify the balance.
+            if (GM_EntityMgr.Instance.Get(playerId)?.uItem.quantities?.GetValueOrDefault(itemId) > 0)
+                return;
             var key = new { playerId, itemId };
             if (db.Ado.SqlQuery<int>(
                 "SELECT 1 FROM player_item WHERE player_id=@playerId AND aggregate_item_id=@itemId", key).Count != 0)
@@ -467,9 +586,24 @@ namespace Game.Core.GM_Item
                     .Append(new SugarParameter("@playerId", playerId)).ToArray();
                 string filter = " FROM player_item WHERE player_id=@playerId AND aggregate_item_id IN (" +
                     string.Join(",", names) + ")";
-                var existing = db.Ado.SqlQuery<int>("SELECT aggregate_item_id" + filter, values).ToHashSet();
-                foreach (int id in batch)
-                    if (!existing.Contains(id)) InsertMissingAggregate(db, playerId, id);
+                var cached = GM_EntityMgr.Instance.Get(playerId)?.uItem.quantities;
+                if (cached == null || !batch.All(id => cached.GetValueOrDefault(id) > 0))
+                {
+                    var existing = db.Ado.SqlQuery<int>("SELECT aggregate_item_id" + filter, values).ToHashSet();
+                    var missing = batch.Where(id => !existing.Contains(id)).ToArray();
+                    if (missing.Length == 1)
+                        InsertMissingAggregate(db, playerId, missing[0]);
+                    else if (missing.Length > 1)
+                    {
+                        // The snapshot may predate the player lock. Never overwrite a
+                        // concurrent grant, and always re-read balances under lock below.
+                        var rowsToInsert = missing.Select((_, i) => $"(@playerId,@missing{i},0)");
+                        var args = missing.Select((id, i) => new SugarParameter($"@missing{i}", id))
+                            .Append(new SugarParameter("@playerId", playerId)).ToArray();
+                        db.Ado.ExecuteCommand("INSERT INTO player_item(player_id,item_id,quantity) VALUES " +
+                            string.Join(",", rowsToInsert) + " ON DUPLICATE KEY UPDATE quantity=quantity", args);
+                    }
+                }
                 var rows = db.Ado.SqlQuery<Player_item>("SELECT item_id,quantity" + filter +
                     " ORDER BY aggregate_item_id FOR UPDATE", values);
                 foreach (var row in rows) result.Add(row.item_id, checked((long)row.quantity));
@@ -483,6 +617,11 @@ namespace Game.Core.GM_Item
         public long DeductItemLocked(SqlSugarClient db, long playerId, int itemId, long amount)
         {
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            if (!staminaConfigurations.ContainsKey(itemId) && !activityPointCycles.ContainsKey(itemId))
+            {
+                var debit = DebitOrdinaryItemLocked(db, playerId, itemId, amount);
+                return debit.Before >= amount ? debit.After : -1;
+            }
             long current = staminaConfigurations.TryGetValue(itemId, out var configuration)
                 ? SettleConfiguredStaminaLocked(db, playerId, configuration).Quantity
                 : SettleActivityPointQuantityLocked(db, playerId, itemId);
@@ -510,16 +649,19 @@ namespace Game.Core.GM_Item
             var gemGrants = new List<(Item Item, long Quantity, ItemGrantResult Receipt)>();
             int expanded = 0;
             var ordered = additions.OrderBy(item => item.ItemId).ToArray();
-            // Only pre-lock simple rewards. Wrappers, gems and timed items must keep
-            // their individual expansion, instance and settlement rules.
-            if (ordered.Length > 1 && ordered[0].ItemId != ordered[^1].ItemId &&
-                ordered.All(entry => entry.Amount > 0 &&
-                    entry.ItemId != Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId &&
-                    !staminaConfigurations.ContainsKey(entry.ItemId) && !activityPointCycles.ContainsKey(entry.ItemId) &&
-                    GM_ConfigMgr.Instance.Get<Item>(entry.ItemId.ToString()) is Item { type: not (4 or 7), ItemMAX: >= 0 }))
+            // Mixed drops frequently include XP. Pre-lock only the ordinary balances,
+            // then apply each grant in its original order, including nested receipts.
+            if (ordered.Length > 1 && ordered[0].ItemId != ordered[^1].ItemId)
             {
-                foreach (var pair in LockRewardQuantities(db, playerId, ordered.Select(entry => entry.ItemId)))
-                    result.Quantities.Add(pair.Key, pair.Value);
+                var ordinary = ordered.Where(entry => entry.Amount > 0)
+                    .Select(entry => entry.ItemId).Distinct()
+                    .Where(id => id != Game.Core.GM_BaseProgress.GM_BaseProgressMgr.ExperienceItemId &&
+                        !staminaConfigurations.ContainsKey(id) && !activityPointCycles.ContainsKey(id) &&
+                        GM_ConfigMgr.Instance.Get<Item>(id.ToString()) is Item { type: not (4 or 7), ItemMAX: >= 0 })
+                    .ToArray();
+                if (ordinary.Length > 1)
+                    foreach (var pair in LockRewardQuantities(db, playerId, ordinary))
+                        result.Quantities.Add(pair.Key, pair.Value);
             }
             foreach (var entry in ordered)
                 Grant(entry.ItemId, entry.Amount, new HashSet<int>(), entry.Receipt);
@@ -591,10 +733,13 @@ namespace Game.Core.GM_Item
                 }
                 if (!result.Quantities.TryGetValue(id, out long current))
                 {
-                    current = staminaConfigurations.TryGetValue(
-                        id, out StaminaRecoveryConfiguration configuration)
-                        ? SettleConfiguredStaminaLocked(db, playerId, configuration, recovery: recovery).Quantity
-                        : SettleActivityPointQuantityLocked(db, playerId, id, settlementUtc, result, recovery);
+                    if (staminaConfigurations.TryGetValue(id, out var configuration))
+                    {
+                        var settled = SettleConfiguredStaminaLocked(db, playerId, configuration, recovery: recovery);
+                        (result.StaminaCursors ??= new())[id] = settled.SettledAtUtc;
+                        current = settled.Quantity;
+                    }
+                    else current = SettleActivityPointQuantityLocked(db, playerId, id, settlementUtc, result, recovery);
                     if (current < 0) throw new ItemRewardConfigurationException("Negative stored item quantity.");
                     result.Quantities[id] = current;
                 }
@@ -707,7 +852,8 @@ namespace Game.Core.GM_Item
         // Gem instances are not part of the ordinary item balances, including for nested rewards.
         internal bool SyncCommittedGrant(long playerId, ItemGrantResult grant, IReadOnlyDictionary<int, long> quantities) =>
             SyncCommittedQuantities(playerId, quantities, grant?.BaseProgress,
-                grant?.Overflow.Count > 0, grant?.ActivityCycles, gemsChanged: grant?.Gems.Count > 0);
+                grant?.Overflow.Count > 0, grant?.ActivityCycles, gemsChanged: grant?.Gems.Count > 0,
+                staminaCursors: grant?.StaminaCursors);
 
         internal static void InvalidateCommittedRewards(long playerId)
         {
@@ -720,7 +866,8 @@ namespace Game.Core.GM_Item
 
         public bool SyncCommittedQuantities(long playerId, IReadOnlyDictionary<int, long> quantities,
             Game.Core.GM_BaseProgress.BaseProgress baseProgress = null, bool sentOverflowMail = false,
-            IReadOnlyDictionary<int, long> activityCycles = null, bool gemsChanged = false)
+            IReadOnlyDictionary<int, long> activityCycles = null, bool gemsChanged = false,
+            IReadOnlyDictionary<int, DateTime> staminaCursors = null)
         {
             // The transaction already computed the final level. Never re-query it after commit.
             Game.Core.GM_BaseProgress.GM_BaseProgressMgr.SyncCommitted(playerId, baseProgress);
@@ -728,7 +875,7 @@ namespace Game.Core.GM_Item
             {
                 if (sentOverflowMail) GM_MailMsgMgr.Instance.OverflowCommitted(playerId);
                 if (gemsChanged) GM_GemMgr.Instance.InvalidateComponent(playerId);
-                ApplyBalances(playerId, quantities, activityCycles);
+                ApplyBalances(playerId, quantities, activityCycles, staminaCursors);
                 return true;
             }
             catch (Exception error)
@@ -740,14 +887,19 @@ namespace Game.Core.GM_Item
         }
 
         private static void ApplyBalances(long playerId, IReadOnlyDictionary<int, long> quantities,
-            IReadOnlyDictionary<int, long> activityCycles)
+            IReadOnlyDictionary<int, long> activityCycles, IReadOnlyDictionary<int, DateTime> staminaCursors)
         {
             var entity = GM_EntityMgr.Instance.Get(playerId);
             if (entity?.uItem.quantities == null) return;
             foreach (var pair in quantities)
             {
                 SyncItemQuantity(entity, pair.Key, pair.Value);
-                entity.uItem.staminaStates?.Remove(pair.Key);
+                if (staminaCursors != null && staminaCursors.TryGetValue(pair.Key, out var cursor))
+                    (entity.uItem.staminaStates ??= new())[pair.Key] = new StaminaSettlementState
+                    {
+                        Quantity = pair.Value, SettledAtUtc = cursor
+                    };
+                else entity.uItem.staminaStates?.Remove(pair.Key);
                 if (activityCycles != null && activityCycles.TryGetValue(pair.Key, out long cycle))
                     (entity.uItem.activityPointCycles ??= new())[pair.Key] = cycle;
                 else
@@ -1041,8 +1193,8 @@ namespace Game.Core.GM_Item
         private (long Quantity, long Cycle) SettleActivityPointLocked(
             SqlSugarClient db, long playerId, int itemId, int cycle, DateTime? settlementUtc, ItemRecoveryBatch recovery)
         {
-            var row = GetOrCreateRecoveryItemLocked(db, playerId, itemId);
-            DateTime now = DateTime.SpecifyKind(settlementUtc ?? db.Ado.SqlQuery<DateTime>("SELECT UTC_TIMESTAMP(6)").Single(), DateTimeKind.Utc);
+            var (row, clock) = GetOrCreateRecoveryItemLocked(db, playerId, itemId, settlementUtc);
+            DateTime now = DateTime.SpecifyKind(clock, DateTimeKind.Utc);
             long batch = TaskConfiguration.CycleStart(cycle, now);
             long quantity = EffectiveQuantity(row, now);
             if (row.stamina_settled_at == null || row.stamina_settled_at < DateTimeOffset.FromUnixTimeSeconds(batch).UtcDateTime)

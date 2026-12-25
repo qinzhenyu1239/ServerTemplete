@@ -52,8 +52,8 @@ public sealed class EquipmentManagerMySqlIntegrationTests
             builder.Database = database;
             GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
             await Execute($"INSERT INTO player(id,accountId,name) VALUES({playerId},123,'upgrade-test');" +
-                $"INSERT INTO player_item(player_id,item_id,quantity) VALUES({playerId},10001,599),({playerId},10010,10)");
-            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long> { [10001] = 600, [10010] = 10 });
+                $"INSERT INTO player_item(player_id,item_id,quantity) VALUES({playerId},10001,899),({playerId},10010,15)");
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long> { [10001] = 899, [10010] = 15 });
             online.uPlayer.playerInfo = new Player { id = playerId, accountId = 123 };
             var session = new IdSession { playerId = playerId };
             online.uPlayer.s = session;
@@ -64,7 +64,15 @@ public sealed class EquipmentManagerMySqlIntegrationTests
             Assert.Equal((int)Respones.AccountIsNotLogin, Send(null, 2).status);
             Assert.Equal((int)Respones.AccountIsNotLogin, Send(new IdSession { playerId = playerId }, 2).status);
             Assert.Equal((int)Respones.InvalidParams, Send(session, 2, 7).status);
-            Assert.Equal((int)Respones.InvalidParams, Send(session, 1).status);
+            Assert.Equal((int)Respones.InvalidParams, Send(session, 0).status);
+            Assert.Equal((int)Respones.InvalidParams, Send(session, 2).status);
+            var first = Send(session, 1);
+            Assert.Equal((int)Respones.OK, first.status);
+            Assert.Equal(1, first.slots.First().slotLevel);
+            Assert.All(first.slots.Skip(1), slot => Assert.Equal(0, slot.slotLevel));
+            Assert.Equal((int)Respones.OK, Send(session, 1).status);
+            Assert.Equal(599, await ItemQuantity(db, playerId, 10001));
+            Assert.Equal(10, await ItemQuantity(db, playerId, 10010));
             Assert.Equal((int)Respones.InvalidParams, Send(session, 101).status);
             Assert.Equal((int)Respones.InvalidParams, Send(session, 3).status);
             Assert.Equal((int)Respones.ItemUseNotEnough, Send(session, 2).status);
@@ -211,7 +219,8 @@ public sealed class EquipmentManagerMySqlIntegrationTests
             EquipmentOverviewResult overview = GM_EquipmentMgr.Instance.GetOverview(playerId);
             Assert.Equal(EquipmentStatus.Success, overview.Status);
             Assert.Equal(6, overview.Slots.Count);
-            Assert.All(overview.Slots, slot => Assert.Equal(1, slot.SlotLevel));
+            Assert.Same(overview.Slots, GM_EquipmentMgr.Instance.GetOverview(playerId).Slots);
+            Assert.All(overview.Slots, slot => Assert.Equal(0, slot.SlotLevel));
 
             await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(connection,
                 $"DELETE FROM player_equipment_slot WHERE player_id={playerId} AND slot_type=2;");
@@ -219,6 +228,8 @@ public sealed class EquipmentManagerMySqlIntegrationTests
                 playerId, 2, Definition(firstItemId, 2));
             Assert.Equal(EquipmentStatus.Success, first.Status);
             Assert.Equal(6, first.Slots.Count);
+            Assert.NotSame(overview.Slots, first.Slots);
+            Assert.Same(first.Slots, GM_EquipmentMgr.Instance.GetOverview(playerId).Slots);
             Assert.Equal(firstItemId, first.Slots.Single(slot => slot.SlotType == 2).EquippedItemId);
             Assert.Equal(1, await Scalar(connection,
                 $"SELECT is_on_use FROM player_item WHERE player_id={playerId} AND item_id={firstItemId}"));

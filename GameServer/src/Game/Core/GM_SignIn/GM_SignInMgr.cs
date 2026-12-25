@@ -548,15 +548,14 @@ namespace Game.Core.GM_SignIn
                     throw new IdempotentOperationConflictException(operationId);
                 return EconomicOperationPersistence.Deserialize<SignInOperationResult>(existing.response_json);
             }
-            DateTime now = ReadUtcNow(db);
             db.Ado.ExecuteCommand(
                 "INSERT INTO player_sign_in_operation(" +
                 "id,player_id,operation_id,operation_type,target_value,request_hash,result_status,response_json,created_at,completed_at) " +
-                "VALUES(@id,@playerId,@operationId,@operationType,@targetValue,@requestHash,-1,'',@now,NULL)",
+                "VALUES(@id,@playerId,@operationId,@operationType,@targetValue,@requestHash,-1,'',UTC_TIMESTAMP(6),NULL)",
                 new
                 {
                     id = IdGenerator.GetNextId(), playerId, operationId, operationType,
-                    targetValue, requestHash, now
+                    targetValue, requestHash
                 });
             return null;
         }

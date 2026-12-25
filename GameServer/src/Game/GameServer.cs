@@ -34,6 +34,15 @@ namespace Game
             nameof(PlayerController.DoGetPlayerBasicInfo)
         };
 
+        // Frequent short handlers measured under load. They can still touch
+        // storage, so keep them out of the heartbeat reservation.
+        private static readonly string[] QuickQueries =
+        {
+            nameof(ItemController.DoGetPlayerItems), nameof(ChapterController.DoGetChapterProgress),
+            nameof(EquipmentController.DoGetEquipmentSlots), nameof(SkillUpgradeController.DoGetSkillUpgrade),
+            nameof(ShopController.DoGetShopList)
+        };
+
         private static readonly string[] GameplayWrites =
         {
             nameof(ChapterController.DoStartStageBattle), nameof(ChapterController.DoSettleStageBattle),
@@ -179,7 +188,7 @@ namespace Game
                 throw new ConfigurationErrorsException("LightTaskReservedWorkers requires IndependentSchedulerEnabled.");
             TaskWorkerPool.Instance.BeginWorkerScope = DBService.Instance.ConfigureWorkers();
             TaskWorkerPool.Instance.Start(workerCount, queueCapacity, shards, independent ? schedulerThreads : 0,
-                writeLimit, GameplayWrites, reserved, LightOperations);
+                writeLimit, GameplayWrites, reserved, LightOperations, QuickQueries);
             NLog.LogManager.GetCurrentClassLogger().Info(independent
                 ? $"Independent scheduler threads: {schedulerThreads}"
                 : $"Task scheduler shards: {shards}");

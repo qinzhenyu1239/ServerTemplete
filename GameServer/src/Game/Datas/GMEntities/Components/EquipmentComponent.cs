@@ -6,6 +6,7 @@ namespace Game.Datas.GMEntities
     public struct EquipmentComponent
     {
         public bool isLoaded;
+        internal IReadOnlyList<EquipmentSlotSnapshot> ordered;
         public Dictionary<int, EquipmentSlotSnapshot> slots;
 
         public static void Init(GM_PlayerEntity entity) => Invalidate(entity);
@@ -14,6 +15,7 @@ namespace Game.Datas.GMEntities
         public static void Invalidate(GM_PlayerEntity entity)
         {
             entity.uEquipment.isLoaded = false;
+            entity.uEquipment.ordered = null;
             entity.uEquipment.slots = new Dictionary<int, EquipmentSlotSnapshot>();
         }
 

@@ -20,6 +20,31 @@ namespace GameServerTests.Inventory;
 public sealed class ItemSnapshotTests
 {
     [Fact]
+    public void CommittedDebitsAndGrantsPreserveRecoveryCursorsOnlyWhenKnown()
+    {
+        const long id = -992109;
+        const int stamina = 10027;
+        GM_EntityMgr.Instance.Init();
+        var entity = GachaMySqlTestEnvironment.AddOnlinePlayer(id, new Dictionary<int, long> { [stamina] = 60 });
+        try
+        {
+            var manager = GM_ItemMgr.Instance;
+            var now = DateTime.UtcNow;
+            manager.SyncCommittedDebit(id, new GM_ItemMgr.StaminaDebit(stamina, 60, 59, now));
+            Assert.Equal(59, entity.uItem.staminaStates[stamina].Quantity);
+            Assert.Equal(now, entity.uItem.staminaStates[stamina].SettledAtUtc);
+            var grant = new ItemGrantResult { StaminaCursors = new() { [stamina] = now.AddSeconds(1) } };
+            grant.Quantities[stamina] = 60;
+            Assert.True(manager.SyncCommittedGrant(id, grant, grant.Quantities));
+            Assert.Equal(60, entity.uItem.staminaStates[stamina].Quantity);
+            Assert.Equal(now.AddSeconds(1), entity.uItem.staminaStates[stamina].SettledAtUtc);
+            manager.SyncCommittedQuantities(id, new Dictionary<int, long> { [stamina] = 58 });
+            Assert.False(entity.uItem.staminaStates.ContainsKey(stamina));
+        }
+        finally { GM_EntityMgr.Instance.RemovePlayer(id); }
+    }
+
+    [Fact]
     public void OnlineSnapshotPreservesUseFlagsAndQuantityOnlyUpdates()
     {
         GM_EntityMgr.Instance.Init();

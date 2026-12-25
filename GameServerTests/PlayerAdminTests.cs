@@ -67,6 +67,7 @@ public sealed class PlayerAdminTests
             var manager = new GM_PlayerAdminMgr();
             var equipment = JsonSerializer.SerializeToElement(manager.GetPlayerEquipment(id)).GetProperty("rows");
             Assert.Equal(6, equipment.GetArrayLength());
+            Assert.Equal(0, equipment[0].GetProperty("level").GetInt32());
             Assert.Equal(7, equipment[1].GetProperty("level").GetInt32());
             Assert.Equal(999999, equipment[1].GetProperty("itemId").GetInt32());
             Assert.Single(entity.uEquipment.slots);

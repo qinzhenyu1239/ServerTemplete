@@ -210,15 +210,18 @@ public sealed class TaskWorkerPoolTests
         Assert.Equal(3, pool.GetMetrics().CompletedTasks);
     }
 
-    [Fact]
-    public void WriteLimitIsSharedAcrossSchedulersAndDoesNotBlockUnrelatedReads()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WriteLimitIsSharedAcrossSchedulersAndDoesNotBlockUnrelatedReads(int reserved)
     {
         var pool = new TaskWorkerPool();
         using var started = new ManualResetEventSlim();
         using var release = new ManualResetEventSlim();
         using var read = new ManualResetEventSlim();
         var order = new List<int>();
-        pool.Start(2, schedulerThreadCount: 2, writeConcurrencyLimit: 1, writeOperations: new[] { "write" });
+        pool.Start(2 + reserved, schedulerThreadCount: 2, writeConcurrencyLimit: 1, writeOperations: new[] { "write" },
+            lightTaskReservedWorkers: reserved, lightOperations: new[] { "heartbeat" });
         try
         {
             Assert.True(pool.AddTask(new ActionTask(1, () =>
@@ -270,6 +273,59 @@ public sealed class TaskWorkerPoolTests
         finally { release.Set(); pool.Stop(); }
         Assert.Equal(new[] { 1, 2 }, order);
         Assert.Equal(4, pool.GetMetrics().CompletedTasks);
+    }
+
+    [Fact]
+    public void OlderEligibleWritePrecedesNewReadsWhileHeartbeatKeepsItsSlot()
+    {
+        var pool = new TaskWorkerPool();
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        using var heartbeat = new ManualResetEventSlim();
+        var order = new List<string>();
+        pool.Start(2, schedulerThreadCount: 1, writeConcurrencyLimit: 1, writeOperations: new[] { "write" },
+            lightTaskReservedWorkers: 1, lightOperations: new[] { "heartbeat" });
+        try
+        {
+            Assert.True(pool.AddTask(new ActionTask(1, () => { started.Set(); release.Wait(); })));
+            Assert.True(started.Wait(5000));
+            Assert.True(pool.AddTask(new ActionTask(2, () => order.Add("write")) { OperationName = "write" }));
+            Assert.True(pool.AddTask(new ActionTask(3, () => order.Add("read")) { OperationName = "read" }));
+            Assert.True(pool.AddTask(new ActionTask(4, heartbeat.Set) { OperationName = "heartbeat" }));
+            Assert.True(heartbeat.Wait(5000));
+            Assert.Empty(order);
+        }
+        finally { release.Set(); pool.Stop(); }
+        Assert.Equal(new[] { "write", "read" }, order);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void QuickQueriesShareRegularSlotsWithoutStarvingWritesOrBypassingSessionOrder(int writeLimit)
+    {
+        var pool = new TaskWorkerPool();
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        using var heartbeat = new ManualResetEventSlim();
+        var order = new List<string>();
+        pool.Start(2, schedulerThreadCount: 1, writeConcurrencyLimit: writeLimit, writeOperations: new[] { "write" },
+            lightTaskReservedWorkers: 1, lightOperations: new[] { "heartbeat" }, quickQueries: new[] { "query" });
+        try
+        {
+            Assert.True(pool.AddTask(new ActionTask(1, () => { started.Set(); release.Wait(); })));
+            Assert.True(started.Wait(5000));
+            Assert.True(pool.AddTask(new ActionTask(2, () => order.Add("write")) { OperationName = "write" }));
+            Assert.True(pool.AddTask(new ActionTask(2, () => order.Add("same")) { OperationName = "query" }));
+            for (int i = 3; i <= 7; i++)
+                Assert.True(pool.AddTask(new ActionTask(i, () => order.Add("query")) { OperationName = "query" }));
+            // One scheduler processes these submissions in order. Only the reserved slot is free.
+            Assert.True(pool.AddTask(new ActionTask(8, heartbeat.Set) { OperationName = "heartbeat" }));
+            Assert.True(heartbeat.Wait(5000));
+            Assert.Empty(order);
+        }
+        finally { release.Set(); pool.Stop(); }
+        Assert.Equal(new[] { "query", "query", "query", "write", "query", "query", "same" }, order);
     }
 
     [Fact]
