@@ -19,6 +19,7 @@ namespace Game.Core.Maintenance
         {
             "player_battle_operation",
             "player_chapter_sweep_operation",
+            "player_afk_claim_operation",
             "player_item_use_operation",
             "player_equipment_decompose_operation",
             "player_gem_operation",

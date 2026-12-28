@@ -233,6 +233,9 @@ namespace Game.Datas.Messages
 
         [WireField(6)]
         public int lastCompletedGuideStep = -1;
+
+        [WireField(7)]
+        public bool afkStartedNow;
     }
 
     [WireMessage]

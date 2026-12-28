@@ -13,6 +13,7 @@ public sealed class RetentionMySqlTests
         string[] standardTables =
         {
             "player_battle_operation", "player_chapter_sweep_operation", "player_item_use_operation",
+            "player_afk_claim_operation",
             "player_equipment_decompose_operation", "player_gem_operation", "player_skill_upgrade_operation",
             "player_trap_operation", "player_character_starup_operation", "player_talent_operation",
             "player_item_recovery_record", "player_sign_in_operation", "player_gacha_record"

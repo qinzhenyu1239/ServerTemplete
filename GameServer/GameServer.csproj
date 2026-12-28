@@ -64,9 +64,25 @@
                       Condition="'@(_PreviousOutputs->Count())' != '@(_BuildOutputs->Count())'" />
   </Target>
 
-  <!-- The admin publisher owns the complete package after initial installation. -->
-  <Target Name="SeedSharedConfig" AfterTargets="Build" Condition="!Exists('$(TargetDir)Configs/Shared/ConfigVersion.json')">
+  <!-- Local Debug builds follow the exported package. Release and publish keep the admin version. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(_IsPublishing)' != 'true' and '$(DeployOnBuild)' != 'true'">
+    <_SyncDebugShared>true</_SyncDebugShared>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_SyncDebugShared)' == 'true'">
+    <UpToDateCheckInput Include="@(SharedSeed);Configs/Shared/ConfigVersion.json" />
+  </ItemGroup>
+
+  <Target Name="SeedSharedConfig" AfterTargets="Build"
+          Condition="'$(DesignTimeBuild)' != 'true' and ('$(_SyncDebugShared)' == 'true' or !Exists('$(TargetDir)Configs/Shared/ConfigVersion.json'))">
+    <Error Condition="!Exists('Configs/Shared/ConfigVersion.json') or '@(SharedSeed)' == ''"
+           Text="Missing Shared configuration. Run Export-LubanExcelToCsv.bat before building." />
+    <ItemGroup Condition="'$(_SyncDebugShared)' == 'true'">
+      <_ObsoleteDebugTable Include="$(TargetDir)Configs/Shared/*.json"
+                           Exclude="$(TargetDir)Configs/Shared/ConfigVersion.json;@(SharedSeed->'$(TargetDir)Configs/Shared/%(Filename)%(Extension)')" />
+    </ItemGroup>
+    <!-- SharedPackage requires an exact file set. Install the manifest last. -->
     <Copy SourceFiles="@(SharedSeed)" DestinationFolder="$(TargetDir)Configs/Shared" />
+    <Delete Files="@(_ObsoleteDebugTable)" />
     <Copy SourceFiles="Configs/Shared/ConfigVersion.json" DestinationFolder="$(TargetDir)Configs/Shared" />
   </Target>
 

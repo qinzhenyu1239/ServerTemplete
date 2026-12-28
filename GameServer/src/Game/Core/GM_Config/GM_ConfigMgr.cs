@@ -112,6 +112,7 @@ public sealed class GM_ConfigMgr
         building.LoadShared<GemID>(current);
         building.LoadShared<Shop>(current);
         building.LoadShared<ChapterOverall>(current);
+        building.LoadShared<FeatureUnlock>(current);
         building.LoadShared<Stagedrop>(current);
         building.LoadShared<Sweepdrop>(current);
         building.LoadShared<Dropgroup>(current);

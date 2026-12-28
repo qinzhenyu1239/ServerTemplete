@@ -1,4 +1,5 @@
 using Game.Core.GM_Config;
+using Game.Core.GM_AFK;
 using Game.Core.GM_Task;
 using System;
 using System.Collections.Generic;
@@ -36,6 +37,10 @@ public sealed class GM_BaseProgressMgr
 
     public BaseProgress Describe(Player player) => Calculate(player.baseLevel, player.base_exp, 0);
 
+    internal int LockBaseLevel(SqlSugarClient db, long playerId) =>
+        db.Ado.SqlQuery<int>("SELECT baseLevel FROM player WHERE id=@playerId FOR UPDATE",
+            new { playerId }).Single();
+
     internal BaseProgress Calculate(int level, long current, long earned)
     {
         int max = thresholds.Length;
@@ -62,7 +67,11 @@ public sealed class GM_BaseProgressMgr
             new { playerId, level = next.Level, exp = next.Exp });
         if (affected != 1) throw new InvalidOperationException("Failed to write base progression.");
         if (next.Level != player.baseLevel)
-            GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, DateTime.UtcNow, new TaskProgressEvent(1, next.Level));
+        {
+            DateTime now = DateTime.UtcNow;
+            GM_AFKMgr.Instance.OnLevelChangedLocked(db, playerId, player.baseLevel, next.Level, now);
+            GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, now, new TaskProgressEvent(1, next.Level));
+        }
         return next;
     }
 

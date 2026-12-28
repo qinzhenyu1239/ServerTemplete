@@ -1,4 +1,5 @@
 using Game.Core.GM_Config;
+using Game.Core.GM_AFK;
 using Framework.Core.Concurrency;
 using Framework.Core.Idempotency;
 using Framework.Core.Utils;
@@ -29,6 +30,14 @@ namespace Game.Core.GM_Chapter
         private GM_ChapterMgr() { }
         public void Configure(ChapterConfiguration value) =>
             configuration = value ?? throw new ArgumentNullException(nameof(value));
+
+        // Only needed when first creating the AFK row. mainStage may be unlocked but uncleared.
+        internal int HighestClearedNormalLocked(SqlSugarClient db, long playerId) =>
+            HighestClearedNormal(configuration, ReadProgress(db, playerId));
+
+        internal static int HighestClearedNormal(ChapterConfiguration config, IEnumerable<ChapterProgressSnapshot> progress) =>
+            progress.Where(p => p.ClearedAt.HasValue && config.Stages.TryGetValue(p.StageId, out var stage) && !stage.IsNightmare)
+                .Select(p => p.StageId).DefaultIfEmpty(config.NormalStageIds[0]).Max();
 
         internal Func<int, int, bool> ReadStageUnlocks(SqlSugarClient db, Player player)
         {
@@ -249,6 +258,7 @@ namespace Game.Core.GM_Chapter
                     Player_battle battle = locked.Item1.SingleOrDefault();
                     StageSettleResult result;
                     GM_TaskMgr.PendingProgress taskChanges = default;
+                    AFKState afk = null;
                     DateTime? settledAt = null;
                     if (battle == null || battle.player_id != playerId)
                         result = SettleError(Respones.StageBattleNotFound, operationId, battleId);
@@ -298,6 +308,8 @@ namespace Game.Core.GM_Chapter
                         var progress = SaveAndReadProgress(db, playerId, stage.StageId, highestWave,
                             cleared ? now : null, now, fromStage, mainStage != player.mainStage ? mainStage : null);
                         ChapterProgressSnapshot current = progress.Single(item => item.StageId == stage.StageId);
+                        if (cleared && !stage.IsNightmare)
+                            afk = GM_AFKMgr.Instance.AdvanceChapterLocked(db, playerId, player.baseLevel, stage.StageId, now);
                         result = new StageSettleResult
                         {
                             Status = (int)Respones.OK,
@@ -336,6 +348,7 @@ namespace Game.Core.GM_Chapter
                             playerId, result.NewlyUnlockedAtlasIds, settledAt.Value);
                         GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, result.InventoryChanges);
                         SyncCommittedChapterState(playerId, result.MainStage, result.Progress);
+                        if (afk != null) GM_AFKMgr.SyncCommitted(playerId, afk);
                         taskChanges.Publish();
                     }
                     return result;
@@ -349,6 +362,7 @@ namespace Game.Core.GM_Chapter
                 {
                     if (DeadlockRetry.TryRollback(db, exception, attempt)) continue;
                     SafeRollback(db);
+                    GM_AFKMgr.SyncCommitted(playerId, null);
                     logger.Error(exception, $"Failed to settle stage battle {battleId} for player {playerId}.");
                     return SettleError(exception is ItemRewardConfigurationException || exception is OverflowException
                         ? Respones.StageConfigError : Respones.StageBattleFailed, operationId, battleId);

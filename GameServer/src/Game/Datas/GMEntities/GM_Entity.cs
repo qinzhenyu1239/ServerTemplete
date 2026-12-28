@@ -40,6 +40,7 @@
         public GachaComponent uGacha;
 
         public ChapterComponent uChapter;
+        public AFKComponent uAFK;
         public TowerComponent uTower;
         public SkillUpgradeComponent uSkillUpgrade;
         internal System.Collections.Generic.Dictionary<int, int> uTrapLevels;

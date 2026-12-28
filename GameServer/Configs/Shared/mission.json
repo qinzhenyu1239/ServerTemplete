@@ -2357,7 +2357,7 @@
   },
   "2201": {
     "ID": "2201",
-    "Text": "10151",
+    "Text": "10201",
     "Text_CN": "通关主线 - {0}",
     "Task_Type": "14",
     "task_value": "1",
@@ -2371,12 +2371,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2202",
-    "ShortText": "10151",
+    "ShortText": "10201",
     "JumpTarget": "1001"
   },
   "2202": {
     "ID": "2202",
-    "Text": "10152",
+    "Text": "10202",
     "Text_CN": "累计升级{0}次陷阱",
     "Task_Type": "5",
     "task_value": "1",
@@ -2390,12 +2390,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2203",
-    "ShortText": "10152",
+    "ShortText": "10202",
     "JumpTarget": "5"
   },
   "2203": {
     "ID": "2203",
-    "Text": "10153",
+    "Text": "10203",
     "Text_CN": "通关主线 - {0}",
     "Task_Type": "14",
     "task_value": "2",
@@ -2409,12 +2409,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2204",
-    "ShortText": "10153",
+    "ShortText": "10203",
     "JumpTarget": "1002"
   },
   "2204": {
     "ID": "2204",
-    "Text": "10154",
+    "Text": "10204",
     "Text_CN": "累计升级{0}次技能",
     "Task_Type": "2",
     "task_value": "1",
@@ -2428,12 +2428,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2205",
-    "ShortText": "10154",
+    "ShortText": "10204",
     "JumpTarget": "6"
   },
   "2205": {
     "ID": "2205",
-    "Text": "10155",
+    "Text": "10205",
     "Text_CN": "通关主线 - {0}",
     "Task_Type": "14",
     "task_value": "3",
@@ -2447,12 +2447,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2206",
-    "ShortText": "10155",
+    "ShortText": "10205",
     "JumpTarget": "1003"
   },
   "2206": {
     "ID": "2206",
-    "Text": "10156",
+    "Text": "10206",
     "Text_CN": "穿戴{0}件任意品质装备",
     "Task_Type": "35",
     "task_value": "1",
@@ -2466,12 +2466,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2207",
-    "ShortText": "10156",
+    "ShortText": "10206",
     "JumpTarget": "7"
   },
   "2207": {
     "ID": "2207",
-    "Text": "10157",
+    "Text": "10207",
     "Text_CN": "升级{0}次任意装备部位",
     "Task_Type": "30",
     "task_value": "1",
@@ -2485,12 +2485,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2208",
-    "ShortText": "10157",
+    "ShortText": "10207",
     "JumpTarget": "7"
   },
   "2208": {
     "ID": "2208",
-    "Text": "10158",
+    "Text": "10208",
     "Text_CN": "通关主线 - {0}",
     "Task_Type": "14",
     "task_value": "4",
@@ -2504,12 +2504,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2209",
-    "ShortText": "10158",
+    "ShortText": "10208",
     "JumpTarget": "1004"
   },
   "2209": {
     "ID": "2209",
-    "Text": "10159",
+    "Text": "10209",
     "Text_CN": "穿戴{0}个任意品质宝石",
     "Task_Type": "36",
     "task_value": "2",
@@ -2523,12 +2523,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2210",
-    "ShortText": "10159",
+    "ShortText": "10209",
     "JumpTarget": "8"
   },
   "2210": {
     "ID": "2210",
-    "Text": "10160",
+    "Text": "10210",
     "Text_CN": "通关主线 - {0}",
     "Task_Type": "14",
     "task_value": "5",
@@ -2542,12 +2542,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2211",
-    "ShortText": "10160",
+    "ShortText": "10210",
     "JumpTarget": "1005"
   },
   "2211": {
     "ID": "2211",
-    "Text": "10161",
+    "Text": "10211",
     "Text_CN": "累计升级{0}次陷阱",
     "Task_Type": "5",
     "task_value": "3",
@@ -2561,12 +2561,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2212",
-    "ShortText": "10161",
+    "ShortText": "10211",
     "JumpTarget": "5"
   },
   "2212": {
     "ID": "2212",
-    "Text": "10162",
+    "Text": "10212",
     "Text_CN": "通关主线 - {0}",
     "Task_Type": "14",
     "task_value": "6",
@@ -2580,12 +2580,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2213",
-    "ShortText": "10162",
+    "ShortText": "10212",
     "JumpTarget": "1006"
   },
   "2213": {
     "ID": "2213",
-    "Text": "10163",
+    "Text": "10213",
     "Text_CN": "累计升级{0}次技能",
     "Task_Type": "2",
     "task_value": "3",
@@ -2599,12 +2599,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2214",
-    "ShortText": "10163",
+    "ShortText": "10213",
     "JumpTarget": "6"
   },
   "2214": {
     "ID": "2214",
-    "Text": "10164",
+    "Text": "10214",
     "Text_CN": "通关主线 - {0}",
     "Task_Type": "14",
     "task_value": "7",
@@ -2618,12 +2618,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2215",
-    "ShortText": "10164",
+    "ShortText": "10214",
     "JumpTarget": "1007"
   },
   "2215": {
     "ID": "2215",
-    "Text": "10165",
+    "Text": "10215",
     "Text_CN": "升级{0}次任意装备部位",
     "Task_Type": "30",
     "task_value": "3",
@@ -2637,12 +2637,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2216",
-    "ShortText": "10165",
+    "ShortText": "10215",
     "JumpTarget": "7"
   },
   "2216": {
     "ID": "2216",
-    "Text": "10166",
+    "Text": "10216",
     "Text_CN": "合成宝石{0}次",
     "Task_Type": "29",
     "task_value": "1",
@@ -2656,12 +2656,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2217",
-    "ShortText": "10166",
+    "ShortText": "10216",
     "JumpTarget": "8"
   },
   "2217": {
     "ID": "2217",
-    "Text": "10167",
+    "Text": "10217",
     "Text_CN": "通关主线 - {0}",
     "Task_Type": "14",
     "task_value": "8",
@@ -2675,12 +2675,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2218",
-    "ShortText": "10167",
+    "ShortText": "10217",
     "JumpTarget": "1008"
   },
   "2218": {
     "ID": "2218",
-    "Text": "10168",
+    "Text": "10218",
     "Text_CN": "累计升级{0}次陷阱",
     "Task_Type": "5",
     "task_value": "5",
@@ -2694,12 +2694,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2219",
-    "ShortText": "10168",
+    "ShortText": "10218",
     "JumpTarget": "5"
   },
   "2219": {
     "ID": "2219",
-    "Text": "10169",
+    "Text": "10219",
     "Text_CN": "通关主线 - {0}",
     "Task_Type": "14",
     "task_value": "9",
@@ -2713,12 +2713,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2220",
-    "ShortText": "10169",
+    "ShortText": "10219",
     "JumpTarget": "1009"
   },
   "2220": {
     "ID": "2220",
-    "Text": "10170",
+    "Text": "10220",
     "Text_CN": "累计升级{0}次技能",
     "Task_Type": "2",
     "task_value": "5",
@@ -2732,12 +2732,12 @@
     "Type": "",
     "Day": "",
     "NextID": "2221",
-    "ShortText": "10170",
+    "ShortText": "10220",
     "JumpTarget": "6"
   },
   "2221": {
     "ID": "2221",
-    "Text": "10171",
+    "Text": "10221",
     "Text_CN": "通关主线 - {0}",
     "Task_Type": "14",
     "task_value": "10",
@@ -2751,8 +2751,1053 @@
     "Type": "",
     "Day": "",
     "NextID": "99999",
-    "ShortText": "10171",
+    "ShortText": "10221",
     "JumpTarget": "1010"
+  },
+  "3001": {
+    "ID": "3001",
+    "Text": "10101",
+    "Text_CN": "基地等级 5 级",
+    "Task_Type": "1",
+    "task_value": "5",
+    "CurrentProgress": "",
+    "ProgressBar": "5",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3002": {
+    "ID": "3002",
+    "Text": "10102",
+    "Text_CN": "基地等级 10 级",
+    "Task_Type": "1",
+    "task_value": "10",
+    "CurrentProgress": "",
+    "ProgressBar": "10",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3003": {
+    "ID": "3003",
+    "Text": "10103",
+    "Text_CN": "基地等级 15 级",
+    "Task_Type": "1",
+    "task_value": "15",
+    "CurrentProgress": "",
+    "ProgressBar": "15",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3004": {
+    "ID": "3004",
+    "Text": "10104",
+    "Text_CN": "基地等级 20 级",
+    "Task_Type": "1",
+    "task_value": "20",
+    "CurrentProgress": "",
+    "ProgressBar": "20",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3005": {
+    "ID": "3005",
+    "Text": "10105",
+    "Text_CN": "基地等级 30 级",
+    "Task_Type": "1",
+    "task_value": "30",
+    "CurrentProgress": "",
+    "ProgressBar": "30",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3006": {
+    "ID": "3006",
+    "Text": "10106",
+    "Text_CN": "基地等级 40 级",
+    "Task_Type": "1",
+    "task_value": "40",
+    "CurrentProgress": "",
+    "ProgressBar": "40",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3007": {
+    "ID": "3007",
+    "Text": "10107",
+    "Text_CN": "基地等级 50 级",
+    "Task_Type": "1",
+    "task_value": "50",
+    "CurrentProgress": "",
+    "ProgressBar": "50",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3008": {
+    "ID": "3008",
+    "Text": "10108",
+    "Text_CN": "基地等级 60 级",
+    "Task_Type": "1",
+    "task_value": "60",
+    "CurrentProgress": "",
+    "ProgressBar": "60",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3009": {
+    "ID": "3009",
+    "Text": "10109",
+    "Text_CN": "基地等级 70 级",
+    "Task_Type": "1",
+    "task_value": "70",
+    "CurrentProgress": "",
+    "ProgressBar": "70",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3010": {
+    "ID": "3010",
+    "Text": "10110",
+    "Text_CN": "基地等级 80 级",
+    "Task_Type": "1",
+    "task_value": "80",
+    "CurrentProgress": "",
+    "ProgressBar": "80",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3011": {
+    "ID": "3011",
+    "Text": "10111",
+    "Text_CN": "基地等级 90 级",
+    "Task_Type": "1",
+    "task_value": "90",
+    "CurrentProgress": "",
+    "ProgressBar": "90",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3012": {
+    "ID": "3012",
+    "Text": "10112",
+    "Text_CN": "基地等级 100 级",
+    "Task_Type": "1",
+    "task_value": "100",
+    "CurrentProgress": "",
+    "ProgressBar": "100",
+    "reward_item": "10029,100|10092,50",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3013": {
+    "ID": "3013",
+    "Text": "10113",
+    "Text_CN": "累计升级 10 次技能",
+    "Task_Type": "2",
+    "task_value": "10",
+    "CurrentProgress": "",
+    "ProgressBar": "10",
+    "reward_item": "10029,100|30001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3014": {
+    "ID": "3014",
+    "Text": "10114",
+    "Text_CN": "累计升级 20 次技能",
+    "Task_Type": "2",
+    "task_value": "20",
+    "CurrentProgress": "",
+    "ProgressBar": "20",
+    "reward_item": "10029,100|30001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3015": {
+    "ID": "3015",
+    "Text": "10115",
+    "Text_CN": "累计升级 50 次技能",
+    "Task_Type": "2",
+    "task_value": "50",
+    "CurrentProgress": "",
+    "ProgressBar": "50",
+    "reward_item": "10029,100|30001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3016": {
+    "ID": "3016",
+    "Text": "10116",
+    "Text_CN": "累计升级 100 次技能",
+    "Task_Type": "2",
+    "task_value": "100",
+    "CurrentProgress": "",
+    "ProgressBar": "100",
+    "reward_item": "10029,100|30001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3017": {
+    "ID": "3017",
+    "Text": "10117",
+    "Text_CN": "累计升级 200 次技能",
+    "Task_Type": "2",
+    "task_value": "200",
+    "CurrentProgress": "",
+    "ProgressBar": "200",
+    "reward_item": "10029,100|30001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3018": {
+    "ID": "3018",
+    "Text": "10118",
+    "Text_CN": "累计升级 300 次技能",
+    "Task_Type": "2",
+    "task_value": "300",
+    "CurrentProgress": "",
+    "ProgressBar": "300",
+    "reward_item": "10029,100|30001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3019": {
+    "ID": "3019",
+    "Text": "10119",
+    "Text_CN": "累计升级 400 次技能",
+    "Task_Type": "2",
+    "task_value": "400",
+    "CurrentProgress": "",
+    "ProgressBar": "400",
+    "reward_item": "10029,100|30001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3020": {
+    "ID": "3020",
+    "Text": "10120",
+    "Text_CN": "累计升级 10 次陷阱",
+    "Task_Type": "5",
+    "task_value": "10",
+    "CurrentProgress": "",
+    "ProgressBar": "10",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3021": {
+    "ID": "3021",
+    "Text": "10121",
+    "Text_CN": "累计升级 20 次陷阱",
+    "Task_Type": "5",
+    "task_value": "20",
+    "CurrentProgress": "",
+    "ProgressBar": "20",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3022": {
+    "ID": "3022",
+    "Text": "10122",
+    "Text_CN": "累计升级 50 次陷阱",
+    "Task_Type": "5",
+    "task_value": "50",
+    "CurrentProgress": "",
+    "ProgressBar": "50",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3023": {
+    "ID": "3023",
+    "Text": "10123",
+    "Text_CN": "累计升级 100 次陷阱",
+    "Task_Type": "5",
+    "task_value": "100",
+    "CurrentProgress": "",
+    "ProgressBar": "100",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3024": {
+    "ID": "3024",
+    "Text": "10124",
+    "Text_CN": "累计升级 200 次陷阱",
+    "Task_Type": "5",
+    "task_value": "200",
+    "CurrentProgress": "",
+    "ProgressBar": "200",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3025": {
+    "ID": "3025",
+    "Text": "10125",
+    "Text_CN": "累计升级 400 次陷阱",
+    "Task_Type": "5",
+    "task_value": "400",
+    "CurrentProgress": "",
+    "ProgressBar": "400",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3026": {
+    "ID": "3026",
+    "Text": "10126",
+    "Text_CN": "累计升级 600 次陷阱",
+    "Task_Type": "5",
+    "task_value": "600",
+    "CurrentProgress": "",
+    "ProgressBar": "600",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3027": {
+    "ID": "3027",
+    "Text": "10127",
+    "Text_CN": "累计升级 800 次陷阱",
+    "Task_Type": "5",
+    "task_value": "800",
+    "CurrentProgress": "",
+    "ProgressBar": "800",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3028": {
+    "ID": "3028",
+    "Text": "10128",
+    "Text_CN": "累计升级 1000 次陷阱",
+    "Task_Type": "5",
+    "task_value": "1000",
+    "CurrentProgress": "",
+    "ProgressBar": "1000",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3029": {
+    "ID": "3029",
+    "Text": "10129",
+    "Text_CN": "累计触发 20 次元素反应",
+    "Task_Type": "15",
+    "task_value": "20",
+    "CurrentProgress": "",
+    "ProgressBar": "20",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3030": {
+    "ID": "3030",
+    "Text": "10130",
+    "Text_CN": "累计触发 50 次元素反应",
+    "Task_Type": "15",
+    "task_value": "50",
+    "CurrentProgress": "",
+    "ProgressBar": "50",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3031": {
+    "ID": "3031",
+    "Text": "10131",
+    "Text_CN": "累计触发 100 次元素反应",
+    "Task_Type": "15",
+    "task_value": "100",
+    "CurrentProgress": "",
+    "ProgressBar": "100",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3032": {
+    "ID": "3032",
+    "Text": "10132",
+    "Text_CN": "累计触发 200 次元素反应",
+    "Task_Type": "15",
+    "task_value": "200",
+    "CurrentProgress": "",
+    "ProgressBar": "200",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3033": {
+    "ID": "3033",
+    "Text": "10133",
+    "Text_CN": "累计触发 500 次元素反应",
+    "Task_Type": "15",
+    "task_value": "500",
+    "CurrentProgress": "",
+    "ProgressBar": "500",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3034": {
+    "ID": "3034",
+    "Text": "10134",
+    "Text_CN": "累计触发 1000 次元素反应",
+    "Task_Type": "15",
+    "task_value": "1000",
+    "CurrentProgress": "",
+    "ProgressBar": "1000",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3035": {
+    "ID": "3035",
+    "Text": "10135",
+    "Text_CN": "累计触发 2000 次元素反应",
+    "Task_Type": "15",
+    "task_value": "2000",
+    "CurrentProgress": "",
+    "ProgressBar": "2000",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3036": {
+    "ID": "3036",
+    "Text": "10136",
+    "Text_CN": "累计触发 4000 次元素反应",
+    "Task_Type": "15",
+    "task_value": "4000",
+    "CurrentProgress": "",
+    "ProgressBar": "4000",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3037": {
+    "ID": "3037",
+    "Text": "10137",
+    "Text_CN": "累计触发 8000 次元素反应",
+    "Task_Type": "15",
+    "task_value": "8000",
+    "CurrentProgress": "",
+    "ProgressBar": "8000",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3038": {
+    "ID": "3038",
+    "Text": "10138",
+    "Text_CN": "累计触发 15000 次元素反应",
+    "Task_Type": "15",
+    "task_value": "15000",
+    "CurrentProgress": "",
+    "ProgressBar": "15000",
+    "reward_item": "10029,100|40001,10",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3039": {
+    "ID": "3039",
+    "Text": "10139",
+    "Text_CN": "累计消耗 300 体力",
+    "Task_Type": "20",
+    "task_value": "300",
+    "CurrentProgress": "",
+    "ProgressBar": "300",
+    "reward_item": "10029,100|10027,30",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3040": {
+    "ID": "3040",
+    "Text": "10140",
+    "Text_CN": "累计消耗 500 体力",
+    "Task_Type": "20",
+    "task_value": "500",
+    "CurrentProgress": "",
+    "ProgressBar": "500",
+    "reward_item": "10029,100|10027,30",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3041": {
+    "ID": "3041",
+    "Text": "10141",
+    "Text_CN": "累计消耗 1000 体力",
+    "Task_Type": "20",
+    "task_value": "1000",
+    "CurrentProgress": "",
+    "ProgressBar": "1000",
+    "reward_item": "10029,100|10027,30",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3042": {
+    "ID": "3042",
+    "Text": "10142",
+    "Text_CN": "累计消耗 2000 体力",
+    "Task_Type": "20",
+    "task_value": "2000",
+    "CurrentProgress": "",
+    "ProgressBar": "2000",
+    "reward_item": "10029,100|10027,30",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3043": {
+    "ID": "3043",
+    "Text": "10143",
+    "Text_CN": "累计消耗 4000 体力",
+    "Task_Type": "20",
+    "task_value": "4000",
+    "CurrentProgress": "",
+    "ProgressBar": "4000",
+    "reward_item": "10029,100|10027,30",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3044": {
+    "ID": "3044",
+    "Text": "10144",
+    "Text_CN": "累计消耗 6000 体力",
+    "Task_Type": "20",
+    "task_value": "6000",
+    "CurrentProgress": "",
+    "ProgressBar": "6000",
+    "reward_item": "10029,100|10027,30",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3045": {
+    "ID": "3045",
+    "Text": "10145",
+    "Text_CN": "累计消耗 8000 体力",
+    "Task_Type": "20",
+    "task_value": "8000",
+    "CurrentProgress": "",
+    "ProgressBar": "8000",
+    "reward_item": "10029,100|10027,30",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3046": {
+    "ID": "3046",
+    "Text": "10146",
+    "Text_CN": "累计消耗 10000 体力",
+    "Task_Type": "20",
+    "task_value": "10000",
+    "CurrentProgress": "",
+    "ProgressBar": "10000",
+    "reward_item": "10029,100|10027,30",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3047": {
+    "ID": "3047",
+    "Text": "10147",
+    "Text_CN": "累计获得 1 套套装装备",
+    "Task_Type": "3",
+    "task_value": "1",
+    "CurrentProgress": "",
+    "ProgressBar": "1",
+    "reward_item": "10029,100|10092,100",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3048": {
+    "ID": "3048",
+    "Text": "10148",
+    "Text_CN": "累计获得 3 套套装装备",
+    "Task_Type": "3",
+    "task_value": "3",
+    "CurrentProgress": "",
+    "ProgressBar": "3",
+    "reward_item": "10029,100|10092,100",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3049": {
+    "ID": "3049",
+    "Text": "10149",
+    "Text_CN": "累计获得 5 套套装装备",
+    "Task_Type": "3",
+    "task_value": "5",
+    "CurrentProgress": "",
+    "ProgressBar": "5",
+    "reward_item": "10029,100|10092,100",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3050": {
+    "ID": "3050",
+    "Text": "10150",
+    "Text_CN": "累计获得 10 套套装装备",
+    "Task_Type": "3",
+    "task_value": "10",
+    "CurrentProgress": "",
+    "ProgressBar": "10",
+    "reward_item": "10029,100|10092,100",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3051": {
+    "ID": "3051",
+    "Text": "10151",
+    "Text_CN": "累计获得 1 个彩色宝石",
+    "Task_Type": "4",
+    "task_value": "1",
+    "CurrentProgress": "",
+    "ProgressBar": "1",
+    "reward_item": "10029,100|40001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3052": {
+    "ID": "3052",
+    "Text": "10152",
+    "Text_CN": "累计获得 5 个彩色宝石",
+    "Task_Type": "4",
+    "task_value": "5",
+    "CurrentProgress": "",
+    "ProgressBar": "5",
+    "reward_item": "10029,100|40001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3053": {
+    "ID": "3053",
+    "Text": "10153",
+    "Text_CN": "累计获得 10 个彩色宝石",
+    "Task_Type": "4",
+    "task_value": "10",
+    "CurrentProgress": "",
+    "ProgressBar": "10",
+    "reward_item": "10029,100|40001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3054": {
+    "ID": "3054",
+    "Text": "10154",
+    "Text_CN": "累计获得 20 个彩色宝石",
+    "Task_Type": "4",
+    "task_value": "20",
+    "CurrentProgress": "",
+    "ProgressBar": "20",
+    "reward_item": "10029,100|40001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
+  },
+  "3055": {
+    "ID": "3055",
+    "Text": "10155",
+    "Text_CN": "累计获得 30 个彩色宝石",
+    "Task_Type": "4",
+    "task_value": "30",
+    "CurrentProgress": "",
+    "ProgressBar": "30",
+    "reward_item": "10029,100|40001,5",
+    "Activity_DataID": "999",
+    "IsAccomplish": "False",
+    "IsGet": "",
+    "TaskGuided": "",
+    "Type": "1",
+    "Day": "",
+    "NextID": "",
+    "ShortText": "",
+    "JumpTarget": ""
   },
   "10001": {
     "ID": "10001",
@@ -5604,8 +6649,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10151": {
-    "ID": "10151",
+  "30001": {
+    "ID": "30001",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -5623,8 +6668,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10152": {
-    "ID": "10152",
+  "30002": {
+    "ID": "30002",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -5642,8 +6687,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10153": {
-    "ID": "10153",
+  "30003": {
+    "ID": "30003",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -5661,8 +6706,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10154": {
-    "ID": "10154",
+  "30004": {
+    "ID": "30004",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -5680,8 +6725,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10155": {
-    "ID": "10155",
+  "30005": {
+    "ID": "30005",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -5699,8 +6744,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10156": {
-    "ID": "10156",
+  "30006": {
+    "ID": "30006",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -5718,8 +6763,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10157": {
-    "ID": "10157",
+  "30007": {
+    "ID": "30007",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -5737,8 +6782,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10158": {
-    "ID": "10158",
+  "30008": {
+    "ID": "30008",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -5756,8 +6801,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10159": {
-    "ID": "10159",
+  "30009": {
+    "ID": "30009",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -5775,8 +6820,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10160": {
-    "ID": "10160",
+  "30010": {
+    "ID": "30010",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -5794,8 +6839,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10161": {
-    "ID": "10161",
+  "30011": {
+    "ID": "30011",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -5813,8 +6858,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10162": {
-    "ID": "10162",
+  "30012": {
+    "ID": "30012",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -5832,8 +6877,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10163": {
-    "ID": "10163",
+  "30013": {
+    "ID": "30013",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -5851,8 +6896,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10164": {
-    "ID": "10164",
+  "30014": {
+    "ID": "30014",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -5870,8 +6915,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10165": {
-    "ID": "10165",
+  "30015": {
+    "ID": "30015",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -5889,8 +6934,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10166": {
-    "ID": "10166",
+  "30016": {
+    "ID": "30016",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -5908,8 +6953,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10167": {
-    "ID": "10167",
+  "30017": {
+    "ID": "30017",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -5927,8 +6972,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10168": {
-    "ID": "10168",
+  "30018": {
+    "ID": "30018",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -5946,8 +6991,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10169": {
-    "ID": "10169",
+  "30019": {
+    "ID": "30019",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -5965,8 +7010,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10170": {
-    "ID": "10170",
+  "30020": {
+    "ID": "30020",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -5984,8 +7029,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10171": {
-    "ID": "10171",
+  "30021": {
+    "ID": "30021",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6003,8 +7048,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10172": {
-    "ID": "10172",
+  "30022": {
+    "ID": "30022",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6022,8 +7067,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10173": {
-    "ID": "10173",
+  "30023": {
+    "ID": "30023",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6041,8 +7086,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10174": {
-    "ID": "10174",
+  "30024": {
+    "ID": "30024",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6060,8 +7105,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10175": {
-    "ID": "10175",
+  "30025": {
+    "ID": "30025",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6079,8 +7124,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10176": {
-    "ID": "10176",
+  "30026": {
+    "ID": "30026",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6098,8 +7143,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10177": {
-    "ID": "10177",
+  "30027": {
+    "ID": "30027",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6117,8 +7162,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10178": {
-    "ID": "10178",
+  "30028": {
+    "ID": "30028",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6136,8 +7181,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10179": {
-    "ID": "10179",
+  "30029": {
+    "ID": "30029",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6155,8 +7200,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10180": {
-    "ID": "10180",
+  "30030": {
+    "ID": "30030",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6174,8 +7219,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10181": {
-    "ID": "10181",
+  "30031": {
+    "ID": "30031",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6193,8 +7238,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10182": {
-    "ID": "10182",
+  "30032": {
+    "ID": "30032",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6212,8 +7257,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10183": {
-    "ID": "10183",
+  "30033": {
+    "ID": "30033",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6231,8 +7276,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10184": {
-    "ID": "10184",
+  "30034": {
+    "ID": "30034",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6250,8 +7295,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10185": {
-    "ID": "10185",
+  "30035": {
+    "ID": "30035",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6269,8 +7314,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10186": {
-    "ID": "10186",
+  "30036": {
+    "ID": "30036",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6288,8 +7333,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10187": {
-    "ID": "10187",
+  "30037": {
+    "ID": "30037",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6307,8 +7352,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10188": {
-    "ID": "10188",
+  "30038": {
+    "ID": "30038",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6326,8 +7371,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10189": {
-    "ID": "10189",
+  "30039": {
+    "ID": "30039",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6345,8 +7390,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10190": {
-    "ID": "10190",
+  "30040": {
+    "ID": "30040",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6364,8 +7409,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10191": {
-    "ID": "10191",
+  "30041": {
+    "ID": "30041",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6383,8 +7428,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10192": {
-    "ID": "10192",
+  "30042": {
+    "ID": "30042",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6402,8 +7447,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10193": {
-    "ID": "10193",
+  "30043": {
+    "ID": "30043",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6421,8 +7466,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10194": {
-    "ID": "10194",
+  "30044": {
+    "ID": "30044",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6440,8 +7485,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10195": {
-    "ID": "10195",
+  "30045": {
+    "ID": "30045",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6459,8 +7504,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10196": {
-    "ID": "10196",
+  "30046": {
+    "ID": "30046",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6478,8 +7523,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10197": {
-    "ID": "10197",
+  "30047": {
+    "ID": "30047",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6497,8 +7542,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10198": {
-    "ID": "10198",
+  "30048": {
+    "ID": "30048",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6516,8 +7561,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10199": {
-    "ID": "10199",
+  "30049": {
+    "ID": "30049",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6535,8 +7580,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10200": {
-    "ID": "10200",
+  "30050": {
+    "ID": "30050",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6554,8 +7599,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10201": {
-    "ID": "10201",
+  "30051": {
+    "ID": "30051",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6573,8 +7618,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10202": {
-    "ID": "10202",
+  "30052": {
+    "ID": "30052",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6592,8 +7637,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10203": {
-    "ID": "10203",
+  "30053": {
+    "ID": "30053",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6611,8 +7656,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10204": {
-    "ID": "10204",
+  "30054": {
+    "ID": "30054",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6630,8 +7675,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10205": {
-    "ID": "10205",
+  "30055": {
+    "ID": "30055",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6649,8 +7694,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10206": {
-    "ID": "10206",
+  "30056": {
+    "ID": "30056",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6668,8 +7713,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10207": {
-    "ID": "10207",
+  "30057": {
+    "ID": "30057",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6687,8 +7732,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10208": {
-    "ID": "10208",
+  "30058": {
+    "ID": "30058",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6706,8 +7751,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10209": {
-    "ID": "10209",
+  "30059": {
+    "ID": "30059",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6725,8 +7770,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10210": {
-    "ID": "10210",
+  "30060": {
+    "ID": "30060",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6744,8 +7789,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10211": {
-    "ID": "10211",
+  "30061": {
+    "ID": "30061",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6763,8 +7808,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10212": {
-    "ID": "10212",
+  "30062": {
+    "ID": "30062",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6782,8 +7827,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10213": {
-    "ID": "10213",
+  "30063": {
+    "ID": "30063",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6801,8 +7846,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10214": {
-    "ID": "10214",
+  "30064": {
+    "ID": "30064",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6820,8 +7865,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10215": {
-    "ID": "10215",
+  "30065": {
+    "ID": "30065",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6839,8 +7884,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10216": {
-    "ID": "10216",
+  "30066": {
+    "ID": "30066",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6858,8 +7903,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10217": {
-    "ID": "10217",
+  "30067": {
+    "ID": "30067",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6877,8 +7922,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10218": {
-    "ID": "10218",
+  "30068": {
+    "ID": "30068",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6896,8 +7941,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10219": {
-    "ID": "10219",
+  "30069": {
+    "ID": "30069",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6915,8 +7960,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10220": {
-    "ID": "10220",
+  "30070": {
+    "ID": "30070",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6934,8 +7979,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10221": {
-    "ID": "10221",
+  "30071": {
+    "ID": "30071",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -6953,8 +7998,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10222": {
-    "ID": "10222",
+  "30072": {
+    "ID": "30072",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -6972,8 +8017,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10223": {
-    "ID": "10223",
+  "30073": {
+    "ID": "30073",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -6991,8 +8036,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10224": {
-    "ID": "10224",
+  "30074": {
+    "ID": "30074",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7010,8 +8055,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10225": {
-    "ID": "10225",
+  "30075": {
+    "ID": "30075",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7029,8 +8074,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10226": {
-    "ID": "10226",
+  "30076": {
+    "ID": "30076",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7048,8 +8093,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10227": {
-    "ID": "10227",
+  "30077": {
+    "ID": "30077",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7067,8 +8112,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10228": {
-    "ID": "10228",
+  "30078": {
+    "ID": "30078",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7086,8 +8131,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10229": {
-    "ID": "10229",
+  "30079": {
+    "ID": "30079",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7105,8 +8150,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10230": {
-    "ID": "10230",
+  "30080": {
+    "ID": "30080",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7124,8 +8169,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10231": {
-    "ID": "10231",
+  "30081": {
+    "ID": "30081",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7143,8 +8188,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10232": {
-    "ID": "10232",
+  "30082": {
+    "ID": "30082",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7162,8 +8207,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10233": {
-    "ID": "10233",
+  "30083": {
+    "ID": "30083",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7181,8 +8226,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10234": {
-    "ID": "10234",
+  "30084": {
+    "ID": "30084",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7200,8 +8245,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10235": {
-    "ID": "10235",
+  "30085": {
+    "ID": "30085",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7219,8 +8264,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10236": {
-    "ID": "10236",
+  "30086": {
+    "ID": "30086",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7238,8 +8283,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10237": {
-    "ID": "10237",
+  "30087": {
+    "ID": "30087",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7257,8 +8302,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10238": {
-    "ID": "10238",
+  "30088": {
+    "ID": "30088",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7276,8 +8321,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10239": {
-    "ID": "10239",
+  "30089": {
+    "ID": "30089",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7295,8 +8340,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10240": {
-    "ID": "10240",
+  "30090": {
+    "ID": "30090",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7314,8 +8359,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10241": {
-    "ID": "10241",
+  "30091": {
+    "ID": "30091",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7333,8 +8378,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10242": {
-    "ID": "10242",
+  "30092": {
+    "ID": "30092",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7352,8 +8397,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10243": {
-    "ID": "10243",
+  "30093": {
+    "ID": "30093",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7371,8 +8416,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10244": {
-    "ID": "10244",
+  "30094": {
+    "ID": "30094",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7390,8 +8435,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10245": {
-    "ID": "10245",
+  "30095": {
+    "ID": "30095",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7409,8 +8454,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10246": {
-    "ID": "10246",
+  "30096": {
+    "ID": "30096",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7428,8 +8473,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10247": {
-    "ID": "10247",
+  "30097": {
+    "ID": "30097",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7447,8 +8492,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10248": {
-    "ID": "10248",
+  "30098": {
+    "ID": "30098",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7466,8 +8511,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10249": {
-    "ID": "10249",
+  "30099": {
+    "ID": "30099",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7485,8 +8530,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10250": {
-    "ID": "10250",
+  "30100": {
+    "ID": "30100",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7504,8 +8549,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10251": {
-    "ID": "10251",
+  "30101": {
+    "ID": "30101",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7523,8 +8568,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10252": {
-    "ID": "10252",
+  "30102": {
+    "ID": "30102",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7542,8 +8587,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10253": {
-    "ID": "10253",
+  "30103": {
+    "ID": "30103",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7561,8 +8606,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10254": {
-    "ID": "10254",
+  "30104": {
+    "ID": "30104",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7580,8 +8625,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10255": {
-    "ID": "10255",
+  "30105": {
+    "ID": "30105",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7599,8 +8644,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10256": {
-    "ID": "10256",
+  "30106": {
+    "ID": "30106",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7618,8 +8663,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10257": {
-    "ID": "10257",
+  "30107": {
+    "ID": "30107",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7637,8 +8682,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10258": {
-    "ID": "10258",
+  "30108": {
+    "ID": "30108",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7656,8 +8701,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10259": {
-    "ID": "10259",
+  "30109": {
+    "ID": "30109",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7675,8 +8720,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10260": {
-    "ID": "10260",
+  "30110": {
+    "ID": "30110",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7694,8 +8739,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10261": {
-    "ID": "10261",
+  "30111": {
+    "ID": "30111",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7713,8 +8758,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10262": {
-    "ID": "10262",
+  "30112": {
+    "ID": "30112",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7732,8 +8777,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10263": {
-    "ID": "10263",
+  "30113": {
+    "ID": "30113",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7751,8 +8796,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10264": {
-    "ID": "10264",
+  "30114": {
+    "ID": "30114",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7770,8 +8815,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10265": {
-    "ID": "10265",
+  "30115": {
+    "ID": "30115",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7789,8 +8834,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10266": {
-    "ID": "10266",
+  "30116": {
+    "ID": "30116",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7808,8 +8853,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10267": {
-    "ID": "10267",
+  "30117": {
+    "ID": "30117",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7827,8 +8872,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10268": {
-    "ID": "10268",
+  "30118": {
+    "ID": "30118",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7846,8 +8891,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10269": {
-    "ID": "10269",
+  "30119": {
+    "ID": "30119",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7865,8 +8910,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10270": {
-    "ID": "10270",
+  "30120": {
+    "ID": "30120",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7884,8 +8929,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10271": {
-    "ID": "10271",
+  "30121": {
+    "ID": "30121",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7903,8 +8948,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10272": {
-    "ID": "10272",
+  "30122": {
+    "ID": "30122",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7922,8 +8967,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10273": {
-    "ID": "10273",
+  "30123": {
+    "ID": "30123",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7941,8 +8986,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10274": {
-    "ID": "10274",
+  "30124": {
+    "ID": "30124",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -7960,8 +9005,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10275": {
-    "ID": "10275",
+  "30125": {
+    "ID": "30125",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -7979,8 +9024,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10276": {
-    "ID": "10276",
+  "30126": {
+    "ID": "30126",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -7998,8 +9043,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10277": {
-    "ID": "10277",
+  "30127": {
+    "ID": "30127",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -8017,8 +9062,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10278": {
-    "ID": "10278",
+  "30128": {
+    "ID": "30128",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -8036,8 +9081,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10279": {
-    "ID": "10279",
+  "30129": {
+    "ID": "30129",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -8055,8 +9100,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10280": {
-    "ID": "10280",
+  "30130": {
+    "ID": "30130",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -8074,8 +9119,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10281": {
-    "ID": "10281",
+  "30131": {
+    "ID": "30131",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -8093,8 +9138,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10282": {
-    "ID": "10282",
+  "30132": {
+    "ID": "30132",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -8112,8 +9157,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10283": {
-    "ID": "10283",
+  "30133": {
+    "ID": "30133",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -8131,8 +9176,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10284": {
-    "ID": "10284",
+  "30134": {
+    "ID": "30134",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -8150,8 +9195,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10285": {
-    "ID": "10285",
+  "30135": {
+    "ID": "30135",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -8169,8 +9214,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10286": {
-    "ID": "10286",
+  "30136": {
+    "ID": "30136",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -8188,8 +9233,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10287": {
-    "ID": "10287",
+  "30137": {
+    "ID": "30137",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -8207,8 +9252,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10288": {
-    "ID": "10288",
+  "30138": {
+    "ID": "30138",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -8226,8 +9271,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10289": {
-    "ID": "10289",
+  "30139": {
+    "ID": "30139",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -8245,8 +9290,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10290": {
-    "ID": "10290",
+  "30140": {
+    "ID": "30140",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -8264,8 +9309,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10291": {
-    "ID": "10291",
+  "30141": {
+    "ID": "30141",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -8283,8 +9328,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10292": {
-    "ID": "10292",
+  "30142": {
+    "ID": "30142",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -8302,8 +9347,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10293": {
-    "ID": "10293",
+  "30143": {
+    "ID": "30143",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -8321,8 +9366,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10294": {
-    "ID": "10294",
+  "30144": {
+    "ID": "30144",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -8340,8 +9385,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10295": {
-    "ID": "10295",
+  "30145": {
+    "ID": "30145",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -8359,8 +9404,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10296": {
-    "ID": "10296",
+  "30146": {
+    "ID": "30146",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -8378,8 +9423,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10297": {
-    "ID": "10297",
+  "30147": {
+    "ID": "30147",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -8397,8 +9442,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10298": {
-    "ID": "10298",
+  "30148": {
+    "ID": "30148",
     "Text": "10091",
     "Text_CN": "成功通关",
     "Task_Type": "22",
@@ -8416,8 +9461,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10299": {
-    "ID": "10299",
+  "30149": {
+    "ID": "30149",
     "Text": "10092",
     "Text_CN": "50%血量通关",
     "Task_Type": "22",
@@ -8435,8 +9480,8 @@
     "ShortText": "",
     "JumpTarget": ""
   },
-  "10300": {
-    "ID": "10300",
+  "30150": {
+    "ID": "30150",
     "Text": "10093",
     "Text_CN": "完美通关",
     "Task_Type": "22",
@@ -8444,785 +9489,6 @@
     "CurrentProgress": "",
     "ProgressBar": "",
     "reward_item": "40001,50|10004,5000",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20001": {
-    "ID": "20001",
-    "Text": "10094",
-    "Text_CN": "基地等级达到 5 级",
-    "Task_Type": "1",
-    "task_value": "5",
-    "CurrentProgress": "",
-    "ProgressBar": "5",
-    "reward_item": "10029,100|10082,3",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20002": {
-    "ID": "20002",
-    "Text": "10095",
-    "Text_CN": "基地等级达到 10 级",
-    "Task_Type": "1",
-    "task_value": "10",
-    "CurrentProgress": "",
-    "ProgressBar": "10",
-    "reward_item": "10029,200|10084,3",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20003": {
-    "ID": "20003",
-    "Text": "10096",
-    "Text_CN": "基地等级达到 15 级",
-    "Task_Type": "1",
-    "task_value": "15",
-    "CurrentProgress": "",
-    "ProgressBar": "15",
-    "reward_item": "10029,300|10076,3",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20004": {
-    "ID": "20004",
-    "Text": "10097",
-    "Text_CN": "基地等级达到 20 级",
-    "Task_Type": "1",
-    "task_value": "20",
-    "CurrentProgress": "",
-    "ProgressBar": "20",
-    "reward_item": "10029,500|10077,3",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20005": {
-    "ID": "20005",
-    "Text": "10098",
-    "Text_CN": "基地等级达到 25 级",
-    "Task_Type": "1",
-    "task_value": "25",
-    "CurrentProgress": "",
-    "ProgressBar": "25",
-    "reward_item": "10029,700|10089,3",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20006": {
-    "ID": "20006",
-    "Text": "10099",
-    "Text_CN": "基地等级达到 30 级",
-    "Task_Type": "1",
-    "task_value": "30",
-    "CurrentProgress": "",
-    "ProgressBar": "30",
-    "reward_item": "10029,1000|10083,3",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20007": {
-    "ID": "20007",
-    "Text": "10100",
-    "Text_CN": "累计升级 10 次技能",
-    "Task_Type": "2",
-    "task_value": "10",
-    "CurrentProgress": "",
-    "ProgressBar": "10",
-    "reward_item": "10029,100|30001,30",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20008": {
-    "ID": "20008",
-    "Text": "10101",
-    "Text_CN": "累计升级 20 次技能",
-    "Task_Type": "2",
-    "task_value": "20",
-    "CurrentProgress": "",
-    "ProgressBar": "20",
-    "reward_item": "10029,200|30001,40",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20009": {
-    "ID": "20009",
-    "Text": "10102",
-    "Text_CN": "累计升级 50 次技能",
-    "Task_Type": "2",
-    "task_value": "50",
-    "CurrentProgress": "",
-    "ProgressBar": "50",
-    "reward_item": "10029,300|30001,50",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20010": {
-    "ID": "20010",
-    "Text": "10103",
-    "Text_CN": "累计升级 100 次技能",
-    "Task_Type": "2",
-    "task_value": "100",
-    "CurrentProgress": "",
-    "ProgressBar": "100",
-    "reward_item": "10029,500|30001,60",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20011": {
-    "ID": "20011",
-    "Text": "10104",
-    "Text_CN": "累计升级 200 次技能",
-    "Task_Type": "2",
-    "task_value": "200",
-    "CurrentProgress": "",
-    "ProgressBar": "200",
-    "reward_item": "10029,700|30001,80",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20012": {
-    "ID": "20012",
-    "Text": "10105",
-    "Text_CN": "累计升级 450 次技能",
-    "Task_Type": "2",
-    "task_value": "450",
-    "CurrentProgress": "",
-    "ProgressBar": "450",
-    "reward_item": "10029,1000|30001,100",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20013": {
-    "ID": "20013",
-    "Text": "10106",
-    "Text_CN": "累计升级 10 次陷阱",
-    "Task_Type": "5",
-    "task_value": "10",
-    "CurrentProgress": "",
-    "ProgressBar": "10",
-    "reward_item": "10029,100|40001,30",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20014": {
-    "ID": "20014",
-    "Text": "10107",
-    "Text_CN": "累计升级 20 次陷阱",
-    "Task_Type": "5",
-    "task_value": "20",
-    "CurrentProgress": "",
-    "ProgressBar": "20",
-    "reward_item": "10029,200|40001,40",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20015": {
-    "ID": "20015",
-    "Text": "10108",
-    "Text_CN": "累计升级 50 次陷阱",
-    "Task_Type": "5",
-    "task_value": "50",
-    "CurrentProgress": "",
-    "ProgressBar": "50",
-    "reward_item": "10029,300|40001,50",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20016": {
-    "ID": "20016",
-    "Text": "10109",
-    "Text_CN": "累计升级 100 次陷阱",
-    "Task_Type": "5",
-    "task_value": "100",
-    "CurrentProgress": "",
-    "ProgressBar": "100",
-    "reward_item": "10029,500|40001,60",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20017": {
-    "ID": "20017",
-    "Text": "10110",
-    "Text_CN": "累计升级 200 次陷阱",
-    "Task_Type": "5",
-    "task_value": "200",
-    "CurrentProgress": "",
-    "ProgressBar": "200",
-    "reward_item": "10029,700|40001,80",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20018": {
-    "ID": "20018",
-    "Text": "10111",
-    "Text_CN": "累计升级 500 次陷阱",
-    "Task_Type": "5",
-    "task_value": "500",
-    "CurrentProgress": "",
-    "ProgressBar": "500",
-    "reward_item": "10029,1000|40001,100",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20019": {
-    "ID": "20019",
-    "Text": "10112",
-    "Text_CN": "累计升级 1000 次陷阱",
-    "Task_Type": "5",
-    "task_value": "1000",
-    "CurrentProgress": "",
-    "ProgressBar": "1000",
-    "reward_item": "10029,1500|40001,100",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20020": {
-    "ID": "20020",
-    "Text": "10113",
-    "Text_CN": "累计触发 20 次元素反应",
-    "Task_Type": "15",
-    "task_value": "20",
-    "CurrentProgress": "",
-    "ProgressBar": "20",
-    "reward_item": "10029,100|10006,20",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20021": {
-    "ID": "20021",
-    "Text": "10114",
-    "Text_CN": "累计触发 50 次元素反应",
-    "Task_Type": "15",
-    "task_value": "50",
-    "CurrentProgress": "",
-    "ProgressBar": "50",
-    "reward_item": "10029,200|10006,40",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20022": {
-    "ID": "20022",
-    "Text": "10115",
-    "Text_CN": "累计触发 100 次元素反应",
-    "Task_Type": "15",
-    "task_value": "100",
-    "CurrentProgress": "",
-    "ProgressBar": "100",
-    "reward_item": "10029,300|10006,60",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20023": {
-    "ID": "20023",
-    "Text": "10116",
-    "Text_CN": "累计触发 200 次元素反应",
-    "Task_Type": "15",
-    "task_value": "200",
-    "CurrentProgress": "",
-    "ProgressBar": "200",
-    "reward_item": "10029,400|10006,100",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20024": {
-    "ID": "20024",
-    "Text": "10117",
-    "Text_CN": "累计触发 500 次元素反应",
-    "Task_Type": "15",
-    "task_value": "500",
-    "CurrentProgress": "",
-    "ProgressBar": "500",
-    "reward_item": "10029,600|10005,20",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20025": {
-    "ID": "20025",
-    "Text": "10118",
-    "Text_CN": "累计触发 1000 次元素反应",
-    "Task_Type": "15",
-    "task_value": "1000",
-    "CurrentProgress": "",
-    "ProgressBar": "1000",
-    "reward_item": "10029,800|10005,30",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20026": {
-    "ID": "20026",
-    "Text": "10119",
-    "Text_CN": "累计触发 2000 次元素反应",
-    "Task_Type": "15",
-    "task_value": "2000",
-    "CurrentProgress": "",
-    "ProgressBar": "2000",
-    "reward_item": "10029,1000|10005,50",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20027": {
-    "ID": "20027",
-    "Text": "10120",
-    "Text_CN": "累计触发 4000 次元素反应",
-    "Task_Type": "15",
-    "task_value": "4000",
-    "CurrentProgress": "",
-    "ProgressBar": "4000",
-    "reward_item": "10029,1300|10002,10",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20028": {
-    "ID": "20028",
-    "Text": "10121",
-    "Text_CN": "累计触发 8000 次元素反应",
-    "Task_Type": "15",
-    "task_value": "8000",
-    "CurrentProgress": "",
-    "ProgressBar": "8000",
-    "reward_item": "10029,1600|10002,15",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20029": {
-    "ID": "20029",
-    "Text": "10122",
-    "Text_CN": "累计触发 15000 次元素反应",
-    "Task_Type": "15",
-    "task_value": "15000",
-    "CurrentProgress": "",
-    "ProgressBar": "15000",
-    "reward_item": "10029,2000|10002,25",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20030": {
-    "ID": "20030",
-    "Text": "10123",
-    "Text_CN": "累计领取 2 次双倍奖励",
-    "Task_Type": "19",
-    "task_value": "2",
-    "CurrentProgress": "",
-    "ProgressBar": "2",
-    "reward_item": "10029,100|40001,30",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20031": {
-    "ID": "20031",
-    "Text": "10124",
-    "Text_CN": "累计领取 5 次双倍奖励",
-    "Task_Type": "19",
-    "task_value": "5",
-    "CurrentProgress": "",
-    "ProgressBar": "5",
-    "reward_item": "10029,200|40001,40",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20032": {
-    "ID": "20032",
-    "Text": "10125",
-    "Text_CN": "累计领取 10 次双倍奖励",
-    "Task_Type": "19",
-    "task_value": "10",
-    "CurrentProgress": "",
-    "ProgressBar": "10",
-    "reward_item": "10029,300|40001,50",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20033": {
-    "ID": "20033",
-    "Text": "10126",
-    "Text_CN": "累计领取 20 次双倍奖励",
-    "Task_Type": "19",
-    "task_value": "20",
-    "CurrentProgress": "",
-    "ProgressBar": "20",
-    "reward_item": "10029,500|40001,60",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20034": {
-    "ID": "20034",
-    "Text": "10127",
-    "Text_CN": "累计领取 50 次双倍奖励",
-    "Task_Type": "19",
-    "task_value": "50",
-    "CurrentProgress": "",
-    "ProgressBar": "50",
-    "reward_item": "10029,700|40001,80",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20035": {
-    "ID": "20035",
-    "Text": "10128",
-    "Text_CN": "累计领取 100 次双倍奖励",
-    "Task_Type": "19",
-    "task_value": "100",
-    "CurrentProgress": "",
-    "ProgressBar": "100",
-    "reward_item": "10029,1000|40001,100",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20036": {
-    "ID": "20036",
-    "Text": "10129",
-    "Text_CN": "累计消耗 100 体力",
-    "Task_Type": "20",
-    "task_value": "100",
-    "CurrentProgress": "",
-    "ProgressBar": "100",
-    "reward_item": "10029,100|10027,10",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20037": {
-    "ID": "20037",
-    "Text": "10130",
-    "Text_CN": "累计消耗 200 体力",
-    "Task_Type": "20",
-    "task_value": "200",
-    "CurrentProgress": "",
-    "ProgressBar": "200",
-    "reward_item": "10029,200|10027,20",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20038": {
-    "ID": "20038",
-    "Text": "10131",
-    "Text_CN": "累计消耗 500 体力",
-    "Task_Type": "20",
-    "task_value": "500",
-    "CurrentProgress": "",
-    "ProgressBar": "500",
-    "reward_item": "10029,300|10027,30",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20039": {
-    "ID": "20039",
-    "Text": "10132",
-    "Text_CN": "累计消耗 1000 体力",
-    "Task_Type": "20",
-    "task_value": "1000",
-    "CurrentProgress": "",
-    "ProgressBar": "1000",
-    "reward_item": "10029,500|10027,40",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20040": {
-    "ID": "20040",
-    "Text": "10133",
-    "Text_CN": "累计消耗 2000 体力",
-    "Task_Type": "20",
-    "task_value": "2000",
-    "CurrentProgress": "",
-    "ProgressBar": "2000",
-    "reward_item": "10029,700|10027,50",
-    "Activity_DataID": "999",
-    "IsAccomplish": "False",
-    "IsGet": "",
-    "TaskGuided": "",
-    "Type": "1",
-    "Day": "",
-    "NextID": "",
-    "ShortText": "",
-    "JumpTarget": ""
-  },
-  "20041": {
-    "ID": "20041",
-    "Text": "10134",
-    "Text_CN": "累计消耗 4000 体力",
-    "Task_Type": "20",
-    "task_value": "4000",
-    "CurrentProgress": "",
-    "ProgressBar": "4000",
-    "reward_item": "10029,1000|10027,60",
     "Activity_DataID": "999",
     "IsAccomplish": "False",
     "IsGet": "",

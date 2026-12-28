@@ -96,9 +96,12 @@ public sealed class ReconnectSyncTests
             var snapshot = PlayerModule.Instance.HandlerGetPlayerBasicInfo(session, new(), id);
             var request = new ReqReconnectSync { serverEpoch = GM_ReconnectMgr.ServerEpoch,
                 versions = [new() { command = 92, version = ReconnectModule.Version(92, snapshot) }] };
+            // Older clients may still include a tower leaderboard alongside their profile.
+            request.versions.Add(new() { command = (int)Game.Cmd.ePullingRankRes, version = 123 });
             var controller = new Game.Entries.Controllers.ReconnectController();
             ResReconnectSync Query() => Assert.IsType<ResReconnectSync>(controller.Sync(session, request, id));
             Assert.Equal(92, Assert.Single(Query().matched));
+            Assert.False(entity.uTower.isLoaded);
             request.serverEpoch++;
             Assert.Empty(Query().matched);
             request.serverEpoch--;

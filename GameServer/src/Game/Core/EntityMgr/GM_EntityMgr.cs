@@ -137,6 +137,7 @@ namespace Game.Core.EntityMgr
             player.uCharacter = prepared.uCharacter;
             player.uBackpack = default;
             ChapterComponent.Reset(player);
+            player.uAFK = default;
             EquipmentComponent.Reset(player);
             FormationComponent.Reset(player);
             GachaComponent.Reset(player);

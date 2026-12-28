@@ -1,6 +1,7 @@
 using Framework.Core.Net;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Auth;
+using Game.Core.GM_AFK;
 using Game.Core.GM_SignIn;
 using Game.Core.GM_GuideProgress;
 using Game.Datas.DBEntities;
@@ -126,6 +127,7 @@ namespace Game.Entries.Modules
             response.accountId = result.AccountId;
             response.lastCompletedGuideStep = GM_GuideProgressMgr.Instance.Read(player.id);
             response.autoSignedNow = signIn.Created;
+            response.afkStartedNow = GM_AFKMgr.Instance.StartOnLogin(player.id);
             response.signInBusinessDate = signIn.Status == SignInStatus.Success
                 ? signIn.BusinessDate.ToString("yyyy-MM-dd") : "";
             return response;

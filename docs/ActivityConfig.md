@@ -6,7 +6,9 @@
 
 游戏服初始公共表在 GameServer/Configs/Shared，必须与此次客户端 output 字节一致。服务端专用表保留在 Configs/Csvs。旧 CSV 导表脚本跳过公共表。没有对应业务模型的 JSON 也完整保留并计入版本。不要用旧版 Mission.csv 替换共享表。
 
-构建和 dotnet publish 只在目标目录缺少 Configs/Shared/ConfigVersion.json 时复制初始整包。已有清单时，重新生成也会保留后台版本。更新源码里的 JSON 后，请通过后台发布完整包，或用全新的输出目录验证初始配置。旧构建已混入其他表时，先备份运行目录，再按最后成功发布的版本恢复完整包，不能直接覆盖清单。
+本地开发先运行仓库根目录的 `Export-LubanExcelToCsv.bat`，再编译 Debug。每次 Debug 构建成功后，运行目录的 `Configs/Shared` 都会同步为源码中的完整配置包，移除已下线的 JSON，最后写入版本清单。仅在本地后台发布的改动会被下次 Debug 编译覆盖。重新启动游戏服后读取新包。
+
+Release 构建和 `dotnet publish` 只在目标目录缺少 `Configs/Shared/ConfigVersion.json` 时复制初始整包。已有清单时保留后台版本。正式服更新请通过后台发布完整包。旧构建已混入其他表时，先备份运行目录，再按最后成功发布的版本恢复完整包，不能直接覆盖清单。
 
 ## 发布
 

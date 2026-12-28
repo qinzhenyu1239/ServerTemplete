@@ -9,6 +9,7 @@ using System.Text.Json.Serialization;
 using Framework.Core.Utils;
 using Game.Datas.Excels;
 using Game.Core.GM_Chapter;
+using Game.Core.GM_AFK;
 using Game.Core.GM_CharacterStarUp;
 using Game.Core.GM_Equipment;
 using Game.Core.GM_Gacha;
@@ -167,6 +168,7 @@ public sealed class ConfigSnapshot
     internal IReadOnlyDictionary<int, StaminaRecoveryConfiguration> Stamina { get; set; } = new Dictionary<int, StaminaRecoveryConfiguration>();
     internal IReadOnlyDictionary<int, int> ActivityPointCycles { get; set; } = new Dictionary<int, int>();
     internal ChapterConfiguration Chapters { get; set; }
+    internal AFKConfiguration AFK { get; set; }
     internal TowerConfiguration Tower { get; set; }
     internal TalentConfiguration Talents { get; set; }
     internal Func<DateTime, int?> CurrentSeason { get; set; }

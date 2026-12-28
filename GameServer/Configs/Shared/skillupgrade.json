@@ -45,7 +45,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": "100"
   },
   "37": {
     "ID": "37",
@@ -93,7 +94,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "200"
   },
   "38": {
     "ID": "38",
@@ -141,7 +143,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "300"
   },
   "39": {
     "ID": "39",
@@ -189,7 +192,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "400"
   },
   "40": {
     "ID": "40",
@@ -237,7 +241,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "500"
   },
   "41": {
     "ID": "41",
@@ -285,7 +290,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "600"
   },
   "42": {
     "ID": "42",
@@ -333,7 +339,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "700"
   },
   "43": {
     "ID": "43",
@@ -381,7 +388,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "800"
   },
   "44": {
     "ID": "44",
@@ -429,7 +437,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "900"
   },
   "45": {
     "ID": "45",
@@ -477,7 +486,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1000"
   },
   "46": {
     "ID": "46",
@@ -525,7 +535,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1100"
   },
   "47": {
     "ID": "47",
@@ -573,7 +584,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1200"
   },
   "48": {
     "ID": "48",
@@ -621,7 +633,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1300"
   },
   "49": {
     "ID": "49",
@@ -669,7 +682,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1400"
   },
   "50": {
     "ID": "50",
@@ -717,7 +731,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1500"
   },
   "51": {
     "ID": "51",
@@ -765,7 +780,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1600"
   },
   "52": {
     "ID": "52",
@@ -813,7 +829,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1700"
   },
   "53": {
     "ID": "53",
@@ -861,7 +878,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1800"
   },
   "54": {
     "ID": "54",
@@ -909,7 +927,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1900"
   },
   "55": {
     "ID": "55",
@@ -957,7 +976,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2000"
   },
   "56": {
     "ID": "56",
@@ -1005,7 +1025,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2100"
   },
   "57": {
     "ID": "57",
@@ -1053,7 +1074,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2200"
   },
   "58": {
     "ID": "58",
@@ -1101,7 +1123,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2300"
   },
   "59": {
     "ID": "59",
@@ -1149,7 +1172,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2400"
   },
   "60": {
     "ID": "60",
@@ -1197,7 +1221,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2500"
   },
   "61": {
     "ID": "61",
@@ -1245,7 +1270,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2600"
   },
   "62": {
     "ID": "62",
@@ -1293,7 +1319,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2700"
   },
   "63": {
     "ID": "63",
@@ -1341,7 +1368,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2800"
   },
   "64": {
     "ID": "64",
@@ -1389,7 +1417,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2900"
   },
   "65": {
     "ID": "65",
@@ -1437,7 +1466,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3000"
   },
   "66": {
     "ID": "66",
@@ -1485,7 +1515,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3100"
   },
   "67": {
     "ID": "67",
@@ -1533,7 +1564,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3200"
   },
   "68": {
     "ID": "68",
@@ -1581,7 +1613,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3300"
   },
   "69": {
     "ID": "69",
@@ -1629,7 +1662,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3400"
   },
   "70": {
     "ID": "70",
@@ -1677,7 +1711,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3500"
   },
   "71": {
     "ID": "71",
@@ -1725,7 +1760,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": "100"
   },
   "72": {
     "ID": "72",
@@ -1773,7 +1809,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "200"
   },
   "73": {
     "ID": "73",
@@ -1821,7 +1858,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "300"
   },
   "74": {
     "ID": "74",
@@ -1869,7 +1907,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "400"
   },
   "75": {
     "ID": "75",
@@ -1917,7 +1956,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "500"
   },
   "76": {
     "ID": "76",
@@ -1965,7 +2005,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "600"
   },
   "77": {
     "ID": "77",
@@ -2013,7 +2054,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "700"
   },
   "78": {
     "ID": "78",
@@ -2061,7 +2103,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "800"
   },
   "79": {
     "ID": "79",
@@ -2109,7 +2152,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "900"
   },
   "80": {
     "ID": "80",
@@ -2157,7 +2201,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1000"
   },
   "81": {
     "ID": "81",
@@ -2205,7 +2250,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1100"
   },
   "82": {
     "ID": "82",
@@ -2253,7 +2299,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1200"
   },
   "83": {
     "ID": "83",
@@ -2301,7 +2348,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1300"
   },
   "84": {
     "ID": "84",
@@ -2349,7 +2397,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1400"
   },
   "85": {
     "ID": "85",
@@ -2397,7 +2446,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1500"
   },
   "86": {
     "ID": "86",
@@ -2445,7 +2495,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1600"
   },
   "87": {
     "ID": "87",
@@ -2493,7 +2544,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1700"
   },
   "88": {
     "ID": "88",
@@ -2541,7 +2593,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1800"
   },
   "89": {
     "ID": "89",
@@ -2589,7 +2642,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1900"
   },
   "90": {
     "ID": "90",
@@ -2637,7 +2691,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2000"
   },
   "91": {
     "ID": "91",
@@ -2685,7 +2740,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2100"
   },
   "92": {
     "ID": "92",
@@ -2733,7 +2789,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2200"
   },
   "93": {
     "ID": "93",
@@ -2781,7 +2838,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2300"
   },
   "94": {
     "ID": "94",
@@ -2829,7 +2887,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2400"
   },
   "95": {
     "ID": "95",
@@ -2877,7 +2936,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2500"
   },
   "96": {
     "ID": "96",
@@ -2925,7 +2985,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2600"
   },
   "97": {
     "ID": "97",
@@ -2973,7 +3034,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2700"
   },
   "98": {
     "ID": "98",
@@ -3021,7 +3083,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2800"
   },
   "99": {
     "ID": "99",
@@ -3069,7 +3132,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2900"
   },
   "100": {
     "ID": "100",
@@ -3117,7 +3181,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3000"
   },
   "101": {
     "ID": "101",
@@ -3165,7 +3230,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3100"
   },
   "102": {
     "ID": "102",
@@ -3213,7 +3279,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3200"
   },
   "103": {
     "ID": "103",
@@ -3261,7 +3328,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3300"
   },
   "104": {
     "ID": "104",
@@ -3309,7 +3377,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3400"
   },
   "105": {
     "ID": "105",
@@ -3357,7 +3426,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3500"
   },
   "106": {
     "ID": "106",
@@ -3405,7 +3475,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": "100"
   },
   "107": {
     "ID": "107",
@@ -3453,7 +3524,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "200"
   },
   "108": {
     "ID": "108",
@@ -3501,7 +3573,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "300"
   },
   "109": {
     "ID": "109",
@@ -3549,7 +3622,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "400"
   },
   "110": {
     "ID": "110",
@@ -3597,7 +3671,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "500"
   },
   "111": {
     "ID": "111",
@@ -3645,7 +3720,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "600"
   },
   "112": {
     "ID": "112",
@@ -3693,7 +3769,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "700"
   },
   "113": {
     "ID": "113",
@@ -3741,7 +3818,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "800"
   },
   "114": {
     "ID": "114",
@@ -3789,7 +3867,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "900"
   },
   "115": {
     "ID": "115",
@@ -3837,7 +3916,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1000"
   },
   "116": {
     "ID": "116",
@@ -3885,7 +3965,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1100"
   },
   "117": {
     "ID": "117",
@@ -3933,7 +4014,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1200"
   },
   "118": {
     "ID": "118",
@@ -3981,7 +4063,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1300"
   },
   "119": {
     "ID": "119",
@@ -4029,7 +4112,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1400"
   },
   "120": {
     "ID": "120",
@@ -4077,7 +4161,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1500"
   },
   "121": {
     "ID": "121",
@@ -4125,7 +4210,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1600"
   },
   "122": {
     "ID": "122",
@@ -4173,7 +4259,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1700"
   },
   "123": {
     "ID": "123",
@@ -4221,7 +4308,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1800"
   },
   "124": {
     "ID": "124",
@@ -4269,7 +4357,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1900"
   },
   "125": {
     "ID": "125",
@@ -4317,7 +4406,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2000"
   },
   "126": {
     "ID": "126",
@@ -4365,7 +4455,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2100"
   },
   "127": {
     "ID": "127",
@@ -4413,7 +4504,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2200"
   },
   "128": {
     "ID": "128",
@@ -4461,7 +4553,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2300"
   },
   "129": {
     "ID": "129",
@@ -4509,7 +4602,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2400"
   },
   "130": {
     "ID": "130",
@@ -4557,7 +4651,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2500"
   },
   "131": {
     "ID": "131",
@@ -4605,7 +4700,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2600"
   },
   "132": {
     "ID": "132",
@@ -4653,7 +4749,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2700"
   },
   "133": {
     "ID": "133",
@@ -4701,7 +4798,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2800"
   },
   "134": {
     "ID": "134",
@@ -4749,7 +4847,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2900"
   },
   "135": {
     "ID": "135",
@@ -4797,7 +4896,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3000"
   },
   "136": {
     "ID": "136",
@@ -4845,7 +4945,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3100"
   },
   "137": {
     "ID": "137",
@@ -4893,7 +4994,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3200"
   },
   "138": {
     "ID": "138",
@@ -4941,7 +5043,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3300"
   },
   "139": {
     "ID": "139",
@@ -4989,7 +5092,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3400"
   },
   "140": {
     "ID": "140",
@@ -5037,7 +5141,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3500"
   },
   "141": {
     "ID": "141",
@@ -5085,7 +5190,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": "100"
   },
   "142": {
     "ID": "142",
@@ -5133,7 +5239,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "200"
   },
   "143": {
     "ID": "143",
@@ -5181,7 +5288,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "300"
   },
   "144": {
     "ID": "144",
@@ -5229,7 +5337,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "400"
   },
   "145": {
     "ID": "145",
@@ -5277,7 +5386,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "500"
   },
   "146": {
     "ID": "146",
@@ -5325,7 +5435,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "600"
   },
   "147": {
     "ID": "147",
@@ -5373,7 +5484,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "700"
   },
   "148": {
     "ID": "148",
@@ -5421,7 +5533,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "800"
   },
   "149": {
     "ID": "149",
@@ -5469,7 +5582,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "900"
   },
   "150": {
     "ID": "150",
@@ -5517,7 +5631,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1000"
   },
   "151": {
     "ID": "151",
@@ -5565,7 +5680,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1100"
   },
   "152": {
     "ID": "152",
@@ -5613,7 +5729,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1200"
   },
   "153": {
     "ID": "153",
@@ -5661,7 +5778,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1300"
   },
   "154": {
     "ID": "154",
@@ -5709,7 +5827,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1400"
   },
   "155": {
     "ID": "155",
@@ -5757,7 +5876,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1500"
   },
   "156": {
     "ID": "156",
@@ -5805,7 +5925,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1600"
   },
   "157": {
     "ID": "157",
@@ -5853,7 +5974,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1700"
   },
   "158": {
     "ID": "158",
@@ -5901,7 +6023,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1800"
   },
   "159": {
     "ID": "159",
@@ -5949,7 +6072,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "1900"
   },
   "160": {
     "ID": "160",
@@ -5997,7 +6121,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2000"
   },
   "161": {
     "ID": "161",
@@ -6045,7 +6170,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2100"
   },
   "162": {
     "ID": "162",
@@ -6093,7 +6219,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2200"
   },
   "163": {
     "ID": "163",
@@ -6141,7 +6268,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2300"
   },
   "164": {
     "ID": "164",
@@ -6189,7 +6317,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2400"
   },
   "165": {
     "ID": "165",
@@ -6237,7 +6366,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2500"
   },
   "166": {
     "ID": "166",
@@ -6285,7 +6415,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2600"
   },
   "167": {
     "ID": "167",
@@ -6333,7 +6464,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2700"
   },
   "168": {
     "ID": "168",
@@ -6381,7 +6513,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2800"
   },
   "169": {
     "ID": "169",
@@ -6429,7 +6562,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "2900"
   },
   "170": {
     "ID": "170",
@@ -6477,7 +6611,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3000"
   },
   "171": {
     "ID": "171",
@@ -6525,7 +6660,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3100"
   },
   "172": {
     "ID": "172",
@@ -6573,7 +6709,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3200"
   },
   "173": {
     "ID": "173",
@@ -6621,7 +6758,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3300"
   },
   "174": {
     "ID": "174",
@@ -6669,7 +6807,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3400"
   },
   "175": {
     "ID": "175",
@@ -6717,7 +6856,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": "3500"
   },
   "421": {
     "ID": "421",
@@ -6765,7 +6905,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": ""
   },
   "422": {
     "ID": "422",
@@ -6813,7 +6954,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "423": {
     "ID": "423",
@@ -6861,7 +7003,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "424": {
     "ID": "424",
@@ -6909,7 +7052,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "425": {
     "ID": "425",
@@ -6957,7 +7101,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "426": {
     "ID": "426",
@@ -7005,7 +7150,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "427": {
     "ID": "427",
@@ -7053,7 +7199,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "428": {
     "ID": "428",
@@ -7101,7 +7248,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "429": {
     "ID": "429",
@@ -7149,7 +7297,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "430": {
     "ID": "430",
@@ -7197,7 +7346,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "431": {
     "ID": "431",
@@ -7245,7 +7395,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "432": {
     "ID": "432",
@@ -7293,7 +7444,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "433": {
     "ID": "433",
@@ -7341,7 +7493,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "434": {
     "ID": "434",
@@ -7389,7 +7542,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "435": {
     "ID": "435",
@@ -7437,7 +7591,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "436": {
     "ID": "436",
@@ -7485,7 +7640,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "437": {
     "ID": "437",
@@ -7533,7 +7689,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "438": {
     "ID": "438",
@@ -7581,7 +7738,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "439": {
     "ID": "439",
@@ -7629,7 +7787,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "440": {
     "ID": "440",
@@ -7677,7 +7836,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "441": {
     "ID": "441",
@@ -7725,7 +7885,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "442": {
     "ID": "442",
@@ -7773,7 +7934,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "443": {
     "ID": "443",
@@ -7821,7 +7983,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "444": {
     "ID": "444",
@@ -7869,7 +8032,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "445": {
     "ID": "445",
@@ -7917,7 +8081,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "446": {
     "ID": "446",
@@ -7965,7 +8130,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "447": {
     "ID": "447",
@@ -8013,7 +8179,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "448": {
     "ID": "448",
@@ -8061,7 +8228,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "449": {
     "ID": "449",
@@ -8109,7 +8277,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "450": {
     "ID": "450",
@@ -8157,7 +8326,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "451": {
     "ID": "451",
@@ -8205,7 +8375,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "452": {
     "ID": "452",
@@ -8253,7 +8424,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "453": {
     "ID": "453",
@@ -8301,7 +8473,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "454": {
     "ID": "454",
@@ -8349,7 +8522,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "455": {
     "ID": "455",
@@ -8397,7 +8571,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "386": {
     "ID": "386",
@@ -8445,7 +8620,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": ""
   },
   "387": {
     "ID": "387",
@@ -8493,7 +8669,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "388": {
     "ID": "388",
@@ -8541,7 +8718,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "389": {
     "ID": "389",
@@ -8589,7 +8767,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "390": {
     "ID": "390",
@@ -8637,7 +8816,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "391": {
     "ID": "391",
@@ -8685,7 +8865,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "392": {
     "ID": "392",
@@ -8733,7 +8914,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "393": {
     "ID": "393",
@@ -8781,7 +8963,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "394": {
     "ID": "394",
@@ -8829,7 +9012,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "395": {
     "ID": "395",
@@ -8877,7 +9061,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "396": {
     "ID": "396",
@@ -8925,7 +9110,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "397": {
     "ID": "397",
@@ -8973,7 +9159,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "398": {
     "ID": "398",
@@ -9021,7 +9208,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "399": {
     "ID": "399",
@@ -9069,7 +9257,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "400": {
     "ID": "400",
@@ -9117,7 +9306,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "401": {
     "ID": "401",
@@ -9165,7 +9355,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "402": {
     "ID": "402",
@@ -9213,7 +9404,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "403": {
     "ID": "403",
@@ -9261,7 +9453,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "404": {
     "ID": "404",
@@ -9309,7 +9502,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "405": {
     "ID": "405",
@@ -9357,7 +9551,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "406": {
     "ID": "406",
@@ -9405,7 +9600,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "407": {
     "ID": "407",
@@ -9453,7 +9649,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "408": {
     "ID": "408",
@@ -9501,7 +9698,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "409": {
     "ID": "409",
@@ -9549,7 +9747,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "410": {
     "ID": "410",
@@ -9597,7 +9796,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "411": {
     "ID": "411",
@@ -9645,7 +9845,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "412": {
     "ID": "412",
@@ -9693,7 +9894,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "413": {
     "ID": "413",
@@ -9741,7 +9943,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "414": {
     "ID": "414",
@@ -9789,7 +9992,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "415": {
     "ID": "415",
@@ -9837,7 +10041,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "416": {
     "ID": "416",
@@ -9885,7 +10090,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "417": {
     "ID": "417",
@@ -9933,7 +10139,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "418": {
     "ID": "418",
@@ -9981,7 +10188,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "419": {
     "ID": "419",
@@ -10029,7 +10237,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "420": {
     "ID": "420",
@@ -10077,7 +10286,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "246": {
     "ID": "246",
@@ -10125,7 +10335,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": ""
   },
   "247": {
     "ID": "247",
@@ -10173,7 +10384,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "248": {
     "ID": "248",
@@ -10221,7 +10433,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "249": {
     "ID": "249",
@@ -10269,7 +10482,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "250": {
     "ID": "250",
@@ -10317,7 +10531,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "251": {
     "ID": "251",
@@ -10365,7 +10580,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "252": {
     "ID": "252",
@@ -10413,7 +10629,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "253": {
     "ID": "253",
@@ -10461,7 +10678,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "254": {
     "ID": "254",
@@ -10509,7 +10727,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "255": {
     "ID": "255",
@@ -10557,7 +10776,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "256": {
     "ID": "256",
@@ -10605,7 +10825,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "257": {
     "ID": "257",
@@ -10653,7 +10874,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "258": {
     "ID": "258",
@@ -10701,7 +10923,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "259": {
     "ID": "259",
@@ -10749,7 +10972,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "260": {
     "ID": "260",
@@ -10797,7 +11021,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "261": {
     "ID": "261",
@@ -10845,7 +11070,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "262": {
     "ID": "262",
@@ -10893,7 +11119,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "263": {
     "ID": "263",
@@ -10941,7 +11168,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "264": {
     "ID": "264",
@@ -10989,7 +11217,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "265": {
     "ID": "265",
@@ -11037,7 +11266,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "266": {
     "ID": "266",
@@ -11085,7 +11315,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "267": {
     "ID": "267",
@@ -11133,7 +11364,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "268": {
     "ID": "268",
@@ -11181,7 +11413,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "269": {
     "ID": "269",
@@ -11229,7 +11462,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "270": {
     "ID": "270",
@@ -11277,7 +11511,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "271": {
     "ID": "271",
@@ -11325,7 +11560,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "272": {
     "ID": "272",
@@ -11373,7 +11609,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "273": {
     "ID": "273",
@@ -11421,7 +11658,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "274": {
     "ID": "274",
@@ -11469,7 +11707,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "275": {
     "ID": "275",
@@ -11517,7 +11756,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "276": {
     "ID": "276",
@@ -11565,7 +11805,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "277": {
     "ID": "277",
@@ -11613,7 +11854,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "278": {
     "ID": "278",
@@ -11661,7 +11903,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "279": {
     "ID": "279",
@@ -11709,7 +11952,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "280": {
     "ID": "280",
@@ -11757,7 +12001,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "281": {
     "ID": "281",
@@ -11805,7 +12050,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": ""
   },
   "282": {
     "ID": "282",
@@ -11853,7 +12099,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "283": {
     "ID": "283",
@@ -11901,7 +12148,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "284": {
     "ID": "284",
@@ -11949,7 +12197,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "285": {
     "ID": "285",
@@ -11997,7 +12246,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "286": {
     "ID": "286",
@@ -12045,7 +12295,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "287": {
     "ID": "287",
@@ -12093,7 +12344,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "288": {
     "ID": "288",
@@ -12141,7 +12393,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "289": {
     "ID": "289",
@@ -12189,7 +12442,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "290": {
     "ID": "290",
@@ -12237,7 +12491,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "291": {
     "ID": "291",
@@ -12285,7 +12540,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "292": {
     "ID": "292",
@@ -12333,7 +12589,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "293": {
     "ID": "293",
@@ -12381,7 +12638,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "294": {
     "ID": "294",
@@ -12429,7 +12687,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "295": {
     "ID": "295",
@@ -12477,7 +12736,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "296": {
     "ID": "296",
@@ -12525,7 +12785,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "297": {
     "ID": "297",
@@ -12573,7 +12834,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "298": {
     "ID": "298",
@@ -12621,7 +12883,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "299": {
     "ID": "299",
@@ -12669,7 +12932,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "300": {
     "ID": "300",
@@ -12717,7 +12981,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "301": {
     "ID": "301",
@@ -12765,7 +13030,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "302": {
     "ID": "302",
@@ -12813,7 +13079,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "303": {
     "ID": "303",
@@ -12861,7 +13128,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "304": {
     "ID": "304",
@@ -12909,7 +13177,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "305": {
     "ID": "305",
@@ -12957,7 +13226,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "306": {
     "ID": "306",
@@ -13005,7 +13275,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "307": {
     "ID": "307",
@@ -13053,7 +13324,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "308": {
     "ID": "308",
@@ -13101,7 +13373,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "309": {
     "ID": "309",
@@ -13149,7 +13422,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "310": {
     "ID": "310",
@@ -13197,7 +13471,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "311": {
     "ID": "311",
@@ -13245,7 +13520,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "312": {
     "ID": "312",
@@ -13293,7 +13569,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "313": {
     "ID": "313",
@@ -13341,7 +13618,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "314": {
     "ID": "314",
@@ -13389,7 +13667,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "315": {
     "ID": "315",
@@ -13437,7 +13716,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "211": {
     "ID": "211",
@@ -13485,7 +13765,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": ""
   },
   "212": {
     "ID": "212",
@@ -13533,7 +13814,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "213": {
     "ID": "213",
@@ -13581,7 +13863,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "214": {
     "ID": "214",
@@ -13629,7 +13912,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "215": {
     "ID": "215",
@@ -13677,7 +13961,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "216": {
     "ID": "216",
@@ -13725,7 +14010,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "217": {
     "ID": "217",
@@ -13773,7 +14059,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "218": {
     "ID": "218",
@@ -13821,7 +14108,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "219": {
     "ID": "219",
@@ -13869,7 +14157,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "220": {
     "ID": "220",
@@ -13917,7 +14206,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "221": {
     "ID": "221",
@@ -13965,7 +14255,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "222": {
     "ID": "222",
@@ -14013,7 +14304,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "223": {
     "ID": "223",
@@ -14061,7 +14353,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "224": {
     "ID": "224",
@@ -14109,7 +14402,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "225": {
     "ID": "225",
@@ -14157,7 +14451,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "226": {
     "ID": "226",
@@ -14205,7 +14500,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "227": {
     "ID": "227",
@@ -14253,7 +14549,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "228": {
     "ID": "228",
@@ -14301,7 +14598,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "229": {
     "ID": "229",
@@ -14349,7 +14647,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "230": {
     "ID": "230",
@@ -14397,7 +14696,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "231": {
     "ID": "231",
@@ -14445,7 +14745,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "232": {
     "ID": "232",
@@ -14493,7 +14794,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "233": {
     "ID": "233",
@@ -14541,7 +14843,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "234": {
     "ID": "234",
@@ -14589,7 +14892,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "235": {
     "ID": "235",
@@ -14637,7 +14941,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "236": {
     "ID": "236",
@@ -14685,7 +14990,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "237": {
     "ID": "237",
@@ -14733,7 +15039,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "238": {
     "ID": "238",
@@ -14781,7 +15088,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "239": {
     "ID": "239",
@@ -14829,7 +15137,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "240": {
     "ID": "240",
@@ -14877,7 +15186,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "241": {
     "ID": "241",
@@ -14925,7 +15235,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "242": {
     "ID": "242",
@@ -14973,7 +15284,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "243": {
     "ID": "243",
@@ -15021,7 +15333,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "244": {
     "ID": "244",
@@ -15069,7 +15382,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "245": {
     "ID": "245",
@@ -15117,7 +15431,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "351": {
     "ID": "351",
@@ -15165,7 +15480,8 @@
     "DamageSon": "0.16",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": ""
   },
   "352": {
     "ID": "352",
@@ -15213,7 +15529,8 @@
     "DamageSon": "0.17",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "353": {
     "ID": "353",
@@ -15261,7 +15578,8 @@
     "DamageSon": "0.19",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "354": {
     "ID": "354",
@@ -15309,7 +15627,8 @@
     "DamageSon": "0.21",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "355": {
     "ID": "355",
@@ -15357,7 +15676,8 @@
     "DamageSon": "0.23",
     "DamageCountMax": "2",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "356": {
     "ID": "356",
@@ -15405,7 +15725,8 @@
     "DamageSon": "0.26",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "357": {
     "ID": "357",
@@ -15453,7 +15774,8 @@
     "DamageSon": "0.28",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "358": {
     "ID": "358",
@@ -15501,7 +15823,8 @@
     "DamageSon": "0.31",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "359": {
     "ID": "359",
@@ -15549,7 +15872,8 @@
     "DamageSon": "0.34",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "360": {
     "ID": "360",
@@ -15597,7 +15921,8 @@
     "DamageSon": "0.37",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "361": {
     "ID": "361",
@@ -15645,7 +15970,8 @@
     "DamageSon": "0.41",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "362": {
     "ID": "362",
@@ -15693,7 +16019,8 @@
     "DamageSon": "0.45",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "363": {
     "ID": "363",
@@ -15741,7 +16068,8 @@
     "DamageSon": "0.49",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "364": {
     "ID": "364",
@@ -15789,7 +16117,8 @@
     "DamageSon": "0.54",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "365": {
     "ID": "365",
@@ -15837,7 +16166,8 @@
     "DamageSon": "0.6",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "366": {
     "ID": "366",
@@ -15885,7 +16215,8 @@
     "DamageSon": "0.66",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "367": {
     "ID": "367",
@@ -15933,7 +16264,8 @@
     "DamageSon": "0.72",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "368": {
     "ID": "368",
@@ -15981,7 +16313,8 @@
     "DamageSon": "0.79",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "369": {
     "ID": "369",
@@ -16029,7 +16362,8 @@
     "DamageSon": "0.87",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "370": {
     "ID": "370",
@@ -16077,7 +16411,8 @@
     "DamageSon": "0.95",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "371": {
     "ID": "371",
@@ -16125,7 +16460,8 @@
     "DamageSon": "1.05",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "372": {
     "ID": "372",
@@ -16173,7 +16509,8 @@
     "DamageSon": "1.15",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "373": {
     "ID": "373",
@@ -16221,7 +16558,8 @@
     "DamageSon": "1.27",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "374": {
     "ID": "374",
@@ -16269,7 +16607,8 @@
     "DamageSon": "1.4",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "375": {
     "ID": "375",
@@ -16317,7 +16656,8 @@
     "DamageSon": "1.54",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "376": {
     "ID": "376",
@@ -16365,7 +16705,8 @@
     "DamageSon": "1.69",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "377": {
     "ID": "377",
@@ -16413,7 +16754,8 @@
     "DamageSon": "1.86",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "378": {
     "ID": "378",
@@ -16461,7 +16803,8 @@
     "DamageSon": "2.05",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "379": {
     "ID": "379",
@@ -16509,7 +16852,8 @@
     "DamageSon": "2.25",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "380": {
     "ID": "380",
@@ -16557,7 +16901,8 @@
     "DamageSon": "2.48",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "381": {
     "ID": "381",
@@ -16605,7 +16950,8 @@
     "DamageSon": "2.73",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "382": {
     "ID": "382",
@@ -16653,7 +16999,8 @@
     "DamageSon": "3",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "383": {
     "ID": "383",
@@ -16701,7 +17048,8 @@
     "DamageSon": "3.3",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "384": {
     "ID": "384",
@@ -16749,7 +17097,8 @@
     "DamageSon": "3.63",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "385": {
     "ID": "385",
@@ -16797,7 +17146,8 @@
     "DamageSon": "3.99",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "456": {
     "ID": "456",
@@ -16845,7 +17195,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": ""
   },
   "457": {
     "ID": "457",
@@ -16893,7 +17244,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "458": {
     "ID": "458",
@@ -16941,7 +17293,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "459": {
     "ID": "459",
@@ -16989,7 +17342,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "460": {
     "ID": "460",
@@ -17037,7 +17391,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "461": {
     "ID": "461",
@@ -17085,7 +17440,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "462": {
     "ID": "462",
@@ -17133,7 +17489,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "463": {
     "ID": "463",
@@ -17181,7 +17538,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "464": {
     "ID": "464",
@@ -17229,7 +17587,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "465": {
     "ID": "465",
@@ -17277,7 +17636,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "466": {
     "ID": "466",
@@ -17325,7 +17685,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "467": {
     "ID": "467",
@@ -17373,7 +17734,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "468": {
     "ID": "468",
@@ -17421,7 +17783,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "469": {
     "ID": "469",
@@ -17469,7 +17832,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "470": {
     "ID": "470",
@@ -17517,7 +17881,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "471": {
     "ID": "471",
@@ -17565,7 +17930,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "472": {
     "ID": "472",
@@ -17613,7 +17979,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "473": {
     "ID": "473",
@@ -17661,7 +18028,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "474": {
     "ID": "474",
@@ -17709,7 +18077,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "475": {
     "ID": "475",
@@ -17757,7 +18126,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "476": {
     "ID": "476",
@@ -17805,7 +18175,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "477": {
     "ID": "477",
@@ -17853,7 +18224,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "478": {
     "ID": "478",
@@ -17901,7 +18273,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "479": {
     "ID": "479",
@@ -17949,7 +18322,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "480": {
     "ID": "480",
@@ -17997,7 +18371,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "481": {
     "ID": "481",
@@ -18045,7 +18420,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "482": {
     "ID": "482",
@@ -18093,7 +18469,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "483": {
     "ID": "483",
@@ -18141,7 +18518,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "484": {
     "ID": "484",
@@ -18189,7 +18567,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "485": {
     "ID": "485",
@@ -18237,7 +18616,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "486": {
     "ID": "486",
@@ -18285,7 +18665,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "487": {
     "ID": "487",
@@ -18333,7 +18714,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "488": {
     "ID": "488",
@@ -18381,7 +18763,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "489": {
     "ID": "489",
@@ -18429,7 +18812,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "490": {
     "ID": "490",
@@ -18477,7 +18861,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "316": {
     "ID": "316",
@@ -18525,7 +18910,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": ""
   },
   "317": {
     "ID": "317",
@@ -18573,7 +18959,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "318": {
     "ID": "318",
@@ -18621,7 +19008,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "319": {
     "ID": "319",
@@ -18669,7 +19057,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "320": {
     "ID": "320",
@@ -18717,7 +19106,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "321": {
     "ID": "321",
@@ -18765,7 +19155,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "322": {
     "ID": "322",
@@ -18813,7 +19204,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "323": {
     "ID": "323",
@@ -18861,7 +19253,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "324": {
     "ID": "324",
@@ -18909,7 +19302,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "325": {
     "ID": "325",
@@ -18957,7 +19351,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "326": {
     "ID": "326",
@@ -19005,7 +19400,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "327": {
     "ID": "327",
@@ -19053,7 +19449,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "328": {
     "ID": "328",
@@ -19101,7 +19498,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "329": {
     "ID": "329",
@@ -19149,7 +19547,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "330": {
     "ID": "330",
@@ -19197,7 +19596,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "331": {
     "ID": "331",
@@ -19245,7 +19645,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "332": {
     "ID": "332",
@@ -19293,7 +19694,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "333": {
     "ID": "333",
@@ -19341,7 +19743,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "334": {
     "ID": "334",
@@ -19389,7 +19792,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "335": {
     "ID": "335",
@@ -19437,7 +19841,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "336": {
     "ID": "336",
@@ -19485,7 +19890,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "337": {
     "ID": "337",
@@ -19533,7 +19939,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "338": {
     "ID": "338",
@@ -19581,7 +19988,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "339": {
     "ID": "339",
@@ -19629,7 +20037,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "340": {
     "ID": "340",
@@ -19677,7 +20086,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "341": {
     "ID": "341",
@@ -19725,7 +20135,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "342": {
     "ID": "342",
@@ -19773,7 +20184,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "343": {
     "ID": "343",
@@ -19821,7 +20233,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "344": {
     "ID": "344",
@@ -19869,7 +20282,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "345": {
     "ID": "345",
@@ -19917,7 +20331,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "346": {
     "ID": "346",
@@ -19965,7 +20380,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "347": {
     "ID": "347",
@@ -20013,7 +20429,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "348": {
     "ID": "348",
@@ -20061,7 +20478,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "349": {
     "ID": "349",
@@ -20109,7 +20527,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "350": {
     "ID": "350",
@@ -20157,7 +20576,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "176": {
     "ID": "176",
@@ -20205,7 +20625,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "0"
+    "ResonanceEXP": "0",
+    "CombatPower": ""
   },
   "177": {
     "ID": "177",
@@ -20253,7 +20674,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "178": {
     "ID": "178",
@@ -20301,7 +20723,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "179": {
     "ID": "179",
@@ -20349,7 +20772,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "180": {
     "ID": "180",
@@ -20397,7 +20821,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "181": {
     "ID": "181",
@@ -20445,7 +20870,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "182": {
     "ID": "182",
@@ -20493,7 +20919,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "183": {
     "ID": "183",
@@ -20541,7 +20968,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "184": {
     "ID": "184",
@@ -20589,7 +21017,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "185": {
     "ID": "185",
@@ -20637,7 +21066,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "186": {
     "ID": "186",
@@ -20685,7 +21115,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "187": {
     "ID": "187",
@@ -20733,7 +21164,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "188": {
     "ID": "188",
@@ -20781,7 +21213,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "189": {
     "ID": "189",
@@ -20829,7 +21262,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "190": {
     "ID": "190",
@@ -20877,7 +21311,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "191": {
     "ID": "191",
@@ -20925,7 +21360,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "192": {
     "ID": "192",
@@ -20973,7 +21409,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "193": {
     "ID": "193",
@@ -21021,7 +21458,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "194": {
     "ID": "194",
@@ -21069,7 +21507,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "195": {
     "ID": "195",
@@ -21117,7 +21556,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "196": {
     "ID": "196",
@@ -21165,7 +21605,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "197": {
     "ID": "197",
@@ -21213,7 +21654,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "198": {
     "ID": "198",
@@ -21261,7 +21703,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "199": {
     "ID": "199",
@@ -21309,7 +21752,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "200": {
     "ID": "200",
@@ -21357,7 +21801,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "201": {
     "ID": "201",
@@ -21405,7 +21850,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "202": {
     "ID": "202",
@@ -21453,7 +21899,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "203": {
     "ID": "203",
@@ -21501,7 +21948,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "204": {
     "ID": "204",
@@ -21549,7 +21997,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "205": {
     "ID": "205",
@@ -21597,7 +22046,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "206": {
     "ID": "206",
@@ -21645,7 +22095,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "207": {
     "ID": "207",
@@ -21693,7 +22144,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "208": {
     "ID": "208",
@@ -21741,7 +22193,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "209": {
     "ID": "209",
@@ -21789,7 +22242,8 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   },
   "210": {
     "ID": "210",
@@ -21837,6 +22291,7 @@
     "DamageSon": "",
     "DamageCountMax": "",
     "IsUnlock": "",
-    "ResonanceEXP": "1"
+    "ResonanceEXP": "1",
+    "CombatPower": ""
   }
 }

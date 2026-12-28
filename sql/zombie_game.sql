@@ -937,6 +937,35 @@ CREATE TABLE IF NOT EXISTS `player_chapter_progress` (
   PRIMARY KEY (`player_id`,`stage_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家章节进度';
 
+-- 挂机按玩家累计。start_time 同时标识本轮领取周期，切换章节仅推进 settled_at。
+CREATE TABLE IF NOT EXISTS `player_afk_state` (
+  `player_id` bigint NOT NULL COMMENT '玩家ID',
+  `stage_id` int NOT NULL COMMENT '当前计奖的普通主线章节',
+  `start_time` datetime(6) NOT NULL COMMENT '解锁或上次成功领取时间（UTC）',
+  `settled_at` datetime(6) NOT NULL COMMENT '已结算完整周期的截止时间（UTC）',
+  `rewards_json` longtext NOT NULL COMMENT '按道具ID累计的待领奖励，随机碎片包尚未展开',
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+      ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '最近更新时间',
+  PRIMARY KEY (`player_id`),
+  CONSTRAINT `fk_player_afk_state_player` FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家挂机累计状态';
+
+CREATE TABLE IF NOT EXISTS `player_afk_claim_operation` (
+  `id` bigint NOT NULL COMMENT '领取记录ID',
+  `player_id` bigint NOT NULL COMMENT '玩家ID',
+  `operation_id` char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '客户端幂等操作ID',
+  `stage_id` int NOT NULL COMMENT '领取时的挂机章节',
+  `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '领取周期请求参数哈希',
+  `result_status` int NOT NULL COMMENT '领取结果码',
+  `response_json` longtext NOT NULL COMMENT '包含随机碎片实际发放结果的响应快照',
+  `created_at` datetime(6) NOT NULL COMMENT '操作创建时间',
+  `completed_at` datetime(6) NOT NULL COMMENT '操作完成时间',
+  `expires_at` datetime(6) NOT NULL COMMENT '操作记录过期时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_afk_claim_operation` (`player_id`,`operation_id`),
+  KEY `idx_operation_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='挂机奖励领取幂等记录';
+
 CREATE TABLE IF NOT EXISTS `player_battle` (
   `battle_id` bigint NOT NULL COMMENT '服务端生成的战斗唯一ID',
   `player_id` bigint NOT NULL COMMENT '玩家ID',

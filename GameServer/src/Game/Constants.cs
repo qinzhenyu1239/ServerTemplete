@@ -302,6 +302,10 @@ namespace Game{
         eMailChangedRes = 196,
         eUpgradeEquipmentReq = 197,
         eUpgradeEquipmentRes = 198,
+        eGetAFKInfoReq = 208,
+        eGetAFKInfoRes = 209,
+        eClaimAFKRewardReq = 210,
+        eClaimAFKRewardRes = 211,
         
     }
 
@@ -414,6 +418,9 @@ namespace Game{
         TalentRuleMismatch = -201,
         TalentVersionConflict = -202,
         TalentSaveFailed = -203,
+        AFKNoRewards = -204,
+        AFKCycleChanged = -205,
+        AFKUnavailable = -206,
         // ...
     }
 

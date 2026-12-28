@@ -71,7 +71,6 @@ internal sealed class ReconnectModule
         {
             Cmd.eGetPlayerBasicInfoRes => PlayerModule.Instance.HandlerGetPlayerBasicInfo(session, new(), id),
             Cmd.eMailSummaryRes => MailModule.Instance.HandlerGetMailSummary(session, new(), id),
-            Cmd.ePullingRankRes => RankModule.Instance.HandlerPullingRank(session, new() { typeId = (int)RankType.TowerSeason }, id),
             Cmd.eGetShopListRes => ShopModule.Instance.HandlerGetShopList(session, new() { compact = true }, id),
             Cmd.eGetSignInStateRes => SignInModule.Instance.HandlerGetState(session, new(), id),
             Cmd.eGetTalentStateRes => TalentModule.Instance.HandleGet(session, new(), id),

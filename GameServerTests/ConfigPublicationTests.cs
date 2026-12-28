@@ -30,7 +30,7 @@ public class ConfigPublicationTests
         return Repackage(source, files);
     }
 
-    private static SharedPackage Repackage(SharedPackage source, Dictionary<string, byte[]> files)
+    internal static SharedPackage Repackage(SharedPackage source, Dictionary<string, byte[]> files)
     {
         var tables = new SortedDictionary<string,string>(StringComparer.Ordinal);
         foreach (var pair in files)

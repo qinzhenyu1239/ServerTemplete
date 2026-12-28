@@ -58,5 +58,6 @@ namespace Game.Datas.Excels {
 		public string AdditionalSkills;
 		public string LightningRingChance;
 		public string ResonanceEXP;
+    public string CombatPower;
 	}
 }

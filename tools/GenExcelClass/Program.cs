@@ -11,6 +11,7 @@ namespace GenDbClass
             string rootPath = Path.GetFullPath(
                 Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
             string directoryPath = Path.Combine(rootPath, "GameServer", "Configs", "Csvs");
+            string sharedPath = Path.Combine(rootPath, "GameServer", "Configs", "Shared");
             string outputPath = Path.Combine(rootPath, "GameServer", "src", "Game", "Datas", "Excels");
 
             Directory.CreateDirectory(outputPath);
@@ -25,6 +26,12 @@ namespace GenDbClass
 
             foreach (string file in files)
             {
+                // Luban owns shared models. TrapGrid still uses the server CSV for layout.
+                string name = Path.GetFileNameWithoutExtension(file);
+                if (!name.Equals("TrapGrid", StringComparison.OrdinalIgnoreCase) &&
+                    File.Exists(Path.Combine(sharedPath, name.ToLowerInvariant() + ".json")))
+                    continue;
+
                 Console.WriteLine(file);
                 CreatConfigUitl.CreatConfigFile(file, outputPath);
             }

@@ -45,6 +45,7 @@ namespace Game
 
         private static readonly string[] GameplayWrites =
         {
+            nameof(AFKController.DoGetAFKInfo), nameof(AFKController.DoClaimAFKReward),
             nameof(ChapterController.DoStartStageBattle), nameof(ChapterController.DoSettleStageBattle),
             nameof(ChapterController.DoSweepChapter), nameof(TowerController.DoStartTowerBattle),
             nameof(TowerController.DoSettleTowerBattle), nameof(GemController.DoSynthesizeGem),
@@ -206,6 +207,7 @@ namespace Game
             GemModule.Instance.Init();
             EquipmentModule.Instance.Init();
             ChapterModule.Instance.Init();
+            AFKModule.Instance.Init();
             TowerModule.Instance.Init();
             TalentModule.Instance.Init();
             SkillUpgradeModule.Instance.Init();
@@ -242,6 +244,8 @@ namespace Game
             GM_ConfigMgr.Instance.Init();
             long version = GM_ConfigAdminMgr.Instance.Recover();
             GM_ConfigMgr.Instance.Reload(BuildModuleConfigurations, minimumVersion: version);
+            if (GM_ConfigMgr.Instance.Current.AFK == null)
+                logger.Warn($"公共配置 {GM_ConfigMgr.Instance.Current.SharedVersion} 尚无挂机配置，挂机未开放。请通过后台发布包含 AFK 解锁行和章节挂机奖励的完整配置包。");
             if (role == ServerRole.Game)
                 GM_TowerMgr.Instance.WarmRankConnection();
             GM_TowerMgr.Instance.EnsureSeasonActivities();
