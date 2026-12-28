@@ -128,6 +128,7 @@ namespace Game.Entries.Modules
             response.lastCompletedGuideStep = GM_GuideProgressMgr.Instance.Read(player.id);
             response.autoSignedNow = signIn.Created;
             response.afkStartedNow = GM_AFKMgr.Instance.StartOnLogin(player.id);
+            ReturnModule.Instance.OnLogin(player.id, response);
             response.signInBusinessDate = signIn.Status == SignInStatus.Success
                 ? signIn.BusinessDate.ToString("yyyy-MM-dd") : "";
             return response;

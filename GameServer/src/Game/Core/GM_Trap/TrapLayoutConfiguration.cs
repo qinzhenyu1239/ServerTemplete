@@ -17,7 +17,8 @@ public sealed record TrapLayoutResult(TrapLayoutStatus Status, TrapLayoutSnapsho
 
 internal sealed class TrapLayoutConfiguration
 {
-    internal const int CellLimit = 32;
+    private const int Rows = 8;
+    internal const int CellLimit = Rows * 6;
     private sealed record Shape(int Height, int Width, int Size, int Power);
     // These legacy footprints list height before width. Match the placement prefab's collider.
     private static readonly HashSet<string> HeightFirstPrefabs = new(StringComparer.OrdinalIgnoreCase)
@@ -32,13 +33,15 @@ internal sealed class TrapLayoutConfiguration
     internal TrapLayoutConfiguration(IEnumerable<TrapGrid> grid, IEnumerable<LevelRole> levels, IEnumerable<Trap> definitions)
     {
         cells = grid.ToDictionary(cell => cell.ID);
-        if (cells.Count != CellLimit || !Enumerable.Range(1, CellLimit).All(cells.ContainsKey) ||
-            !cells.Values.Select(cell => cell.UnlockOrder).OrderBy(order => order).SequenceEqual(Enumerable.Range(1, CellLimit)) ||
-            cells.Values.Select(cell => (cell.Row, cell.Column)).Distinct().Count() != CellLimit ||
-            cells.Values.Any(cell => cell.Row is < 0 or >= 8 || cell.Column is < 0 or >= 4))
+        int columns = cells.Count / Rows;
+        if (columns is not (4 or 6) || cells.Count != Rows * columns ||
+            !Enumerable.Range(1, cells.Count).All(cells.ContainsKey) ||
+            !cells.Values.Select(cell => cell.UnlockOrder).OrderBy(order => order).SequenceEqual(Enumerable.Range(1, cells.Count)) ||
+            cells.Values.Select(cell => (cell.Row, cell.Column)).Distinct().Count() != cells.Count ||
+            cells.Values.Any(cell => cell.Row is < 0 or >= Rows || cell.Column < 0 || cell.Column >= columns))
             throw new InvalidOperationException("Invalid trap grid configuration.");
         bases = levels.ToDictionary(row => int.Parse(row.ID), row => (int.Parse(row.TrapCount), int.Parse(row.ElectricQuantity)));
-        if (bases.Count == 0 || bases.Values.Any(row => row.OpenCells is < 0 or > CellLimit || row.PowerLimit < 0))
+        if (bases.Count == 0 || bases.Values.Any(row => row.OpenCells < 0 || row.OpenCells > cells.Count || row.PowerLimit < 0))
             throw new InvalidOperationException("Invalid trap deployment limits.");
         traps = definitions.ToDictionary(row => (int.Parse(row.TrapID), int.Parse(row.Level)), row =>
         {

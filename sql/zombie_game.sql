@@ -937,6 +937,19 @@ CREATE TABLE IF NOT EXISTS `player_chapter_progress` (
   PRIMARY KEY (`player_id`,`stage_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家章节进度';
 
+-- 回归按角色独立记录。首登只建立时间基线，未领完的回归不会被新登录覆盖。
+CREATE TABLE IF NOT EXISTS `player_return` (
+  `player_id` bigint NOT NULL COMMENT '角色ID',
+  `last_login_at` datetime(6) NOT NULL COMMENT '最近一次成功登录游戏服的时间（UTC）',
+  `return_id` bigint NOT NULL DEFAULT 0 COMMENT '回归批次ID，0表示尚未触发',
+  `return_at` datetime(6) NULL COMMENT '本轮回归触发时间（UTC）',
+  `is_claimed` tinyint(1) NOT NULL DEFAULT 0 COMMENT '本轮奖励是否已领取',
+  `reward_json` json NULL COMMENT '本轮配置快照，领取后同时保存操作ID及实际到账、溢出明细',
+  `claimed_at` datetime(6) NULL COMMENT '本轮领奖时间（UTC）',
+  PRIMARY KEY (`player_id`),
+  CONSTRAINT `fk_player_return_player` FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家回归及本轮领奖记录';
+
 -- 挂机按玩家累计。start_time 同时标识本轮领取周期，切换章节仅推进 settled_at。
 CREATE TABLE IF NOT EXISTS `player_afk_state` (
   `player_id` bigint NOT NULL COMMENT '玩家ID',

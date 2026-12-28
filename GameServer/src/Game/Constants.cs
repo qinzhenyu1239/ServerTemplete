@@ -306,6 +306,8 @@ namespace Game{
         eGetAFKInfoRes = 209,
         eClaimAFKRewardReq = 210,
         eClaimAFKRewardRes = 211,
+        eClaimReturnRewardReq = 212,
+        eClaimReturnRewardRes = 213,
         
     }
 
@@ -421,6 +423,7 @@ namespace Game{
         AFKNoRewards = -204,
         AFKCycleChanged = -205,
         AFKUnavailable = -206,
+        ReturnUnavailable = -207,
         // ...
     }
 

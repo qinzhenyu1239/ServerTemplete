@@ -16,6 +16,7 @@ using Game.Core.GM_Gacha;
 using Game.Core.GM_Gem;
 using Game.Core.GM_Item;
 using Game.Core.GM_MonsterAtlas;
+using Game.Core.GM_Return;
 using Game.Core.GM_Shop;
 using Game.Core.GM_SignIn;
 using Game.Core.GM_SkillUpgrade;
@@ -169,6 +170,7 @@ public sealed class ConfigSnapshot
     internal IReadOnlyDictionary<int, int> ActivityPointCycles { get; set; } = new Dictionary<int, int>();
     internal ChapterConfiguration Chapters { get; set; }
     internal AFKConfiguration AFK { get; set; }
+    internal IReadOnlyList<ReturnItem> ReturnRewards { get; set; }
     internal TowerConfiguration Tower { get; set; }
     internal TalentConfiguration Talents { get; set; }
     internal Func<DateTime, int?> CurrentSeason { get; set; }

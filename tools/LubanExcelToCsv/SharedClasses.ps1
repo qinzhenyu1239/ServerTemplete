@@ -90,9 +90,10 @@ function Get-SharedClassPlan($Tables, [string]$Workbooks, [string]$Classes, $Jso
         $missing = @($fields.Keys | Where-Object { !$existing.ContainsKey($_) })
         if (!$missing.Count -and $sourceFile) { continue }
         $types = if ($book) { Get-LubanColumnTypes $book.FullName } else { @{} }
-        if (!$fields.Count) {
+        # A column named Count (e.g. SkillUpgrade.Count) shadows the dictionary property.
+        if (!$fields.psbase.Count) {
             if (!$types['ID']) { throw "Cannot infer empty table schema: $name" }
-            $missing = @($types.Keys | Where-Object { $_ -ne '##var' } | Sort-Object)
+            $missing = @($types.Keys | Where-Object { $_ -ne '##var' -and !$existing.ContainsKey($_) } | Sort-Object)
         }
         $lines = foreach ($key in $missing) {
             if ($key -cnotmatch '^[A-Za-z_][A-Za-z_0-9]*$') { throw "Invalid C# field: $class.$key" }

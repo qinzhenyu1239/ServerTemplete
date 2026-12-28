@@ -128,6 +128,7 @@ public sealed class GM_ConfigMgr
         building.LoadServer<ZoneConfig>(serverSource);
         building.LoadShared<SignReward>(current);
         building.LoadShared<TotalSignIn>(current);
+        building.LoadShared<ReturnReward>(current);
         building.LoadShared<RankReward>(current);
         building.LoadShared<TowerSeason>(current);
         building.LoadShared<TalentTree>(current);

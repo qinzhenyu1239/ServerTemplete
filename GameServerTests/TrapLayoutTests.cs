@@ -18,6 +18,7 @@ public sealed class TrapLayoutTests
     public void ValidatesActualBoardIncludingTheFiveCellCross()
     {
         var configuration = Load();
+        int width = ExcelUtils.GetConfigDatas<TrapGrid>(nameof(TrapGrid)).Count(cell => cell.Row == 0);
         var levels = new Dictionary<int, ushort> { [1] = 1, [4] = 1, [51] = 1, [66] = 1, [327] = 1 };
         var start = configuration.Snapshot(1, 0, []);
         var full = configuration.Snapshot(11, 0, []);
@@ -28,17 +29,34 @@ public sealed class TrapLayoutTests
         Assert.Equal(TrapLayoutStatus.Success, configuration.Validate(start, levels, [new(51, [1, 2]), new(1, [3, 4])]));
         Assert.Equal(TrapLayoutStatus.Success, configuration.Validate(full, levels, [new(1, [1, 2])]));
         Assert.Equal(TrapLayoutStatus.WrongShape, configuration.Validate(full, levels, [new(1, [1, 5])]));
-        Assert.Equal(TrapLayoutStatus.Success, configuration.Validate(full, levels, [new(66, [1, 5])]));
+        Assert.Equal(TrapLayoutStatus.Success, configuration.Validate(full, levels, [new(66, [1, width + 1])]));
         Assert.Equal(TrapLayoutStatus.Success, configuration.Validate(full with { PowerLimit = int.MaxValue }, levels,
-            [new(327, [1, 2, 3, 5, 6, 7])]));
+            [new(327, [1, 2, 3, width + 1, width + 2, width + 3])]));
         Assert.Equal(TrapLayoutStatus.LockedCell, configuration.Validate(full, levels, [new(1, [1, 33])]));
         Assert.Equal(TrapLayoutStatus.Invalid, configuration.Validate(full, levels, [new(1, [1, 2]), new(1, [5, 6])]));
         Assert.Equal(TrapLayoutStatus.LockedTrap, configuration.Validate(full, levels, [new(2, [1, 5])]));
-        TrapPlacement cross = new(4, [1, 2, 3, 6, 10]);
+        TrapPlacement cross = new(4, [1, 2, 3, width + 2, width * 2 + 2]);
         Assert.Equal(TrapLayoutStatus.Success, configuration.Validate(full, levels, [cross]));
         Assert.Equal(TrapLayoutStatus.WrongShape, configuration.Validate(full, levels, [new(4, [1, 2, 3, 7, 10])]));
         Assert.Equal(TrapLayoutStatus.OccupiedCell, configuration.Validate(full, levels, [cross, new(1, [1, 2])]));
         Assert.Equal(TrapLayoutStatus.OverPower, configuration.Validate(full with { PowerLimit = 49 }, levels, [cross]));
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(6)]
+    public void SupportedGridsMustContainEveryCoordinateExactlyOnce(int width)
+    {
+        var cells = Enumerable.Range(0, 8 * width).Select(i => new TrapGrid
+        {
+            ID = i + 1, UnlockOrder = i + 1, Row = i / width, Column = i % width
+        }).ToArray();
+        LevelRole[] levels = [new() { ID = "1", TrapCount = "4", ElectricQuantity = "100" }];
+        var grid = new TrapLayoutConfiguration(cells, levels, []);
+        Assert.Equal(4, grid.Snapshot(1, 0, []).OpenCells);
+        Assert.Throws<InvalidOperationException>(() => new TrapLayoutConfiguration(cells[..^1], levels, []));
+        cells[0].Column = 1;
+        Assert.Throws<InvalidOperationException>(() => new TrapLayoutConfiguration(cells, levels, []));
     }
 
     [Fact]

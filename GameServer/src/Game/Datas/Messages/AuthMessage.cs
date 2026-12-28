@@ -1,5 +1,6 @@
 using Framework.Core.Serializer;
 using Framework.Core.Utils;
+using System.Collections.Generic;
 
 namespace Game.Datas.Messages
 {
@@ -236,6 +237,18 @@ namespace Game.Datas.Messages
 
         [WireField(7)]
         public bool afkStartedNow;
+
+        [WireField(8)]
+        public bool returnPending;
+
+        [WireField(9)]
+        public bool returnStartedNow;
+
+        [WireField(10)]
+        public long returnId;
+
+        [WireField(11)]
+        public List<ItemRewardMessage> returnRewards = new();
     }
 
     [WireMessage]

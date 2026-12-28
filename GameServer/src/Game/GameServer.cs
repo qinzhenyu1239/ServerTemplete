@@ -46,6 +46,7 @@ namespace Game
         private static readonly string[] GameplayWrites =
         {
             nameof(AFKController.DoGetAFKInfo), nameof(AFKController.DoClaimAFKReward),
+            nameof(ReturnController.DoClaimReturnReward),
             nameof(ChapterController.DoStartStageBattle), nameof(ChapterController.DoSettleStageBattle),
             nameof(ChapterController.DoSweepChapter), nameof(TowerController.DoStartTowerBattle),
             nameof(TowerController.DoSettleTowerBattle), nameof(GemController.DoSynthesizeGem),
@@ -208,6 +209,7 @@ namespace Game
             EquipmentModule.Instance.Init();
             ChapterModule.Instance.Init();
             AFKModule.Instance.Init();
+            ReturnModule.Instance.Init();
             TowerModule.Instance.Init();
             TalentModule.Instance.Init();
             SkillUpgradeModule.Instance.Init();
