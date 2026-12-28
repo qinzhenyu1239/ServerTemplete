@@ -30,5 +30,9 @@ namespace Game.Datas.Excels {
 		public string CoreMonster;
 		public string PropID;
 		public string Entry;
+    public string Desc;
+    public string Vit_Desc;
+    public string AFKReward;
+    public string AFKRewardTime;
 	}
 }

@@ -2358,12 +2358,12 @@
   "2201": {
     "ID": "2201",
     "Text": "10151",
-    "Text_CN": "基地等级{0}级",
-    "Task_Type": "1",
-    "task_value": "2",
+    "Text_CN": "通关主线 - {0}",
+    "Task_Type": "14",
+    "task_value": "1",
     "CurrentProgress": "",
-    "ProgressBar": "2",
-    "reward_item": "10003,50",
+    "ProgressBar": "1",
+    "reward_item": "10002,100|10042,10",
     "Activity_DataID": "5",
     "IsAccomplish": "False",
     "IsGet": "",
@@ -2372,7 +2372,7 @@
     "Day": "",
     "NextID": "2202",
     "ShortText": "10151",
-    "JumpTarget": ""
+    "JumpTarget": "1001"
   },
   "2202": {
     "ID": "2202",
@@ -2391,7 +2391,7 @@
     "Day": "",
     "NextID": "2203",
     "ShortText": "10152",
-    "JumpTarget": "7"
+    "JumpTarget": "5"
   },
   "2203": {
     "ID": "2203",
@@ -2401,7 +2401,7 @@
     "task_value": "2",
     "CurrentProgress": "",
     "ProgressBar": "2",
-    "reward_item": "10010,50",
+    "reward_item": "10010,50|10013,10",
     "Activity_DataID": "5",
     "IsAccomplish": "False",
     "IsGet": "",
@@ -2410,7 +2410,7 @@
     "Day": "",
     "NextID": "2204",
     "ShortText": "10153",
-    "JumpTarget": "1"
+    "JumpTarget": "1002"
   },
   "2204": {
     "ID": "2204",
@@ -2429,7 +2429,7 @@
     "Day": "",
     "NextID": "2205",
     "ShortText": "10154",
-    "JumpTarget": "8"
+    "JumpTarget": "6"
   },
   "2205": {
     "ID": "2205",
@@ -2448,7 +2448,7 @@
     "Day": "",
     "NextID": "2206",
     "ShortText": "10155",
-    "JumpTarget": "1"
+    "JumpTarget": "1003"
   },
   "2206": {
     "ID": "2206",
@@ -2458,7 +2458,7 @@
     "task_value": "1",
     "CurrentProgress": "",
     "ProgressBar": "1",
-    "reward_item": "10010,50",
+    "reward_item": "10010,50|10042,30",
     "Activity_DataID": "5",
     "IsAccomplish": "False",
     "IsGet": "",
@@ -2467,7 +2467,7 @@
     "Day": "",
     "NextID": "2207",
     "ShortText": "10156",
-    "JumpTarget": "9"
+    "JumpTarget": "7"
   },
   "2207": {
     "ID": "2207",
@@ -2486,7 +2486,7 @@
     "Day": "",
     "NextID": "2208",
     "ShortText": "10157",
-    "JumpTarget": "9"
+    "JumpTarget": "7"
   },
   "2208": {
     "ID": "2208",
@@ -2505,7 +2505,7 @@
     "Day": "",
     "NextID": "2209",
     "ShortText": "10158",
-    "JumpTarget": "1"
+    "JumpTarget": "1004"
   },
   "2209": {
     "ID": "2209",
@@ -2524,7 +2524,7 @@
     "Day": "",
     "NextID": "2210",
     "ShortText": "10159",
-    "JumpTarget": "10"
+    "JumpTarget": "8"
   },
   "2210": {
     "ID": "2210",
@@ -2534,7 +2534,7 @@
     "task_value": "5",
     "CurrentProgress": "",
     "ProgressBar": "5",
-    "reward_item": "10003,100",
+    "reward_item": "10002,200|10042,20",
     "Activity_DataID": "5",
     "IsAccomplish": "False",
     "IsGet": "",
@@ -2543,7 +2543,7 @@
     "Day": "",
     "NextID": "2211",
     "ShortText": "10160",
-    "JumpTarget": "1"
+    "JumpTarget": "1005"
   },
   "2211": {
     "ID": "2211",
@@ -2562,7 +2562,7 @@
     "Day": "",
     "NextID": "2212",
     "ShortText": "10161",
-    "JumpTarget": "7"
+    "JumpTarget": "5"
   },
   "2212": {
     "ID": "2212",
@@ -2572,7 +2572,7 @@
     "task_value": "6",
     "CurrentProgress": "",
     "ProgressBar": "6",
-    "reward_item": "10010,100",
+    "reward_item": "10010,100|10013,20",
     "Activity_DataID": "5",
     "IsAccomplish": "False",
     "IsGet": "",
@@ -2581,7 +2581,7 @@
     "Day": "",
     "NextID": "2213",
     "ShortText": "10162",
-    "JumpTarget": "1"
+    "JumpTarget": "1006"
   },
   "2213": {
     "ID": "2213",
@@ -2600,7 +2600,7 @@
     "Day": "",
     "NextID": "2214",
     "ShortText": "10163",
-    "JumpTarget": "8"
+    "JumpTarget": "6"
   },
   "2214": {
     "ID": "2214",
@@ -2610,7 +2610,7 @@
     "task_value": "7",
     "CurrentProgress": "",
     "ProgressBar": "7",
-    "reward_item": "10010,100",
+    "reward_item": "10010,100|10013,30",
     "Activity_DataID": "5",
     "IsAccomplish": "False",
     "IsGet": "",
@@ -2619,7 +2619,7 @@
     "Day": "",
     "NextID": "2215",
     "ShortText": "10164",
-    "JumpTarget": "1"
+    "JumpTarget": "1007"
   },
   "2215": {
     "ID": "2215",
@@ -2638,7 +2638,7 @@
     "Day": "",
     "NextID": "2216",
     "ShortText": "10165",
-    "JumpTarget": "9"
+    "JumpTarget": "7"
   },
   "2216": {
     "ID": "2216",
@@ -2657,7 +2657,7 @@
     "Day": "",
     "NextID": "2217",
     "ShortText": "10166",
-    "JumpTarget": "10"
+    "JumpTarget": "8"
   },
   "2217": {
     "ID": "2217",
@@ -2667,7 +2667,7 @@
     "task_value": "8",
     "CurrentProgress": "",
     "ProgressBar": "8",
-    "reward_item": "10003,150",
+    "reward_item": "10002,300|10042,30",
     "Activity_DataID": "5",
     "IsAccomplish": "False",
     "IsGet": "",
@@ -2676,7 +2676,7 @@
     "Day": "",
     "NextID": "2218",
     "ShortText": "10167",
-    "JumpTarget": "1"
+    "JumpTarget": "1008"
   },
   "2218": {
     "ID": "2218",
@@ -2695,7 +2695,7 @@
     "Day": "",
     "NextID": "2219",
     "ShortText": "10168",
-    "JumpTarget": "7"
+    "JumpTarget": "5"
   },
   "2219": {
     "ID": "2219",
@@ -2705,7 +2705,7 @@
     "task_value": "9",
     "CurrentProgress": "",
     "ProgressBar": "9",
-    "reward_item": "10010,200",
+    "reward_item": "10010,200|10013,30",
     "Activity_DataID": "5",
     "IsAccomplish": "False",
     "IsGet": "",
@@ -2714,7 +2714,7 @@
     "Day": "",
     "NextID": "2220",
     "ShortText": "10169",
-    "JumpTarget": "1"
+    "JumpTarget": "1009"
   },
   "2220": {
     "ID": "2220",
@@ -2733,7 +2733,7 @@
     "Day": "",
     "NextID": "2221",
     "ShortText": "10170",
-    "JumpTarget": "8"
+    "JumpTarget": "6"
   },
   "2221": {
     "ID": "2221",
@@ -2743,7 +2743,7 @@
     "task_value": "10",
     "CurrentProgress": "",
     "ProgressBar": "10",
-    "reward_item": "2031,1",
+    "reward_item": "2007,1",
     "Activity_DataID": "5",
     "IsAccomplish": "False",
     "IsGet": "",
@@ -2752,7 +2752,7 @@
     "Day": "",
     "NextID": "99999",
     "ShortText": "10171",
-    "JumpTarget": "1"
+    "JumpTarget": "1010"
   },
   "10001": {
     "ID": "10001",

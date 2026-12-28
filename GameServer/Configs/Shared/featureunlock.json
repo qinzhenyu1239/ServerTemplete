@@ -118,5 +118,11 @@
     "FeatureKey": "Tower",
     "Name": "爬塔关卡",
     "BaseLevel": "10"
+  },
+  "21": {
+    "ID": "21",
+    "FeatureKey": "AFK",
+    "Name": "挂机",
+    "BaseLevel": "2"
   }
 }

@@ -431,7 +431,6 @@ D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\MapConf
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\MapItemBase.csv
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\MedicineGoods.csv
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\OrderTrading.csv
-D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\RedDotConfig.csv
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\ServerDirectConnConfig.csv
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\SkillAConfig.csv
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\SkillBConfig.csv
@@ -451,7 +450,6 @@ D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\Dropgro
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\GemID.csv
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\HttpServerZone.csv
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\Item.csv
-D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\Item.csv.8c3d34d644be4be7a97bcf65c6b7bf95.tmp
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\Mission.csv
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\PhysicalPower.csv
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\RankReward.csv
@@ -501,8 +499,6 @@ D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Npgsql.dll
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Oracle.ManagedDataAccess.dll
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Oscar.Data.SqlClient.dll
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Pipelines.Sockets.Unofficial.dll
-D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\protobuf-net.dll
-D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\protobuf-net.Core.dll
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\SQLitePCLRaw.batteries_v2.dll
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\SQLitePCLRaw.core.dll
 D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\SQLitePCLRaw.provider.e_sqlite3.dll
@@ -854,3 +850,13 @@ D:\CSharpGameServer\GameServer\obj\Release\net8.0\linux-x64\refint\GameServer.dl
 D:\CSharpGameServer\GameServer\obj\Release\net8.0\linux-x64\GameServer.pdb
 D:\CSharpGameServer\GameServer\obj\Release\net8.0\linux-x64\GameServer.genruntimeconfig.cache
 D:\CSharpGameServer\GameServer\obj\Release\net8.0\linux-x64\ref\GameServer.dll
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\.gitattributes
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\AchievementConfig.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\EnemyStageData.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\EnemyStageData.csv.33bb5d88501f41aa8ce7405bc352038a.tmp
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\LevelRole.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\Monster.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\MonsterAtlas.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\ResonanceLv.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\SkillUpgrade.csv
+D:\CSharpGameServer\GameServer\bin\Release\net8.0\linux-x64\Configs\Csvs\TrapGrid.csv

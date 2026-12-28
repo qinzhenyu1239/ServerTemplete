@@ -6,8 +6,8 @@
     "StatsID": "1",
     "CountMin": "3",
     "CountMax": "3",
-    "StartTime": "1.5",
-    "IntervalTime": "0.5",
+    "StartTime": "0",
+    "IntervalTime": "5",
     "RangeType": "0"
   },
   "2": {
@@ -17,8 +17,8 @@
     "StatsID": "1",
     "CountMin": "5",
     "CountMax": "5",
-    "StartTime": "0.5",
-    "IntervalTime": "0.5",
+    "StartTime": "5.4",
+    "IntervalTime": "4.6",
     "RangeType": "0"
   },
   "3": {
@@ -27,9 +27,9 @@
     "Type": "1",
     "StatsID": "1",
     "CountMin": "7",
-    "CountMax": "1",
-    "StartTime": "0.5",
-    "IntervalTime": "0.5",
+    "CountMax": "7",
+    "StartTime": "5.8",
+    "IntervalTime": "4.2",
     "RangeType": "0"
   },
   "4": {
@@ -38,9 +38,9 @@
     "Type": "1",
     "StatsID": "1",
     "CountMin": "8",
-    "CountMax": "2",
-    "StartTime": "0.5",
-    "IntervalTime": "0.5",
+    "CountMax": "8",
+    "StartTime": "6.2",
+    "IntervalTime": "3.8",
     "RangeType": "0"
   },
   "5": {
@@ -49,9 +49,9 @@
     "Type": "1",
     "StatsID": "2",
     "CountMin": "2",
-    "CountMax": "1",
-    "StartTime": "0.7",
-    "IntervalTime": "0.5",
+    "CountMax": "2",
+    "StartTime": "7.2",
+    "IntervalTime": "3.8",
     "RangeType": "0"
   },
   "6": {
@@ -60,9 +60,9 @@
     "Type": "1",
     "StatsID": "1",
     "CountMin": "8",
-    "CountMax": "2",
-    "StartTime": "0.5",
-    "IntervalTime": "0.5",
+    "CountMax": "8",
+    "StartTime": "6.6",
+    "IntervalTime": "3.4",
     "RangeType": "0"
   },
   "7": {
@@ -71,9 +71,9 @@
     "Type": "1",
     "StatsID": "2",
     "CountMin": "3",
-    "CountMax": "1",
-    "StartTime": "0.7",
-    "IntervalTime": "0.5",
+    "CountMax": "3",
+    "StartTime": "7.6",
+    "IntervalTime": "3.4",
     "RangeType": "0"
   },
   "8": {
@@ -82,9 +82,9 @@
     "Type": "1",
     "StatsID": "1",
     "CountMin": "8",
-    "CountMax": "2",
-    "StartTime": "0.5",
-    "IntervalTime": "0.5",
+    "CountMax": "8",
+    "StartTime": "7",
+    "IntervalTime": "3",
     "RangeType": "0"
   },
   "9": {
@@ -93,9 +93,9 @@
     "Type": "1",
     "StatsID": "2",
     "CountMin": "4",
-    "CountMax": "1",
-    "StartTime": "0.7",
-    "IntervalTime": "0.5",
+    "CountMax": "4",
+    "StartTime": "8",
+    "IntervalTime": "3",
     "RangeType": "0"
   },
   "10": {
@@ -104,9 +104,9 @@
     "Type": "1",
     "StatsID": "1",
     "CountMin": "8",
-    "CountMax": "1",
-    "StartTime": "0.5",
-    "IntervalTime": "0.5",
+    "CountMax": "8",
+    "StartTime": "7.4",
+    "IntervalTime": "2.6",
     "RangeType": "0"
   },
   "11": {
@@ -115,9 +115,9 @@
     "Type": "1",
     "StatsID": "2",
     "CountMin": "5",
-    "CountMax": "2",
-    "StartTime": "0.7",
-    "IntervalTime": "0.5",
+    "CountMax": "5",
+    "StartTime": "8.4",
+    "IntervalTime": "2.6",
     "RangeType": "0"
   },
   "12": {
@@ -126,9 +126,9 @@
     "Type": "1",
     "StatsID": "1",
     "CountMin": "9",
-    "CountMax": "1",
-    "StartTime": "0.5",
-    "IntervalTime": "0.5",
+    "CountMax": "9",
+    "StartTime": "7.8",
+    "IntervalTime": "2.2",
     "RangeType": "0"
   },
   "13": {
@@ -137,9 +137,9 @@
     "Type": "1",
     "StatsID": "2",
     "CountMin": "5",
-    "CountMax": "1",
-    "StartTime": "0.7",
-    "IntervalTime": "0.5",
+    "CountMax": "5",
+    "StartTime": "8.8",
+    "IntervalTime": "2.2",
     "RangeType": "0"
   },
   "14": {
@@ -148,9 +148,9 @@
     "Type": "1",
     "StatsID": "1",
     "CountMin": "10",
-    "CountMax": "2",
-    "StartTime": "0.5",
-    "IntervalTime": "0.5",
+    "CountMax": "10",
+    "StartTime": "8.2",
+    "IntervalTime": "1.8",
     "RangeType": "0"
   },
   "15": {
@@ -159,9 +159,9 @@
     "Type": "1",
     "StatsID": "2",
     "CountMin": "5",
-    "CountMax": "1",
-    "StartTime": "0.7",
-    "IntervalTime": "0.5",
+    "CountMax": "5",
+    "StartTime": "9.2",
+    "IntervalTime": "1.8",
     "RangeType": "0"
   },
   "16": {
@@ -170,9 +170,9 @@
     "Type": "1",
     "StatsID": "1",
     "CountMin": "10",
-    "CountMax": "1",
-    "StartTime": "0.5",
-    "IntervalTime": "0.5",
+    "CountMax": "10",
+    "StartTime": "8.6",
+    "IntervalTime": "1.4",
     "RangeType": "0"
   },
   "17": {
@@ -181,9 +181,9 @@
     "Type": "1",
     "StatsID": "2",
     "CountMin": "5",
-    "CountMax": "2",
-    "StartTime": "0.7",
-    "IntervalTime": "0.5",
+    "CountMax": "5",
+    "StartTime": "9.6",
+    "IntervalTime": "1.4",
     "RangeType": "0"
   },
   "18": {
@@ -192,229 +192,207 @@
     "Type": "1",
     "StatsID": "3",
     "CountMin": "1",
-    "CountMax": "2",
-    "StartTime": "2.5",
-    "IntervalTime": "0.5",
+    "CountMax": "1",
+    "StartTime": "12",
+    "IntervalTime": "0",
+    "RangeType": "0"
+  },
+  "19": {
+    "ID": "19",
+    "StageID": "2-1",
+    "Type": "1",
+    "StatsID": "4",
+    "CountMin": "3",
+    "CountMax": "3",
+    "StartTime": "0",
+    "IntervalTime": "5",
+    "RangeType": "0"
+  },
+  "20": {
+    "ID": "20",
+    "StageID": "2-2",
+    "Type": "1",
+    "StatsID": "4",
+    "CountMin": "5",
+    "CountMax": "5",
+    "StartTime": "5.4",
+    "IntervalTime": "4.6",
     "RangeType": "0"
   },
   "21": {
     "ID": "21",
-    "StageID": "2-1",
+    "StageID": "2-3",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "4",
+    "CountMin": "7",
+    "CountMax": "7",
+    "StartTime": "5.8",
+    "IntervalTime": "4.2",
     "RangeType": "0"
   },
   "22": {
     "ID": "22",
-    "StageID": "2-2",
+    "StageID": "2-4",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "4",
+    "CountMin": "8",
+    "CountMax": "8",
+    "StartTime": "6.2",
+    "IntervalTime": "3.8",
     "RangeType": "0"
   },
   "23": {
     "ID": "23",
-    "StageID": "2-3",
+    "StageID": "2-4",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "5",
+    "CountMin": "2",
+    "CountMax": "2",
+    "StartTime": "7.2",
+    "IntervalTime": "3.8",
     "RangeType": "0"
   },
   "24": {
     "ID": "24",
-    "StageID": "2-4",
+    "StageID": "2-5",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "4",
+    "CountMin": "8",
+    "CountMax": "8",
+    "StartTime": "6.6",
+    "IntervalTime": "3.4",
     "RangeType": "0"
   },
   "25": {
     "ID": "25",
     "StageID": "2-5",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "5",
+    "CountMin": "3",
+    "CountMax": "3",
+    "StartTime": "7.6",
+    "IntervalTime": "3.4",
     "RangeType": "0"
   },
   "26": {
     "ID": "26",
     "StageID": "2-6",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "4",
+    "CountMin": "8",
+    "CountMax": "8",
+    "StartTime": "7",
+    "IntervalTime": "3",
     "RangeType": "0"
   },
   "27": {
     "ID": "27",
-    "StageID": "2-7",
+    "StageID": "2-6",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "5",
+    "CountMin": "4",
+    "CountMax": "4",
+    "StartTime": "8",
+    "IntervalTime": "3",
     "RangeType": "0"
   },
   "28": {
     "ID": "28",
-    "StageID": "2-8",
+    "StageID": "2-7",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "4",
+    "CountMin": "8",
+    "CountMax": "8",
+    "StartTime": "7.4",
+    "IntervalTime": "2.6",
     "RangeType": "0"
   },
   "29": {
     "ID": "29",
-    "StageID": "2-9",
+    "StageID": "2-7",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "5",
+    "CountMin": "5",
+    "CountMax": "5",
+    "StartTime": "8.4",
+    "IntervalTime": "2.6",
     "RangeType": "0"
   },
   "30": {
     "ID": "30",
-    "StageID": "2-10",
+    "StageID": "2-8",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "4",
+    "CountMin": "9",
+    "CountMax": "9",
+    "StartTime": "7.8",
+    "IntervalTime": "2.2",
     "RangeType": "0"
   },
   "31": {
     "ID": "31",
-    "StageID": "2-11",
+    "StageID": "2-8",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "5",
+    "CountMin": "5",
+    "CountMax": "5",
+    "StartTime": "8.8",
+    "IntervalTime": "2.2",
     "RangeType": "0"
   },
   "32": {
     "ID": "32",
-    "StageID": "2-12",
+    "StageID": "2-9",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "4",
+    "CountMin": "10",
+    "CountMax": "10",
+    "StartTime": "8.2",
+    "IntervalTime": "1.8",
     "RangeType": "0"
   },
   "33": {
     "ID": "33",
-    "StageID": "2-13",
+    "StageID": "2-9",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "5",
+    "CountMin": "5",
+    "CountMax": "5",
+    "StartTime": "9.2",
+    "IntervalTime": "1.8",
     "RangeType": "0"
   },
   "34": {
     "ID": "34",
-    "StageID": "2-14",
+    "StageID": "2-10",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "4",
+    "CountMin": "10",
+    "CountMax": "10",
+    "StartTime": "8.6",
+    "IntervalTime": "1.4",
     "RangeType": "0"
   },
   "35": {
     "ID": "35",
-    "StageID": "2-15",
+    "StageID": "2-10",
     "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StatsID": "5",
+    "CountMin": "5",
+    "CountMax": "5",
+    "StartTime": "9.6",
+    "IntervalTime": "1.4",
     "RangeType": "0"
   },
   "36": {
     "ID": "36",
-    "StageID": "2-16",
+    "StageID": "2-10",
     "Type": "1",
-    "StatsID": "1",
+    "StatsID": "6",
     "CountMin": "1",
     "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
-    "RangeType": "0"
-  },
-  "37": {
-    "ID": "37",
-    "StageID": "2-17",
-    "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
-    "RangeType": "0"
-  },
-  "38": {
-    "ID": "38",
-    "StageID": "2-18",
-    "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
-    "RangeType": "0"
-  },
-  "39": {
-    "ID": "39",
-    "StageID": "2-19",
-    "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
-    "RangeType": "0"
-  },
-  "40": {
-    "ID": "40",
-    "StageID": "2-20",
-    "Type": "1",
-    "StatsID": "1",
-    "CountMin": "1",
-    "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StartTime": "12",
+    "IntervalTime": "0",
     "RangeType": "0"
   },
   "41": {
@@ -27066,8 +27044,8 @@
     "StatsID": "298",
     "CountMin": "1",
     "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StartTime": "1",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3114": {
@@ -27077,8 +27055,8 @@
     "StatsID": "298",
     "CountMin": "1",
     "CountMax": "2",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StartTime": "1",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3115": {
@@ -27088,8 +27066,8 @@
     "StatsID": "299",
     "CountMin": "1",
     "CountMax": "1",
-    "StartTime": "3",
-    "IntervalTime": "0.5",
+    "StartTime": "1",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3116": {
@@ -27099,8 +27077,8 @@
     "StatsID": "298",
     "CountMin": "1",
     "CountMax": "1",
-    "StartTime": "1.2",
-    "IntervalTime": "0.5",
+    "StartTime": "1",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3117": {
@@ -27110,8 +27088,8 @@
     "StatsID": "298",
     "CountMin": "2",
     "CountMax": "2",
-    "StartTime": "2.4",
-    "IntervalTime": "0.5",
+    "StartTime": "1.2",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3118": {
@@ -27121,8 +27099,8 @@
     "StatsID": "299",
     "CountMin": "1",
     "CountMax": "2",
-    "StartTime": "3.6",
-    "IntervalTime": "0.5",
+    "StartTime": "1",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3119": {
@@ -27133,7 +27111,7 @@
     "CountMin": "1",
     "CountMax": "1",
     "StartTime": "1.2",
-    "IntervalTime": "0.5",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3120": {
@@ -27143,8 +27121,8 @@
     "StatsID": "299",
     "CountMin": "1",
     "CountMax": "1",
-    "StartTime": "2.4",
-    "IntervalTime": "0.5",
+    "StartTime": "1",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3121": {
@@ -27154,8 +27132,8 @@
     "StatsID": "298",
     "CountMin": "2",
     "CountMax": "2",
-    "StartTime": "5.4",
-    "IntervalTime": "0.5",
+    "StartTime": "1.2",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3122": {
@@ -27165,8 +27143,8 @@
     "StatsID": "298",
     "CountMin": "1",
     "CountMax": "2",
-    "StartTime": "6.4",
-    "IntervalTime": "0.5",
+    "StartTime": "1",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3123": {
@@ -27176,8 +27154,8 @@
     "StatsID": "301",
     "CountMin": "1",
     "CountMax": "1",
-    "StartTime": "1",
-    "IntervalTime": "0.5",
+    "StartTime": "1.2",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3124": {
@@ -27187,8 +27165,8 @@
     "StatsID": "299",
     "CountMin": "1",
     "CountMax": "1",
-    "StartTime": "2",
-    "IntervalTime": "0.5",
+    "StartTime": "1",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3125": {
@@ -27198,8 +27176,8 @@
     "StatsID": "298",
     "CountMin": "2",
     "CountMax": "3",
-    "StartTime": "3.8",
-    "IntervalTime": "0.5",
+    "StartTime": "1.2",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3126": {
@@ -27209,8 +27187,8 @@
     "StatsID": "299",
     "CountMin": "2",
     "CountMax": "2",
-    "StartTime": "5.6",
-    "IntervalTime": "0.5",
+    "StartTime": "1",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3127": {
@@ -27220,8 +27198,8 @@
     "StatsID": "300",
     "CountMin": "1",
     "CountMax": "1",
-    "StartTime": "1.8",
-    "IntervalTime": "0.5",
+    "StartTime": "1.2",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3128": {
@@ -27231,8 +27209,8 @@
     "StatsID": "302",
     "CountMin": "1",
     "CountMax": "1",
-    "StartTime": "2.4",
-    "IntervalTime": "0.5",
+    "StartTime": "1",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3129": {
@@ -27242,8 +27220,8 @@
     "StatsID": "298",
     "CountMin": "2",
     "CountMax": "3",
-    "StartTime": "4.4",
-    "IntervalTime": "0.5",
+    "StartTime": "1.2",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3130": {
@@ -27253,8 +27231,8 @@
     "StatsID": "301",
     "CountMin": "1",
     "CountMax": "3",
-    "StartTime": "5.9",
-    "IntervalTime": "0.5",
+    "StartTime": "2.5",
+    "IntervalTime": "1",
     "RangeType": "0"
   },
   "3131": {

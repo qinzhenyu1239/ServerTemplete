@@ -1,68 +1,122 @@
 {
   "1": {
     "ID": "1",
-    "JumpTarget": "主线关卡 1-1",
-    "JumpType": "0",
-    "JumpCTX": "1-1"
-  },
-  "2": {
-    "ID": "2",
-    "JumpTarget": "主线关卡 1-2",
-    "JumpType": "0",
-    "JumpCTX": "1-2"
-  },
-  "3": {
-    "ID": "3",
     "JumpTarget": "成就商店",
     "JumpType": "2",
     "JumpCTX": ""
   },
-  "4": {
-    "ID": "4",
+  "2": {
+    "ID": "2",
     "JumpTarget": "钻石商店",
     "JumpType": "3",
     "JumpCTX": ""
   },
-  "5": {
-    "ID": "5",
+  "3": {
+    "ID": "3",
     "JumpTarget": "付费商店",
     "JumpType": "4",
     "JumpCTX": ""
   },
-  "6": {
-    "ID": "6",
+  "4": {
+    "ID": "4",
     "JumpTarget": "爬塔商店",
     "JumpType": "5",
     "JumpCTX": ""
   },
-  "7": {
-    "ID": "7",
+  "5": {
+    "ID": "5",
     "JumpTarget": "陷阱界面",
     "JumpType": "6",
     "JumpCTX": ""
   },
-  "8": {
-    "ID": "8",
+  "6": {
+    "ID": "6",
     "JumpTarget": "技能界面",
     "JumpType": "7",
     "JumpCTX": ""
   },
-  "9": {
-    "ID": "9",
+  "7": {
+    "ID": "7",
     "JumpTarget": "装备界面",
     "JumpType": "8",
     "JumpCTX": ""
   },
-  "10": {
-    "ID": "10",
+  "8": {
+    "ID": "8",
     "JumpTarget": "宝石界面",
     "JumpType": "9",
     "JumpCTX": ""
   },
-  "11": {
-    "ID": "11",
-    "JumpTarget": "噩梦关卡 1-1",
+  "1001": {
+    "ID": "1001",
+    "JumpTarget": "主线关卡 1",
+    "JumpType": "0",
+    "JumpCTX": "1,10001"
+  },
+  "1002": {
+    "ID": "1002",
+    "JumpTarget": "主线关卡 2",
+    "JumpType": "0",
+    "JumpCTX": "2,10002"
+  },
+  "1003": {
+    "ID": "1003",
+    "JumpTarget": "主线关卡 3",
+    "JumpType": "0",
+    "JumpCTX": "3,10003"
+  },
+  "1004": {
+    "ID": "1004",
+    "JumpTarget": "主线关卡 4",
+    "JumpType": "0",
+    "JumpCTX": "4,10004"
+  },
+  "1005": {
+    "ID": "1005",
+    "JumpTarget": "主线关卡 5",
+    "JumpType": "0",
+    "JumpCTX": "5,10005"
+  },
+  "1006": {
+    "ID": "1006",
+    "JumpTarget": "主线关卡 6",
+    "JumpType": "0",
+    "JumpCTX": "6,10006"
+  },
+  "1007": {
+    "ID": "1007",
+    "JumpTarget": "主线关卡 7",
+    "JumpType": "0",
+    "JumpCTX": "7,10007"
+  },
+  "1008": {
+    "ID": "1008",
+    "JumpTarget": "主线关卡 8",
+    "JumpType": "0",
+    "JumpCTX": "8,10008"
+  },
+  "1009": {
+    "ID": "1009",
+    "JumpTarget": "主线关卡 9",
+    "JumpType": "0",
+    "JumpCTX": "9,10009"
+  },
+  "1010": {
+    "ID": "1010",
+    "JumpTarget": "主线关卡 10",
+    "JumpType": "0",
+    "JumpCTX": "10,10010"
+  },
+  "2001": {
+    "ID": "2001",
+    "JumpTarget": "噩梦关卡 1",
     "JumpType": "1",
-    "JumpCTX": "1-1"
+    "JumpCTX": "1,10001"
+  },
+  "2002": {
+    "ID": "2002",
+    "JumpTarget": "噩梦关卡 2",
+    "JumpType": "1",
+    "JumpCTX": "2,10002"
   }
 }

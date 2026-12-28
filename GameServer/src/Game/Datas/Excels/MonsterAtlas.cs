@@ -17,5 +17,8 @@ namespace Game.Datas.Excels {
 		public string Weight;
 		public string Name_cn;
 		public string Lock;
+    public string LockReward;
+    public string Backstory;
+    public string LockLevelNum;
 	}
 }
