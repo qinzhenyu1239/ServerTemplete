@@ -4,6 +4,7 @@ using Game.Core.Db;
 using Game.Core.GM_Auth;
 using Game.Core.GM_Gem;
 using Game.Core.GM_Item;
+using Game.Core.GM_Task;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
 using Game.Datas.GMEntities;
@@ -13,19 +14,21 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Game.Core.EntityMgr
 {
     internal readonly record struct PlayerBinding(Player Player, CreatedInventory Created = null);
-    internal sealed record CreatedInventory(long PlayerId, List<Player_item> Items, IReadOnlyList<GemInstanceSnapshot> Gems);
+    internal sealed record CreatedInventory(long PlayerId, List<Player_item> Items, IReadOnlyList<GemInstanceSnapshot> Gems,
+        bool TasksChanged = false);
 
     /// <summary>
     /// Owns account-stage entities and replaces the former BaseCacheSerivce
     /// account/player/login-bonus caches with one coherent object graph.
     /// </summary>
-    public sealed class GM_AccountEntityMgr
+    public sealed partial class GM_AccountEntityMgr
     {
         public static GM_AccountEntityMgr Instance { get; } = new GM_AccountEntityMgr();
 
@@ -363,7 +366,7 @@ namespace Game.Core.EntityMgr
                     if (db.Insertable(player).ExecuteCommand() != 1)
                         throw new InvalidOperationException("Insert player failed.");
 
-                    var initialGems = GM_GemMgr.Instance.CreateRandomGemsLocked(db, player.id,
+                    var (initialGems, tasksChanged) = GM_GemMgr.Instance.GrantRandomGemsLocked(db, player.id,
                         initialItems.Where(item => item.Definition.type == 7)
                             .Select(item => (item.Definition, item.Quantity)));
 
@@ -396,7 +399,16 @@ namespace Game.Core.EntityMgr
                     }
 
                     recovery.Save(db, player.id);
-                    created = new(player.id, rows, initialGems);
+                    // Initial balances already include any first daily refill.
+                    if (GM_TaskMgr.Instance.TracksTaskType(21))
+                    {
+                        var stamina = rows.FirstOrDefault(row => row.item_id == GM_ItemMgr.StaminaItemId);
+                        if (stamina?.quantity > 0)
+                            tasksChanged |= GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player,
+                                recoveryUtc == default ? DateTime.UtcNow : recoveryUtc,
+                                new TaskProgressEvent(21, checked((long)stamina.quantity))).Count > 0;
+                    }
+                    created = new(player.id, rows, initialGems, tasksChanged);
                     var snapshot = System.Text.Json.JsonSerializer.Serialize(new
                     {
                         Items = grants,
@@ -764,25 +776,17 @@ namespace Game.Core.EntityMgr
 
         internal List<Player> SearchForAdmin(int mode, string keyword, int offset, int limit)
         {
+            // GameAdmin resolves account names through Login and sends mode 2 with the UID.
             long.TryParse(keyword, out long number);
-            if (mode == 3)
+            Expression<Func<Player, bool>> filter = mode switch
             {
-                using var auth = DBService.Instance.GetAuthInstance();
-                var uid = auth.Queryable<Account>().Where(x => x.uname == keyword).Select(x => x.uid).First();
-                if (uid == 0 || uid > long.MaxValue) return new List<Player>();
-                number = (long)uid;
-            }
-            using var dbLease = DBService.Instance.RentGame();
-            var db = dbLease.Client;
-            var query = db.Queryable<Player>();
-            query = mode switch
-            {
-                1 => query.Where(x => x.id == number),
-                2 or 3 => query.Where(x => x.accountId == number),
-                4 => query.Where(x => x.name == keyword),
+                1 => x => x.id == number,
+                2 => x => x.accountId == number,
+                4 => x => x.name == keyword,
                 _ => throw new ArgumentOutOfRangeException(nameof(mode))
             };
-            return query.OrderBy(x => x.id).Skip(offset).Take(limit).ToList();
+            using var dbLease = DBService.Instance.RentGame();
+            return dbLease.Client.Queryable<Player>().Where(filter).OrderBy(x => x.id).Skip(offset).Take(limit).ToList();
         }
 
         internal Player ReadForAdmin(long id)
@@ -792,14 +796,6 @@ namespace Game.Core.EntityMgr
             using var dbLease = DBService.Instance.RentGame();
             var db = dbLease.Client;
             return db.Queryable<Player>().Where(p => p.id == id).First();
-        }
-
-        internal Account ReadAccountForAdmin(long id)
-        {
-            using var db = DBService.Instance.GetAuthInstance();
-            ulong uid = (ulong)id;
-            return db.Queryable<Account>().Where(a => a.uid == uid)
-                .Select(a => new Account { uname = a.uname, status = a.status, is_guest = a.is_guest }).First();
         }
     }
 }

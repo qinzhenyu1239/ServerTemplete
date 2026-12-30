@@ -14,22 +14,23 @@ namespace Game.Core.GM_Task
     {
         private readonly KeyValuePair<int, long>[] orderedRewards = Rewards.OrderBy(x => x.Key).ToArray();
         internal ReadOnlySpan<KeyValuePair<int, long>> OrderedRewards => orderedRewards;
+        // New task types are server-owned unless explicitly allowed here.
+        internal bool AllowsClientProgress => Type is 4 or 11 or 15 or 19 or 26;
+        internal bool IsTrapLayoutTask => Type is 9 or 10;
 
         public bool Matches(TaskProgressEvent value)
         {
-            if (value.Type != Type || value.Amount < 0 || value.Amount == 0 && Type is not (1 or 9 or 10))
+            if (value.Type != Type || value.Amount < 0 || value.Amount == 0 && Type != 1)
                 return false;
             return Type switch
             {
+                // These goals use snapshots or dedicated settlement, never additive events.
+                9 or 10 or 16 or 17 or 23 or 33 => false,
                 // Any successful level change triggers a recount, including upgrades below the threshold.
                 3 or 7 => Arguments.Length == 2 && value.SubjectId > 0,
-                4 => Arguments.Length == 2 && value.Variant == Arguments[1],
+                4 or 11 or 32 => Arguments.Length == 2 && value.Variant == Arguments[1],
                 6 => Arguments.Length == 2 && MatchesQuality(Arguments[1], value.Variant),
-                11 => Arguments.Length == 2 && value.Variant == Arguments[1],
-                8 => Arguments.Length == 3 && MatchesQuality(Arguments[0], value.Variant) &&
-                    value.Level >= Arguments[2] && value.SubjectId > 0,
-                9 => Arguments.Length == 2 && value.Variant == Arguments[0],
-                10 => Arguments.Length == 3 && value.Variant == Arguments[0] && value.Level == Arguments[1],
+                8 => value.SubjectId > 0 && MatchesTrapQualityAndLevel(value.Variant, value.Level),
                 12 => Arguments.Length == 2 && value.Variant == Arguments[1],
                 13 => Arguments.Length == 2 && value.Variant == Arguments[1] && value.SubjectId == Arguments[0],
                 14 => value.SubjectId == Arguments[0],
@@ -37,6 +38,14 @@ namespace Game.Core.GM_Task
                 _ => true
             };
         }
+
+        internal bool MatchesTrapQualityAndLevel(int quality, int level) =>
+            Arguments.Length == 3 && MatchesQuality(Arguments[0], quality) && level >= Arguments[2];
+
+        internal long DeploymentProgress((int Type, int Quality)[] deployed) =>
+            Math.Min(Target, deployed.Count(trap =>
+                (trap.Type == Arguments[0] || Arguments[0] == 4 && trap.Type is 5 or 6) &&
+                (Type == 9 || MatchesQuality(Arguments[1], trap.Quality))));
 
         private static bool MatchesQuality(int required, int actual) => required == actual || required == 3 && actual == 4;
     }
@@ -57,6 +66,10 @@ namespace Game.Core.GM_Task
     {
         internal static readonly TimeSpan BusinessOffset = TimeSpan.FromHours(8);
         internal IReadOnlyList<TaskDefinition> Tasks { get; }
+        internal FrozenSet<int> TaskTypes { get; }
+        internal FrozenSet<int> GemTaskRarities { get; }
+        internal bool HasTrapLayoutTasks { get; }
+        internal bool HasMonsterAtlasTasks { get; }
         internal IReadOnlyList<TaskActivityDefinition> Activities { get; }
         private readonly (TaskActivityDefinition Activity, int GroupIndex)[] enabledActivities;
         private readonly int groupCount;
@@ -67,6 +80,10 @@ namespace Game.Core.GM_Task
         private TaskConfiguration(Dictionary<int, TaskDefinition> tasks, TaskActivityDefinition[] activities)
         {
             Tasks = Array.AsReadOnly(tasks.Values.OrderBy(task => task.Id).ToArray());
+            TaskTypes = Tasks.Select(task => task.Type).ToFrozenSet();
+            GemTaskRarities = Tasks.Where(task => task.Type == 32).Select(task => task.Arguments[1]).ToFrozenSet();
+            HasTrapLayoutTasks = Tasks.Any(task => task.IsTrapLayoutTask);
+            HasMonsterAtlasTasks = Tasks.Any(task => task.Type == 17);
             Activities = Array.AsReadOnly(activities);
             var groups = new Dictionary<int, int>();
             enabledActivities = activities.Where(a => a.Enabled).Select(a =>
@@ -160,16 +177,21 @@ namespace Game.Core.GM_Task
                 int category = activityTasks.Contains(id) ? 5 : row.Type?.Trim() == "1" ? 2 : 0;
                 if (category == 0) continue;
                 if (category is < 1 or > 5 || (category == 5) != activityTasks.Contains(id) ||
-                    type is not (>= 1 and <= 23 or 29 or 30 or 35 or 36))
+                    type is not (>= 1 and <= 26 or 28 or 29 or 30 or >= 32 and <= 36))
                     throw new InvalidOperationException($"Invalid Mission category or type for {id}.");
-                int[] args = Split(row.task_value, ',').Select(Number).ToArray();
+                int[] args = type switch
+                {
+                    9 or 10 or 21 or 24 or 25 or 26 or 28 or 32 or 33 or 34 => ParseRequiredArguments(id, type, row.task_value),
+                    _ => Split(row.task_value, ',').Select(Number).ToArray()
+                };
                 if (args.Length == 0 || args.Any(value => value < 0))
                     throw new InvalidOperationException($"Invalid Task arguments for {id}.");
                 long target = type switch
                 {
+                    32 => args[0], // count,rarity
                     13 or 14 or 22 => 1,
-                    8 or 9 when args.Length > 1 => Positive(args[1].ToString(CultureInfo.InvariantCulture)),
-                    10 when args.Length > 2 => Positive(args[2].ToString(CultureInfo.InvariantCulture)),
+                    9 or 10 => args[^1],
+                    8 when args.Length > 1 => Positive(args[1].ToString(CultureInfo.InvariantCulture)),
                     _ => Positive(args[0].ToString(CultureInfo.InvariantCulture))
                 };
                 tasks.Add(id, new TaskDefinition(id, category, type, args, target, ParseRewards(row.reward_item)));
@@ -253,6 +275,21 @@ namespace Game.Core.GM_Task
             DateTime date = DateTime.ParseExact(value.Trim(), new[] { "yyyy.M.d", "yyyy-M-d", "yyyy/M/d" },
                 CultureInfo.InvariantCulture, DateTimeStyles.None);
             return new DateTimeOffset(end ? date.AddDays(1) : date, BusinessOffset).UtcDateTime;
+        }
+
+        private static int[] ParseRequiredArguments(int id, int type, string value)
+        {
+            string[] parts = (value ?? "").Split(',');
+            int expected = type switch { 10 => 3, 9 or 32 or 33 => 2, _ => 1 };
+            if (parts.Length != expected)
+                throw new InvalidOperationException($"Mission {id}: type {type} requires {expected} arguments.");
+            int[] args = new int[expected];
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (!int.TryParse(parts[i], CultureInfo.InvariantCulture, out args[i]) || args[i] <= 0)
+                    throw new InvalidOperationException($"Mission {id}: argument {i + 1} must be a positive integer.");
+            }
+            return args;
         }
 
         private static int Number(string value) => int.Parse(value?.Trim() ?? "", CultureInfo.InvariantCulture);

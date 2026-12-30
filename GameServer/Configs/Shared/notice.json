@@ -1,0 +1,52 @@
+{
+  "1": {
+    "ID": "1",
+    "NoticeName": "642",
+    "NoticeContent": "642",
+    "Icon": "icon_SevenDays",
+    "Notice_Switch": "0",
+    "Start_Time": "2026.12.29",
+    "End_Time": "2026.12.31",
+    "Sort_Order": "1"
+  },
+  "2": {
+    "ID": "2",
+    "NoticeName": "642",
+    "NoticeContent": "642",
+    "Icon": "icon_SevenDays",
+    "Notice_Switch": "1",
+    "Start_Time": "2026.12.27",
+    "End_Time": "2026.12.29",
+    "Sort_Order": "2"
+  },
+  "3": {
+    "ID": "3",
+    "NoticeName": "643",
+    "NoticeContent": "643",
+    "Icon": "icon_SevenDays",
+    "Notice_Switch": "1",
+    "Start_Time": "2026.12.29",
+    "End_Time": "2026.12.30",
+    "Sort_Order": "3"
+  },
+  "4": {
+    "ID": "4",
+    "NoticeName": "643",
+    "NoticeContent": "643",
+    "Icon": "icon_SevenDays",
+    "Notice_Switch": "1",
+    "Start_Time": "2026.12.30",
+    "End_Time": "2027.1.4",
+    "Sort_Order": "4"
+  },
+  "5": {
+    "ID": "5",
+    "NoticeName": "644",
+    "NoticeContent": "644",
+    "Icon": "icon_SevenDays",
+    "Notice_Switch": "1",
+    "Start_Time": "2026.12.28",
+    "End_Time": "2026.12.31",
+    "Sort_Order": "5"
+  }
+}

@@ -220,24 +220,40 @@ namespace Game.Core.GM_Chapter
             }
         }
 
-        internal int GetTaskDifficulty(int stageId) =>
-            configuration != null && configuration.Stages.TryGetValue(stageId, out var stage) && stage.IsNightmare ? 2 : 1;
+        internal static TaskProgressEvent[] ClearTaskEvents(ChapterStageDefinition stage, float remainingHp)
+        {
+            var chapter = new TaskProgressEvent(14, 1, SubjectId: stage.StageId);
+            var cleared = new TaskProgressEvent(22, 1, Variant: 1, SubjectId: stage.StageId);
+            // Preserve the existing strict threshold. Older requests omit HP and default to zero.
+            if (remainingHp <= 0.5f) return [chapter, cleared];
+            var aboveHalf = cleared with { Variant = 2 };
+            if (remainingHp != 1f) return [chapter, cleared, aboveHalf];
+
+            int difficulty = stage.IsNightmare ? 2 : 1;
+            return [chapter, cleared, aboveHalf, cleared with { Variant = 3 },
+                new TaskProgressEvent(12, 1, Variant: difficulty, SubjectId: stage.StageId),
+                new TaskProgressEvent(13, 1, Variant: difficulty, SubjectId: stage.StageId)];
+        }
 
         public StageSettleResult Settle(long playerId, long battleId, int battleResult,
-            int highestWave, int elapsedSeconds, string operationId, IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters = null)
+            int highestWave, int elapsedSeconds, string operationId,
+            IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters = null, float remainingHp = 0f)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
             using (lease.Enter())
-                return SettleLocked(playerId, battleId, battleResult, highestWave, elapsedSeconds, operationId, encounters);
+                return SettleLocked(playerId, battleId, battleResult, highestWave, elapsedSeconds, operationId, encounters, remainingHp);
         }
 
         private StageSettleResult SettleLocked(long playerId, long battleId, int battleResult,
-            int highestWave, int elapsedSeconds, string operationId, IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters)
+            int highestWave, int elapsedSeconds, string operationId,
+            IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters, float remainingHp)
         {
             if (configuration == null)
                 return SettleError(Respones.StageConfigError, operationId, battleId);
+            // Keep the legacy fingerprint for retries of requests sent before HP was added.
+            string kind = remainingHp == 0f ? "stage-settle" : FormattableString.Invariant($"stage-settle:hp={remainingHp:R}");
             string hash = Game.Core.GM_MonsterAtlas.MonsterAtlasSettlement.Hash(
-                "stage-settle", battleId, battleResult, highestWave, elapsedSeconds, encounters);
+                kind, battleId, battleResult, highestWave, elapsedSeconds, encounters);
             for (int attempt = 0; ; attempt++)
             {
                 using var dbLease = DBService.Instance.RentGame();
@@ -329,8 +345,7 @@ namespace Game.Core.GM_Chapter
                         settledAt = now;
                         if (cleared)
                             taskChanges = GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player, now,
-                                new TaskProgressEvent(14, 1, SubjectId: stage.StageId),
-                                new TaskProgressEvent(22, 1, Variant: 1, SubjectId: stage.StageId));
+                                ClearTaskEvents(stage, remainingHp));
                     }
 
                     if (settledAt.HasValue)
@@ -398,6 +413,7 @@ namespace Game.Core.GM_Chapter
                     }
 
                     ChapterSweepResult result;
+                    GM_TaskMgr.PendingProgress taskChanges = default;
                     GM_ItemMgr.StaminaDebit? debit = null;
                     ItemChangeSnapshot change = null;
                     if (cleared == null)
@@ -422,7 +438,11 @@ namespace Game.Core.GM_Chapter
                                 change = new ItemChangeSnapshot(SweepTicketItemId, before, before - 1);
                                 IReadOnlyDictionary<int, long> rolled =
                                     GM_ItemMgr.Instance.RollConfiguredDrop(dropId);
-                                grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled);
+                                DateTime now = DateTime.UtcNow;
+                                grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, playerId, rolled, now);
+                                if (GM_TaskMgr.Instance.TracksTaskType(24))
+                                    taskChanges = GM_TaskMgr.Instance.ApplyTaskProgressLockedForPlayerId(db, playerId, now,
+                                        new TaskProgressEvent(24, 1));
                                 if (debit.Value.Cursor is DateTime cursor)
                                     (grant.StaminaCursors ??= new()).TryAdd(SweepTicketItemId, cursor);
                                 var inventory = new Dictionary<int, long>(grant.Quantities);
@@ -448,6 +468,7 @@ namespace Game.Core.GM_Chapter
                     ChapterSweepOperationRepository.Instance.Complete(
                         db, playerId, operationId, result, change);
                     db.Ado.CommitTran();
+                    taskChanges.Publish(notifyClient: true);
                     if (result.Status == (int)Respones.OK)
                         GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, result.InventoryChanges);
                     else if (debit is { } committed)

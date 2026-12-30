@@ -126,7 +126,8 @@ public sealed class GM_SkillUpgradeMgr
                     new { playerId, skillId }).SingleOrDefault();
                 int level = row?.level ?? 1;
                 var state = configuration.Describe(skillId, level);
-                SkillUpgradeResult result = ExecuteUpgrade(db, command, player.baseLevel, state, row != null);
+                GM_TaskMgr.PendingProgress spending = default;
+                SkillUpgradeResult result = ExecuteUpgrade(db, command, player.baseLevel, state, row != null, ref spending);
                 if (result.Status == SkillUpgradeStatus.Success)
                     GM_ResonanceMgr.GrantExperienceLocked(db, player, configuration.ResonanceExperience(skillId, result.Skill.Level));
                 var now = DateTime.UtcNow;
@@ -149,6 +150,7 @@ public sealed class GM_SkillUpgradeMgr
                 }).ExecuteCommand();
                 if (inserted != 1) throw new InvalidOperationException("Skill upgrade operation could not be recorded.");
                 db.Ado.CommitTran();
+                spending.Publish(notifyClient: true);
 
                 var entity = GM_EntityMgr.Instance.Get(playerId);
                 if (entity?.uSkillUpgrade != null)
@@ -174,7 +176,8 @@ public sealed class GM_SkillUpgradeMgr
         }
     }
 
-    private SkillUpgradeResult ExecuteUpgrade(SqlSugarClient db, SkillUpgradeCommand command, int baseLevel, SkillState state, bool exists)
+    private SkillUpgradeResult ExecuteUpgrade(SqlSugarClient db, SkillUpgradeCommand command, int baseLevel,
+        SkillState state, bool exists, ref GM_TaskMgr.PendingProgress spending)
     {
         if (command.ExpectedLevel != state.Level) return new(SkillUpgradeStatus.LevelChanged, state);
         if (state.Level == state.MaxLevel) return new(SkillUpgradeStatus.MaxLevel, state);
@@ -189,7 +192,7 @@ public sealed class GM_SkillUpgradeMgr
         var remaining = new List<SkillCost>();
         foreach (var cost in state.Costs)
         {
-            long quantity = items.DeductItemLocked(db, command.PlayerId, cost.ItemId, cost.Quantity);
+            long quantity = items.DeductItemLocked(db, command.PlayerId, cost.ItemId, cost.Quantity, ref spending);
             if (quantity < 0) throw new InvalidOperationException("Skill upgrade item balance changed during deduction.");
             remaining.Add(new SkillCost(cost.ItemId, quantity));
         }

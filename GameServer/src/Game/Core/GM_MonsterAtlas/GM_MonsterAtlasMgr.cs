@@ -39,6 +39,13 @@ public sealed class GM_MonsterAtlasMgr
         }
     }
 
+    // The player/atlas primary key makes each row one unlock, including viewed entries.
+    internal int TaskUnlockCount(long playerId, SqlSugarClient transaction)
+    {
+        if (transaction == null) return ReadEntries(playerId).Length;
+        return transaction.Queryable<Player_monster_atlas>().Where(row => row.player_id == playerId).Count();
+    }
+
     private static MonsterAtlasEntry[] ReadEntries(long playerId)
     {
         var entity = GM_EntityMgr.Instance.Get(playerId);
@@ -237,6 +244,8 @@ public sealed class GM_MonsterAtlasMgr
     {
         if (added == null || added.Count == 0) return;
         var entity = GM_EntityMgr.Instance.Get(playerId);
+        if (GM_ConfigMgr.Instance.Current.Tasks?.HasMonsterAtlasTasks == true)
+            entity?.uOnlineTime?.NotifyChange();
         if (entity?.uMonsterAtlas is not { } previous) return;
         long unix = new DateTimeOffset(DateTime.SpecifyKind(unlockedAt, DateTimeKind.Utc)).ToUnixTimeSeconds();
         // Both inputs are ordered. Do not mutate an array held by an earlier response.

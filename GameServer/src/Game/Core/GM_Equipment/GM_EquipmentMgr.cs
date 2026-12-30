@@ -59,6 +59,18 @@ namespace Game.Core.GM_Equipment
             return Ordered(LoadSlots(db, playerId).Values);
         }
 
+        internal int[] TaskLevels(long playerId, SqlSugarClient transaction)
+        {
+            // A claim must see its own transaction. Missing slots on older characters count as level zero.
+            IEnumerable<EquipmentSlotSnapshot> slots = transaction == null
+                ? GetSlots(playerId)
+                : ReadSlots(transaction, playerId).Values;
+            var levels = new int[6];
+            foreach (var slot in slots)
+                levels[slot.SlotType - 1] = slot.SlotLevel;
+            return levels;
+        }
+
         internal void ReloadEquipmentComponent(GM_PlayerEntity entity)
         {
             using var dbLease = DBService.Instance.RentGame();
@@ -100,6 +112,7 @@ namespace Game.Core.GM_Equipment
                 }
                 var items = GM_ItemMgr.Instance;
                 var remaining = new Dictionary<int, long>();
+                GM_TaskMgr.PendingProgress spending = default;
                 bool tasksChanged = false;
                 if (targetLevel == slot.slot_level + 1)
                 {
@@ -112,7 +125,7 @@ namespace Game.Core.GM_Equipment
                     }
                     foreach (var cost in costs)
                     {
-                        long balance = items.DeductItemLocked(db, playerId, cost.Key, cost.Value);
+                        long balance = items.DeductItemLocked(db, playerId, cost.Key, cost.Value, ref spending);
                         if (balance < 0) throw new InvalidOperationException("Equipment cost deduction failed.");
                         remaining.Add(cost.Key, balance);
                     }
@@ -126,6 +139,7 @@ namespace Game.Core.GM_Equipment
                 }
                 var slots = LoadSlots(db, playerId);
                 db.Ado.CommitTran();
+                spending.Publish(notifyClient: true);
                 if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
                 if (remaining.Count > 0) items.SyncCommittedQuantities(playerId, remaining);
                 return new EquipmentChangeResult { Status = EquipmentStatus.Success, Slots = PutCommitted(playerId, slots, null, 0) };

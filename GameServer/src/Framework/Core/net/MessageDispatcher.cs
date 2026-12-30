@@ -113,6 +113,7 @@ namespace Framework.Core.Net {
         public void OnClientExit(IdSession s) {
             this.logger.Debug($"On Client Exit: {s.GetRemoteAddress()}");
             SessionMgr.Instance.UnbindAuthenticatedAccount(s);
+            Game.Core.GM_OnlineTime.GM_OnlineTimeMgr.Instance.EndSession(s);
             if (!s.isWebSocket && s.logicServerId == -1)
                 Game.Core.EntityMgr.GM_EntityMgr.Instance.ClearDisconnectedSession(s);
             if (s.logicServerId != -1) { // 说明玩家正在游戏

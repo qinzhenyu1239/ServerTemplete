@@ -87,7 +87,7 @@ namespace Game.Entries.Modules
         {
             if (!CanUseSession(session, playerId))
                 return SettleError(Respones.AccountIsNotLogin, request?.operationId, request?.battleId ?? 0);
-            if (request == null || request.battleId <= 0 ||
+            if (request == null || request.battleId <= 0 || request.remainingHp is not (>= 0f and <= 1f) ||
                 !OperationIdValidator.IsValid(request.operationId))
                 return SettleError(Respones.InvalidParams, request?.operationId, request?.battleId ?? 0);
             if (!playerSettleLimiter.TryAcquire(session, playerId))
@@ -96,7 +96,7 @@ namespace Game.Entries.Modules
             StageSettleResult result = GM_ChapterMgr.Instance.Settle(
                 playerId, request.battleId, request.battleResult,
                 request.highestWave, request.elapsedSeconds, request.operationId,
-                MonsterAtlasModule.MapEncounters(request.encounteredMonsters));
+                MonsterAtlasModule.MapEncounters(request.encounteredMonsters), request.remainingHp);
             return new ResSettleStageBattle
             {
                 inventory = result.Status == (int)Respones.OK ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,

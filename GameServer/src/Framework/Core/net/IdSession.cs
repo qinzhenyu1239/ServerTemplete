@@ -8,10 +8,11 @@ namespace Framework.Core.Net {
 
         public IChannel client = null;
         private long lastValidActivity = System.Diagnostics.Stopwatch.GetTimestamp();
+        internal long LastValidActivityTimestamp => System.Threading.Interlocked.Read(ref lastValidActivity);
         public void MarkValidActivity() => System.Threading.Interlocked.Exchange(
             ref lastValidActivity, System.Diagnostics.Stopwatch.GetTimestamp());
         public double IdleSeconds => (System.Diagnostics.Stopwatch.GetTimestamp() -
-            System.Threading.Interlocked.Read(ref lastValidActivity)) / (double)System.Diagnostics.Stopwatch.Frequency;
+            LastValidActivityTimestamp) / (double)System.Diagnostics.Stopwatch.Frequency;
         public bool IsIdle(System.TimeSpan timeout) => IdleSeconds >= timeout.TotalSeconds;
         
         public long distributeKey = 0; //  �̳߳طַ���������, ÿ��IdSession����ӦΨһ�ı��; 

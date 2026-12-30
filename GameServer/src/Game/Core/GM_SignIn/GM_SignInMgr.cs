@@ -5,6 +5,7 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
+using Game.Core.GM_Task;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
 using SqlSugar;
@@ -254,14 +255,15 @@ namespace Game.Core.GM_SignIn
                     DateTime utcNow = ReadUtcNow(db);
                     DateTime today = ToBusinessDate(utcNow);
                     DateTime targetDate = command.TargetDate.Date;
+                    GM_TaskMgr.PendingProgress spending = default;
                     if (targetDate >= today || targetDate.Year != today.Year || targetDate.Month != today.Month)
                         return CompleteFailure(SignInStatus.DateNotEligible);
                     DailySignInDefinition definition = GetDailyDefinition(targetDate);
                     if (ReadDailyRecord(db, command.PlayerId, targetDate) != null)
                         return CompleteFailure(SignInStatus.AlreadySigned);
 
-                    long costBalance = GM_ItemMgr.Instance.DeductItemLocked(
-                        db, command.PlayerId, definition.MakeUpCostItemId, definition.MakeUpCostQuantity);
+                    long costBalance = GM_ItemMgr.Instance.DeductItemLocked(db, command.PlayerId,
+                        definition.MakeUpCostItemId, definition.MakeUpCostQuantity, ref spending, utcNow);
                     if (costBalance < 0)
                         return CompleteFailure(SignInStatus.CostNotEnough, definition.MakeUpCostItemId);
                     ItemGrantResult grant = GM_ItemMgr.Instance.GrantRewardsLocked(
@@ -285,6 +287,7 @@ namespace Game.Core.GM_SignIn
                             checked(costBalance + definition.MakeUpCostQuantity), costBalance));
                     db.Ado.CommitTran();
                     transaction = false;
+                    spending.Publish(notifyClient: true);
                     SyncCommitted(command.PlayerId, balances, grant);
                     return result;
 
@@ -294,6 +297,7 @@ namespace Game.Core.GM_SignIn
                         CompleteOperation(db, command.PlayerId, command.OperationId, result, utcNow);
                         db.Ado.CommitTran();
                         transaction = false;
+                        spending.Publish(notifyClient: true);
                         return result;
                     }
                 }

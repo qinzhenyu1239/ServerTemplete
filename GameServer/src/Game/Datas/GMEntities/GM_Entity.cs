@@ -53,6 +53,7 @@
         public ShopComponent uShop;
         public SignInComponent uSignIn;
         internal TaskComponent uTask;
+        internal OnlineTimeComponent uOnlineTime;
         internal Game.Core.GM_Trap.TrapLayoutState uTrapLayout;
 
     }

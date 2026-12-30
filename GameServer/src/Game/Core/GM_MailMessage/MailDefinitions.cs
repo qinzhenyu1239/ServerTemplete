@@ -56,6 +56,7 @@ namespace Game.Core.GM_MailMessage
         internal Game.Core.GM_BaseProgress.BaseProgress BaseProgress { get; set; }
         internal Dictionary<int, long> ActivityCycles { get; } = new();
         internal bool GrantedGems { get; set; }
+        internal bool TasksChanged { get; set; }
     }
     public static class MailRules
     {

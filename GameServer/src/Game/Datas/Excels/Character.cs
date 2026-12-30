@@ -44,5 +44,6 @@ namespace Game.Datas.Excels {
 		public string PreUI;
 		public string Icon;
 		public string Imager;
+    public string SkinID;
 	}
 }

@@ -21,12 +21,15 @@ public sealed record TrapQueryResult(TrapStatus Status, TrapState[] Traps = null
 
 internal sealed class TrapConfiguration
 {
-    private sealed record Definition(int Quality, int ChapterType, int StageId, TrapItem[] Unlock,
+    private sealed record Definition(int Type, int Quality, int ChapterType, int StageId, TrapItem[] Unlock,
         TrapItem[][] Levels, long[] ResonanceExperience);
     private readonly Dictionary<int, Definition> traps;
     internal IEnumerable<int> TrapIds => traps.Keys.OrderBy(id => id);
     internal bool Contains(int id) => traps.ContainsKey(id);
     internal int Quality(int id) => traps[id].Quality;
+    internal (int Type, int Quality)[] Deployment(IEnumerable<TrapPlacement> placements) =>
+        placements.Select(p => p.TrapId).Distinct().Where(traps.ContainsKey)
+            .Select(id => (traps[id].Type, traps[id].Quality)).ToArray();
     internal long ResonanceExperience(int id, int level) => traps[id].ResonanceExperience[level - 1];
 
     internal IReadOnlyDictionary<int, IReadOnlyList<Trap>> RowsById { get; }
@@ -52,7 +55,9 @@ internal sealed class TrapConfiguration
                     throw new FormatException($"Invalid chapter prerequisite for trap {group.Key}.");
                 stageId = Positive(chapter[1]);
             }
-            return new Definition(Positive(levels[0].TrapLevel), chapterType, stageId, Costs(levels[0].Unlock),
+            // Type and quality identify the trap, independently of its current upgrade level.
+            int.TryParse(levels[0].Type, out int type);
+            return new Definition(type, Positive(levels[0].TrapLevel), chapterType, stageId, Costs(levels[0].Unlock),
                 levels.Select(row => Costs(row.Price)).ToArray(),
                 levels.Select(row => GM_ResonanceMgr.ParseReward(row.ResonanceEXP)).ToArray());
         });

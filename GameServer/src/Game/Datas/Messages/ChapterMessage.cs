@@ -63,6 +63,7 @@ namespace Game.Datas.Messages
         [WireField(4)] public int highestWave;
         [WireField(5)] public int elapsedSeconds;
         [WireField(6)] public List<MonsterEncounterMessage> encounteredMonsters = new();
+        [WireField(7)] public float remainingHp;
         [WireField(14)] public long inventoryVersion;
     }
 

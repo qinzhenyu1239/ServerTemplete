@@ -211,14 +211,26 @@ namespace Game.Core.GM_Gem
         }
 
         public IReadOnlyList<GemInstanceSnapshot> CreateRandomGemsLocked(
-            SqlSugarClient db, long playerId, IEnumerable<(Item Item, long Quantity)> grants, bool readInstances = true)
+            SqlSugarClient db, long playerId, IEnumerable<(Item Item, long Quantity)> grants, bool readInstances = true) =>
+            GrantRandomGemsLocked(db, playerId, grants, readInstances: readInstances).Instances;
+
+        // One progress event per rarity, only after all inserts have succeeded in the caller's transaction.
+        internal (IReadOnlyList<GemInstanceSnapshot> Instances, bool TasksChanged) GrantRandomGemsLocked(
+            SqlSugarClient db, long playerId, IEnumerable<(Item Item, long Quantity)> grants,
+            DateTime? settlementUtc = null, bool readInstances = true)
         {
             var gems = new List<(int ItemId, int AffixId)>();
+            Dictionary<int, long> acquired = null;
             foreach (var (item, quantity) in grants)
             {
                 if (item == null || item.type != 7 || quantity <= 0 || quantity > 10000 ||
                     !affixPools.TryGetValue((item.EquipTypeNum, item.rarity), out GemAffixDefinition[] pool))
                     throw new GemConfigurationException("Invalid gem reward configuration.");
+                if (GM_TaskMgr.Instance.TracksGemRarity(item.rarity))
+                {
+                    acquired ??= new();
+                    acquired[item.rarity] = checked(acquired.GetValueOrDefault(item.rarity) + quantity);
+                }
                 for (long index = 0; index < quantity; index++)
                     gems.Add((item.id, pool[RandomNumberGenerator.GetInt32(pool.Length)].AffixId));
             }
@@ -253,7 +265,10 @@ namespace Game.Core.GM_Gem
                 foreach (var row in rows)
                     result.Add(CreateSnapshot(row, false));
             }
-            return result;
+            bool tasksChanged = acquired != null && GM_TaskMgr.Instance.ApplyTaskProgressLocked(
+                db, playerId, settlementUtc ?? DateTime.UtcNow,
+                acquired.Select(pair => new TaskProgressEvent(32, pair.Value, Variant: pair.Key)).ToArray()).Count > 0;
+            return (result, tasksChanged);
         }
 
         public GemOperationResult Synthesize(GemSynthesisCommand command)
@@ -313,7 +328,8 @@ namespace Game.Core.GM_Gem
                 }
                 bool tasksChanged = result.Status == GemStatus.Success &&
                     GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player, DateTime.UtcNow,
-                        new TaskProgressEvent(29, 1)).Count > 0;
+                        new TaskProgressEvent(29, 1),
+                        new TaskProgressEvent(32, 1, Variant: result.ResultGem.Rarity)).Count > 0;
                 GemOperationRepository.Instance.Complete(db, command.PlayerId, command.OperationId, result, changes);
                 db.Ado.CommitTran();
                 if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(command.PlayerId);

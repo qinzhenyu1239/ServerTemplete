@@ -48,6 +48,10 @@ namespace Game.Datas.DBEntities
            /// </summary>           
            public long createTime {get;set;}
 
+           /// <summary>角色累计在线秒数，仅由在线结算事务写入。</summary>
+           [SqlSugar.SugarColumn(IsOnlyIgnoreUpdate = true)]
+           public ulong online_seconds {get;set;}
+
            /// <summary>
            /// Desc:账号的状态
            /// Default:0

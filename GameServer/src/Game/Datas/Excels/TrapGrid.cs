@@ -11,5 +11,7 @@ namespace Game.Datas.Excels {
 		public int Row;
 		public int Column;
 		public int UnlockOrder;
+    public string UnlockCost;
+    public string DefaultUnlock;
 	}
 }

@@ -7,6 +7,7 @@ using Game.Core.EntityMgr;
 using Game.Core.GM_Battle;
 using Game.Core.GM_Item;
 using Game.Core.GM_MailMessage;
+using Game.Core.GM_Task;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
 using SqlSugar;
@@ -175,6 +176,7 @@ namespace Game.Core.GM_Tower
 
                     var player = LockBattlePlayer(db, playerId, season.SeasonId);
                     TowerStartResult result;
+                    GM_TaskMgr.PendingProgress taskChanges = default;
                     if (player == null)
                         result = StartError(Respones.PlayerIsNotExist, operationId, floor);
                     else if (player.baseLevel < season.OpenLevel)
@@ -219,6 +221,9 @@ namespace Game.Core.GM_Tower
                                 expires_at = expires
                             }).ExecuteCommand() != 1)
                                 throw new InvalidOperationException("Failed to create tower battle.");
+                            if (GM_TaskMgr.Instance.TracksTaskType(28))
+                                taskChanges = GM_TaskMgr.Instance.ApplyTaskProgressForPlayerLocked(db, player, now,
+                                    new TaskProgressEvent(28, 1));
                             result = new TowerStartResult
                             {
                                 Status = (int)Respones.OK,
@@ -233,6 +238,7 @@ namespace Game.Core.GM_Tower
                     GM_BattleMgr.Instance.Complete(db, playerId, operationId,
                         result.BattleId, result.Status, result);
                     db.Ado.CommitTran();
+                    taskChanges.Publish(notifyClient: true);
                     return result;
                 }
                 catch (IdempotentOperationConflictException)
@@ -876,16 +882,15 @@ namespace Game.Core.GM_Tower
             HighestFloorReachedAt = row.highest_floor_reached_at
         };
 
-        private sealed class BattlePlayer
+        private sealed class BattlePlayer : Player
         {
-            public int baseLevel { get; set; }
             public bool HasProgress { get; set; }
         }
 
         // The existence check only skips redundant initialization. LockProgress reads the current row.
         private static BattlePlayer LockBattlePlayer(SqlSugarClient db, long playerId, int seasonId) =>
             db.Ado.SqlQuery<BattlePlayer>(
-                "SELECT baseLevel, EXISTS(SELECT 1 FROM player_tower_progress " +
+                "SELECT id,baseLevel,createTime, EXISTS(SELECT 1 FROM player_tower_progress " +
                 "WHERE player_id=@playerId AND season_id=@seasonId) AS HasProgress " +
                 "FROM player WHERE id=@playerId FOR UPDATE", new { playerId, seasonId }).SingleOrDefault();
 

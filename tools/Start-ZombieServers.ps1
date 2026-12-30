@@ -41,6 +41,14 @@ foreach ($role in $roles) {
     Get-ChildItem -LiteralPath $buildRoot | Copy-Item -Destination $roleDirectory -Recurse -Force
     $roleConfig = $sourceConfig.Clone()
     ($roleConfig.configuration.appSettings.add | Where-Object { $_.GetAttribute('key') -eq 'ServerRole' }).SetAttribute('value', $role)
+    # Keep database credentials out of roles which do not use them.
+    foreach ($entry in @($roleConfig.configuration.connectionStrings.add)) {
+        $name = $entry.GetAttribute('name')
+        if (($name -eq 'connAuthUserStr' -and $role -ne 'Login') -or
+            ($name -eq 'connGameDataStr' -and $role -ne 'Game')) {
+            [void]$entry.ParentNode.RemoveChild($entry)
+        }
+    }
     $roleConfig.Save((Join-Path $roleDirectory 'GameServer.dll.config'))
     # The shared build includes the Game role's GC settings.
     if ($role -ne 'Game') {

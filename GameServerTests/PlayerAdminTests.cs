@@ -24,6 +24,30 @@ public sealed class PlayerAdminTests
             new ReqAdminGetPlayerBasicInfo { serverId = 5, playerId = 7 }));
         Assert.Contains("unauthorized", await module.SearchPlayer(
             new ReqAdminSearchPlayer { serverId = 5, mode = 4, keyword = "测试", page = 1 }));
+        Assert.Contains("invalid", await module.SearchPlayer(
+            new ReqAdminSearchPlayer { serverId = 5, mode = 3, keyword = "username", page = 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GM_PlayerAdminMgr().SearchPlayer(3, "username", 1));
+    }
+
+    [Fact]
+    public void BasicInfoUsesTheOnlineRoleAndLeavesAccountFieldsToLogin()
+    {
+        var previous = GM_EntityMgr.Instance;
+        try
+        {
+            GM_EntityMgr.Instance = new GM_EntityMgr();
+            GM_EntityMgr.Instance.Init();
+            const long id = 120707736550785025;
+            var entity = GachaMySqlTestEnvironment.AddOnlinePlayer(id, new Dictionary<int, long>());
+            entity.uPlayer.playerInfo = new Player { id = id, accountId = 4321, name = "角色", status = 2 };
+            var result = JsonSerializer.SerializeToElement(new GM_PlayerAdminMgr().GetPlayerBasicInfo(id));
+            Assert.Equal(id, result.GetProperty("playerId").GetInt64());
+            Assert.Equal(4321, result.GetProperty("accountId").GetInt64());
+            Assert.Equal(2, result.GetProperty("playerStatus").GetInt32());
+            foreach (string field in new[] { "accountName", "accountStatus", "guest" })
+                Assert.False(result.TryGetProperty(field, out _));
+        }
+        finally { GM_EntityMgr.Instance = previous; }
     }
 
     [Fact]

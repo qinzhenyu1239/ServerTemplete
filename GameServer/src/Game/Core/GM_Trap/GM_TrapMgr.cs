@@ -75,10 +75,16 @@ public sealed class GM_TrapMgr
         return levels;
     }
 
-    internal IEnumerable<int> TaskLevels(long playerId, SqlSugarClient transaction)
+    internal IEnumerable<(int Level, int Quality)> TaskLevels(long playerId, SqlSugarClient transaction)
     {
         var levels = transaction == null ? GetLevels(playerId) : LoadLevels(transaction, playerId);
-        return configuration == null ? levels.Values : levels.Where(pair => configuration.Contains(pair.Key)).Select(pair => pair.Value);
+        var config = configuration;
+        // The level dictionary has one entry per owned TrapID, including newly unlocked level-one traps.
+        foreach (var (trapId, level) in levels)
+        {
+            if (level <= 0 || config != null && !config.Contains(trapId)) continue;
+            yield return (level, config?.Quality(trapId) ?? 0);
+        }
     }
 
     public TrapResult Change(TrapCommand command)
@@ -103,6 +109,7 @@ public sealed class GM_TrapMgr
             var db = dbLease.Client;
             TrapResult result;
             bool tasksChanged;
+            GM_TaskMgr.PendingProgress spending = default;
             Player player;
             try
             {
@@ -124,7 +131,7 @@ public sealed class GM_TrapMgr
                 var chapterMet = GM_ChapterMgr.Instance.ReadStageUnlocks(db, player);
                 var state = configuration.Describe(trapId, row?.level ?? 0, chapterMet);
                 var now = DateTime.UtcNow;
-                result = Execute(db, command, state, chapterMet, now);
+                result = Execute(db, command, state, chapterMet, now, ref spending);
                 if (result.Status == TrapStatus.Success)
                     GM_ResonanceMgr.GrantExperienceLocked(db, player, configuration.ResonanceExperience(trapId, result.Trap.Level));
                 tasksChanged = result.Status == TrapStatus.Success && ApplyTasks(db, command, result.Trap.Level, now);
@@ -150,6 +157,7 @@ public sealed class GM_TrapMgr
                 Log.Error(error, $"Failed to change trap {trapId} for {playerId}.");
                 return new(TrapStatus.Failed);
             }
+            spending.Publish(notifyClient: true);
             if (tasksChanged) GM_TaskMgr.Instance.InvalidateTaskComponent(playerId);
             if (result.Status == TrapStatus.Success)
             {
@@ -162,7 +170,8 @@ public sealed class GM_TrapMgr
         }
     }
 
-    private TrapResult Execute(SqlSugarClient db, TrapCommand command, TrapState state, Func<int, int, bool> chapterMet, DateTime now)
+    private TrapResult Execute(SqlSugarClient db, TrapCommand command, TrapState state,
+        Func<int, int, bool> chapterMet, DateTime now, ref GM_TaskMgr.PendingProgress spending)
     {
         if (command.ExpectedLevel != state.Level) return new(TrapStatus.LevelChanged, state);
         if (state.Level == state.MaxLevel) return new(TrapStatus.MaxLevel, state);
@@ -178,7 +187,7 @@ public sealed class GM_TrapMgr
                 return new(TrapStatus.InsufficientItems, state, MissingItemId: missing.ItemId);
             foreach (var cost in state.Costs)
             {
-                long amount = items.DeductItemLocked(db, command.PlayerId, cost.ItemId, cost.Quantity);
+                long amount = items.DeductItemLocked(db, command.PlayerId, cost.ItemId, cost.Quantity, ref spending, now);
                 if (amount < 0) throw new InvalidOperationException("Trap material balance changed during deduction.");
                 remaining.Add(new(cost.ItemId, amount));
             }
@@ -195,12 +204,12 @@ public sealed class GM_TrapMgr
     private bool ApplyTasks(SqlSugarClient db, TrapCommand command, int level, DateTime now)
     {
         int quality = configuration.Quality(command.TrapId);
-        TaskProgressEvent[] events = command.Operation == TrapOperation.Unlock
-            ? new[] { new TaskProgressEvent(6, 1, Variant: quality, SubjectId: command.TrapId),
-                new TaskProgressEvent(7, 1, Variant: level, SubjectId: command.TrapId) }
-            : new[] { new TaskProgressEvent(5, 1), new TaskProgressEvent(7, 1, Variant: level, SubjectId: command.TrapId),
-                new TaskProgressEvent(8, 1, Variant: quality, SubjectId: command.TrapId, Level: level) };
-        return GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, command.PlayerId, now, events).Count > 0;
+        var operation = command.Operation == TrapOperation.Unlock
+            ? new TaskProgressEvent(6, 1, Variant: quality, SubjectId: command.TrapId)
+            : new TaskProgressEvent(5, 1);
+        return GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, command.PlayerId, now, operation,
+            new TaskProgressEvent(7, 1, Variant: level, SubjectId: command.TrapId),
+            new TaskProgressEvent(8, 1, Variant: quality, SubjectId: command.TrapId, Level: level)).Count > 0;
     }
 
 

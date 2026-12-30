@@ -131,6 +131,8 @@ namespace Game.Entries.Modules
             ReturnModule.Instance.OnLogin(player.id, response);
             response.signInBusinessDate = signIn.Status == SignInStatus.Success
                 ? signIn.BusinessDate.ToString("yyyy-MM-dd") : "";
+            // Credit today's login before the client requests its initial task snapshot.
+            Game.Core.GM_OnlineTime.GM_OnlineTimeMgr.Instance.BeginSession(session);
             return response;
         }
 

@@ -43,8 +43,14 @@ public sealed class MonsterAtlasTests
     public void AtlasAndBothBattleContractsRoundTrip()
     {
         var encounter = new MonsterEncounterMessage { monsterId = 3, wave = 7 };
-        Assert.Equal(7, Assert.Single(RoundTrip(new ReqSettleStageBattle
-            { battleId = 10, battleResult = 2, highestWave = 6, encounteredMonsters = new() { encounter } }).encounteredMonsters).wave);
+        var chapter = RoundTrip(new ReqSettleStageBattle
+        {
+            battleId = 10, battleResult = 1, highestWave = 20, encounteredMonsters = new() { encounter },
+            remainingHp = 0.750001f, inventoryVersion = 31
+        });
+        Assert.Equal(7, Assert.Single(chapter.encounteredMonsters).wave);
+        Assert.Equal(0.750001f, chapter.remainingHp);
+        Assert.Equal(31, chapter.inventoryVersion);
         Assert.Equal(3, Assert.Single(RoundTrip(new ReqSettleTowerBattle
             { battleId = 10, battleResult = 2, highestWave = 6, encounteredMonsters = new() { encounter } }).encounteredMonsters).monsterId);
         Assert.Equal(3, Assert.Single(RoundTrip(new ResSettleStageBattle

@@ -20,20 +20,29 @@ namespace Game.Core.Db
         }
 
 
-        public void Init() {
+        public void Init(ServerRole role) => Init(role, ConfigurationManager.ConnectionStrings);
+
+        internal void Init(ServerRole role, ConnectionStringSettingsCollection connections)
+        {
             ConfigureTimings(bool.TryParse(ConfigurationManager.AppSettings["DatabaseTimingEnabled"], out bool enabled) && enabled);
-            connAuthUserStr = ConfigurationManager.ConnectionStrings["connAuthUserStr"];
-            connGameDataStr = ConfigurationManager.ConnectionStrings["connGameDataStr"];
+            connAuthUserStr = role == ServerRole.Login ? Required("connAuthUserStr") : null;
+            connGameDataStr = role is ServerRole.Game or ServerRole.Gateway ? Required("connGameDataStr") : null;
             if (int.TryParse(ConfigurationManager.AppSettings["DatabaseCommandTimeoutSeconds"], out int configuredTimeout) &&
                 configuredTimeout > 0)
             {
                 commandTimeoutSeconds = configuredTimeout;
             }
+
+            ConnectionStringSettings Required(string key) => !string.IsNullOrWhiteSpace(connections[key]?.ConnectionString)
+                ? connections[key]
+                : throw new ConfigurationErrorsException($"{role} requires {key}.");
         }
 
-        public SqlSugarClient GetGameInstance() => CreateClient(connGameDataStr.ConnectionString);
+        public SqlSugarClient GetGameInstance() => CreateClient(connGameDataStr?.ConnectionString
+            ?? throw new InvalidOperationException("The game database is not enabled for this role."));
 
-        public SqlSugarClient GetAuthInstance() => CreateClient(connAuthUserStr.ConnectionString);
+        public SqlSugarClient GetAuthInstance() => CreateClient(connAuthUserStr?.ConnectionString
+            ?? throw new InvalidOperationException("Only the Login role can access the account database."));
 
         internal SqlSugarClient CreateClient(string connectionString, bool autoClose = true)
         {

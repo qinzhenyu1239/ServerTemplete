@@ -4,8 +4,16 @@
 
 | 连接配置 | 数据库 | 内容 |
 | --- | --- | --- |
-| `connAuthUserStr` | `zombie_auth` | 独立注册账号 |
-| `connGameDataStr` | `zombie_game` | 独立角色及游戏数据 |
+| `connAuthUserStr` | `zombie_auth` | Login 负责账号注册、登录和后台账号查询 |
+| `connGameDataStr` | `zombie_game` | Game 负责角色、头像和游戏数据 |
+
+### 后台账号查询与部署
+
+Game 在玩家进入和重连时按票据中的账号 ID 加载角色。角色头像统一取自 `player.avatarId`。Game 可以单独使用只具有本区游戏库权限的连接。Login 只需要账号库连接。运行 `tools/Start-ZombieServers.ps1` 时，脚本会从每个角色的运行配置中移除不需要的 MySQL 连接串。
+
+升级顺序为 Login、GameAdmin、Game。Login 新增签名接口 `POST /Internal/GetAccountBasicInfo`，只返回账号 ID、账号名、账号状态和游客标记。三端使用一致的 `GameAdminHttpSecret`。GameAdmin 的 `GameServers:LoginUrl` 默认使用 `http://127.0.0.1:19091`，跨主机时应配置实际登录服地址。
+
+按账号名搜索时，GameAdmin 先向 Login 查询账号 ID，再向选定区服发送 `/Internal/SearchPlayer` 的模式 2 请求。Game 不再接受模式 3。查看详情时，GameAdmin 用 Game 返回的 `accountId` 向 Login 查询账号信息。登录服不可用时仍保留角色详情，账号状态显示为未知。
 
 MySQL 地址及登录凭据沿用本项目 `GameServer/App.config` 的连接设置。只复用 MySQL 服务，不复用原数据库。没有迁移原账号或角色；原 `auth_10001`、`ugame_10001` 保持不变。
 

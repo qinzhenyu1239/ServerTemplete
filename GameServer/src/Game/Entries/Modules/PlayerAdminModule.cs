@@ -16,7 +16,7 @@ internal sealed class PlayerAdminModule
     private readonly GM_PlayerAdminMgr manager = new();
 
     public Task<string> SearchPlayer(ReqAdminSearchPlayer r) =>
-        r == null ? Invalid() : Query(nameof(SearchPlayer), r.serverId, r.mode, r.keyword, r.page,
+        r == null || r.mode is not (1 or 2 or 4) ? Invalid() : Query(nameof(SearchPlayer), r.serverId, r.mode, r.keyword, r.page,
             r.timestamp, r.nonce, r.signature, () => manager.SearchPlayer(r.mode, r.keyword, r.page));
 
     public Task<string> GetPlayerBasicInfo(ReqAdminGetPlayerBasicInfo r) =>
@@ -71,7 +71,7 @@ internal sealed class PlayerAdminModule
         if (!HttpAdminAuth.Instance.Verify(action, payload, timestamp, nonce, signature))
             return Error("unauthorized");
         if (GM_ServerAdminMgr.Instance.Current?.ServerId != serverId) return Error("wrongServer");
-        if (action == nameof(SearchPlayer) && (id > 4 || string.IsNullOrWhiteSpace(argument) ||
+        if (action == nameof(SearchPlayer) && (string.IsNullOrWhiteSpace(argument) ||
             (id <= 2 && (!long.TryParse(argument, out long number) || number <= 0))) ||
             action == nameof(GetPlayerAtlas) && argument is not ("0" or "1" or "2"))
             return Error("invalid");

@@ -5,6 +5,7 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
+using Game.Core.GM_Task;
 using Game.Core.GM_Tower;
 using Game.Datas.DBEntities;
 using Game.Datas.GMEntities;
@@ -130,6 +131,7 @@ namespace Game.Core.GM_Shop
             using var dbLease = DBService.Instance.RentGame();
             var db = dbLease.Client;
             bool transaction = false;
+            GM_TaskMgr.PendingProgress spending = default;
             try
             {
                 db.Ado.BeginTran(); transaction = true;
@@ -187,7 +189,7 @@ namespace Game.Core.GM_Shop
                 {
                     totalCost = checked(product.ActualCost * command.PurchaseCount);
                     long quantity = GM_ItemMgr.Instance.DeductItemLocked(
-                        db, command.PlayerId, product.CostItemId, totalCost);
+                        db, command.PlayerId, product.CostItemId, totalCost, ref spending, now);
                     if (quantity < 0) return CompleteFailure(ShopStatus.CurrencyNotEnough);
                     balances[product.CostItemId] = quantity;
                     costSnapshot = ItemChangeSnapshot.Cost(product.CostItemId, totalCost, quantity);
@@ -238,6 +240,7 @@ namespace Game.Core.GM_Shop
                 };
                 ShopOperationRepository.Instance.Complete(db, command, result);
                 db.Ado.CommitTran(); transaction = false;
+                spending.Publish(notifyClient: true);
                 SynchronizePurchase(command.PlayerId, grant, balances, state);
                 return result;
             }
@@ -265,6 +268,7 @@ namespace Game.Core.GM_Shop
                 ShopPurchaseResult result = Failure(status, command.OperationId);
                 ShopOperationRepository.Instance.Complete(db, command, result);
                 db.Ado.CommitTran(); transaction = false;
+                spending.Publish(notifyClient: true);
                 return result;
             }
         }

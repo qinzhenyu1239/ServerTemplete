@@ -103,6 +103,7 @@ namespace Game.Core.GM_Item
         }, SnapshotOptions);
 
         internal Game.Core.GM_BaseProgress.BaseProgress BaseProgress { get; set; }
+        internal bool TasksChanged { get; set; }
         internal Dictionary<int, long> ActivityCycles { get; set; }
         internal Dictionary<int, DateTime> StaminaCursors { get; set; }
         public Dictionary<int, long> Quantities { get; } = new();

@@ -52,15 +52,11 @@ internal sealed class GM_PlayerAdminMgr
         Page(GM_AccountEntityMgr.Instance.SearchForAdmin(mode, keyword, Offset(page), Size + 1)
             .Select(p => new { playerId = p.id, p.accountId, p.name, p.baseLevel }));
 
-    public object GetPlayerBasicInfo(long id) => Inspect(id, p =>
+    public object GetPlayerBasicInfo(long id) => Inspect(id, p => new
     {
-        var a = GM_AccountEntityMgr.Instance.ReadAccountForAdmin(p.accountId);
-        return new
-        {
-            playerId = id, p.accountId, p.name, p.createTime, p.baseLevel, p.mainStage,
-            guide = p.last_completed_guide_step, playerStatus = p.status, accountStatus = a?.status,
-            accountName = a?.uname, guest = a?.is_guest == 1, online = SessionMgr.Instance.IsPlayerOnline(p.accountId, id)
-        };
+        playerId = id, p.accountId, p.name, p.createTime, p.baseLevel, p.mainStage,
+        guide = p.last_completed_guide_step, playerStatus = p.status,
+        online = SessionMgr.Instance.IsPlayerOnline(p.accountId, id)
     });
 
     public object GetPlayerSkills(long id, int page) => Inspect(id, _ =>

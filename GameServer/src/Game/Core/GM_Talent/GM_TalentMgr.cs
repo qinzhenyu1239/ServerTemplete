@@ -4,6 +4,7 @@ using Framework.Core.Idempotency;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Item;
+using Game.Core.GM_Task;
 using Game.Datas.GMEntities;
 using SqlSugar;
 using System;
@@ -137,12 +138,17 @@ namespace Game.Core.GM_Talent
                         db, command.PlayerId, new[] { pointItemId })[pointItemId];
                     long difference = checked(newCost - oldCost);
                     long previousBalance = balance;
+                    GM_TaskMgr.PendingProgress spending = default;
                     if (difference > 0)
                     {
                         long remaining = GM_ItemMgr.Instance.DeductItemLocked(
-                            db, command.PlayerId, pointItemId, difference);
+                            db, command.PlayerId, pointItemId, difference, ref spending);
                         if (remaining < 0)
-                            return CompleteFailure(db, command, TalentStatus.PointNotEnough);
+                        {
+                            var failure = CompleteFailure(db, command, TalentStatus.PointNotEnough);
+                            spending.Publish(notifyClient: true);
+                            return failure;
+                        }
                         balance = remaining;
                     }
                     else if (difference < 0)
@@ -179,6 +185,7 @@ namespace Game.Core.GM_Talent
                         db, command.PlayerId, command.OperationId, result,
                         difference == 0 ? null : new ItemChangeSnapshot(pointItemId, previousBalance, balance));
                     db.Ado.CommitTran();
+                    spending.Publish(notifyClient: true);
                     GM_ItemMgr.Instance.SyncCommittedQuantities(command.PlayerId,
                         new Dictionary<int, long> { [pointItemId] = balance });
                     return result;

@@ -61,6 +61,7 @@ namespace Game{
         eAdminGetPlayerIncomeReq = 1030,
         eAdminMailReq = 1031,
         eAdminConfigReq = 1032,
+        eAdminGetAccountBasicInfoReq = 1033,
         eConfigVersionReq = 201,
         eConfigVersionRes = 202,
         eConfigChanged = 205,

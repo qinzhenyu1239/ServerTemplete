@@ -17,5 +17,6 @@ namespace Game.Datas.Messages
         [WireField(1)] public int status;
         [WireField(2)] public long clientUnixMilliseconds;
         [WireField(3)] public long serverUnixMilliseconds;
+        [WireField(4)] public long onlineTaskVersion;
     }
 }

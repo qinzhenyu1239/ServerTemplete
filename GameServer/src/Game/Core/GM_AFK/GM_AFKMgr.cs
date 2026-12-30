@@ -10,6 +10,7 @@ using Game.Core.GM_BaseProgress;
 using Game.Core.GM_Chapter;
 using Game.Core.GM_Config;
 using Game.Core.GM_Item;
+using Game.Core.GM_Task;
 using SqlSugar;
 
 namespace Game.Core.GM_AFK;
@@ -113,6 +114,7 @@ public sealed class GM_AFKMgr
             try
             {
                 var claim = Transact(db => ClaimLocked(db, playerId, cycleId, operationId));
+                claim.TaskChanges.Publish(notifyClient: true);
                 SyncCommitted(playerId, claim.State);
                 if (claim.Grant != null)
                     GM_ItemMgr.Instance.SyncCommittedGrant(playerId, claim.Grant, claim.Grant.Quantities);
@@ -128,7 +130,8 @@ public sealed class GM_AFKMgr
         }
     }
 
-    private sealed record ClaimCommit(AFKClaimResult Result, AFKState State = null, ItemGrantResult Grant = null);
+    private sealed record ClaimCommit(AFKClaimResult Result, AFKState State = null, ItemGrantResult Grant = null,
+        GM_TaskMgr.PendingProgress TaskChanges = default);
 
     private static ClaimCommit ClaimLocked(SqlSugarClient db, long playerId, long cycleId, string operationId)
     {
@@ -149,6 +152,7 @@ public sealed class GM_AFKMgr
         var state = ReadOrStartLocked(db, playerId, now, out _);
         var result = PrepareClaim(config, state, cycleId, now, out var settled);
         ItemGrantResult grant = null;
+        GM_TaskMgr.PendingProgress taskChanges = default;
         if (result.Status == Respones.OK)
         {
             // The preview contains wrappers. Expand them only once, in the actual inventory transaction.
@@ -156,6 +160,9 @@ public sealed class GM_AFKMgr
             result = new(Respones.OK, grant.Rewards, grant.Overflow, grant.GemInstances);
             state = Start(state.StageId, now);
             Save(db, playerId, state);
+            if (GM_TaskMgr.Instance.TracksTaskType(25))
+                taskChanges = GM_TaskMgr.Instance.ApplyTaskProgressLockedForPlayerId(db, playerId, now,
+                    new TaskProgressEvent(25, 1));
         }
         int affected = db.Ado.ExecuteCommand(
             "INSERT INTO player_afk_claim_operation " +
@@ -165,7 +172,7 @@ public sealed class GM_AFKMgr
                 status = (int)result.Status, response = EconomicOperationPersistence.Serialize(result), now,
                 completed = DateTime.UtcNow, expires = now.AddDays(EconomicOperationPersistence.StandardRetentionDays) });
         if (affected != 1) throw new InvalidOperationException("AFK claim receipt was not saved.");
-        return new(result, state, grant);
+        return new(result, state, grant, taskChanges);
     }
 
     internal static AFKClaimResult Replay(string storedHash, string hash, string response) =>

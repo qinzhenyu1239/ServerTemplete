@@ -8,6 +8,7 @@ using Game.Core.EntityMgr;
 using Game.Core.GM_Auth;
 using Game.Core.Maintenance;
 using Game.Core.GM_MailMessage;
+using Game.Core.GM_OnlineTime;
 using Game.Core.GM_Backpack;
 using Game.Core.GM_Bonues;
 using Game.Core.GM_Trading;
@@ -135,7 +136,7 @@ namespace Game
             {
                 HttpRouteDispatcher.Instance.Init(
                     "/ReqGuestLogin", "/ReqRegisterUser", "/ReqUserLogin", "/ReqUserLogout",
-                    "/ReqGuestUpgrade", "/ReqIssueGameTicket");
+                    "/ReqGuestUpgrade", "/ReqIssueGameTicket", "/Internal/GetAccountBasicInfo");
                 return;
             }
 
@@ -143,7 +144,8 @@ namespace Game
             HttpRouteDispatcher.Instance.Init();
             HttpRouteDispatcher.Instance.RemoveRoutes(
                 "/GetAccountId", "/ReqGuestLogin", "/ReqRegisterUser",
-                "/ReqUserLogin", "/ReqUserLogout", "/ReqGuestUpgrade", "/ReqIssueGameTicket");
+                "/ReqUserLogin", "/ReqUserLogout", "/ReqGuestUpgrade", "/ReqIssueGameTicket",
+                "/Internal/GetAccountBasicInfo");
             if (role != ServerRole.Game)
                 HttpRouteDispatcher.Instance.RemoveRoutes("/Internal/GetServerStatus", "/Internal/SetServerStatus",
                     "/Internal/GetConfigList", "/Internal/GetConfigData", "/Internal/ValidateConfig",
@@ -231,7 +233,7 @@ namespace Game
                 return;
             }
 
-            DBService.Instance.Init();
+            DBService.Instance.Init(role);
             MessageTask.BeginDatabaseTiming = DBService.Instance.Timings is { } timings ? timings.BeginRequest : null;
             RedisService.Instance.Init();
             GM_AccountEntityMgr.Instance.Init();
@@ -267,6 +269,7 @@ namespace Game
             {
                 GM_MailMsgMgr.Instance.Start();
                 EconomicOperationCleanupService.Instance.Start();
+                GM_OnlineTimeMgr.Instance.Start();
             }
         }
 
@@ -298,6 +301,7 @@ namespace Game
             await SessionMgr.Instance.StopAsync();
             await GM_AuthSessionMgr.Instance.StopLogoutRetriesAsync();
             if (server != null) await server.Shutdown();
+            if (role == ServerRole.Game) await GM_OnlineTimeMgr.Instance.StopAsync();
             if (role == ServerRole.ServerZone) return;
 
             EconomicOperationCleanupService.Instance.Stop();

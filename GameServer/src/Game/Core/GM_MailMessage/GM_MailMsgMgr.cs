@@ -281,6 +281,7 @@ namespace Game.Core.GM_MailMessage
                 if (grant.ActivityCycles != null)
                     foreach (var pair in grant.ActivityCycles) result.ActivityCycles[pair.Key] = pair.Value;
                 result.GrantedGems |= grant.Gems.Count > 0;
+                result.TasksChanged |= grant.TasksChanged;
             }
 
             void RecordClaim(Mailmessage mail, ItemGrantResult receipt, bool complete)
@@ -397,7 +398,8 @@ namespace Game.Core.GM_MailMessage
             try
             {
                 if (!GM_ItemMgr.Instance.SyncCommittedQuantities(playerId, result.ItemQuantities,
-                    result.BaseProgress, activityCycles: result.ActivityCycles, gemsChanged: result.GrantedGems))
+                    result.BaseProgress, activityCycles: result.ActivityCycles, gemsChanged: result.GrantedGems,
+                    tasksChanged: result.TasksChanged))
                     return;
                 var entity = GM_EntityMgr.Instance.Get(playerId);
                 if (entity == null) return;

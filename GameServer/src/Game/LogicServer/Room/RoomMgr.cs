@@ -121,7 +121,7 @@ namespace Game.LogicServer {
             ResUserArrivedSeat userData = new ResUserArrivedSeat();
             userData.unick = entity.uPlayer.playerInfo.name;
             userData.usex = 0;
-            userData.uface = entity.uPlayer.accountInfo.uface;
+            userData.uface = entity.uPlayer.playerInfo.avatarId;
 
             userData.seatId = seatId;
             userData.playInRoomState = entity.uRoomGame.playInRoomState;

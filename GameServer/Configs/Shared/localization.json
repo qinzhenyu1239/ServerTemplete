@@ -254,7 +254,7 @@
   "31": {
     "ID": "31",
     "CN": "基地等级:",
-    "EN": "Base Level:",
+    "EN": "Base Level :",
     "CNProductionVolume": "",
     "ENProductionVolume": "",
     "RUProductionVolume": "",
@@ -1122,7 +1122,7 @@
   "202": {
     "ID": "202",
     "CN": "升级基地可解锁对应设施空位、提升总能源上限与基地基础属性。",
-    "EN": "Upgrade it to unlock corresponding facility space, total power capacity, and base stats",
+    "EN": "Upgrade it to unlock corresponding facility space, total power capacity, and base stats.",
     "CNProductionVolume": "",
     "ENProductionVolume": "30|0|0|0|0",
     "RUProductionVolume": "40|-5|0|0|0",
@@ -1164,7 +1164,7 @@
   "205": {
     "ID": "205",
     "CN": "生命值:",
-    "EN": "HP:",
+    "EN": "HP",
     "CNProductionVolume": "50|0|0|0|0",
     "ENProductionVolume": "50|0|0|0|0",
     "RUProductionVolume": "",
@@ -1178,7 +1178,7 @@
   "206": {
     "ID": "206",
     "CN": "护盾值:",
-    "EN": "SH:",
+    "EN": "SH",
     "CNProductionVolume": "50|0|0|0|0",
     "ENProductionVolume": "50|0|0|0|0",
     "RUProductionVolume": "",
@@ -1192,7 +1192,7 @@
   "207": {
     "ID": "207",
     "CN": "攻击力:",
-    "EN": "ATK:",
+    "EN": "ATK",
     "CNProductionVolume": "50|0|0|0|0",
     "ENProductionVolume": "50|0|0|0|0",
     "RUProductionVolume": "",
@@ -1206,7 +1206,7 @@
   "208": {
     "ID": "208",
     "CN": "防御力:",
-    "EN": "DEF:",
+    "EN": "DEF",
     "CNProductionVolume": "50|0|0|0|0",
     "ENProductionVolume": "50|0|0|0|0",
     "RUProductionVolume": "",
@@ -1220,7 +1220,7 @@
   "209": {
     "ID": "209",
     "CN": "暴击率:",
-    "EN": "CritRate:",
+    "EN": "CritRate",
     "CNProductionVolume": "50|0|0|0|0",
     "ENProductionVolume": "50|0|0|0|0",
     "RUProductionVolume": "",
@@ -1234,7 +1234,7 @@
   "210": {
     "ID": "210",
     "CN": "暴击伤害:",
-    "EN": "CritDmg:",
+    "EN": "CritDmg",
     "CNProductionVolume": "50|0|0|0|0",
     "ENProductionVolume": "50|0|0|0|0",
     "RUProductionVolume": "",
@@ -1248,7 +1248,7 @@
   "211": {
     "ID": "211",
     "CN": "基地格子:",
-    "EN": "Base Cap:",
+    "EN": "Base Cap",
     "CNProductionVolume": "50|0|0|0|0",
     "ENProductionVolume": "50|0|0|0|0",
     "RUProductionVolume": "",
@@ -1262,7 +1262,7 @@
   "212": {
     "ID": "212",
     "CN": "能量:",
-    "EN": "Energy：",
+    "EN": "Energy",
     "CNProductionVolume": "50|0|0|0|0",
     "ENProductionVolume": "50|0|0|0|0",
     "RUProductionVolume": "",
@@ -1374,7 +1374,7 @@
   "222": {
     "ID": "222",
     "CN": "生命值:",
-    "EN": "HP:",
+    "EN": "HP :",
     "CNProductionVolume": "45|0|0|0|0",
     "ENProductionVolume": "40|0|0|0|0",
     "RUProductionVolume": "",
@@ -1388,7 +1388,7 @@
   "223": {
     "ID": "223",
     "CN": "护盾值：",
-    "EN": "SH:",
+    "EN": "SH :",
     "CNProductionVolume": "45|0|0|0|0",
     "ENProductionVolume": "40|0|0|0|0",
     "RUProductionVolume": "",
@@ -1402,7 +1402,7 @@
   "224": {
     "ID": "224",
     "CN": "攻击力：",
-    "EN": "ATK:",
+    "EN": "ATK :",
     "CNProductionVolume": "45|0|0|0|0",
     "ENProductionVolume": "40|0|0|0|0",
     "RUProductionVolume": "",
@@ -1416,7 +1416,7 @@
   "225": {
     "ID": "225",
     "CN": "防御力:",
-    "EN": "DEF:",
+    "EN": "DEF :",
     "CNProductionVolume": "45|0|0|0|0",
     "ENProductionVolume": "40|0|0|0|0",
     "RUProductionVolume": "",
@@ -1430,7 +1430,7 @@
   "226": {
     "ID": "226",
     "CN": "暴击率:",
-    "EN": "CritRate:",
+    "EN": "CritRate :",
     "CNProductionVolume": "45|0|0|0|0",
     "ENProductionVolume": "40|0|0|0|0",
     "RUProductionVolume": "",
@@ -1444,7 +1444,7 @@
   "227": {
     "ID": "227",
     "CN": "暴击伤害:",
-    "EN": "CritDmg:",
+    "EN": "CritDmg :",
     "CNProductionVolume": "45|0|0|0|0",
     "ENProductionVolume": "40|0|0|0|0",
     "RUProductionVolume": "",
@@ -1458,7 +1458,7 @@
   "228": {
     "ID": "228",
     "CN": "基地格子:",
-    "EN": "Base Cap:",
+    "EN": "Base Cap :",
     "CNProductionVolume": "45|0|0|0|0",
     "ENProductionVolume": "40|0|0|0|0",
     "RUProductionVolume": "",
@@ -1472,7 +1472,7 @@
   "229": {
     "ID": "229",
     "CN": "能量:",
-    "EN": "Energy：",
+    "EN": "Energy :",
     "CNProductionVolume": "45|0|0|0|0",
     "ENProductionVolume": "40|0|0|0|0",
     "RUProductionVolume": "",
@@ -3237,6 +3237,34 @@
     "ID": "646",
     "CN": "跳转",
     "EN": "Jump",
+    "CNProductionVolume": "",
+    "ENProductionVolume": "",
+    "RUProductionVolume": "",
+    "CNFontAsset": "",
+    "ENFontAsset": "",
+    "RUFontAsset": "",
+    "CNIcon": "",
+    "ENIcon": "",
+    "RUIcon": ""
+  },
+  "647": {
+    "ID": "647",
+    "CN": "筛选",
+    "EN": "Filter",
+    "CNProductionVolume": "",
+    "ENProductionVolume": "",
+    "RUProductionVolume": "",
+    "CNFontAsset": "",
+    "ENFontAsset": "",
+    "RUFontAsset": "",
+    "CNIcon": "",
+    "ENIcon": "",
+    "RUIcon": ""
+  },
+  "648": {
+    "ID": "648",
+    "CN": "全部下阵",
+    "EN": "Remove",
     "CNProductionVolume": "",
     "ENProductionVolume": "",
     "RUProductionVolume": "",

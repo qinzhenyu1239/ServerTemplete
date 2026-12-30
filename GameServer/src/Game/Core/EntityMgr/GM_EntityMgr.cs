@@ -95,7 +95,6 @@ namespace Game.Core.EntityMgr
             players.TryGetValue(playerId, out var existing);
             var player = new GM_PlayerEntity();
             player.uPlayer.playerInfo = GM_AccountEntityMgr.Instance.GetPlayerById(playerId);
-            player.uPlayer.accountInfo = GM_AccountEntityMgr.Instance.GetAccountById(player.uPlayer.playerInfo.accountId);
             player.uPlayer.s = session;
             if (existing != null)
             {
@@ -164,7 +163,7 @@ namespace Game.Core.EntityMgr
                 player.uGem.isLoaded = true;
                 player.uCharacter = new() { characterIds = new(), characterStars = new() };
                 player.uShop = new() { isLoaded = true, productStates = new() };
-                player.uTask = new() { KnownEmpty = true };
+                player.uTask = created.TasksChanged ? null : new() { KnownEmpty = true };
                 player.uMonsterAtlas = Array.Empty<GM_MonsterAtlas.MonsterAtlasEntry>();
                 player.uTrapLayout = new(0, Array.Empty<GM_Trap.TrapPlacement>());
             }

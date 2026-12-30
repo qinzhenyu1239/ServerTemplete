@@ -127,6 +127,27 @@ public sealed class HttpMessageReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task LoginAccountLookupRequiresItsOwnSignedPost()
+    {
+        var controller = new Game.Entries.HttpControllers.HttpAccountAdminController();
+        var message = new ReqAdminGetAccountBasicInfo { serverId = 7, accountName = "查找用户" };
+        Assert.Equal(101, message.GetModule());
+        Assert.Equal(1033, message.GetCmd());
+        string body = Convert.ToBase64String(MessagePusher.PackMessage(message, 0));
+        var post = Request(body);
+        var get = Request(body, HttpMethod.Get);
+        var player = Request(Convert.ToBase64String(MessagePusher.PackMessage(
+            new ReqAdminGetPlayerBasicInfo { serverId = 7, playerId = 31 }, 0)));
+        try
+        {
+            Assert.Contains("unauthorized", await controller.GetAccountBasicInfo(post));
+            Assert.Contains("invalid", await controller.GetAccountBasicInfo(get));
+            Assert.Contains("invalid", await controller.GetAccountBasicInfo(player));
+        }
+        finally { post.Release(); get.Release(); player.Release(); }
+    }
+
+    [Fact]
     public void LoginControllerDispatchesOnlyExpectedTicketPackets()
     {
         var controller = new Game.Entries.HttpControllers.HttpAuthController();

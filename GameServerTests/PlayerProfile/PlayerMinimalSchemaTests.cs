@@ -15,7 +15,7 @@ public sealed class PlayerMinimalSchemaTests
     public void PlayerEntityHasTheProfileAndProgressColumns()
     {
         Assert.Equal(new[] { "accountId", "avatarId", "baseLevel", "base_exp", "createTime", "id", "last_completed_guide_step",
-                "mainStage", "name", "resonanceLevel", "resonance_exp", "status" },
+                "mainStage", "name", "online_seconds", "resonanceLevel", "resonance_exp", "status" },
             typeof(Player).GetProperties().Select(p => p.Name).OrderBy(x => x, StringComparer.Ordinal));
     }
 

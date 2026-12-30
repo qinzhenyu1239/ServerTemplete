@@ -235,6 +235,27 @@ CREATE TABLE IF NOT EXISTS `player` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
 
 
+-- 旧服补齐累计在线时长，仅将缺失的时长初始化为 0。
+SELECT COUNT(*), MAX(IS_NULLABLE = 'YES'),
+       MAX(DATA_TYPE = 'bigint' AND COLUMN_TYPE LIKE '%unsigned%'
+           AND IS_NULLABLE = 'NO' AND COLUMN_DEFAULT = '0')
+INTO @online_seconds_exists, @online_seconds_nullable, @online_seconds_valid
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'player' AND COLUMN_NAME = 'online_seconds';
+
+SET @online_seconds_ddl = IF(@online_seconds_nullable,
+  'UPDATE `player` SET `online_seconds` = 0 WHERE `online_seconds` IS NULL', 'SELECT 1');
+PREPARE online_seconds_stmt FROM @online_seconds_ddl;
+EXECUTE online_seconds_stmt;
+DEALLOCATE PREPARE online_seconds_stmt;
+
+SET @online_seconds_ddl = IF(@online_seconds_valid, 'SELECT 1',
+  CONCAT('ALTER TABLE `player` ', IF(@online_seconds_exists, 'MODIFY', 'ADD'),
+         ' COLUMN `online_seconds` bigint unsigned NOT NULL DEFAULT 0 COMMENT ''角色累计在线时长，单位秒'' AFTER `createTime`'));
+PREPARE online_seconds_stmt FROM @online_seconds_ddl;
+EXECUTE online_seconds_stmt;
+DEALLOCATE PREPARE online_seconds_stmt;
+
 -- 旧服补齐基地经验，保留已有等级和经验。
 SELECT COUNT(*), MAX(IS_NULLABLE = 'YES'),
        MAX(DATA_TYPE = 'bigint' AND COLUMN_TYPE NOT LIKE '%unsigned%'
