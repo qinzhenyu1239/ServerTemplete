@@ -45,6 +45,7 @@
         public SkillUpgradeComponent uSkillUpgrade;
         internal System.Collections.Generic.Dictionary<int, int> uTrapLevels;
         internal Game.Core.GM_MonsterAtlas.MonsterAtlasEntry[] uMonsterAtlas;
+        internal int[] uElementalReactionIds;
 
         public FormationComponent uFormation;
         public EquipmentComponent uEquipment;

@@ -5,6 +5,7 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Battle;
+using Game.Core.GM_ElementalReaction;
 using Game.Core.GM_Item;
 using Game.Core.GM_MailMessage;
 using Game.Core.GM_Task;
@@ -258,18 +259,24 @@ namespace Game.Core.GM_Tower
         }
 
         public TowerSettleResult Settle(long playerId, long battleId, int battleResult,
-            int highestWave, int elapsedSeconds, string operationId, IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters = null)
+            int highestWave, int elapsedSeconds, string operationId,
+            IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters = null,
+            IReadOnlyList<int> triggeredReactionIds = null)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
             using (lease.Enter())
-                return SettleLocked(playerId, battleId, battleResult, highestWave, elapsedSeconds, operationId, encounters);
+                return SettleLocked(playerId, battleId, battleResult, highestWave, elapsedSeconds, operationId,
+                    encounters, triggeredReactionIds);
         }
 
         private TowerSettleResult SettleLocked(long playerId, long battleId, int battleResult,
-            int highestWave, int elapsedSeconds, string operationId, IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters)
+            int highestWave, int elapsedSeconds, string operationId,
+            IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters, IReadOnlyList<int> triggeredReactionIds)
         {
             string hash = Game.Core.GM_MonsterAtlas.MonsterAtlasSettlement.Hash(
                 "tower-settle", battleId, battleResult, highestWave, elapsedSeconds, encounters);
+            int[] reactionIds = ElementalReactionSettlement.Normalize(triggeredReactionIds);
+            hash = ElementalReactionSettlement.AddToHash(hash, reactionIds);
             for (int attempt = 0; ; attempt++)
             {
                 using var dbLease = DBService.Instance.RentGame();
@@ -289,6 +296,7 @@ namespace Game.Core.GM_Tower
                         new { battleId }).SingleOrDefault();
                     TowerSettleResult result;
                     DateTime? settledAt = null;
+                    var reactions = ReactionUnlocks.Unchanged;
                     if (battle == null || battle.player_id != playerId)
                         result = SettleError(Respones.StageBattleNotFound, operationId, battleId);
                     else if (battle.status == 1)
@@ -362,6 +370,7 @@ namespace Game.Core.GM_Tower
                             }
                         }
                         TowerProgressSnapshot snapshot = MapProgress(progress, season);
+                        reactions = GM_ElementalReactionMgr.Instance.UnlockLocked(db, playerId, reactionIds, now);
                         result = new TowerSettleResult
                         {
                             Status = (int)Respones.OK,
@@ -371,6 +380,7 @@ namespace Game.Core.GM_Tower
                             HighestWave = highestWave,
                             NewlyUnlockedAtlasIds = Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.Instance.UnlockLocked(
                                 db, playerId, 2, battle.stage_id, battleResult, highestWave, 20, encounters, now),
+                            NewlyUnlockedReactionIds = reactions.NewIds,
                             Rewards = rewards,
                             GemInstances = grant?.GemInstances,
                             InventoryChanges = inventory,
@@ -386,6 +396,7 @@ namespace Game.Core.GM_Tower
                     {
                         Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.SyncCommittedUnlocks(
                             playerId, result.NewlyUnlockedAtlasIds, settledAt.Value);
+                        GM_ElementalReactionMgr.Instance.ApplyCommitted(playerId, reactions);
                         GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, result.InventoryChanges);
                         if (result.Progress != null) SyncCommittedProgress(playerId, result.Progress);
                     }
@@ -411,6 +422,7 @@ namespace Game.Core.GM_Tower
                 {
                     if (DeadlockRetry.TryRollback(db, error, attempt)) continue;
                     SafeRollback(db);
+                    if (reactionIds.Length > 0) GM_ElementalReactionMgr.Instance.Invalidate(playerId);
                     InvalidateComponent(playerId);
                     logger.Error(error, $"Failed to settle tower battle {battleId} for player {playerId}.");
                     return SettleError(Respones.TowerOperationFailed, operationId, battleId);
@@ -963,6 +975,7 @@ namespace Game.Core.GM_Tower
                 InventoryChanges = value.InventoryChanges,
                 GemInstances = value.GemInstances,
                 NewlyUnlockedAtlasIds = value.NewlyUnlockedAtlasIds,
+                NewlyUnlockedReactionIds = value.NewlyUnlockedReactionIds,
                 Progress = value.Progress
             };
 

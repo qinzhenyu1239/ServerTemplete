@@ -319,6 +319,8 @@ namespace Game{
         eNoticeChangedRes = 216,
         eUnlockTrapCellReq = 217,
         eUnlockTrapCellRes = 218,
+        eGetElementalReactionReq = 219,
+        eGetElementalReactionRes = 220,
         
     }
 

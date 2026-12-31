@@ -87,7 +87,7 @@ namespace Game.Entries.Modules
                 return SettleError(Respones.RequestRateLimited, request.operationId, request.battleId);
             TowerSettleResult result = GM_TowerMgr.Instance.Settle(playerId, request.battleId,
                 request.battleResult, request.highestWave, request.elapsedSeconds, request.operationId,
-                MonsterAtlasModule.MapEncounters(request.encounteredMonsters));
+                MonsterAtlasModule.MapEncounters(request.encounteredMonsters), request.triggeredReactionIds);
             return new ResSettleTowerBattle
             {
                 inventory = result.Status == (int)Respones.OK ? ItemModule.OptionalUpdate(playerId, request.inventoryVersion) : null,
@@ -98,6 +98,7 @@ namespace Game.Entries.Modules
                 battleResult = result.BattleResult,
                 highestWave = result.HighestWave,
                 newlyUnlockedAtlasIds = result.NewlyUnlockedAtlasIds.ToList(),
+                newlyUnlockedReactionIds = result.NewlyUnlockedReactionIds.ToList(),
                 rewards = result.Rewards.Select(value =>
                     new ItemRewardMessage { itemId = value.Key, quantity = value.Value }).ToList(),
                 inventoryChanges = request.inventoryVersion > 0 ? new() : result.InventoryChanges.Select(value =>

@@ -65,6 +65,7 @@ namespace Game.Datas.Messages
         [WireField(6)] public List<MonsterEncounterMessage> encounteredMonsters = new();
         [WireField(7)] public float remainingHp;
         [WireField(14)] public long inventoryVersion;
+        [WireField(15)] public List<int> triggeredReactionIds = new();
     }
 
     [WireMessage]
@@ -84,6 +85,7 @@ namespace Game.Datas.Messages
         [WireField(11)] public int mainStage;
         [WireField(12)] public List<int> newlyUnlockedAtlasIds = new();
         [WireField(14)] public ResGetPlayerItems inventory;
+        [WireField(15)] public List<int> newlyUnlockedReactionIds = new();
     }
 
     [WireMessage]

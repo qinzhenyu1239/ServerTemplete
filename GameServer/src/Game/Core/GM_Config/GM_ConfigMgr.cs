@@ -133,6 +133,7 @@ public sealed class GM_ConfigMgr
         building.LoadShared<TowerSeason>(current);
         building.LoadShared<TalentTree>(current);
         building.LoadShared<MonsterAtlas>(current);
+        building.LoadShared<ElementalReaction>(current);
         building.LoadServer<EnemyStageData>(serverSource);
         building.LoadShared<Monster>(current);
         building.LoadShared<Trap>(current);

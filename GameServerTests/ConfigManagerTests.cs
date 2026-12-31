@@ -23,6 +23,9 @@ public sealed class ConfigManagerTests
         {
             buildingModules = true;
             Assert.True(manager.Current.HasTable<ResonanceLv>());
+            Assert.True(manager.Current.HasTable<ElementalReaction>());
+            Assert.All(manager.GetAll<ElementalReaction>(), row =>
+                Assert.Same(row, manager.Get<ElementalReaction>(int.Parse(row.ID))));
             var talents = manager.GetAll<TalentTree>();
             Game.GameServer.BuildModuleConfigurations();
             Assert.Same(talents, manager.GetAll<TalentTree>());

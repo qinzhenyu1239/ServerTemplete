@@ -78,6 +78,7 @@ public sealed class CacheConsistencyTests : IDisposable
         player.uSkillUpgrade = new(new() { [1] = 3 });
         player.uTask = new() { KnownEmpty = true };
         player.uMonsterAtlas = [];
+        player.uElementalReactionIds = [1, 5];
         player.uTrapLayout = new(1, [], []);
         var prepared = new GM_PlayerEntity { uPlayer = player.uPlayer };
         prepared.uItem.quantities = new() { [10001] = 800 };
@@ -86,6 +87,7 @@ public sealed class CacheConsistencyTests : IDisposable
         Assert.False(player.uShop.isLoaded);
         Assert.Null(player.uTask);
         Assert.Null(player.uMonsterAtlas);
+        Assert.Null(player.uElementalReactionIds);
         Assert.Null(player.uTrapLayout);
         Assert.Null(player.uSkillUpgrade);
     }

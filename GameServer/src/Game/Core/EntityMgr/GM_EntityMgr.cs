@@ -148,6 +148,7 @@ namespace Game.Core.EntityMgr
             TowerComponent.Reset(player);
             player.uSkillUpgrade = null;
             player.uMonsterAtlas = null;
+            player.uElementalReactionIds = null;
             player.uTask = null;
             player.uTrapLayout = null;
             player.uPlayer = prepared.uPlayer;
@@ -165,6 +166,7 @@ namespace Game.Core.EntityMgr
                 player.uShop = new() { isLoaded = true, productStates = new() };
                 player.uTask = created.TasksChanged ? null : new() { KnownEmpty = true };
                 player.uMonsterAtlas = Array.Empty<GM_MonsterAtlas.MonsterAtlasEntry>();
+                player.uElementalReactionIds = Array.Empty<int>();
                 player.uTrapLayout = new(0, Array.Empty<GM_Trap.TrapPlacement>(), Array.Empty<int>());
             }
             catch (Exception ex)

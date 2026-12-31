@@ -72,7 +72,8 @@ namespace GenDbClass
             }
 
             bool historyOnly = args.Length == 1 && args[0] == "--resource-history";
-            if (!historyOnly)
+            bool reactionOnly = args.Length == 1 && args[0] == "--elemental-reaction";
+            if (!historyOnly && !reactionOnly)
                 db.DbFirst.CreateClassFile("../../../../../GameServer/src/Game/Datas/DbEntities", "Game.Datas.DBEntities");
 
             // step1: 创建连接
@@ -94,6 +95,11 @@ namespace GenDbClass
                 gamedb.MappingTables.Add(output, gameTables[i].Name);
             }
             // end
+            if (reactionOnly)
+            {
+                GenerateRawEntity(gamedb, "player_elemental_reaction");
+                return;
+            }
             if (!historyOnly)
                 gamedb.DbFirst.CreateClassFile("../../../../../GameServer/src/Game/Datas/DbEntities", "Game.Datas.DBEntities");
             GenerateRawEntity(gamedb, "player_return");

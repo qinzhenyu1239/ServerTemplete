@@ -3,8 +3,11 @@ using Game;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Chapter;
+using Game.Core.GM_Config;
+using Game.Core.GM_ElementalReaction;
 using Game.Core.GM_Item;
 using Game.Core.GM_MonsterAtlas;
+using Game.Core.GM_Tower;
 using Game.Datas.Messages;
 using Game.Datas.DBEntities;
 using Game.Datas.Excels;
@@ -23,6 +26,9 @@ public sealed class ChapterBattleMySqlIntegrationTests
     [Trait("Category", "Database")]
     public async System.Threading.Tasks.Task StartAndSettle_AreAtomicAndIdempotent()
     {
+        var config = new ConfigSnapshot(0, shared: SharedPackage.FromDisk());
+        config.LoadShared<ElementalReaction>(new ConfigSnapshot(0));
+        using var configScope = GM_ConfigMgr.Instance.Use(config);
         string database = "codex_chapter_" + Guid.NewGuid().ToString("N");
         var rootBuilder = new MySqlConnectionStringBuilder(
             GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
@@ -34,13 +40,6 @@ public sealed class ChapterBattleMySqlIntegrationTests
         FieldInfo connectionField = typeof(DBService).GetField(
             "connGameDataStr", BindingFlags.Instance | BindingFlags.NonPublic);
         object previousConnection = connectionField.GetValue(DBService.Instance);
-        PropertyInfo itemField = typeof(GM_ItemMgr).GetProperty(
-            "useConfiguration", BindingFlags.Instance | BindingFlags.NonPublic);
-        var previousItems = (ItemUseConfiguration)itemField.GetValue(GM_ItemMgr.Instance);
-        PropertyInfo chapterField = typeof(GM_ChapterMgr).GetProperty(
-            "configuration", BindingFlags.Instance | BindingFlags.NonPublic);
-        var previousChapter = (ChapterConfiguration)chapterField.GetValue(GM_ChapterMgr.Instance);
-
         bool playerAttached = false;
         try
         {
@@ -60,6 +59,10 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 FindRoot(), "sql", "migrations", "20261207_003_player_monster_atlas.sql"));
             await Execute(db, atlasMigration);
             await Execute(db, atlasMigration);
+            string reactionMigration = await File.ReadAllTextAsync(Path.Combine(
+                FindRoot(), "sql", "migrations", "20261231_005_player_elemental_reaction.sql"));
+            await Execute(db, reactionMigration);
+            await Execute(db, reactionMigration);
             string migration = await File.ReadAllTextAsync(Path.Combine(
                 FindRoot(), "sql", "migrations", "20261119_001_stage_battle.sql"));
             await Execute(db, migration);
@@ -88,6 +91,7 @@ public sealed class ChapterBattleMySqlIntegrationTests
                 await Execute(db, await File.ReadAllTextAsync(Path.Combine(FindRoot(), "sql", "migrations", file)));
             await Execute(db, await File.ReadAllTextAsync(Path.Combine(FindRoot(), "sql", "migrations", "20261211_001_business_red_dot_state.sql")));
             Assert.Empty(GM_MonsterAtlasMgr.Instance.Get(910101).Entries);
+            Assert.Empty(GM_ElementalReactionMgr.Instance.Get(910101).UnlockedReactionIds);
             Game.Core.GM_BaseProgress.GM_BaseProgressMgr.Instance.Init();
             GM_ChapterMgr.Instance.Configure(ChapterConfiguration.Build(
                 ExcelUtils.GetConfigDatas<ChapterOverall>(nameof(ChapterOverall)),
@@ -113,8 +117,10 @@ public sealed class ChapterBattleMySqlIntegrationTests
             var encounters = new[] { new MonsterEncounter(1, 1), new MonsterEncounter(2, 7),
                 new MonsterEncounter(3, 8), new MonsterEncounter(52, 1) };
             var replays = await Task.WhenAll(
-                Task.Run(() => GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters)),
-                Task.Run(() => GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation, encounters.Reverse().ToArray())));
+                Task.Run(() => GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation,
+                    encounters, triggeredReactionIds: [2, 1, 2, 0, -1, 999999])),
+                Task.Run(() => GM_ChapterMgr.Instance.Settle(910101, first.BattleId, 2, 6, 10, settleOperation,
+                    encounters.Reverse().ToArray(), triggeredReactionIds: [999999, -1, 0, 1, 2])));
             StageSettleResult settled = replays[0];
             long inventoryAfterSettle = await Scalar(db,
                 "SELECT COALESCE(SUM(quantity),0) FROM player_item WHERE player_id=910101");
@@ -133,8 +139,17 @@ public sealed class ChapterBattleMySqlIntegrationTests
             Assert.Equal(new[] { 1, 2 }, settled.NewlyUnlockedAtlasIds);
             Assert.Equal(settled.NewlyUnlockedAtlasIds, duplicateSettle.NewlyUnlockedAtlasIds);
             Assert.Equal(settled.NewlyUnlockedAtlasIds, secondOperation.NewlyUnlockedAtlasIds);
+            Assert.Equal(new[] { 1, 2 }, settled.NewlyUnlockedReactionIds);
+            Assert.Equal(settled.NewlyUnlockedReactionIds, duplicateSettle.NewlyUnlockedReactionIds);
+            Assert.Equal(settled.NewlyUnlockedReactionIds, secondOperation.NewlyUnlockedReactionIds);
+            Assert.Equal(new[] { 1, 2 }, online.uElementalReactionIds);
+            Assert.Same(online.uElementalReactionIds, GM_ElementalReactionMgr.Instance.Get(910101).UnlockedReactionIds);
+            Assert.Equal(2, await Scalar(db, "SELECT COUNT(*) FROM player_elemental_reaction WHERE player_id=910101"));
             Assert.Equal((int)Respones.EconomicOperationConflict, GM_ChapterMgr.Instance.Settle(
-                910101, first.BattleId, 2, 6, 10, settleOperation, Array.Empty<MonsterEncounter>()).Status);
+                910101, first.BattleId, 2, 6, 10, settleOperation, encounters, triggeredReactionIds: [1, 5]).Status);
+            Assert.Equal((int)Respones.EconomicOperationConflict, GM_ChapterMgr.Instance.Settle(
+                910101, first.BattleId, 2, 6, 10, settleOperation, Array.Empty<MonsterEncounter>(),
+                triggeredReactionIds: [999999, -1, 0, 1, 2]).Status);
             Assert.NotNull(online.uMonsterAtlas);
             var atlas = GM_MonsterAtlasMgr.Instance.Get(910101).Entries;
             Assert.Same(online.uMonsterAtlas, atlas);
@@ -243,6 +258,10 @@ public sealed class ChapterBattleMySqlIntegrationTests
             Assert.NotSame(cached, GM_ChapterMgr.Instance.GetSnapshot(910101));
             Assert.Empty(zeroWaveSettlement.Rewards);
             Assert.Empty(zeroWaveSettlement.InventoryChanges);
+            Assert.Empty(zeroWaveSettlement.NewlyUnlockedReactionIds);
+            string legacyHash = MonsterAtlasSettlement.Hash("stage-settle", zeroWaveBattle.BattleId, 2, 0, 10, null);
+            Assert.Equal(1, await Scalar(db, "SELECT COUNT(*) FROM player_battle_operation " +
+                $"WHERE operation_id='{zeroWaveSettlement.OperationId}' AND request_hash='{legacyHash}'"));
             Assert.Equal(1, await Scalar(db,
                 $"SELECT COUNT(*) FROM player_battle WHERE battle_id={zeroWaveBattle.BattleId} AND battle_type=1 AND status=1 AND highest_wave=0"));
 
@@ -253,15 +272,93 @@ public sealed class ChapterBattleMySqlIntegrationTests
             Assert.Equal(finalProgress.Exp, await Scalar(db, "SELECT base_exp FROM player WHERE id=910101"));
             Assert.Equal(77, await Scalar(db,
                 "SELECT quantity FROM player_item WHERE player_id=910101 AND item_id=10004"));
+            await VerifyReactionSettlements(db, online);
         }
         finally
         {
             if (playerAttached) GM_EntityMgr.Instance.RemovePlayer(910101);
             connectionField.SetValue(DBService.Instance, previousConnection);
-            GM_ItemMgr.Instance.ConfigureUse(previousItems);
-            chapterField.SetValue(GM_ChapterMgr.Instance, previousChapter);
             await Execute(admin, $"DROP DATABASE IF EXISTS `{database}`");
         }
+    }
+
+    private static async Task VerifyReactionSettlements(MySqlConnection db, GM_PlayerEntity online)
+    {
+        const long playerId = 910101;
+        var chapter = GM_ChapterMgr.Instance;
+        var reactions = GM_ElementalReactionMgr.Instance;
+        static string OperationId() => Guid.NewGuid().ToString("N");
+
+        async Task<long> StartChapter(int stageId)
+        {
+            var battle = chapter.Start(playerId, stageId, OperationId());
+            Assert.Equal((int)Respones.OK, battle.Status);
+            await Execute(db, "UPDATE player_battle SET started_at=UTC_TIMESTAMP(6)-INTERVAL 10 SECOND " +
+                $"WHERE battle_id={battle.BattleId}");
+            return battle.BattleId;
+        }
+
+        long stage = await StartChapter(1);
+        const string firstUnlock = "SELECT TIMESTAMPDIFF(MICROSECOND, '2000-01-01', unlocked_at) " +
+            "FROM player_elemental_reaction WHERE player_id=910101 AND reaction_id=1";
+        long originalTime = await Scalar(db, firstUnlock);
+        // After a rebind the first battle can settle before the first explicit UI query.
+        reactions.Invalidate(playerId);
+        var invalid = chapter.Settle(playerId, stage, 1, 6, 10, OperationId(), triggeredReactionIds: [8]);
+        Assert.Equal((int)Respones.StageSettlementInvalid, invalid.Status);
+        Assert.Empty(invalid.NewlyUnlockedReactionIds);
+        Assert.Null(online.uElementalReactionIds);
+        var win = chapter.Settle(playerId, stage, 1, 20, 10, OperationId(),
+            remainingHp: 0.75f, triggeredReactionIds: [1, 3, 3]);
+        Assert.Equal((int)Respones.OK, win.Status);
+        Assert.Equal(3, Assert.Single(win.NewlyUnlockedReactionIds));
+        Assert.Equal(new[] { 1, 2, 3 }, online.uElementalReactionIds);
+        Assert.Equal(originalTime, await Scalar(db, firstUnlock));
+
+        long nightmare = await StartChapter(GM_ConfigMgr.Instance.Current.Chapters.NightmareByNormal[1]);
+        string operation = OperationId();
+        // Force the final battle write to fail after the unlock insert, then retry the same operation.
+        await Execute(db, "CREATE TRIGGER fail_settlement BEFORE UPDATE ON player_battle FOR EACH ROW " +
+            "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='forced settlement failure'");
+        var rollback = chapter.Settle(playerId, nightmare, 2, 0, 10, operation, triggeredReactionIds: [3, 4]);
+        await Execute(db, "DROP TRIGGER fail_settlement");
+        Assert.Equal((int)Respones.StageBattleFailed, rollback.Status);
+        Assert.Null(online.uElementalReactionIds);
+        Assert.Equal(0, await Scalar(db, "SELECT COUNT(*) FROM player_elemental_reaction WHERE reaction_id=4"));
+        Assert.Equal(new[] { 1, 2, 3 }, reactions.Get(playerId).UnlockedReactionIds);
+        var loss = chapter.Settle(playerId, nightmare, 2, 0, 10, operation, triggeredReactionIds: [3, 4]);
+        Assert.Equal((int)Respones.OK, loss.Status);
+        Assert.Equal(4, Assert.Single(loss.NewlyUnlockedReactionIds));
+
+        // Stage two first-floor battles directly to exercise settlement without starting season jobs.
+        var tower = GM_TowerMgr.Instance;
+        tower.Configure(new TowerConfiguration
+        {
+            Seasons = [new() { SeasonId = 91, Name = "Test", StartUtc = DateTime.UtcNow.AddDays(-1),
+                EndUtc = DateTime.UtcNow.AddDays(1) }],
+            Stages = new Dictionary<int, TowerStageDefinition> { [1] = new() { Floor = 1, ClearDropIds = [2] } }
+        });
+        await Execute(db, "INSERT INTO player_battle (battle_id,player_id,battle_type,season_id,stage_id,started_at,expires_at) VALUES " +
+            "(71,910101,2,91,1,UTC_TIMESTAMP(6)-INTERVAL 10 SECOND,UTC_TIMESTAMP(6)+INTERVAL 1 HOUR)," +
+            "(72,910101,2,91,1,UTC_TIMESTAMP(6)-INTERVAL 10 SECOND,UTC_TIMESTAMP(6)+INTERVAL 1 HOUR)");
+        var towerLoss = tower.Settle(playerId, 71, 2, 0, 10, OperationId(), triggeredReactionIds: [1, 5, 5]);
+        Assert.Equal((int)Respones.OK, towerLoss.Status);
+        Assert.Equal(5, Assert.Single(towerLoss.NewlyUnlockedReactionIds));
+        string towerOp = OperationId();
+        var towerWin = tower.Settle(playerId, 72, 1, 20, 10, towerOp, triggeredReactionIds: [5, 8]);
+        Assert.Equal((int)Respones.OK, towerWin.Status);
+        Assert.Equal(8, Assert.Single(towerWin.NewlyUnlockedReactionIds));
+        var replay = tower.Settle(playerId, 72, 1, 20, 10, towerOp, triggeredReactionIds: [8, 8, 5]);
+        Assert.Equal(towerWin.NewlyUnlockedReactionIds, replay.NewlyUnlockedReactionIds);
+        Assert.Equal((int)Respones.EconomicOperationConflict, tower.Settle(
+            playerId, 72, 1, 20, 10, towerOp, triggeredReactionIds: [9]).Status);
+        var second = tower.Settle(playerId, 72, 1, 20, 10, OperationId(), triggeredReactionIds: [9]);
+        Assert.Equal(towerWin.NewlyUnlockedReactionIds, second.NewlyUnlockedReactionIds);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 8 }, online.uElementalReactionIds);
+        Assert.Same(online.uElementalReactionIds, reactions.Get(playerId).UnlockedReactionIds);
+        Assert.Equal(6, await Scalar(db, "SELECT COUNT(*) FROM player_elemental_reaction WHERE player_id=910101"));
+        Assert.Equal(originalTime, await Scalar(db, firstUnlock));
+        Assert.Empty(reactions.Get(910102).UnlockedReactionIds);
     }
 
     private static void GrantBaseExperience(long amount, bool commit)

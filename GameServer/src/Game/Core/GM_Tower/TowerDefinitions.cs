@@ -65,6 +65,7 @@ namespace Game.Core.GM_Tower
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<Game.Core.GM_Gem.GemInstanceSnapshot> GemInstances { get; init; }
         public IReadOnlyList<int> NewlyUnlockedAtlasIds { get; init; } = Array.Empty<int>();
+        public IReadOnlyList<int> NewlyUnlockedReactionIds { get; init; } = Array.Empty<int>();
         public int Status { get; init; }
         public string OperationId { get; init; }
         public long BattleId { get; init; }

@@ -6,6 +6,7 @@ using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.EntityMgr;
 using Game.Core.GM_Battle;
+using Game.Core.GM_ElementalReaction;
 using Game.Core.GM_Item;
 using Game.Core.GM_Task;
 using Game.Datas.DBEntities;
@@ -237,16 +238,19 @@ namespace Game.Core.GM_Chapter
 
         public StageSettleResult Settle(long playerId, long battleId, int battleResult,
             int highestWave, int elapsedSeconds, string operationId,
-            IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters = null, float remainingHp = 0f)
+            IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters = null, float remainingHp = 0f,
+            IReadOnlyList<int> triggeredReactionIds = null)
         {
             using PlayerOperationLock.Lease lease = PlayerOperationLock.Acquire(playerId);
             using (lease.Enter())
-                return SettleLocked(playerId, battleId, battleResult, highestWave, elapsedSeconds, operationId, encounters, remainingHp);
+                return SettleLocked(playerId, battleId, battleResult, highestWave, elapsedSeconds, operationId,
+                    encounters, remainingHp, triggeredReactionIds);
         }
 
         private StageSettleResult SettleLocked(long playerId, long battleId, int battleResult,
             int highestWave, int elapsedSeconds, string operationId,
-            IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters, float remainingHp)
+            IReadOnlyList<Game.Core.GM_MonsterAtlas.MonsterEncounter> encounters, float remainingHp,
+            IReadOnlyList<int> triggeredReactionIds)
         {
             if (configuration == null)
                 return SettleError(Respones.StageConfigError, operationId, battleId);
@@ -254,6 +258,8 @@ namespace Game.Core.GM_Chapter
             string kind = remainingHp == 0f ? "stage-settle" : FormattableString.Invariant($"stage-settle:hp={remainingHp:R}");
             string hash = Game.Core.GM_MonsterAtlas.MonsterAtlasSettlement.Hash(
                 kind, battleId, battleResult, highestWave, elapsedSeconds, encounters);
+            int[] reactionIds = ElementalReactionSettlement.Normalize(triggeredReactionIds);
+            hash = ElementalReactionSettlement.AddToHash(hash, reactionIds);
             for (int attempt = 0; ; attempt++)
             {
                 using var dbLease = DBService.Instance.RentGame();
@@ -276,6 +282,7 @@ namespace Game.Core.GM_Chapter
                     GM_TaskMgr.PendingProgress taskChanges = default;
                     AFKState afk = null;
                     DateTime? settledAt = null;
+                    var reactions = ReactionUnlocks.Unchanged;
                     if (battle == null || battle.player_id != playerId)
                         result = SettleError(Respones.StageBattleNotFound, operationId, battleId);
                     else if (battle.status == 1)
@@ -326,6 +333,7 @@ namespace Game.Core.GM_Chapter
                         ChapterProgressSnapshot current = progress.Single(item => item.StageId == stage.StageId);
                         if (cleared && !stage.IsNightmare)
                             afk = GM_AFKMgr.Instance.AdvanceChapterLocked(db, playerId, player.baseLevel, stage.StageId, now);
+                        reactions = GM_ElementalReactionMgr.Instance.UnlockLocked(db, playerId, reactionIds, now);
                         result = new StageSettleResult
                         {
                             Status = (int)Respones.OK,
@@ -335,6 +343,7 @@ namespace Game.Core.GM_Chapter
                             HighestWave = highestWave,
                             NewlyUnlockedAtlasIds = Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.Instance.UnlockLocked(
                                 db, playerId, 1, battle.stage_id, battleResult, highestWave, stage.MaxWave, encounters, now),
+                            NewlyUnlockedReactionIds = reactions.NewIds,
                             Rewards = new Dictionary<int, long>(grant.Rewards),
                             GemInstances = grant.GemInstances,
                             InventoryChanges = new Dictionary<int, long>(grant.Quantities),
@@ -361,6 +370,7 @@ namespace Game.Core.GM_Chapter
                     {
                         Game.Core.GM_MonsterAtlas.GM_MonsterAtlasMgr.SyncCommittedUnlocks(
                             playerId, result.NewlyUnlockedAtlasIds, settledAt.Value);
+                        GM_ElementalReactionMgr.Instance.ApplyCommitted(playerId, reactions);
                         GM_ItemMgr.Instance.SyncCommittedGrant(playerId, grant, result.InventoryChanges);
                         SyncCommittedChapterState(playerId, result.MainStage, result.Progress);
                         if (afk != null) GM_AFKMgr.SyncCommitted(playerId, afk);
@@ -377,6 +387,7 @@ namespace Game.Core.GM_Chapter
                 {
                     if (DeadlockRetry.TryRollback(db, exception, attempt)) continue;
                     SafeRollback(db);
+                    if (reactionIds.Length > 0) GM_ElementalReactionMgr.Instance.Invalidate(playerId);
                     GM_AFKMgr.SyncCommitted(playerId, null);
                     logger.Error(exception, $"Failed to settle stage battle {battleId} for player {playerId}.");
                     return SettleError(exception is ItemRewardConfigurationException || exception is OverflowException
@@ -616,6 +627,7 @@ namespace Game.Core.GM_Chapter
             InventoryChanges = source.InventoryChanges,
             GemInstances = source.GemInstances,
             NewlyUnlockedAtlasIds = source.NewlyUnlockedAtlasIds,
+            NewlyUnlockedReactionIds = source.NewlyUnlockedReactionIds,
             Progress = source.Progress,
             UnlockedStageIds = source.UnlockedStageIds,
             MainStage = source.MainStage

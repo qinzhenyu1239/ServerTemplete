@@ -78,6 +78,7 @@ internal sealed class ReconnectModule
             Cmd.eGetActivityProgressRes => TaskModule.Instance.GetActivityProgress(session, new() { compact = true, taskStamp = taskStamp }, id),
             Cmd.eGetSkillUpgradeRes => SkillUpgradeModule.Instance.GetSkills(session, new(), id),
             Cmd.eGetMonsterAtlasRes => MonsterAtlasModule.Instance.Get(session, new(), id),
+            Cmd.eGetElementalReactionRes => ElementalReactionModule.Instance.Get(session, new(), id),
             Cmd.eGetTrapsRes => TrapModule.Instance.Get(session, id, true),
             Cmd.eGetTrapLayoutRes => TrapModule.Instance.GetLayout(session, id),
             _ => null

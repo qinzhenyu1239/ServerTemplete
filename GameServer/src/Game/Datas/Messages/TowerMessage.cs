@@ -62,6 +62,7 @@ namespace Game.Datas.Messages
         [WireField(5)] public int elapsedSeconds;
         [WireField(6)] public List<MonsterEncounterMessage> encounteredMonsters = new();
         [WireField(14)] public long inventoryVersion;
+        [WireField(15)] public List<int> triggeredReactionIds = new();
     }
 
     [WireMessage]
@@ -79,5 +80,6 @@ namespace Game.Datas.Messages
         [WireField(9)] public TowerProgressMessage progress;
         [WireField(10)] public List<int> newlyUnlockedAtlasIds = new();
         [WireField(14)] public ResGetPlayerItems inventory;
+        [WireField(15)] public List<int> newlyUnlockedReactionIds = new();
     }
 }
