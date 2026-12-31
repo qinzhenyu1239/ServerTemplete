@@ -100,47 +100,62 @@ namespace Game.Entries.Modules
 
         public async Task<ResUserLogin> HandlerReqUserLoginAsync(ReqUserLogin request)
         {
-            var response = new ResUserLogin();
-            if (request == null || string.IsNullOrWhiteSpace(request.uname) ||
-                string.IsNullOrWhiteSpace(request.upwd))
+            static ResUserLogin Reject(Respones status) => new() { status = (int)status };
+            if (request == null) return Reject(Respones.InvalidParams);
+            bool automatic = request.accountId != 0 || !string.IsNullOrEmpty(request.refreshToken);
+            if (automatic)
             {
-                response.status = (int)Respones.InvalidParams;
-                return response;
+                if (request.accountId <= 0 || string.IsNullOrWhiteSpace(request.refreshToken) ||
+                    request.refreshToken.Length > 512 || !string.IsNullOrEmpty(request.uname) ||
+                    !string.IsNullOrEmpty(request.upwd)) return Reject(Respones.InvalidParams);
             }
+            else if (string.IsNullOrWhiteSpace(request.uname) || request.uname.Trim().Length > 32 ||
+                     string.IsNullOrWhiteSpace(request.upwd)) return Reject(Respones.InvalidParams);
 
-            Account account = await GM_AccountEntityMgr.Instance.GetOrCreateAccountAsync(
-                request.uname, request.upwd, (int)Channal.SelfChannal);
+            try
+            {
+                var accounts = GM_AccountEntityMgr.Instance;
+                Account account = automatic ? accounts.GetAccountById(request.accountId) :
+                    await accounts.GetAccountByUsernameAsync(request.uname.Trim());
+                if (account == null || account.is_guest != 0)
+                    return Reject(automatic ? Respones.AccountIsNotLogin : Respones.AccountIsNotExist);
+                if (account.status != 0) return Reject(Respones.UserIsFreeze);
+                if (!automatic && !accounts.VerifyPassword(account, request.upwd))
+                    return Reject(Respones.UnameOrUpwdError);
 
-            if (account == null)
-            {
-                response.status = (int)Respones.SystemErr;
+                var credentials = GM_AuthSessionMgr.Instance.CreateUserSession(account,
+                    automatic ? request.refreshToken : null);
+                if (credentials == null)
+                    return Reject(automatic ? Respones.AccountIsNotLogin : Respones.UnameOrUpwdError);
+                var response = new ResUserLogin
+                {
+                    status = (int)Respones.OK,
+                    accountIdOrOpenId = checked((long)account.uid),
+                    uinfo = new AccountInfo(),
+                    accessToken = credentials.AccessToken,
+                    accessTokenExpiresAtUnixSeconds = credentials.AccessExpiresAt,
+                    refreshToken = credentials.RefreshToken,
+                    refreshTokenExpiresAtUnixSeconds = credentials.RefreshExpiresAt
+                };
+                CopyAccountInfo(account, response.uinfo);
                 return response;
             }
-            if (account.status != 0)
+            catch (Exception error)
             {
-                response.status = (int)Respones.UserIsFreeze;
-                return response;
+                NLog.LogManager.GetCurrentClassLogger().Error(error, "Account login failed.");
+                return Reject(Respones.SystemErr);
             }
-            if (!GM_AccountEntityMgr.Instance.VerifyPassword(account, request.upwd))
-            {
-                response.status = (int)Respones.UnameOrUpwdError;
-                return response;
-            }
-
-            response.status = (int)Respones.OK;
-            long accountId = checked((long)account.uid);
-            response.accountIdOrOpenId = accountId;
-            response.uinfo = new AccountInfo();
-            CopyAccountInfo(account, response.uinfo);
-            response.accessToken = GM_AuthSessionMgr.Instance.CreateLoginSession(accountId);
-            return response;
         }
 
         public async Task<ResUserLogout> HandlerReqUserLogoutAsync(ReqUserLogout request)
         {
-            if (request == null || string.IsNullOrWhiteSpace(request.accessToken) || request.accessToken.Length > 512)
+            if (request == null || request.accessToken?.Length > 512 || request.refreshToken?.Length > 512 ||
+                (string.IsNullOrEmpty(request.refreshToken)
+                    ? string.IsNullOrWhiteSpace(request.accessToken)
+                    : request.accountId <= 0 || string.IsNullOrWhiteSpace(request.refreshToken)))
                 return new ResUserLogout { status = (int)Respones.InvalidParams };
-            AuthOperationStatus result = await GM_AuthSessionMgr.Instance.LogoutAsync(request.accessToken);
+            AuthOperationStatus result = await GM_AuthSessionMgr.Instance.LogoutAsync(
+                request.accessToken, request.accountId, request.refreshToken);
             return new ResUserLogout
             {
                 status = result == AuthOperationStatus.Success ? (int)Respones.OK :
@@ -153,7 +168,7 @@ namespace Game.Entries.Modules
         public ResRegisterUser HandlerReqRegisterUser(ReqRegisterUser request)
         {
             var response = new ResRegisterUser();
-            if (request == null || string.IsNullOrWhiteSpace(request.uname) ||
+            if (request == null || string.IsNullOrWhiteSpace(request.uname) || request.uname.Trim().Length > 32 ||
                 string.IsNullOrWhiteSpace(request.upwd) ||
                 request.channal <= (int)Channal.InvalidChannal)
             {
@@ -161,21 +176,18 @@ namespace Game.Entries.Modules
                 return response;
             }
 
-            if (GM_AccountEntityMgr.Instance.GetAccountByUsername(request.uname) != null)
-            {
-                response.status = (int)Respones.UnameIsExist;
-                return response;
-            }
-
             var command = new AccountRegistrationCommand
             {
-                Username = request.uname,
+                Username = request.uname.Trim(),
                 Password = request.upwd,
                 Channel = request.channal
             };
-            response.status = GM_AccountEntityMgr.Instance.CreateAccount(command) == null
-                ? (int)Respones.SystemErr
-                : (int)Respones.OK;
+            response.status = (int)(GM_AccountEntityMgr.Instance.RegisterAccount(command) switch
+            {
+                RegistrationStatus.Success => Respones.OK,
+                RegistrationStatus.AlreadyExists => Respones.UnameIsExist,
+                _ => Respones.SystemErr
+            });
             return response;
         }
 

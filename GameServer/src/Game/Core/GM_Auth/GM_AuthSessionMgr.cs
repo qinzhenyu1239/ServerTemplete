@@ -1,4 +1,6 @@
 using Game.Core.GM_Config;
+using Game.Core.EntityMgr;
+using Game.Datas.DBEntities;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -45,6 +47,8 @@ namespace Game.Core.GM_Auth
         private sealed class LoginSession
         {
             public long AccountId { get; init; }
+            public string RefreshHash { get; init; }
+            public string AccessHash { get; init; }
             public string SessionId { get; init; }
             public long SessionVersion { get; init; }
             public long ExpiresAtUnixSeconds { get; init; }
@@ -89,7 +93,13 @@ namespace Game.Core.GM_Auth
             StartLogoutNotificationRetryLoop();
         }
 
-        public string CreateLoginSession(long accountId)
+        public string CreateLoginSession(long accountId) =>
+            CreateLoginSession(accountId, null, null).AccessToken;
+
+        internal UserLoginCredentials CreateUserSession(Account account, string refreshToken) =>
+            CreateLoginSession(checked((long)account.uid), account, refreshToken);
+
+        private UserLoginCredentials CreateLoginSession(long accountId, Account account, string previousToken)
         {
             if (accountId <= 0) throw new ArgumentOutOfRangeException(nameof(accountId));
 
@@ -97,6 +107,8 @@ namespace Game.Core.GM_Auth
             LoginSession session;
             LoginSession previousSession;
             string accessToken;
+            string refreshToken = null;
+            long refreshExpiresAt = 0;
             try
             {
                 lock (accountLock.Sync)
@@ -106,18 +118,31 @@ namespace Game.Core.GM_Auth
 
                     string sessionId = CreateRandomToken();
                     accessToken = CreateRandomToken();
+                    string refreshHash = null;
+                    if (account != null)
+                    {
+                        refreshToken = CreateRandomToken();
+                        refreshHash = HashToken(refreshToken);
+                        refreshExpiresAt = now + 7 * 24 * 60 * 60;
+                        if (!GM_AccountEntityMgr.Instance.RotateRefreshToken(account,
+                            previousToken == null ? null : HashToken(previousToken), refreshHash,
+                            DateTimeOffset.FromUnixTimeSeconds(refreshExpiresAt).UtcDateTime))
+                            return null;
+                    }
                     long nowMilliseconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                     long sessionVersion = sessionVersions.AddOrUpdate(
                         accountId, nowMilliseconds, (_, previous) => Math.Max(nowMilliseconds, previous + 1));
                     session = new LoginSession
                     {
                         AccountId = accountId,
+                        AccessHash = HashToken(accessToken),
+                        RefreshHash = refreshHash,
                         SessionId = sessionId,
                         SessionVersion = sessionVersion,
                         ExpiresAtUnixSeconds = now + (long)accessLifetime.TotalSeconds
                     };
 
-                    accessSessions[HashToken(accessToken)] = session;
+                    accessSessions[session.AccessHash] = session;
                     currentSessions.TryGetValue(accountId, out previousSession);
                     currentSessions[accountId] = session;
                 }
@@ -128,7 +153,11 @@ namespace Game.Core.GM_Auth
             }
 
             NotifyGameServerSessionChanged(session, previousSession?.GameServerId ?? 0);
-            return accessToken;
+            return new UserLoginCredentials
+            {
+                AccessToken = accessToken, AccessExpiresAt = session.ExpiresAtUnixSeconds,
+                RefreshToken = refreshToken, RefreshExpiresAt = refreshExpiresAt
+            };
         }
 
         private LoginSessionCreationLock RetainLoginSessionLock(long accountId)

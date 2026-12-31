@@ -163,6 +163,9 @@ namespace Framework.Core.Net
             headers.Set(ServerEntity, ServerName);
             headers.Set(DateEntity, this.date);
             headers.Set(ContentLengthEntity, contentLength);
+            // The dispatcher closes after every response. Login clients must not reuse
+            // this socket for the subsequent registration, login or ticket request.
+            headers.Set(HttpHeaderNames.Connection, HttpHeaderValues.Close);
 
             // Close the non-keep-alive connection after the write operation is done.
             MessageTrafficLogger.HttpSent(

@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Framework.Core.Net;
 using Framework.Core.Serializer;
+using Game.Core.EntityMgr;
 using Game.Datas.Messages;
 
 namespace Game.Core.GM_Auth
@@ -28,27 +29,47 @@ namespace Game.Core.GM_Auth
         private CancellationTokenSource logoutRetryCancellation;
         private Task logoutRetryTask;
 
-        public async Task<AuthOperationStatus> LogoutAsync(string accessToken)
+        public async Task<AuthOperationStatus> LogoutAsync(string accessToken, long accountId = 0, string refreshToken = null)
         {
-            if (string.IsNullOrWhiteSpace(accessToken) || accessToken.Length > 512)
+            bool byRefresh = !string.IsNullOrEmpty(refreshToken);
+            if (byRefresh ? accountId <= 0 || refreshToken.Length > 512 :
+                string.IsNullOrWhiteSpace(accessToken) || accessToken.Length > 512)
                 return AuthOperationStatus.InvalidAccessToken;
-            string hash = HashToken(accessToken);
+            string refreshHash = byRefresh ? HashToken(refreshToken) : null;
+            string hash = byRefresh ? $"refresh:{accountId}:{refreshHash}" : HashToken(accessToken);
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (!logoutRecords.TryGetValue(hash, out LogoutNotification record))
             {
-                if (!accessSessions.TryGetValue(hash, out LoginSession login) || login.ExpiresAtUnixSeconds <= now)
-                    return AuthOperationStatus.InvalidAccessToken;
-                LoginSessionCreationLock accountLock = RetainLoginSessionLock(login.AccountId);
+                LoginSession login = null;
+                if (!byRefresh)
+                {
+                    if (!accessSessions.TryGetValue(hash, out login) || login.ExpiresAtUnixSeconds <= now)
+                        return AuthOperationStatus.InvalidAccessToken;
+                    accountId = login.AccountId;
+                }
+                LoginSessionCreationLock accountLock = RetainLoginSessionLock(accountId);
                 try
                 {
                     lock (accountLock.Sync)
                     {
                         if (!logoutRecords.TryGetValue(hash, out record))
                         {
-                            if (login.ExpiresAtUnixSeconds <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+                            now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                            currentSessions.TryGetValue(accountId, out LoginSession current);
+                            if (byRefresh)
+                            {
+                                // Only the exact credential may revoke a persistent login. This also
+                                // works when the access token expired or the login server restarted.
+                                if (!GM_AccountEntityMgr.Instance.RevokeRefreshToken(accountId, refreshHash))
+                                    return AuthOperationStatus.InvalidAccessToken;
+                                if (current?.RefreshHash != refreshHash) return AuthOperationStatus.Success;
+                                login = current;
+                            }
+                            else if (login.ExpiresAtUnixSeconds <= now)
                                 return AuthOperationStatus.InvalidAccessToken;
-                            bool isCurrent = currentSessions.TryGetValue(login.AccountId, out LoginSession current) &&
-                                ReferenceEquals(current, login);
+                            bool isCurrent = ReferenceEquals(current, login);
+                            if (!byRefresh && isCurrent && login.RefreshHash != null)
+                                GM_AccountEntityMgr.Instance.RevokeRefreshToken(accountId, login.RefreshHash);
                             // A replaced login must never mint a barrier above the new login.
                             LoginSession marker = current;
                             if (isCurrent)
@@ -64,11 +85,13 @@ namespace Game.Core.GM_Auth
                                 // Keep the version barrier; this marker has no access token.
                                 currentSessions[login.AccountId] = marker;
                             }
-                            accessSessions.TryRemove(hash, out _);
+                            accessSessions.TryRemove(login.AccessHash, out _);
+                            // Refresh-only logout may arrive long after the short access token expired.
+                            long retryUntil = Math.Max(now + (long)ticketLifetime.TotalSeconds, login.ExpiresAtUnixSeconds);
                             record = new LogoutNotification
                             {
-                                Marker = marker, TokenExpiresAt = login.ExpiresAtUnixSeconds,
-                                Deadline = login.ExpiresAtUnixSeconds + (long)ticketLifetime.TotalSeconds,
+                                Marker = marker, TokenExpiresAt = retryUntil,
+                                Deadline = retryUntil + (long)ticketLifetime.TotalSeconds,
                                 NextAttempt = now,
                                 Pending = marker == null ? new HashSet<int>() : new HashSet<int>(login.GameServerIds)
                             };
@@ -76,7 +99,12 @@ namespace Game.Core.GM_Auth
                         }
                     }
                 }
-                finally { ReleaseLoginSessionLock(login.AccountId, accountLock); }
+                catch (Exception error)
+                {
+                    logger.Error(error, "Failed to revoke login for account {0}", accountId);
+                    return AuthOperationStatus.Failed;
+                }
+                finally { ReleaseLoginSessionLock(accountId, accountLock); }
             }
             if (record.TokenExpiresAt <= now) return AuthOperationStatus.InvalidAccessToken;
             await record.Gate.WaitAsync();

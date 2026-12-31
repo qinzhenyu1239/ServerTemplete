@@ -65,6 +65,12 @@ namespace GenDbClass
             // end
 
 
+            if (args.Length == 1 && args[0] == "--auth-only")
+            {
+                GenerateRawEntity(db, "account");
+                return;
+            }
+
             bool historyOnly = args.Length == 1 && args[0] == "--resource-history";
             if (!historyOnly)
                 db.DbFirst.CreateClassFile("../../../../../GameServer/src/Game/Datas/DbEntities", "Game.Datas.DBEntities");

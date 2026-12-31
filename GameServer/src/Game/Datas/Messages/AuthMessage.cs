@@ -154,6 +154,10 @@ namespace Game.Datas.Messages
 
         [WireField(2)]
         public string upwd;
+
+        // Automatic login supplies this pair instead of uname/upwd.
+        [WireField(3)] public long accountId;
+        [WireField(4)] public string refreshToken;
     }
     
     [WireMessage]
@@ -172,6 +176,10 @@ namespace Game.Datas.Messages
 
         [WireField(4)]
         public string accessToken;
+
+        [WireField(5)] public string refreshToken;
+        [WireField(6)] public long refreshTokenExpiresAtUnixSeconds;
+        [WireField(7)] public long accessTokenExpiresAtUnixSeconds;
     }
 
     [WireMessage]
@@ -280,6 +288,8 @@ namespace Game.Datas.Messages
     public sealed class ReqUserLogout : Message
     {
         [WireField(1)] public string accessToken;
+        [WireField(2)] public long accountId;
+        [WireField(3)] public string refreshToken;
     }
 
     [WireMessage]

@@ -21,6 +21,14 @@ namespace Game.Core.GM_Auth
         public bool IsSuccess => Status == AuthOperationStatus.Success;
     }
 
+    internal sealed class UserLoginCredentials
+    {
+        public string AccessToken { get; init; }
+        public long AccessExpiresAt { get; init; }
+        public string RefreshToken { get; init; }
+        public long RefreshExpiresAt { get; init; }
+    }
+
     public sealed class IssueGameTicketResult
     {
         public AuthOperationStatus Status { get; init; }
@@ -35,6 +43,8 @@ namespace Game.Core.GM_Auth
         public AuthOperationStatus Status { get; init; }
         public long AccountId { get; init; }
     }
+
+    internal enum RegistrationStatus { Success, AlreadyExists, Failed }
 
     public sealed class AccountRegistrationCommand
     {

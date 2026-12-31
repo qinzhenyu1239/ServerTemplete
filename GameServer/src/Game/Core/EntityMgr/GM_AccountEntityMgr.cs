@@ -97,38 +97,6 @@ namespace Game.Core.EntityMgr
             return account == null ? null : AttachAccount(account).uAccount.accountInfo;
         }
 
-        public async Task<Account> GetOrCreateAccountAsync(string username, string password, int channel)
-        {
-            Account account = await GetAccountByUsernameAsync(username);
-            if (account != null) return account;
-
-            string lockKey = "account:" + username.ToUpperInvariant();
-            CreationLock creationLock = RetainCreationLock(lockKey);
-            await creationLock.Semaphore.WaitAsync();
-            try
-            {
-                account = await GetAccountByUsernameAsync(username);
-                if (account != null) return account;
-
-                account = await CreateAccountAsync(new AccountRegistrationCommand
-                {
-                    Username = username,
-                    Password = password,
-                    Channel = channel
-                });
-                if (account != null) return account;
-
-                // A database unique key remains the final cross-process guard. If another
-                // login-server instance won the insert race, attach the committed row.
-                return await GetAccountByUsernameAsync(username);
-            }
-            finally
-            {
-                creationLock.Semaphore.Release();
-                ReleaseCreationLock(lockKey, creationLock);
-            }
-        }
-
         public Account GetAccountByGuestKey(string guestKey)
         {
             if (string.IsNullOrWhiteSpace(guestKey)) return null;
@@ -200,33 +168,27 @@ namespace Game.Core.EntityMgr
             }
         }
 
-        public Account CreateAccount(AccountRegistrationCommand command)
+        internal RegistrationStatus RegisterAccount(AccountRegistrationCommand command)
         {
             try
             {
+                if (GetAccountByUsername(command.Username) != null)
+                    return RegistrationStatus.AlreadyExists;
                 Account account = BuildAccount(command);
-                if (InsertAccount(account) != 1) return null;
-                return AttachAccount(account).uAccount.accountInfo;
+                if (InsertAccount(account) != 1) return RegistrationStatus.Failed;
+                AttachAccount(account);
+                return RegistrationStatus.Success;
+            }
+            catch (Exception error) when (error.GetBaseException() is MySqlConnector.MySqlException { Number: 1062 } duplicate &&
+                duplicate.Message.Contains("uk_account_uname", StringComparison.OrdinalIgnoreCase))
+            {
+                // Two registrations can pass the lookup before either insert commits.
+                return RegistrationStatus.AlreadyExists;
             }
             catch (Exception exception)
             {
-                logger.Error(exception, $"Create account failed: username[{command?.Username}]");
-                return null;
-            }
-        }
-
-        public async Task<Account> CreateAccountAsync(AccountRegistrationCommand command)
-        {
-            try
-            {
-                Account account = BuildAccount(command);
-                if (await InsertAccountAsync(account) != 1) return null;
-                return AttachAccount(account).uAccount.accountInfo;
-            }
-            catch (Exception exception)
-            {
-                logger.Error(exception, $"Create account failed: username[{command?.Username}]");
-                return null;
+                logger.Error(exception, "Account registration failed.");
+                return RegistrationStatus.Failed;
             }
         }
 
@@ -716,12 +678,6 @@ namespace Game.Core.EntityMgr
         {
             using var auth = DBService.Instance.GetAuthInstance();
             return auth.Insertable(account).ExecuteCommand();
-        }
-
-        private static async Task<int> InsertAccountAsync(Account account)
-        {
-            using var auth = DBService.Instance.GetAuthInstance();
-            return await auth.Insertable(account).ExecuteCommandAsync().ConfigureAwait(false);
         }
 
         private static int UpdateGuestAccountInDatabase(
