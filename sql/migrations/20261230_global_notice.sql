@@ -1,0 +1,35 @@
+-- ServerZone only. No per-player reads, delivery state or retry queues.
+CREATE DATABASE IF NOT EXISTS zombie_global CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+USE zombie_global;
+CREATE TABLE IF NOT EXISTS `notice` (
+  Id BIGINT NOT NULL AUTO_INCREMENT COMMENT '公告编号',
+  Revision BIGINT NOT NULL DEFAULT 1 COMMENT '每次保存递增',
+  PublishNo BIGINT NOT NULL DEFAULT 0 COMMENT '首次及重新发布递增',
+  CreateOperationId CHAR(32) NOT NULL COMMENT '创建草稿操作号',
+  CreateRequestHash CHAR(64) NOT NULL COMMENT '创建请求摘要',
+  LastOperationId CHAR(32) NOT NULL COMMENT '最后成功的写操作',
+  LastRequestHash CHAR(64) NOT NULL COMMENT '最后一次请求摘要',
+  Type TINYINT NOT NULL COMMENT '1版本 2维护 3修复 4其他',
+  TabTitle VARCHAR(32) NOT NULL COMMENT '左侧页签标题',
+  IconKey VARCHAR(128) NOT NULL DEFAULT '' COMMENT '客户端资源名',
+  Title VARCHAR(128) NOT NULL COMMENT '公告标题',
+  BodyJson JSON NOT NULL COMMENT '有序文本和图片块',
+  SortOrder INT NOT NULL DEFAULT 0 COMMENT '数值越大越靠前',
+  Scope TINYINT NOT NULL COMMENT '0全服 1指定区服',
+  ServerIds JSON NOT NULL COMMENT '指定服整数数组，全服存空数组',
+  ShowBeforeLogin TINYINT(1) NOT NULL DEFAULT 0 COMMENT '登录前公开',
+  PopupBeforeLogin TINYINT(1) NOT NULL DEFAULT 0 COMMENT '登录页自动弹出',
+  PopupOnEnter TINYINT(1) NOT NULL DEFAULT 0 COMMENT '进服自动弹出',
+  PopupOnline TINYINT(1) NOT NULL DEFAULT 0 COMMENT '在线生效时自动弹出',
+  Status TINYINT NOT NULL DEFAULT 0 COMMENT '0草稿 1发布 2下架',
+  StartUtc DATETIME(3) NOT NULL COMMENT '展示开始，包含',
+  EndUtc DATETIME(3) NULL COMMENT '展示结束，不包含',
+  PublishedUtc DATETIME(3) NULL COMMENT '本批发布时间',
+  ActivatedUtc DATETIME(3) NULL COMMENT '本批生效时间',
+  CreatedUtc DATETIME(3) NOT NULL COMMENT '创建时间',
+  UpdatedUtc DATETIME(3) NOT NULL COMMENT '最近编辑时间',
+  PRIMARY KEY (Id),
+  UNIQUE KEY ux_notice_create (CreateOperationId),
+  KEY ix_notice_start (Status,StartUtc),
+  KEY ix_notice_end (Status,EndUtc)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='公告及区服投放范围';

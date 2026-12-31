@@ -14,6 +14,7 @@ public sealed class TrapModule
 {
     public static TrapModule Instance { get; } = new();
     private readonly BusinessRequestRateLimiter saveLayoutLimiter = new();
+    private readonly BusinessRequestRateLimiter unlockCellLimiter = new();
     private readonly BusinessRequestRateLimiter changeLimiter = new();
 
     public void Init()
@@ -21,7 +22,7 @@ public sealed class TrapModule
         var traps = GM_ConfigMgr.Instance.GetAll<Trap>();
         GM_TrapMgr.Instance.Configure(new TrapConfiguration(traps));
         GM_TrapLayoutMgr.Instance.Configure(new TrapLayoutConfiguration(GM_ConfigMgr.Instance.GetAll<TrapGrid>(),
-            GM_ConfigMgr.Instance.GetAll<LevelRole>(), traps));
+            GM_ConfigMgr.Instance.GetAll<LevelRole>(), traps, id => GM_ConfigMgr.Instance.Get<Item>(id) != null));
     }
 
     public ResGetTrapLayout GetLayout(IdSession session, long playerId)
@@ -44,9 +45,29 @@ public sealed class TrapModule
         return new() { status = (int)result.Status, layout = MapLayout(result.Layout) };
     }
 
+    public ResUnlockTrapCell UnlockCell(IdSession session, ReqUnlockTrapCell request, long playerId)
+    {
+        var response = new ResUnlockTrapCell { operationId = request?.operationId, cellId = request?.cellId ?? 0 };
+        if (!IsCurrentSession(session, playerId)) response.status = (int)TrapLayoutStatus.Unauthorized;
+        else if (request == null || request.cellId <= 0) response.status = (int)TrapLayoutStatus.Invalid;
+        else if (!unlockCellLimiter.TryAcquire(session, playerId)) response.status = (int)Respones.RequestRateLimited;
+        else
+        {
+            var result = GM_TrapLayoutMgr.Instance.UnlockCell(playerId, request.cellId, request.operationId);
+            response.status = (int)result.Status;
+            response.changed = result.Changed;
+            if (result.Status == TrapLayoutStatus.Success)
+                response.inventory = ItemModule.OptionalUpdate(playerId, request.inventoryVersion);
+            if (response.inventory == null && result.Items != null)
+                response.items.AddRange(result.Items.Select(Map));
+        }
+        return response;
+    }
+
     private static TrapLayoutMessage MapLayout(TrapLayoutSnapshot layout) => layout == null ? null : new()
     {
         version = layout.Version, openCells = layout.OpenCells, powerLimit = layout.PowerLimit,
+        unlockedCellIds = layout.UnlockedCellIds.ToList(),
         placements = layout.Placements.Select(row => new TrapPlacementMessage { trapId = row.TrapId, cellIds = row.CellIds.ToList() }).ToList()
     };
 

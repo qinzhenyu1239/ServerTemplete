@@ -136,7 +136,7 @@ public sealed class GM_ConfigMgr
         building.LoadServer<EnemyStageData>(serverSource);
         building.LoadShared<Monster>(current);
         building.LoadShared<Trap>(current);
-        building.LoadServer<TrapGrid>(serverSource);
+        building.LoadShared<TrapGrid>(current);
         building.LoadServer<HttpServerZone>(serverSource);
         building.LoadServer<ServerDirectConnConfig>(serverSource);
     }

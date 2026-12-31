@@ -134,6 +134,15 @@ namespace Game.Core.GM_Equipment
                         "WHERE player_id=@playerId AND slot_type=@slotType AND slot_level=@previous",
                         new { playerId, slotType, targetLevel, previous = slot.slot_level }) != 1)
                         throw new InvalidOperationException("Equipment level update failed.");
+                    if (db.Insertable(new Player_equipment_upgrade_record
+                        {
+                            player_id = playerId, slot_type = checked((short)slotType),
+                            previous_level = slot.slot_level, target_level = checked((short)targetLevel),
+                            item_changes_json = ItemChangeSnapshot.Costs(costs.Select(x => (x.Key, x.Value)),
+                                remaining.Select(x => (x.Key, x.Value))),
+                            created_at = DateTime.UtcNow
+                        }).ExecuteCommand() != 1)
+                        throw new InvalidOperationException("Equipment upgrade receipt was not saved.");
                     tasksChanged = GM_TaskMgr.Instance.ApplyTaskProgressLocked(db, playerId, DateTime.UtcNow,
                         new TaskProgressEvent(30, 1)).Count > 0;
                 }
@@ -278,18 +287,42 @@ namespace Game.Core.GM_Equipment
                 return DecomposeLocked(command);
         }
 
-        private EquipmentDecomposeResult DecomposeLocked(
-            EquipmentDecomposeCommand command)
+        private static bool TryNormalize(EquipmentDecomposeCommand command, out EquipmentDecomposeLine[] lines)
         {
-            if (command.PlayerId <= 0 || command.ItemId <= 0 ||
-                !OperationIdValidator.IsValid(command.OperationId) ||
-                command.Definition == null ||
-                command.Definition.ItemId != command.ItemId ||
-                command.Definition.Rewards == null ||
-                command.Definition.Rewards.Count == 0)
-                return DecomposeFailure(EquipmentDecomposeStatus.Invalid,
-                    command.OperationId, command.ItemId);
+            lines = Array.Empty<EquipmentDecomposeLine>();
+            var input = command.Items;
+            if (input == null || input.Count == 0)
+                input = [new EquipmentDecomposeLine(command.ItemId, 1, command.Definition)];
+            else if (command.ItemId != 0 || command.Definition != null ||
+                     input.Count > EquipmentDecomposeCommand.MaxLines)
+                return false;
 
+            var byId = new SortedDictionary<int, EquipmentDecomposeLine>();
+            foreach (var line in input)
+            {
+                if (line == null || line.ItemId <= 0 || line.Quantity <= 0 ||
+                    line.Definition?.ItemId != line.ItemId || line.Definition.Rewards is not { Count: > 0 })
+                    return false;
+                if (byId.TryGetValue(line.ItemId, out var existing))
+                {
+                    if (line.Quantity > long.MaxValue - existing.Quantity) return false;
+                    byId[line.ItemId] = existing with { Quantity = existing.Quantity + line.Quantity };
+                }
+                else byId.Add(line.ItemId, line);
+            }
+            lines = byId.Values.ToArray();
+            return true;
+        }
+
+        private EquipmentDecomposeResult DecomposeLocked(EquipmentDecomposeCommand command)
+        {
+            if (command.PlayerId <= 0 || !OperationIdValidator.IsValid(command.OperationId) ||
+                !TryNormalize(command, out var lines))
+                return DecomposeFailure(EquipmentDecomposeStatus.Invalid, command.OperationId, command.ItemId);
+
+            // The old item_id column identifies single-copy requests. Batches keep the full key in response_json.
+            int itemId = lines.Length == 1 && lines[0].Quantity == 1 ? lines[0].ItemId : 0;
+            var items = lines.Select(line => new ItemReward { ItemId = line.ItemId, Quantity = line.Quantity }).ToArray();
             using var dbLease = DBService.Instance.RentGame();
             var db = dbLease.Client;
             try
@@ -300,93 +333,98 @@ namespace Game.Core.GM_Equipment
                         new { playerId = command.PlayerId }).Count != 1)
                     throw new InvalidOperationException("Player not found.");
 
-                EquipmentDecomposeResult previous =
-                    EquipmentDecomposeOperationRepository.Instance.TryBegin(
-                        db, command.PlayerId, command.OperationId, command.ItemId);
+                var operations = EquipmentDecomposeOperationRepository.Instance;
+                var previous = operations.TryBegin(db, command.PlayerId, command.OperationId, itemId, items);
                 if (previous != null)
                 {
                     db.Ado.CommitTran();
                     return previous;
                 }
 
-                Player_item owned = db.Ado.SqlQuery<Player_item>(
-                    "SELECT * FROM player_item WHERE player_id=@playerId " +
-                    "AND item_id=@itemId AND affix_id IS NULL FOR UPDATE",
-                    new { playerId = command.PlayerId, itemId = command.ItemId })
-                    .SingleOrDefault();
-                long reserved = owned?.is_on_use == true ? 1L : 0L;
-                long ownedQuantity = owned == null ? 0 : checked((long)owned.quantity);
-                EquipmentDecomposeResult result;
-                Dictionary<int, long> committedQuantities = null;
+                var changes = DeductEquipmentLocked(db, command.PlayerId, lines);
                 ItemGrantResult grant = null;
-                if (owned == null || ownedQuantity <= reserved)
+                if (changes != null)
                 {
-                    result = DecomposeFailure(EquipmentDecomposeStatus.NotEnough,
-                        command.OperationId, command.ItemId);
-                }
-                else
-                {
-                    int affected = db.Ado.ExecuteCommand(
-                        "UPDATE player_item SET quantity=quantity-1 " +
-                        "WHERE player_id=@playerId AND item_id=@itemId " +
-                        "AND affix_id IS NULL AND quantity>@reserved",
-                        new
-                        {
-                            playerId = command.PlayerId,
-                            itemId = command.ItemId,
-                            reserved
-                        });
-                    if (affected != 1)
-                        throw new InvalidOperationException(
-                            "Equipment decomposition deduction failed.");
-
-                    grant = GM_ItemMgr.Instance.GrantRewardsLocked(
-                        db, command.PlayerId, command.Definition.Rewards);
-                    committedQuantities = new Dictionary<int, long>(grant.Quantities);
-                    committedQuantities.TryAdd(command.ItemId, ownedQuantity - 1);
-                    result = new EquipmentDecomposeResult
-                    {
-                        Status = EquipmentDecomposeStatus.Success,
-                        GemInstances = grant.GemInstances,
-                        OperationId = command.OperationId,
-                        ItemId = command.ItemId,
-                        Rewards = grant.Rewards.OrderBy(pair => pair.Key)
-                            .Select(pair => new ItemReward
-                            {
-                                ItemId = pair.Key,
-                                Quantity = pair.Value
-                            }).ToArray()
-                    };
+                    var rewards = new Dictionary<int, long>();
+                    foreach (var line in lines)
+                    foreach (var (rewardId, quantity) in line.Definition.Rewards)
+                        rewards[rewardId] = checked(rewards.GetValueOrDefault(rewardId) + quantity * line.Quantity);
+                    grant = GM_ItemMgr.Instance.GrantRewardsLocked(db, command.PlayerId, rewards);
                 }
 
-                EquipmentDecomposeOperationRepository.Instance.Complete(
-                    db, command.PlayerId, command.OperationId, result,
-                    result.Status == EquipmentDecomposeStatus.Success
-                        ? new ItemChangeSnapshot(command.ItemId, ownedQuantity, ownedQuantity - 1) : null);
+                var result = new EquipmentDecomposeResult
+                {
+                    Status = grant == null ? EquipmentDecomposeStatus.NotEnough : EquipmentDecomposeStatus.Success,
+                    OperationId = command.OperationId,
+                    ItemId = itemId,
+                    Items = items,
+                    GemInstances = grant?.GemInstances,
+                    Rewards = grant == null ? Array.Empty<ItemReward>() : grant.Rewards.OrderBy(pair => pair.Key)
+                        .Select(pair => new ItemReward { ItemId = pair.Key, Quantity = pair.Value }).ToArray()
+                };
+                operations.Complete(db, command.PlayerId, command.OperationId, result, changes);
                 db.Ado.CommitTran();
-                if (committedQuantities != null)
-                    GM_ItemMgr.Instance.SyncCommittedGrant(command.PlayerId, grant, committedQuantities);
+                if (grant != null)
+                {
+                    // A reward can itself be one of the items deducted. Its post-grant balance wins.
+                    var quantities = new Dictionary<int, long>(grant.Quantities);
+                    foreach (var change in changes) quantities.TryAdd(change.ItemId, change.AfterQuantity);
+                    GM_ItemMgr.Instance.SyncCommittedGrant(command.PlayerId, grant, quantities);
+                }
                 return result;
             }
             catch (IdempotentOperationConflictException)
             {
                 TryRollback(db);
-                return DecomposeFailure(EquipmentDecomposeStatus.Conflict,
-                    command.OperationId, command.ItemId);
+                return DecomposeFailure(EquipmentDecomposeStatus.Conflict, command.OperationId, itemId);
             }
             catch (Exception exception)
             {
                 TryRollback(db);
                 InvalidateComponents(command.PlayerId);
-                logger.Error(exception,
-                    $"Failed to decompose equipment {command.ItemId} for player {command.PlayerId}.");
+                logger.Error(exception, $"Failed to decompose equipment for player {command.PlayerId}, operation {command.OperationId}.");
                 return DecomposeFailure(
-                    exception is ItemRewardConfigurationException || exception is OverflowException
+                    exception is ItemRewardConfigurationException or OverflowException
                         ? EquipmentDecomposeStatus.ConfigError
                         : EquipmentDecomposeStatus.Failed,
-                    command.OperationId,
-                    command.ItemId);
+                    command.OperationId, itemId);
             }
+        }
+
+        // Lock and validate the complete selection before any deduction. One worn copy stays in the bag.
+        private static ItemChangeSnapshot[] DeductEquipmentLocked(
+            SqlSugarClient db, long playerId, EquipmentDecomposeLine[] lines)
+        {
+            var args = new List<SugarParameter> { new("@playerId", playerId) };
+            var ids = new string[lines.Length];
+            for (int i = 0; i < lines.Length; i++)
+            {
+                ids[i] = $"@id{i}";
+                args.Add(new SugarParameter(ids[i], lines[i].ItemId));
+            }
+            string filter = " WHERE player_id=@playerId AND aggregate_item_id IN (" + string.Join(",", ids) + ")";
+            var rows = db.Ado.SqlQuery<Player_item>("SELECT item_id,quantity,is_on_use FROM player_item" +
+                filter + " ORDER BY aggregate_item_id FOR UPDATE", args.ToArray());
+            if (rows.Count != lines.Length) return null;
+
+            var changes = new ItemChangeSnapshot[lines.Length];
+            var costs = new string[lines.Length];
+            for (int i = 0; i < lines.Length; i++)
+            {
+                var row = rows[i];
+                var line = lines[i];
+                long owned = checked((long)row.quantity);
+                if (row.item_id != line.ItemId || owned - (row.is_on_use ? 1 : 0) < line.Quantity) return null;
+                changes[i] = new ItemChangeSnapshot(line.ItemId, owned, owned - line.Quantity);
+                costs[i] = $"WHEN {ids[i]} THEN @cost{i}";
+                args.Add(new SugarParameter($"@cost{i}", line.Quantity));
+            }
+            string amount = "(CASE item_id " + string.Join(" ", costs) + " END)";
+            int affected = db.Ado.ExecuteCommand("UPDATE player_item SET quantity=quantity-" + amount +
+                filter + " AND quantity>=" + amount + "+is_on_use", args.ToArray());
+            if (affected != lines.Length)
+                throw new InvalidOperationException("Equipment decomposition deduction failed.");
+            return changes;
         }
 
         private static Player_equipment_slot LockSlot(SqlSugarClient db, long playerId, int slotType) =>

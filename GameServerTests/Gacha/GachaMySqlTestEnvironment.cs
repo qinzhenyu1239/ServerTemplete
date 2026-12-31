@@ -11,6 +11,16 @@ namespace GameServerTests.Gacha;
 
 internal static class GachaMySqlTestEnvironment
 {
+    // ConfigurationManager caches its file on first use, even in tests that only read appSettings.
+    // Bind the integration runner's config before any test resolves the Snowflake worker ID.
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void BindDatabaseTestConfiguration()
+    {
+        if (Environment.GetEnvironmentVariable("GACHA_RUN_DATABASE_TESTS") == "1" &&
+            Environment.GetEnvironmentVariable("GACHA_DB_CONFIGURATION_PATH") is { Length: > 0 } path)
+            AppContext.SetData("APP_CONFIG_FILE", path);
+    }
+
     internal static bool KeepDatabaseData => string.Equals(
         Environment.GetEnvironmentVariable("GACHA_KEEP_DATABASE_DATA"),
         "1",

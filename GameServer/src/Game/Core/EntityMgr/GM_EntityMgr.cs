@@ -165,7 +165,7 @@ namespace Game.Core.EntityMgr
                 player.uShop = new() { isLoaded = true, productStates = new() };
                 player.uTask = created.TasksChanged ? null : new() { KnownEmpty = true };
                 player.uMonsterAtlas = Array.Empty<GM_MonsterAtlas.MonsterAtlasEntry>();
-                player.uTrapLayout = new(0, Array.Empty<GM_Trap.TrapPlacement>());
+                player.uTrapLayout = new(0, Array.Empty<GM_Trap.TrapPlacement>(), Array.Empty<int>());
             }
             catch (Exception ex)
             {

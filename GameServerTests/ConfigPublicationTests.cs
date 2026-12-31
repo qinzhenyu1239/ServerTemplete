@@ -145,8 +145,8 @@ public class ConfigPublicationTests
             Assert.Throws<InvalidDataException>(() => PreviewItem("Quality", "invalid"));
             Assert.Same(before, config.Current);
             // A deployment may have unrelated edits on disk. Never publish them with a shared package.
-            string originalCsv = File.ReadAllText(Path.Combine(csv, "TrapGrid.csv"));
-            File.WriteAllText(Path.Combine(csv, "TrapGrid.csv"), "unrelated");
+            string originalCsv = File.ReadAllText(Path.Combine(csv, "MapConfig.csv"));
+            File.WriteAllText(Path.Combine(csv, "MapConfig.csv"), "unrelated");
             var renamed = JsonNode.Parse(raw)!;
             renamed["2"]!["ActivityName"] = "Changed";
             var publish = Preview(Upload(renamed.ToJsonString()));
@@ -162,11 +162,12 @@ public class ConfigPublicationTests
             var result = Assert.Single(outcomes, x => x != null)!;
             id = result.Operation;
             publish = publish with { Operation = id };
-            File.WriteAllText(Path.Combine(csv, "TrapGrid.csv"), originalCsv);
+            File.WriteAllText(Path.Combine(csv, "MapConfig.csv"), originalCsv);
             Assert.Single(result.Names);
             Assert.False(Game.Entries.Modules.ConfigModule.Version(1, before.SharedVersion).matched);
             Assert.True(Game.Entries.Modules.ConfigModule.Version(1, result.SharedVersion).matched);
             Assert.Same(before.GetAll<Item>(), config.GetAll<Item>());
+            Assert.Same(before.GetAll<MapConfig>(), config.GetAll<MapConfig>());
             Assert.Same(before.GetAll<TrapGrid>(), config.GetAll<TrapGrid>());
             Assert.NotSame(before.GetAll<Activity>(), config.GetAll<Activity>());
             Assert.Equal(result.SharedVersion, SharedPackage.FromDisk().Version);

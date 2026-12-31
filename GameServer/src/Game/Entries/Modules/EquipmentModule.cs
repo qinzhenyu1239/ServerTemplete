@@ -161,24 +161,34 @@ namespace Game.Entries.Modules
             if (!CanMutate(session, playerId))
                 return DecomposeError(Respones.AccountIsNotLogin,
                     "游戏会话尚未认证。", request?.operationId, request?.itemId ?? 0);
-            if (request == null || request.itemId <= 0 ||
-                !OperationIdValidator.IsValid(request.operationId))
+            int count = request?.items?.Count ?? 0;
+            if (request == null || !OperationIdValidator.IsValid(request.operationId) ||
+                count > EquipmentDecomposeCommand.MaxLines ||
+                (count == 0 ? request.itemId <= 0 : request.itemId != 0))
                 return DecomposeError(Respones.InvalidParams,
                     "装备分解参数无效。", request?.operationId, request?.itemId ?? 0);
             if (!decomposeLimiter.TryAcquire(session, playerId))
                 return DecomposeError(Respones.RequestRateLimited, BusinessRequestRateLimiter.ErrorMessage, request.operationId, request.itemId);
-            if (!decomposeDefinitions.TryGetValue(
-                    request.itemId, out EquipmentDecomposeDefinition definition))
-                return DecomposeError(Respones.EquipmentDecomposeNotAllowed,
-                    "该物品不是可分解装备。", request.operationId, request.itemId);
+
+            var definitions = decomposeDefinitions;
+            var lines = new List<EquipmentDecomposeLine>(Math.Max(1, count));
+            var items = count > 0 ? request.items : [new EquipmentDecomposeItemMessage { itemId = request.itemId, quantity = 1 }];
+            foreach (var item in items)
+            {
+                if (item == null || item.itemId <= 0 || item.quantity <= 0)
+                    return DecomposeError(Respones.InvalidParams, "装备分解参数无效。", request.operationId, request.itemId);
+                if (!definitions.TryGetValue(item.itemId, out var definition))
+                    return DecomposeError(Respones.EquipmentDecomposeNotAllowed,
+                        "该物品不是可分解装备。", request.operationId, request.itemId);
+                lines.Add(new EquipmentDecomposeLine(item.itemId, item.quantity, definition));
+            }
 
             EquipmentDecomposeResult result = GM_EquipmentMgr.Instance.Decompose(
                 new EquipmentDecomposeCommand
                 {
                     PlayerId = playerId,
-                    ItemId = request.itemId,
                     OperationId = request.operationId,
-                    Definition = definition
+                    Items = lines
                 });
             EquipmentDecomposeResultMessage message = MapDecomposeResult(result);
             return new ResDecomposeEquipment
@@ -240,7 +250,7 @@ namespace Game.Entries.Modules
             string error = result.Status switch
             {
                 EquipmentDecomposeStatus.NotAllowed => "该物品不是可分解装备。",
-                EquipmentDecomposeStatus.NotEnough => "没有可分解的未穿戴装备。",
+                EquipmentDecomposeStatus.NotEnough => "未穿戴的装备数量不足。",
                 EquipmentDecomposeStatus.Conflict => "操作标识与之前的请求不一致。",
                 EquipmentDecomposeStatus.ConfigError => "装备分解配置错误。",
                 EquipmentDecomposeStatus.Success => null,
@@ -253,6 +263,13 @@ namespace Game.Entries.Modules
                 errorMessage = error,
                 operationId = result.OperationId,
                 itemId = result.ItemId,
+                items = result.Status == EquipmentDecomposeStatus.Success
+                    ? result.Items.Select(item => new EquipmentDecomposeItemMessage
+                    {
+                        itemId = item.ItemId,
+                        quantity = item.Quantity
+                    }).ToList()
+                    : new(),
                 rewards = result.Rewards.Select(reward => new ItemRewardMessage
                 {
                     itemId = reward.ItemId,

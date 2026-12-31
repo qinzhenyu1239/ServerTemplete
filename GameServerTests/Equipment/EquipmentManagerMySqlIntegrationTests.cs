@@ -47,8 +47,10 @@ public sealed class EquipmentManagerMySqlIntegrationTests
             await Execute($"USE `{database}`");
             string schema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "sql/zombie_game.sql"));
             foreach (string table in new[] { "player", "player_item", "player_equipment_slot", "player_task_progress",
-                "player_task_reward_claim", "player_item_recovery_record", "player_gem_slot" })
+                "player_task_reward_claim", "player_item_recovery_record", "player_gem_slot", "player_equipment_upgrade_record" })
                 await Execute(Regex.Match(schema, $"CREATE TABLE IF NOT EXISTS `{table}` [(].*?;", RegexOptions.Singleline).Value);
+            Task<long> Upgrades(string condition = "1=1") => GachaMySqlTestEnvironment.ReadScalarAsync(db,
+                $"SELECT COUNT(*) FROM player_equipment_upgrade_record WHERE player_id={playerId} AND slot_type=1 AND {condition}");
             builder.Database = database;
             GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
             await Execute($"INSERT INTO player(id,accountId,name) VALUES({playerId},123,'upgrade-test');" +
@@ -73,6 +75,10 @@ public sealed class EquipmentManagerMySqlIntegrationTests
             Assert.Equal((int)Respones.OK, Send(session, 1).status);
             Assert.Equal(599, await ItemQuantity(db, playerId, 10001));
             Assert.Equal(10, await ItemQuantity(db, playerId, 10010));
+            Assert.Equal(1, await Upgrades());
+            Assert.Equal(1, await Upgrades("previous_level=0 AND target_level=1 AND " +
+                "JSON_CONTAINS(item_changes_json, JSON_OBJECT('ItemId',10001,'BeforeQuantity',899,'AfterQuantity',599,'Delta',-300)) AND " +
+                "JSON_CONTAINS(item_changes_json, JSON_OBJECT('ItemId',10010,'BeforeQuantity',15,'AfterQuantity',10,'Delta',-5))"));
             Assert.Equal((int)Respones.InvalidParams, Send(session, 101).status);
             Assert.Equal((int)Respones.InvalidParams, Send(session, 3).status);
             Assert.Equal((int)Respones.ItemUseNotEnough, Send(session, 2).status);
@@ -105,12 +111,22 @@ public sealed class EquipmentManagerMySqlIntegrationTests
             Assert.Equal(30, await ItemQuantity(db, playerId, 10010));
             Assert.Equal(2, manager.GetOverview(playerId).Slots.First().SlotLevel);
             await Execute("DROP TRIGGER fail_upgrade");
+            await Execute("CREATE TRIGGER fail_receipt BEFORE INSERT ON player_equipment_upgrade_record FOR EACH ROW " +
+                "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='forced receipt failure'");
+            Assert.Equal((int)Respones.EquipmentUpdateFailed, Send(session, 3).status);
+            Assert.Equal(1800, await ItemQuantity(db, playerId, 10001));
+            Assert.Equal(30, await ItemQuantity(db, playerId, 10010));
+            Assert.Equal(2, manager.GetOverview(playerId).Slots.First().SlotLevel);
+            Assert.Equal(2, await Upgrades());
+            await Execute("DROP TRIGGER fail_receipt");
 
             var duplicates = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
                 Task.Run(() => manager.Upgrade(playerId, definition, 3))));
             Assert.All(duplicates, result => Assert.Equal(EquipmentStatus.Success, result.Status));
             Assert.Equal(900, await ItemQuantity(db, playerId, 10001));
             Assert.Equal(15, await ItemQuantity(db, playerId, 10010));
+            Assert.Equal(3, await Upgrades());
+            Assert.Equal(1, await Upgrades("previous_level=2 AND target_level=3"));
             GM_EntityMgr.Instance.RemovePlayer(playerId);
             Assert.Equal(3, manager.GetOverview(playerId).Slots.First().SlotLevel);
         }
@@ -185,6 +201,116 @@ public sealed class EquipmentManagerMySqlIntegrationTests
         {
             GM_EntityMgr.Instance.RemovePlayer(playerId);
             await Cleanup(connection, playerId);
+        }
+    }
+
+    [DatabaseFact]
+    [Trait("Category", "Database")]
+    public async Task BatchDecompose_ReservesEquippedCopiesCommitsAtomicallyAndReplaysByContents()
+    {
+        const long playerId = 9000000000404;
+        var config = GM_ConfigMgr.Instance;
+        using var scope = config.Use(config.Build(Game.GameServer.BuildModuleConfigurations, null, false, null));
+        string database = "equipment_test_" + Guid.NewGuid().ToString("N");
+        var builder = new MySqlConnectionStringBuilder(GachaMySqlTestEnvironment.ReadConnectionString()) { Database = "" };
+        await using var db = await GachaMySqlTestEnvironment.OpenConnectionAsync(builder.ConnectionString);
+        Task Execute(string sql) => GachaMySqlTestEnvironment.ExecuteNonQueryAsync(db, sql);
+        await Execute($"CREATE DATABASE `{database}` CHARACTER SET utf8mb4");
+        try
+        {
+            await Execute($"USE `{database}`");
+            string schema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "sql/zombie_game.sql"));
+            foreach (string table in new[] { "player", "player_item", "player_equipment_slot", "player_task_progress",
+                "player_task_reward_claim", "player_item_recovery_record", "player_gem_slot", "player_equipment_decompose_operation" })
+                await Execute(Regex.Match(schema, $"CREATE TABLE IF NOT EXISTS `{table}` [(].*?;", RegexOptions.Singleline).Value);
+            builder.Database = database;
+            GachaMySqlTestEnvironment.InitializeServerServices(builder.ConnectionString);
+            await Execute($"INSERT INTO player(id,accountId,name) VALUES({playerId},123,'batch-test');" +
+                "INSERT INTO player_item(player_id,item_id,quantity,is_on_use) VALUES" +
+                $"({playerId},2001,3,0),({playerId},2007,3,1);");
+            var online = GachaMySqlTestEnvironment.AddOnlinePlayer(playerId, new Dictionary<int, long> { [2001] = 3, [2007] = 3 });
+            online.uPlayer.playerInfo = new Player { id = playerId, accountId = 123 };
+            online.uItem.usedItemIds = new HashSet<int> { 2007 };
+            var session = online.uPlayer.s = new IdSession { playerId = playerId };
+            var controller = new EquipmentController();
+            static EquipmentDecomposeItemMessage Line(int id, long quantity) => new() { itemId = id, quantity = quantity };
+            ResDecomposeEquipment Send(ReqDecomposeEquipment request)
+            {
+                request.operationId ??= Guid.NewGuid().ToString("N");
+                return Assert.IsType<ResDecomposeEquipment>(controller.DoDecomposeEquipment(session, request, playerId));
+            }
+
+            Assert.Equal((int)Respones.InvalidParams, Send(new() { itemId = 2001, items = [Line(2007, 1)] }).result.status);
+            Assert.Equal((int)Respones.InvalidParams, Send(new()).result.status);
+            Assert.Equal((int)Respones.InvalidParams, Send(new()
+            {
+                items = Enumerable.Repeat(Line(2001, 1), EquipmentDecomposeCommand.MaxLines + 1).ToList()
+            }).result.status);
+            Assert.Equal((int)Respones.InvalidParams, Send(new() { items = [Line(2001, 0)] }).result.status);
+            Assert.Equal((int)Respones.InvalidParams, Send(new() { items = [Line(2001, long.MaxValue), Line(2001, 1)] }).result.status);
+            Assert.Equal((int)Respones.EquipmentDecomposeNotAllowed, Send(new() { items = [Line(2001, 1), Line(10010, 1)] }).result.status);
+            var unavailable = new ReqDecomposeEquipment { items = [Line(2001, 3), Line(2007, 2), Line(2007, 1)] };
+            Assert.Equal((int)Respones.EquipmentDecomposeNotEnough, Send(unavailable).result.status);
+            Assert.Equal((int)Respones.EconomicOperationConflict,
+                Send(new() { operationId = unavailable.operationId, items = [Line(2001, 3)] }).result.status);
+
+            // Fail the final snapshot write after both deductions and the grant, then retry the same operation.
+            string op = Guid.NewGuid().ToString("N");
+            var batch = new ReqDecomposeEquipment { operationId = op, items = [Line(2007, 2), Line(2001, 1), Line(2001, 2)] };
+            await Execute("CREATE TRIGGER fail_snapshot BEFORE UPDATE ON player_equipment_decompose_operation FOR EACH ROW " +
+                "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='forced snapshot failure'");
+            Assert.Equal((int)Respones.EquipmentDecomposeFailed, Send(batch).result.status);
+            await Execute("DROP TRIGGER fail_snapshot");
+            Assert.Equal(3, await ItemQuantity(db, playerId, 2001));
+            Assert.Equal(3, await ItemQuantity(db, playerId, 2007));
+            Assert.Equal(0, await ItemQuantity(db, playerId, 10010));
+            Assert.Equal(0, await Scalar(db, $"SELECT COUNT(*) FROM player_equipment_decompose_operation WHERE operation_id='{op}'"));
+
+            batch.inventoryVersion = GM_ItemMgr.Instance.GetInventoryUpdate(playerId, 0).Version;
+            var success = Send(batch);
+            Assert.Equal((int)Respones.OK, success.result.status);
+            Assert.Equal(op, success.result.operationId);
+            Assert.Equal(0, success.result.itemId);
+            Assert.Equal(new[] { (2001, 3L), (2007, 2L) }, success.result.items.Select(i => (i.itemId, i.quantity)));
+            long reward = 3 * config.Current.Decomposition[2001].Rewards[10010] + 2 * config.Current.Decomposition[2007].Rewards[10010];
+            Assert.Equal(reward, Assert.Single(success.result.rewards).quantity);
+            Assert.Equal(batch.inventoryVersion, success.inventory.baseVersion);
+            Assert.Contains(success.inventory.items, i => i.itemId == 2001 && i.quantity == 0);
+            Assert.Contains(success.inventory.items, i => i.itemId == 2007 && i.quantity == 1 && i.isOnUse);
+            Assert.Contains(success.inventory.items, i => i.itemId == 10010 && i.quantity == reward);
+            Assert.Equal(1, await Scalar(db, "SELECT COUNT(*) FROM player_equipment_decompose_operation " +
+                $"WHERE operation_id='{op}' AND JSON_LENGTH(item_changes_json)=2 " +
+                "AND JSON_EXTRACT(item_changes_json,'$[0].ItemId')=2001 AND JSON_EXTRACT(item_changes_json,'$[0].Delta')=-3 " +
+                "AND JSON_EXTRACT(item_changes_json,'$[1].ItemId')=2007 AND JSON_EXTRACT(item_changes_json,'$[1].Delta')=-2"));
+
+            var replay = Send(new() { operationId = op, items = [Line(2001, 3), Line(2007, 2)] });
+            Assert.Equal((int)Respones.OK, replay.result.status);
+            Assert.Equal(reward, Assert.Single(replay.result.rewards).quantity);
+            Assert.Equal((int)Respones.EconomicOperationConflict,
+                Send(new() { operationId = op, items = [Line(2001, 3), Line(2007, 1)] }).result.status);
+            Assert.Equal((int)Respones.EconomicOperationConflict, Send(new() { operationId = op, itemId = 2001 }).result.status);
+            Assert.Equal(0, await ItemQuantity(db, playerId, 2001));
+            Assert.Equal(1, await ItemQuantity(db, playerId, 2007));
+            Assert.Equal(reward, await ItemQuantity(db, playerId, 10010));
+
+            // Replaying a pre-batch snapshot must work even when the original equipment is gone.
+            var legacyId = Guid.NewGuid().ToString("N");
+            await Execute("INSERT INTO player_equipment_decompose_operation " +
+                "(player_id,operation_id,item_id,result_status,response_json,created_at,expires_at) " +
+                $"VALUES({playerId},'{legacyId}',2001,0,JSON_OBJECT('Status',0,'OperationId','{legacyId}','ItemId',2001)," +
+                "UTC_TIMESTAMP(),UTC_TIMESTAMP()+INTERVAL 1 DAY)");
+            var legacy = Send(new() { operationId = legacyId, items = [Line(2001, 1)] });
+            Assert.Equal((int)Respones.OK, legacy.result.status);
+            Assert.Equal(2001, legacy.result.itemId);
+            Assert.Equal(1, Assert.Single(legacy.result.items).quantity);
+            Assert.Equal((int)Respones.EconomicOperationConflict,
+                Send(new() { operationId = legacyId, items = [Line(2001, 2)] }).result.status);
+        }
+        finally
+        {
+            GM_EntityMgr.Instance.RemovePlayer(playerId);
+            await Execute($"DROP DATABASE `{database}`");
+            GachaMySqlTestEnvironment.InitializeServerServices(GachaMySqlTestEnvironment.ReadConnectionString());
         }
     }
 

@@ -2,6 +2,7 @@ using Framework.Core.Idempotency;
 using Game.Core.GM_Item;
 using SqlSugar;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Game.Core.GM_Equipment
@@ -18,7 +19,7 @@ namespace Game.Core.GM_Equipment
         private EquipmentDecomposeOperationRepository() { }
 
         public EquipmentDecomposeResult TryBegin(
-            SqlSugarClient db, long playerId, string operationId, int itemId)
+            SqlSugarClient db, long playerId, string operationId, int itemId, IReadOnlyList<ItemReward> items)
         {
             DateTime now = DateTime.UtcNow;
             int inserted = db.Ado.ExecuteCommand(
@@ -34,12 +35,17 @@ namespace Game.Core.GM_Equipment
                 new { playerId, operationId }).Single();
             if (stored.item_id != itemId)
                 throw new IdempotentOperationConflictException(operationId);
-            return EconomicOperationPersistence.Deserialize<EquipmentDecomposeResult>(
-                stored.response_json);
+            var previous = EconomicOperationPersistence.Deserialize<EquipmentDecomposeResult>(stored.response_json);
+            // Historical responses stored only item_id and always represented exactly one copy.
+            if (previous.Items.Count == 0 && stored.item_id > 0)
+                return previous with { Items = items };
+            if (!previous.Items.Select(i => (i.ItemId, i.Quantity)).SequenceEqual(items.Select(i => (i.ItemId, i.Quantity))))
+                throw new IdempotentOperationConflictException(operationId);
+            return previous;
         }
 
         public void Complete(SqlSugarClient db, long playerId, string operationId,
-            EquipmentDecomposeResult result, ItemChangeSnapshot change)
+            EquipmentDecomposeResult result, IReadOnlyList<ItemChangeSnapshot> changes)
         {
             int affected = db.Ado.ExecuteCommand(
                 "UPDATE player_equipment_decompose_operation SET " +
@@ -49,7 +55,7 @@ namespace Game.Core.GM_Equipment
                 {
                     status = (int)result.Status,
                     response = EconomicOperationPersistence.Serialize(result),
-                    changes = change == null ? null : EconomicOperationPersistence.Serialize(new[] { change }),
+                    changes = changes == null ? null : EconomicOperationPersistence.Serialize(changes),
                     playerId,
                     operationId
                 });

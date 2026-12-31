@@ -5,8 +5,40 @@ namespace GenDbClass
 {
     class Program
     {
+        // Keep JSON as raw strings to avoid double encoding persisted snapshots.
+        private static void GenerateRawEntity(SqlSugarClient db, string table)
+        {
+            var classes = db.DbFirst.Where(table).ToClassStringList("Game.Datas.DBEntities");
+            if (classes.Count != 1) throw new InvalidOperationException($"Missing table: {table}");
+            foreach (var generated in classes)
+            {
+                string code = System.Text.RegularExpressions.Regex.Replace(generated.Value,
+                    @"\[SugarColumn\(IsJson=true\)\]\s+public object ", "public string ");
+                code = System.Text.RegularExpressions.Regex.Replace(code, @"[ \t]+(?=\r?$)", "",
+                    System.Text.RegularExpressions.RegexOptions.Multiline);
+                var name = char.ToUpperInvariant(table[0]) + table.Substring(1);
+                System.IO.File.WriteAllText($"../../../../../GameServer/src/Game/Datas/DbEntities/{name}.cs", code);
+            }
+        }
+
         static void Main(string[] args)
         {
+            if (args.Length == 1 && args[0] == "--global-only")
+            {
+                var connection = Environment.GetEnvironmentVariable("ZOMBIE_GLOBAL_CONNECTION")
+                    ?? throw new InvalidOperationException("Set ZOMBIE_GLOBAL_CONNECTION to the local zombie_global connection.");
+                using var global = new SqlSugarClient(new ConnectionConfig
+                {
+                    ConnectionString = connection,
+                    DbType = DbType.MySql, IsAutoCloseConnection = true, InitKeyType = InitKeyType.Attribute
+                });
+                if (global.Ado.GetString("SELECT DATABASE()") != "zombie_global")
+                    throw new InvalidOperationException("Expected zombie_global.");
+                global.MappingTables.Add("Notice", "notice");
+                GenerateRawEntity(global, "notice");
+                return;
+            }
+
             if (args.Length == 1 && args[0] == "--mail-from-sql")
             {
                 MailSchema.Generate();
@@ -33,7 +65,9 @@ namespace GenDbClass
             // end
 
 
-            db.DbFirst.CreateClassFile("../../../../../GameServer/src/Game/Datas/DbEntities", "Game.Datas.DBEntities");
+            bool historyOnly = args.Length == 1 && args[0] == "--resource-history";
+            if (!historyOnly)
+                db.DbFirst.CreateClassFile("../../../../../GameServer/src/Game/Datas/DbEntities", "Game.Datas.DBEntities");
 
             // step1: 创建连接
             var gamedb = new SqlSugarClient(new ConnectionConfig()
@@ -54,7 +88,10 @@ namespace GenDbClass
                 gamedb.MappingTables.Add(output, gameTables[i].Name);
             }
             // end
-            gamedb.DbFirst.CreateClassFile("../../../../../GameServer/src/Game/Datas/DbEntities", "Game.Datas.DBEntities");
+            if (!historyOnly)
+                gamedb.DbFirst.CreateClassFile("../../../../../GameServer/src/Game/Datas/DbEntities", "Game.Datas.DBEntities");
+            GenerateRawEntity(gamedb, "player_return");
+            GenerateRawEntity(gamedb, "player_equipment_upgrade_record");
 
 
         }

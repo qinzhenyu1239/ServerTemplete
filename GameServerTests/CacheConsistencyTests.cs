@@ -78,7 +78,7 @@ public sealed class CacheConsistencyTests : IDisposable
         player.uSkillUpgrade = new(new() { [1] = 3 });
         player.uTask = new() { KnownEmpty = true };
         player.uMonsterAtlas = [];
-        player.uTrapLayout = new(1, []);
+        player.uTrapLayout = new(1, [], []);
         var prepared = new GM_PlayerEntity { uPlayer = player.uPlayer };
         prepared.uItem.quantities = new() { [10001] = 800 };
         GM_EntityMgr.ResetForRebind(player, prepared);

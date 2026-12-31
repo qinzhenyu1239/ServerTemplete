@@ -18,6 +18,7 @@ public sealed class TrapLayoutMessage
     [WireField(2)] public int openCells;
     [WireField(3)] public int powerLimit;
     [WireField(4)] public List<TrapPlacementMessage> placements = new();
+    [WireField(5)] public List<int> unlockedCellIds = new();
 }
 
 [WireMessage]
@@ -46,4 +47,25 @@ public sealed class ResSaveTrapLayout : Message
 {
     [WireField(1)] public int status;
     [WireField(2)] public TrapLayoutMessage layout;
+}
+
+[WireMessage]
+[MessageMeta((short)Module.PLAYER, (short)Cmd.eUnlockTrapCellReq)]
+public sealed class ReqUnlockTrapCell : Message
+{
+    [WireField(1)] public int cellId;
+    [WireField(2)] public string operationId;
+    [WireField(14)] public long inventoryVersion;
+}
+
+[WireMessage]
+[MessageMeta((short)Module.PLAYER, (short)Cmd.eUnlockTrapCellRes)]
+public sealed class ResUnlockTrapCell : Message
+{
+    [WireField(1)] public int status;
+    [WireField(2)] public string operationId;
+    [WireField(3)] public int cellId;
+    [WireField(4)] public bool changed;
+    [WireField(5)] public List<TrapItemMessage> items = new();
+    [WireField(14)] public ResGetPlayerItems inventory;
 }

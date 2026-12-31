@@ -218,6 +218,8 @@ namespace Game.Core.GM_Gacha
                     OperationId = operationId,
                     Status = GachaOperationStatus.Success,
                     BatchId = batchId,
+                    TicketItemId = pool.TicketItemId,
+                    DiamondItemId = pool.DiamondItemId,
                     UsedTicketCount = usedTickets,
                     UsedDiamondCount = usedDiamonds,
                     TicketQuantity = remainingTickets,

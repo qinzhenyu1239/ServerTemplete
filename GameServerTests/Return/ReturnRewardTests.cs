@@ -25,7 +25,7 @@ public sealed class ReturnRewardTests
 
     private static ReturnRow Pending() => new()
     {
-        ReturnId = 31, LastLoginAt = Now.AddDays(-1),
+        Version = 1, ReturnId = 31, LastLoginAt = Now.AddDays(-1),
         RewardJson = EconomicOperationPersistence.Serialize(new ReturnSnapshot(Rewards))
     };
 
@@ -100,6 +100,10 @@ public sealed class ReturnRewardTests
         Assert.Equal(50, replay.Result.Receipt.Overflow[10027]);
         Assert.Equal(Respones.ReturnUnavailable,
             GM_ReturnMgr.ClaimOnce(row, 31, Guid.NewGuid().ToString("N"), Grant).Result.Status);
+        var next = Pending();
+        next.Version = 2;
+        next.ReturnId = 32;
+        Assert.Equal(Respones.ReturnUnavailable, GM_ReturnMgr.ClaimOnce(next, 31, op, Grant).Result.Status);
         Assert.Equal(1, grants);
     }
 

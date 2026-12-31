@@ -29,7 +29,20 @@ if (!$SkipBuild) {
 if (!(Test-Path -LiteralPath (Join-Path $buildRoot 'GameServer.dll'))) { throw 'Build the zombie server first.' }
 
 [xml]$sourceConfig = Get-Content -LiteralPath (Join-Path $serverRoot 'GameServer/App.config') -Raw
-foreach ($expected in @{ connAuthUserStr = 'zombie_auth'; connGameDataStr = 'zombie_game' }.GetEnumerator()) {
+# Generate the two role files together. Local development reuses the local MySQL
+# credentials, but the ServerZone process only gets the global connection.
+$globalEntry = $sourceConfig.configuration.connectionStrings.add | Where-Object name -eq 'connGlobalDataStr'
+if (!$globalEntry.connectionString) {
+    $localDb = ($sourceConfig.configuration.connectionStrings.add | Where-Object name -eq 'connGameDataStr').connectionString
+    $globalEntry.SetAttribute('connectionString', ($localDb -replace 'Database=zombie_game;', 'Database=zombie_global;' -replace 'Charset=utf8;', 'Charset=utf8mb4;'))
+}
+$syncKey = $sourceConfig.configuration.appSettings.add | Where-Object key -eq 'NoticeSyncSecret'
+if (!$syncKey.value) {
+    $bytes = [byte[]]::new(32)
+    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+    $syncKey.SetAttribute('value', [Convert]::ToBase64String($bytes))
+}
+foreach ($expected in @{ connAuthUserStr = 'zombie_auth'; connGameDataStr = 'zombie_game'; connGlobalDataStr = 'zombie_global' }.GetEnumerator()) {
     $entry = $sourceConfig.configuration.connectionStrings.add | Where-Object { $_.GetAttribute('name') -eq $expected.Key }
     if ($null -eq $entry -or $entry.GetAttribute('connectionString') -notmatch "(?i)(^|;)Database=$($expected.Value)(;|$)") {
         throw "Expected isolated database $($expected.Value) in App.config."
@@ -45,9 +58,14 @@ foreach ($role in $roles) {
     foreach ($entry in @($roleConfig.configuration.connectionStrings.add)) {
         $name = $entry.GetAttribute('name')
         if (($name -eq 'connAuthUserStr' -and $role -ne 'Login') -or
+            ($name -eq 'connGlobalDataStr' -and $role -ne 'ServerZone') -or
             ($name -eq 'connGameDataStr' -and $role -ne 'Game')) {
             [void]$entry.ParentNode.RemoveChild($entry)
         }
+    }
+    if ($role -eq 'Login') {
+        $unused = $roleConfig.configuration.appSettings.add | Where-Object key -eq 'NoticeSyncSecret'
+        [void]$unused.ParentNode.RemoveChild($unused)
     }
     $roleConfig.Save((Join-Path $roleDirectory 'GameServer.dll.config'))
     # The shared build includes the Game role's GC settings.
@@ -62,7 +80,8 @@ foreach ($role in $roles) {
 }
 if ($PrepareOnly) { Write-Output "Zombie role configurations prepared: $runtimeRoot"; return }
 
-foreach ($port in @(16090, 16091, 7080, 7082, 6090)) {
+foreach ($portName in @('HttpServerZonePort', 'LoginHttpPort', 'port', 'wsPort', 'httpPort')) {
+    $port = [int]($sourceConfig.configuration.appSettings.add | Where-Object key -eq $portName).value
     $listener = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue
     if ($listener) { throw "Port $port is occupied (PID $($listener.OwningProcess -join ',')). No existing process was stopped." }
 }
@@ -77,6 +96,8 @@ try {
         $start.CreateNoWindow = $true
         # ServerStartup waits on Console.ReadLine; keep stdin open for the server lifetime.
         $start.RedirectStandardInput = $true
+        if ($role -ne 'ServerZone') { [void]$start.Environment.Remove('ZOMBIE_GLOBAL_CONNECTION') }
+        if ($role -eq 'Login') { [void]$start.Environment.Remove('ZOMBIE_NOTICE_SYNC_SECRET') }
         # Use this deployment's signing key even if the launching shell has an older override.
         $start.Environment.Remove('GAME_TICKET_HMAC_SECRET') | Out-Null
         $process = [Diagnostics.Process]::Start($start)

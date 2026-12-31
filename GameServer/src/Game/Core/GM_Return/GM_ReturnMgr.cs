@@ -33,22 +33,23 @@ public sealed class GM_ReturnMgr
                     if (row == null)
                     {
                         RequireOne(db.Ado.ExecuteCommand(
-                            "INSERT INTO player_return (player_id,last_login_at) VALUES (@playerId,@now)",
+                            "INSERT INTO player_return (player_id,version,last_login_at) VALUES (@playerId,0,@now)",
                             new { playerId, now }));
                     }
                     else if (login.StartedNow)
                     {
+                        var version = checked(row.Version + 1u);
                         var snapshot = EconomicOperationPersistence.Serialize(new ReturnSnapshot(login.Rewards));
                         RequireOne(db.Ado.ExecuteCommand(
-                            "UPDATE player_return SET last_login_at=@now,return_id=@returnId,return_at=@now," +
-                            "is_claimed=0,reward_json=@snapshot,claimed_at=NULL WHERE player_id=@playerId",
-                            new { playerId, now, returnId = login.ReturnId, snapshot }));
+                            "INSERT INTO player_return (player_id,version,last_login_at,return_id,return_at,reward_json) " +
+                            "VALUES (@playerId,@version,@now,@returnId,@now,@snapshot)",
+                            new { playerId, version, now, returnId = login.ReturnId, snapshot }));
                     }
                     else if (now.Ticks / 10 > row.LastLoginAt.Ticks / 10)
                     {
                         RequireOne(db.Ado.ExecuteCommand(
-                            "UPDATE player_return SET last_login_at=@now WHERE player_id=@playerId",
-                            new { playerId, now }));
+                            "UPDATE player_return SET last_login_at=@now WHERE player_id=@playerId AND version=@version",
+                            new { playerId, version = row.Version, now }));
                     }
                     return login;
                 });
@@ -91,8 +92,8 @@ public sealed class GM_ReturnMgr
                     {
                         RequireOne(db.Ado.ExecuteCommand(
                             "UPDATE player_return SET is_claimed=1,claimed_at=@now,reward_json=@snapshot " +
-                            "WHERE player_id=@playerId AND return_id=@returnId AND is_claimed=0",
-                            new { playerId, returnId, now, snapshot = claim.SnapshotJson }));
+                            "WHERE player_id=@playerId AND version=@version AND return_id=@returnId AND is_claimed=0",
+                            new { playerId, version = row.Version, returnId, now, snapshot = claim.SnapshotJson }));
                     }
                     return claim;
                 });
@@ -144,9 +145,11 @@ public sealed class GM_ReturnMgr
                 db.Ado.BeginTran();
                 // Serialize the first insert as well as grants across game server processes.
                 GM_BaseProgressMgr.Instance.LockBaseLevel(db, playerId);
+                // Older versions are history only, even for a replay of a previous claim.
                 var row = db.Ado.SqlQuery<ReturnRow>(
-                    "SELECT last_login_at AS LastLoginAt,return_id AS ReturnId,is_claimed AS IsClaimed," +
-                    "reward_json AS RewardJson FROM player_return WHERE player_id=@playerId FOR UPDATE",
+                    "SELECT version AS Version,last_login_at AS LastLoginAt,return_id AS ReturnId," +
+                    "is_claimed AS IsClaimed,reward_json AS RewardJson FROM player_return " +
+                    "WHERE player_id=@playerId ORDER BY version DESC LIMIT 1 FOR UPDATE",
                     new { playerId }).SingleOrDefault();
                 var result = action(db, row);
                 db.Ado.CommitTran();

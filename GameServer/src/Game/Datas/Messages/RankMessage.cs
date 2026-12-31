@@ -32,6 +32,15 @@ namespace Game.Datas.Messages
         [WireField(6)]
         public int rankNo;
 
+        [WireField(7)]
+        public int mainStage;
+
+        [WireField(8)]
+        public int resonanceLevel;
+
+        [WireField(9)]
+        public int baseLevel;
+
         public int value { get => highestFloor; set => highestFloor = value; }
         public long createTime { get => reachedAtUnix; set => reachedAtUnix = value; }
     }

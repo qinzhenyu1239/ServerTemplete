@@ -1,4 +1,5 @@
 using Game.Core.GM_Config;
+using Framework.Core.Concurrency;
 using Framework.Core.Utils;
 using Game.Core.Db;
 using Game.Core.GM_Auth;
@@ -291,40 +292,53 @@ namespace Game.Core.EntityMgr
         /// Cache-first batch player lookup. Only cache misses touch the database,
         /// and loaded rows are attached back to the shared player cache.
         /// </summary>
-        public Dictionary<long, Player> GetPlayersByIds(IEnumerable<long> playerIds)
+        public Dictionary<long, Player> GetPlayersByIds(IEnumerable<long> playerIds) =>
+            GetPlayersByIds(playerIds, static player => player);
+
+        // Call outside any player lock. Snapshot one player at a time, releasing the lock before batch I/O.
+        internal Dictionary<long, T> GetPlayersByIds<T>(IEnumerable<long> playerIds, Func<Player, T> select)
         {
             var ids = (playerIds ?? Enumerable.Empty<long>())
                 .Where(id => id > 0)
                 .Distinct()
                 .ToArray();
-            var result = new Dictionary<long, Player>(ids.Length);
+            var result = new Dictionary<long, T>(ids.Length);
             var misses = new List<long>();
 
             foreach (long playerId in ids)
             {
-                if (accountIdsByPlayerId.TryGetValue(playerId, out long accountId) &&
-                    accounts.TryGetValue(accountId, out GM_AccountEntity entity) &&
-                    entity.uPlayer.playerInfo?.id == playerId)
-                {
-                    result[playerId] = entity.uPlayer.playerInfo;
-                }
-                else
-                {
-                    misses.Add(playerId);
-                }
+                if (!TryRead(playerId, null)) misses.Add(playerId);
             }
 
             if (misses.Count == 0) return result;
-            using var dbLease = DBService.Instance.RentGame();
-            var db = dbLease.Client;
-            Player[] loaded = db.Queryable<Player>()
-                .Where(player => misses.Contains(player.id))
-                .ToArray();
+            Player[] loaded;
+            using (var dbLease = DBService.Instance.RentGame())
+                loaded = dbLease.Client.Queryable<Player>().Where(player => misses.Contains(player.id)).ToArray();
             foreach (Player player in loaded)
             {
-                result[player.id] = AttachPlayer(player);
+                // A login or upgrade may have populated the cache while the batch was in flight.
+                TryRead(player.id, player);
             }
             return result;
+
+            bool TryRead(long id, Player loadedPlayer)
+            {
+                using var lease = PlayerOperationLock.Acquire(id);
+                using var guard = lease.Enter();
+                var online = GM_EntityMgr.Instance.Get(id);
+                Player player = online?.uPlayer.playerInfo;
+                if (player?.id != id && accountIdsByPlayerId.TryGetValue(id, out long accountId) &&
+                    accounts.TryGetValue(accountId, out var account))
+                    player = account.uPlayer.playerInfo;
+                if (player?.id != id)
+                {
+                    if (loadedPlayer == null) return false;
+                    player = AttachPlayer(loadedPlayer);
+                }
+                if (online != null && online.uPlayer.playerInfo == null) online.uPlayer.playerInfo = player;
+                result[id] = select(player);
+                return true;
+            }
         }
 
         public Player GetPlayerByAccountId(long accountId, int job)

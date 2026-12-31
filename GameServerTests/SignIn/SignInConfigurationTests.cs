@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Framework.Core.Serializer;
 using Game;
+using Game.Core.GM_Config;
 using Game.Core.GM_SignIn;
 using Game.Datas.Messages;
 using Game.Entries.Modules;
@@ -87,6 +89,40 @@ public sealed class SignInConfigurationTests
     public void DeployedSignInCsvs_AreValid()
     {
         SignInModule.Instance.Init();
+    }
+
+    [Fact]
+    public void TotalSignIn_AcceptsCustomDaysAndMilestoneCount()
+    {
+        var snapshot = BuildSignInConfig(3, 10, 30, 365);
+
+        Assert.Equal(new[] { 3, 10, 30, 365 }, snapshot.SignMilestones.Values
+            .OrderBy(milestone => milestone.ConfigId).Select(milestone => milestone.TotalDays));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(30)]
+    public void TotalSignIn_RejectsNonPositiveOrDuplicateDays(int day)
+    {
+        Assert.Throws<InvalidOperationException>(() => BuildSignInConfig(30, day));
+    }
+
+    private static ConfigSnapshot BuildSignInConfig(params int[] days)
+    {
+        var package = SharedPackage.FromDisk();
+        var rows = days.Select((day, index) => new
+        {
+            ID = (index + 1).ToString(), TotalDay = day.ToString(),
+            Reward = "10092,10", PermanentId = "1", BgImage = "test"
+        }).ToDictionary(row => row.ID);
+        var files = new Dictionary<string, byte[]>(package.Files)
+        {
+            ["totalsignin.json"] = JsonSerializer.SerializeToUtf8Bytes(rows)
+        };
+        return GM_ConfigMgr.Instance.Build(SignInModule.Instance.Init, null, publish: false, beforeCommit: null,
+            package: ConfigPublicationTests.Repackage(package, files));
     }
 
     private static T RoundTrip<T>(T value) where T : Message

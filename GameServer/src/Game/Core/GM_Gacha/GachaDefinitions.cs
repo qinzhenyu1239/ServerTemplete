@@ -66,6 +66,8 @@ namespace Game.Core.GM_Gacha
         public string OperationId { get; init; }
         public GachaOperationStatus Status { get; init; }
         public long BatchId { get; init; }
+        public int TicketItemId { get; init; }
+        public int DiamondItemId { get; init; }
         public int UsedTicketCount { get; init; }
         public int UsedDiamondCount { get; init; }
         public long TicketQuantity { get; init; }

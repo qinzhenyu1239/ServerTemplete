@@ -41,21 +41,27 @@ namespace Game.Core.GM_Equipment
             new Dictionary<int, long>();
     }
 
+    public sealed record EquipmentDecomposeLine(int ItemId, long Quantity, EquipmentDecomposeDefinition Definition);
+
     public sealed class EquipmentDecomposeCommand
     {
+        public const int MaxLines = 512;
         public long PlayerId { get; init; }
         public int ItemId { get; init; }
         public string OperationId { get; init; }
         public EquipmentDecomposeDefinition Definition { get; init; }
+        public IReadOnlyList<EquipmentDecomposeLine> Items { get; init; } = Array.Empty<EquipmentDecomposeLine>();
     }
 
-    public sealed class EquipmentDecomposeResult
+    public sealed record EquipmentDecomposeResult
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<Game.Core.GM_Gem.GemInstanceSnapshot> GemInstances { get; init; }
         public EquipmentDecomposeStatus Status { get; init; }
         public string OperationId { get; init; }
         public int ItemId { get; init; }
+        // The normalized request is also kept for failed operations so a retry can be matched.
+        public IReadOnlyList<ItemReward> Items { get; init; } = Array.Empty<ItemReward>();
         public IReadOnlyList<ItemReward> Rewards { get; init; } =
             Array.Empty<ItemReward>();
     }

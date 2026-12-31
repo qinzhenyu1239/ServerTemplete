@@ -19,6 +19,7 @@ internal sealed record ReturnClaimResult(Respones Status, ReturnReceipt Receipt 
 // Projection of the row locked by both login and claim. No mutable online copy is needed.
 internal sealed class ReturnRow
 {
+    public uint Version { get; set; }
     public DateTime LastLoginAt { get; set; }
     public long ReturnId { get; set; }
     public bool IsClaimed { get; set; }

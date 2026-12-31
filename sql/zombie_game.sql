@@ -12,6 +12,7 @@
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 
 
+-- 新建和升级均执行本文件即可，已包含各版本增量变更。升级期间请停止旧版游戏服写入。
 -- 导出 zombie_auth 的数据库结构
 CREATE DATABASE IF NOT EXISTS `zombie_auth` /*!40100 DEFAULT CHARACTER SET utf8 */;
 USE `zombie_auth`;
@@ -33,9 +34,30 @@ CREATE TABLE IF NOT EXISTS `account` (
   `is_guest` int(8) unsigned NOT NULL DEFAULT '0' COMMENT '标志改账号是否为游客账号',
   `status` int(8) unsigned zerofill NOT NULL DEFAULT '00000000' COMMENT '0正常，其他的根据需求来定',
   `uchannel` int(8) NOT NULL DEFAULT '0' COMMENT '玩家注册对应的渠道，微信，抖音等',
+  `refresh_token_hash` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL DEFAULT NULL COMMENT '免登录凭据的 SHA-256 摘要',
+  `refresh_token_expire_at` DATETIME NULL DEFAULT NULL COMMENT '免登录凭据到期时间（UTC）',
   PRIMARY KEY (`uid`),
   UNIQUE KEY `uk_account_uname` (`uname`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='存放我们的玩家信息';
+
+-- 账号免登录凭据，每个账号仅保留最近一次登录的凭据摘要。
+SET @refresh_ddl = (SELECT CASE
+  WHEN COUNT(*) = 0 THEN 'ALTER TABLE `account` ADD COLUMN refresh_token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL DEFAULT NULL COMMENT ''免登录凭据的 SHA-256 摘要'' AFTER uchannel'
+  WHEN MAX(data_type = 'char' AND character_maximum_length = 64 AND collation_name = 'ascii_bin' AND is_nullable = 'YES' AND column_default IS NULL) = 1 THEN 'SELECT 1'
+  ELSE 'ALTER TABLE `account` MODIFY COLUMN refresh_token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL DEFAULT NULL COMMENT ''免登录凭据的 SHA-256 摘要'' AFTER uchannel'
+  END FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'account' AND column_name = 'refresh_token_hash');
+PREPARE refresh_stmt FROM @refresh_ddl;
+EXECUTE refresh_stmt;
+DEALLOCATE PREPARE refresh_stmt;
+
+SET @refresh_ddl = (SELECT CASE
+  WHEN COUNT(*) = 0 THEN 'ALTER TABLE `account` ADD COLUMN refresh_token_expire_at DATETIME NULL DEFAULT NULL COMMENT ''免登录凭据到期时间（UTC）'' AFTER refresh_token_hash'
+  WHEN MAX(data_type = 'datetime' AND datetime_precision = 0 AND is_nullable = 'YES' AND column_default IS NULL) = 1 THEN 'SELECT 1'
+  ELSE 'ALTER TABLE `account` MODIFY COLUMN refresh_token_expire_at DATETIME NULL DEFAULT NULL COMMENT ''免登录凭据到期时间（UTC）'' AFTER refresh_token_hash'
+  END FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'account' AND column_name = 'refresh_token_expire_at');
+PREPARE refresh_stmt FROM @refresh_ddl;
+EXECUTE refresh_stmt;
+DEALLOCATE PREPARE refresh_stmt;
 
 -- 导出 zombie_game 的数据库结构
 CREATE DATABASE IF NOT EXISTS `zombie_game` /*!40100 DEFAULT CHARACTER SET utf8 */;
@@ -235,6 +257,19 @@ CREATE TABLE IF NOT EXISTS `player` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
 
 
+-- 先补齐早期角色表缺失的基础字段，后续升级会使用它们定位新增列。
+SELECT CONCAT_WS(', ',
+    IF(COUNT(IF(column_name='avatarId',1,NULL))=0, 'ADD COLUMN avatarId int NOT NULL DEFAULT 0 COMMENT ''头像ID，0表示未设置'' AFTER name', NULL),
+    IF(COUNT(IF(column_name='createTime',1,NULL))=0, 'ADD COLUMN createTime bigint NOT NULL DEFAULT 0 COMMENT ''创建角色Unix秒时间戳，0表示未知'' AFTER avatarId', NULL),
+    IF(COUNT(IF(column_name='baseLevel',1,NULL))=0, 'ADD COLUMN baseLevel int NOT NULL DEFAULT 1 COMMENT ''基地等级'' AFTER status', NULL),
+    IF(COUNT(IF(column_name='mainStage',1,NULL))=0, 'ADD COLUMN mainStage int NOT NULL DEFAULT 1 COMMENT ''主线关卡章节编号'' AFTER baseLevel', NULL),
+    IF(COUNT(IF(column_name='resonanceLevel',1,NULL))=0, 'ADD COLUMN resonanceLevel int NOT NULL DEFAULT 0 COMMENT ''共鸣等级'' AFTER mainStage', NULL))
+INTO @player_columns FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='player';
+SET @player_ddl = IF(@player_columns='', 'SELECT 1', CONCAT('ALTER TABLE player ', @player_columns));
+PREPARE player_stmt FROM @player_ddl;
+EXECUTE player_stmt;
+DEALLOCATE PREPARE player_stmt;
+
 -- 旧服补齐累计在线时长，仅将缺失的时长初始化为 0。
 SELECT COUNT(*), MAX(IS_NULLABLE = 'YES'),
        MAX(DATA_TYPE = 'bigint' AND COLUMN_TYPE LIKE '%unsigned%'
@@ -298,9 +333,6 @@ SET @resonance_exp_ddl = IF(
 PREPARE resonance_exp_statement FROM @resonance_exp_ddl;
 EXECUTE resonance_exp_statement;
 DEALLOCATE PREPARE resonance_exp_statement;
-
--- Existing installations: back up player, then run migrations/20261112_001_zombie_player_minimal.sql
--- followed by migrations/20261112_002_zombie_player_progress.sql.
 
 -- 玩家物品：货币、材料、宝箱、装备和皮肤共用；quantity 包含正在使用的那一件。
 -- is_on_use：装备表示已穿戴，皮肤表示当前启用，其他物品保持为0。
@@ -401,8 +433,8 @@ CREATE TABLE IF NOT EXISTS `player_trap` (
 CREATE TABLE IF NOT EXISTS `player_trap_operation` (
   `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
   `operation_id` char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '幂等操作ID',
-  `trap_id` int(11) NOT NULL COMMENT 'Trap.TrapID',
-  `operation_type` tinyint unsigned NOT NULL COMMENT '1解锁，2升级',
+  `trap_id` int(11) NOT NULL COMMENT '陷阱 ID，操作 3 为 TrapGrid.ID',
+  `operation_type` tinyint unsigned NOT NULL COMMENT '1解锁陷阱，2升级陷阱，3解锁上阵格子',
   `expected_level` smallint(5) unsigned NOT NULL COMMENT '请求发起时的陷阱等级，0表示未解锁',
   `request_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '规范化请求内容的SHA-256',
   `result_status` int(11) NOT NULL DEFAULT '-1' COMMENT '-1处理中，其他为业务结果码',
@@ -423,12 +455,40 @@ CREATE TABLE IF NOT EXISTS `player_trap_operation` (
 CREATE TABLE IF NOT EXISTS `player_trap_layout` (
   `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
   `placements_json` longtext NOT NULL COMMENT '陷阱及占用格子列表，空布局为 []',
+  `unlocked_cell_ids_json` longtext NULL COMMENT '额外已解锁的 TrapGrid.ID 列表，NULL 继承旧布局占格',
   `version` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '布局版本号',
   `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`player_id`),
   CONSTRAINT `fk_player_trap_layout_player`
     FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家陷阱上阵布局';
+
+-- NULL 表示升级前的布局。首次修改布局或购买格子时，保留原来已占用的格子。
+SET @grid_upgrade = (
+  SELECT CASE
+    WHEN COUNT(*) = 0 THEN 'ALTER TABLE `player_trap_layout` ADD COLUMN `unlocked_cell_ids_json` longtext NULL COMMENT ''额外已解锁的 TrapGrid.ID 列表，NULL 继承旧布局占格'' AFTER `placements_json`'
+    WHEN MAX(DATA_TYPE) <> 'longtext' OR MAX(IS_NULLABLE) <> 'YES' OR MAX(ORDINAL_POSITION) <> 3 OR
+         MAX(COLUMN_COMMENT) <> '额外已解锁的 TrapGrid.ID 列表，NULL 继承旧布局占格'
+      THEN 'ALTER TABLE `player_trap_layout` MODIFY COLUMN `unlocked_cell_ids_json` longtext NULL COMMENT ''额外已解锁的 TrapGrid.ID 列表，NULL 继承旧布局占格'' AFTER `placements_json`'
+    ELSE 'SELECT 1' END
+  FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_trap_layout' AND column_name='unlocked_cell_ids_json'
+);
+PREPARE grid_upgrade FROM @grid_upgrade;
+EXECUTE grid_upgrade;
+DEALLOCATE PREPARE grid_upgrade;
+
+SET @grid_upgrade = (
+  SELECT IF(COUNT(*) = 2, 'SELECT 1',
+    'ALTER TABLE `player_trap_operation` MODIFY COLUMN `trap_id` int NOT NULL COMMENT ''陷阱 ID，操作 3 为 TrapGrid.ID'', MODIFY COLUMN `operation_type` tinyint unsigned NOT NULL COMMENT ''1解锁陷阱，2升级陷阱，3解锁上阵格子''')
+  FROM information_schema.columns
+  WHERE table_schema=DATABASE() AND table_name='player_trap_operation' AND
+    ((column_name='trap_id' AND column_comment='陷阱 ID，操作 3 为 TrapGrid.ID') OR
+     (column_name='operation_type' AND column_comment='1解锁陷阱，2升级陷阱，3解锁上阵格子'))
+);
+PREPARE grid_upgrade FROM @grid_upgrade;
+EXECUTE grid_upgrade;
+DEALLOCATE PREPARE grid_upgrade;
 
 -- 玩家天赋节点：一行对应 TalentTree 配置中的一个节点。
 -- 仅保存玩家当前选中分支的节点；level=0 表示节点已初始化但尚未加点。
@@ -483,6 +543,20 @@ SET @talent_revision_sql := IF(
 PREPARE talent_revision_stmt FROM @talent_revision_sql;
 EXECUTE talent_revision_stmt;
 DEALLOCATE PREPARE talent_revision_stmt;
+
+-- 已有数据库升级：重复执行不会重置物品数量或使用状态。
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='is_on_use'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `is_on_use` tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否正在使用：0否，1装备穿戴或皮肤启用'' AFTER `quantity`');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='last_daily_grant_date'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `last_daily_grant_date` datetime(6) NULL COMMENT ''上次每日体力赠送判定日期，仅恢复类物品使用'' AFTER `is_on_use`');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
+SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='stamina_settled_at'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `stamina_settled_at` datetime(6) NULL COMMENT ''上次体力恢复结算时间（UTC），仅恢复类物品使用'' AFTER `last_daily_grant_date`');
+PREPARE item_stmt FROM @item_ddl;
+EXECUTE item_stmt;
+DEALLOCATE PREPARE item_stmt;
 
 -- 已有数据库升级：普通物品继续按item_id聚合，宝石允许同item_id多实例。
 SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='affix_id'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `affix_id` int(11) NULL COMMENT ''宝石词缀配置ID（GemID.ID），非宝石为NULL'' AFTER `item_id`');
@@ -558,6 +632,20 @@ CREATE TABLE IF NOT EXISTS `player_equipment_slot` (
   CONSTRAINT `chk_player_equipment_slot_type` CHECK (`slot_type` BETWEEN 1 AND 6),
   CONSTRAINT `chk_player_equipment_slot_level_0_100` CHECK (`slot_level` BETWEEN 0 AND 100)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家六类装备槽及槽位等级';
+
+CREATE TABLE IF NOT EXISTS `player_equipment_upgrade_record` (
+  `player_id` bigint NOT NULL COMMENT '玩家ID',
+  `slot_type` tinyint unsigned NOT NULL COMMENT '装备槽类型：1~6',
+  `previous_level` tinyint unsigned NOT NULL COMMENT '升级前等级',
+  `target_level` tinyint unsigned NOT NULL COMMENT '升级后等级',
+  `item_changes_json` longtext NOT NULL COMMENT '升级实际扣费及各道具变动前后余额',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '升级时间（UTC）',
+  PRIMARY KEY (`player_id`,`slot_type`,`target_level`),
+  KEY `idx_equipment_upgrade_time` (`player_id`,`created_at`),
+  CONSTRAINT `fk_equipment_upgrade_player` FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_equipment_upgrade_slot` CHECK (`slot_type` BETWEEN 1 AND 6),
+  CONSTRAINT `chk_equipment_upgrade_level` CHECK (`target_level` BETWEEN 1 AND 100 AND `target_level` = `previous_level` + 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='装备槽升级扣费记录';
 
 CREATE TABLE IF NOT EXISTS `player_equipment_decompose_operation` (
   `player_id` bigint(20) NOT NULL COMMENT '玩家ID',
@@ -673,20 +761,6 @@ CROSS JOIN (
   SELECT 1 AS `slot_type` UNION ALL SELECT 2 UNION ALL SELECT 3
   UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6
 ) slot_types;
-
--- 已有数据库升级：重复执行不会重置物品数量或使用状态。
-SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='is_on_use'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `is_on_use` tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否正在使用：0否，1装备穿戴或皮肤启用'' AFTER `quantity`');
-PREPARE item_stmt FROM @item_ddl;
-EXECUTE item_stmt;
-DEALLOCATE PREPARE item_stmt;
-SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='last_daily_grant_date'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `last_daily_grant_date` datetime(6) NULL COMMENT ''上次每日体力赠送判定日期，仅恢复类物品使用'' AFTER `is_on_use`');
-PREPARE item_stmt FROM @item_ddl;
-EXECUTE item_stmt;
-DEALLOCATE PREPARE item_stmt;
-SET @item_ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_item' AND COLUMN_NAME='stamina_settled_at'),'SELECT 1','ALTER TABLE `player_item` ADD COLUMN `stamina_settled_at` datetime(6) NULL COMMENT ''上次体力恢复结算时间（UTC），仅恢复类物品使用'' AFTER `is_on_use`');
-PREPARE item_stmt FROM @item_ddl;
-EXECUTE item_stmt;
-DEALLOCATE PREPARE item_stmt;
 
 CREATE TABLE IF NOT EXISTS `player_character` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '角色实例ID',
@@ -961,15 +1035,38 @@ CREATE TABLE IF NOT EXISTS `player_chapter_progress` (
 -- 回归按角色独立记录。首登只建立时间基线，未领完的回归不会被新登录覆盖。
 CREATE TABLE IF NOT EXISTS `player_return` (
   `player_id` bigint NOT NULL COMMENT '角色ID',
+  `version` int unsigned NOT NULL DEFAULT 0 COMMENT '回归版本，0为首次登录基线',
   `last_login_at` datetime(6) NOT NULL COMMENT '最近一次成功登录游戏服的时间（UTC）',
   `return_id` bigint NOT NULL DEFAULT 0 COMMENT '回归批次ID，0表示尚未触发',
   `return_at` datetime(6) NULL COMMENT '本轮回归触发时间（UTC）',
   `is_claimed` tinyint(1) NOT NULL DEFAULT 0 COMMENT '本轮奖励是否已领取',
   `reward_json` json NULL COMMENT '本轮配置快照，领取后同时保存操作ID及实际到账、溢出明细',
   `claimed_at` datetime(6) NULL COMMENT '本轮领奖时间（UTC）',
-  PRIMARY KEY (`player_id`),
+  PRIMARY KEY (`player_id`,`version`),
   CONSTRAINT `fk_player_return_player` FOREIGN KEY (`player_id`) REFERENCES `player` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家回归及本轮领奖记录';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家回归及分版领奖记录';
+
+-- 已有回归保留原批次及领取回执，从版本 1 开始。未触发的登录基线保留版本 0。
+SET @return_ddl = (SELECT CASE
+  WHEN COUNT(*) = 0 THEN 'ALTER TABLE player_return ADD COLUMN `version` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT ''回归版本，0为首次登录基线'' AFTER player_id'
+  WHEN MAX(column_type) NOT LIKE 'int%unsigned' OR MAX(is_nullable) <> 'NO'
+    OR COALESCE(MAX(column_default),'') <> '0'
+    THEN 'ALTER TABLE player_return MODIFY COLUMN `version` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT ''回归版本，0为首次登录基线'' AFTER player_id'
+  ELSE 'SELECT 1' END
+  FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='player_return' AND column_name='version');
+PREPARE return_stmt FROM @return_ddl;
+EXECUTE return_stmt;
+DEALLOCATE PREPARE return_stmt;
+
+UPDATE `player_return` SET `version`=1 WHERE `version`=0 AND `return_id`>0;
+SET @return_ddl = (SELECT CASE
+  WHEN GROUP_CONCAT(column_name ORDER BY seq_in_index) = 'player_id,version' THEN 'SELECT 1'
+  ELSE CONCAT('ALTER TABLE player_return ', IF(COUNT(*)>0,'DROP PRIMARY KEY, ',''),
+    'ADD PRIMARY KEY (player_id,`version`), COMMENT=''玩家回归及分版领奖记录''') END
+  FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='player_return' AND index_name='PRIMARY');
+PREPARE return_stmt FROM @return_ddl;
+EXECUTE return_stmt;
+DEALLOCATE PREPARE return_stmt;
 
 -- 挂机按玩家累计。start_time 同时标识本轮领取周期，切换章节仅推进 settled_at。
 CREATE TABLE IF NOT EXISTS `player_afk_state` (
@@ -999,6 +1096,22 @@ CREATE TABLE IF NOT EXISTS `player_afk_claim_operation` (
   UNIQUE KEY `uk_afk_claim_operation` (`player_id`,`operation_id`),
   KEY `idx_operation_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='挂机奖励领取幂等记录';
+
+-- 旧关卡战斗数据沿用原战斗 ID 和幂等记录。若新旧表并存，不覆盖当前表。
+SET @battle_ddl = IF(
+  EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='player_stage_battle')
+  AND NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='player_battle'),
+  'RENAME TABLE player_stage_battle TO player_battle', 'SELECT 1');
+PREPARE battle_stmt FROM @battle_ddl;
+EXECUTE battle_stmt;
+DEALLOCATE PREPARE battle_stmt;
+SET @battle_ddl = IF(
+  EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='player_stage_battle_operation')
+  AND NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='player_battle_operation'),
+  'RENAME TABLE player_stage_battle_operation TO player_battle_operation', 'SELECT 1');
+PREPARE battle_stmt FROM @battle_ddl;
+EXECUTE battle_stmt;
+DEALLOCATE PREPARE battle_stmt;
 
 CREATE TABLE IF NOT EXISTS `player_battle` (
   `battle_id` bigint NOT NULL COMMENT '服务端生成的战斗唯一ID',
@@ -1042,6 +1155,42 @@ CREATE TABLE IF NOT EXISTS `player_battle_operation` (
   KEY `idx_battle_operation_expire` (`expires_at`),
   KEY `idx_operation_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通用战斗请求幂等操作';
+
+-- 老版本只有章节战斗，按战斗类型 1 保存。新版本每次开战明确指定类型。
+SET @battle_ddl = IF(EXISTS (
+  SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='player_battle' AND column_name='battle_type'),
+  'SELECT 1','ALTER TABLE player_battle ADD COLUMN battle_type tinyint unsigned NOT NULL DEFAULT 1 COMMENT ''战斗类型：1章节，2爬塔'' AFTER player_id');
+PREPARE battle_stmt FROM @battle_ddl;
+EXECUTE battle_stmt;
+DEALLOCATE PREPARE battle_stmt;
+SET @battle_ddl = IF(EXISTS (
+  SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='player_battle' AND column_name='season_id'),
+  'SELECT 1','ALTER TABLE player_battle ADD COLUMN season_id int NOT NULL DEFAULT 0 COMMENT ''赛季ID；非赛季玩法固定为0'' AFTER battle_type');
+PREPARE battle_stmt FROM @battle_ddl;
+EXECUTE battle_stmt;
+DEALLOCATE PREPARE battle_stmt;
+SET @battle_ddl = IF(EXISTS (
+  SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='player_battle' AND column_name='battle_type' AND column_default IS NOT NULL),
+  'ALTER TABLE player_battle ALTER COLUMN battle_type DROP DEFAULT', 'SELECT 1');
+PREPARE battle_stmt FROM @battle_ddl;
+EXECUTE battle_stmt;
+DEALLOCATE PREPARE battle_stmt;
+SET @battle_ddl = IF(EXISTS (
+  SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='player_battle' AND index_name='idx_stage_battle_player'),
+  'ALTER TABLE player_battle DROP INDEX idx_stage_battle_player, RENAME INDEX idx_stage_battle_expire TO idx_battle_expire,
+    ADD INDEX idx_battle_player(player_id,battle_type,started_at), ADD INDEX idx_battle_season(battle_type,season_id,player_id)',
+  'SELECT 1');
+PREPARE battle_stmt FROM @battle_ddl;
+EXECUTE battle_stmt;
+DEALLOCATE PREPARE battle_stmt;
+SET @battle_ddl = IF(EXISTS (
+  SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='player_battle_operation' AND index_name='uk_stage_battle_operation'),
+  'ALTER TABLE player_battle_operation RENAME INDEX uk_stage_battle_operation TO uk_battle_operation,
+    RENAME INDEX idx_stage_battle_operation_battle TO idx_battle_operation_battle, RENAME INDEX idx_stage_battle_operation_expire TO idx_battle_operation_expire',
+  'SELECT 1');
+PREPARE battle_stmt FROM @battle_ddl;
+EXECUTE battle_stmt;
+DEALLOCATE PREPARE battle_stmt;
 
 CREATE TABLE IF NOT EXISTS `player_tower_progress` (
   `player_id` bigint NOT NULL COMMENT '玩家ID',
@@ -1211,6 +1360,96 @@ CREATE TABLE IF NOT EXISTS `player_activity_point_reward_claim` (
   KEY `idx_retention_claimed_at` (`claimed_at`),
   UNIQUE KEY `uk_player_activity_point_reward_operation` (`player_id`,`operation_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色活动积分达标奖励领取记录';
+
+-- 为旧的任务、活跃度表补齐刷新周期和对应主键，保留原有进度与领奖记录。
+SET @task_cycle_ddl = IF(
+  EXISTS(SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_task_progress' AND COLUMN_NAME='cycle_start_at'),
+  'SELECT 1',
+  'ALTER TABLE `player_task_progress` ADD COLUMN `cycle_start_at` bigint unsigned NOT NULL DEFAULT 0 COMMENT ''刷新周期起点Unix秒，固定期次为0，每日为北京时间当天零点，每周为北京时间周一零点'' AFTER `period_id`');
+PREPARE task_cycle_stmt FROM @task_cycle_ddl;
+EXECUTE task_cycle_stmt;
+DEALLOCATE PREPARE task_cycle_stmt;
+
+SET @task_cycle_ddl = IF(
+  (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',')
+    FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_task_progress' AND INDEX_NAME='PRIMARY') = 'player_id,task_category,period_id,cycle_start_at,task_id',
+  'SELECT 1',
+  'ALTER TABLE `player_task_progress` DROP PRIMARY KEY, ADD PRIMARY KEY (`player_id`,`task_category`,`period_id`,`cycle_start_at`,`task_id`)');
+PREPARE task_cycle_stmt FROM @task_cycle_ddl;
+EXECUTE task_cycle_stmt;
+DEALLOCATE PREPARE task_cycle_stmt;
+
+SET @task_cycle_ddl = IF(
+  EXISTS(SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_task_reward_claim' AND COLUMN_NAME='cycle_start_at'),
+  'SELECT 1',
+  'ALTER TABLE `player_task_reward_claim` ADD COLUMN `cycle_start_at` bigint unsigned NOT NULL DEFAULT 0 COMMENT ''刷新周期起点Unix秒，固定期次为0，每日为北京时间当天零点，每周为北京时间周一零点'' AFTER `period_id`');
+PREPARE task_cycle_stmt FROM @task_cycle_ddl;
+EXECUTE task_cycle_stmt;
+DEALLOCATE PREPARE task_cycle_stmt;
+
+SET @task_cycle_ddl = IF(
+  (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',')
+    FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_task_reward_claim' AND INDEX_NAME='PRIMARY') = 'player_id,task_category,period_id,cycle_start_at,reward_kind,target_id',
+  'SELECT 1',
+  'ALTER TABLE `player_task_reward_claim` DROP PRIMARY KEY, ADD PRIMARY KEY (`player_id`,`task_category`,`period_id`,`cycle_start_at`,`reward_kind`,`target_id`)');
+PREPARE task_cycle_stmt FROM @task_cycle_ddl;
+EXECUTE task_cycle_stmt;
+DEALLOCATE PREPARE task_cycle_stmt;
+
+SET @task_cycle_ddl = IF(
+  EXISTS(SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_activity_point_reward_claim' AND COLUMN_NAME='cycle_start_at'),
+  'SELECT 1',
+  'ALTER TABLE `player_activity_point_reward_claim` ADD COLUMN `cycle_start_at` bigint unsigned NOT NULL DEFAULT 0 COMMENT ''刷新周期起点Unix秒，固定期次为0，每日为北京时间当天零点，每周为北京时间周一零点'' AFTER `activity_period_id`');
+PREPARE task_cycle_stmt FROM @task_cycle_ddl;
+EXECUTE task_cycle_stmt;
+DEALLOCATE PREPARE task_cycle_stmt;
+
+SET @task_cycle_ddl = IF(
+  (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',')
+    FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='player_activity_point_reward_claim' AND INDEX_NAME='PRIMARY') = 'player_id,activity_type,activity_period_id,cycle_start_at,reward_id',
+  'SELECT 1',
+  'ALTER TABLE `player_activity_point_reward_claim` DROP PRIMARY KEY, ADD PRIMARY KEY (`player_id`,`activity_type`,`activity_period_id`,`cycle_start_at`,`reward_id`)');
+PREPARE task_cycle_stmt FROM @task_cycle_ddl;
+EXECUTE task_cycle_stmt;
+DEALLOCATE PREPARE task_cycle_stmt;
+
+-- 旧版操作表可能缺少按创建时间清理所需的索引。
+DROP PROCEDURE IF EXISTS sync_operation_time_index;
+DELIMITER //
+CREATE PROCEDURE sync_operation_time_index(IN operation_table VARCHAR(64))
+BEGIN
+  DECLARE parts INT;
+  DECLARE correct_index INT;
+  SELECT COUNT(*),COUNT(IF(column_name='created_at' AND non_unique=1 AND sub_part IS NULL,1,NULL))
+    INTO parts,correct_index FROM information_schema.statistics
+    WHERE table_schema=DATABASE() AND table_name=operation_table AND index_name='idx_operation_created_at';
+  IF parts<>1 OR correct_index<>1 THEN
+    SET @index_ddl=CONCAT('ALTER TABLE `',REPLACE(operation_table,'`','``'),'` ',
+      IF(parts>0,'DROP INDEX idx_operation_created_at, ',''),
+      'ADD INDEX idx_operation_created_at (created_at)');
+    PREPARE index_stmt FROM @index_ddl;
+    EXECUTE index_stmt;
+    DEALLOCATE PREPARE index_stmt;
+  END IF;
+END//
+DELIMITER ;
+CALL sync_operation_time_index('player_battle_operation');
+CALL sync_operation_time_index('player_chapter_sweep_operation');
+CALL sync_operation_time_index('player_afk_claim_operation');
+CALL sync_operation_time_index('player_item_use_operation');
+CALL sync_operation_time_index('player_equipment_decompose_operation');
+CALL sync_operation_time_index('player_gem_operation');
+CALL sync_operation_time_index('player_skill_upgrade_operation');
+CALL sync_operation_time_index('player_trap_operation');
+CALL sync_operation_time_index('player_character_starup_operation');
+CALL sync_operation_time_index('player_talent_operation');
+DROP PROCEDURE IF EXISTS sync_operation_time_index;
 
 -- Apply to the selected game database. NULL means no recorded item change.
 
@@ -1680,3 +1919,61 @@ INSERT INTO mailrecord(playerId,mailId,readTime,claimTime,deleteTime,deleteReaso
 SELECT toPlayerId,id,readTime,claimTime,deleteTime,deleteReason,claim_snapshot_json
 FROM mailmessage WHERE toPlayerId>0 AND (readTime>0 OR claimTime>0 OR deleteTime>0 OR claim_snapshot_json IS NOT NULL)
 ON DUPLICATE KEY UPDATE mailId=mailrecord.mailId;
+
+-- ServerZone only. No per-player reads, delivery state or retry queues.
+CREATE DATABASE IF NOT EXISTS zombie_global CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+USE zombie_global;
+CREATE TABLE IF NOT EXISTS `notice` (
+  Id BIGINT NOT NULL AUTO_INCREMENT COMMENT '公告编号',
+  Revision BIGINT NOT NULL DEFAULT 1 COMMENT '每次保存递增',
+  PublishNo BIGINT NOT NULL DEFAULT 0 COMMENT '首次及重新发布递增',
+  CreateOperationId CHAR(32) NOT NULL COMMENT '创建草稿操作号',
+  CreateRequestHash CHAR(64) NOT NULL COMMENT '创建请求摘要',
+  LastOperationId CHAR(32) NOT NULL COMMENT '最后成功的写操作',
+  LastRequestHash CHAR(64) NOT NULL COMMENT '最后一次请求摘要',
+  Type TINYINT NOT NULL COMMENT '1版本 2维护 3修复 4其他',
+  TabTitle VARCHAR(32) NOT NULL COMMENT '左侧页签标题',
+  IconKey VARCHAR(128) NOT NULL DEFAULT '' COMMENT '客户端资源名',
+  Title VARCHAR(128) NOT NULL COMMENT '公告标题',
+  BodyJson JSON NOT NULL COMMENT '有序文本和图片块',
+  SortOrder INT NOT NULL DEFAULT 0 COMMENT '数值越大越靠前',
+  Scope TINYINT NOT NULL COMMENT '0全服 1指定区服',
+  ServerIds JSON NOT NULL COMMENT '指定服整数数组，全服存空数组',
+  ShowBeforeLogin TINYINT(1) NOT NULL DEFAULT 0 COMMENT '登录前公开',
+  PopupBeforeLogin TINYINT(1) NOT NULL DEFAULT 0 COMMENT '登录页自动弹出',
+  PopupOnEnter TINYINT(1) NOT NULL DEFAULT 0 COMMENT '进服自动弹出',
+  PopupOnline TINYINT(1) NOT NULL DEFAULT 0 COMMENT '在线生效时自动弹出',
+  Status TINYINT NOT NULL DEFAULT 0 COMMENT '0草稿 1发布 2下架',
+  StartUtc DATETIME(3) NOT NULL COMMENT '展示开始，包含',
+  EndUtc DATETIME(3) NULL COMMENT '展示结束，不包含',
+  PublishedUtc DATETIME(3) NULL COMMENT '本批发布时间',
+  ActivatedUtc DATETIME(3) NULL COMMENT '本批生效时间',
+  CreatedUtc DATETIME(3) NOT NULL COMMENT '创建时间',
+  UpdatedUtc DATETIME(3) NOT NULL COMMENT '最近编辑时间',
+  PRIMARY KEY (Id),
+  UNIQUE KEY ux_notice_create (CreateOperationId),
+  KEY ix_notice_start (Status,StartUtc),
+  KEY ix_notice_end (Status,EndUtc)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='公告及区服投放范围';
+
+-- GameAdmin owns the audit log. Include its DDL for a single-file notice upgrade.
+CREATE DATABASE IF NOT EXISTS game_admin CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+USE game_admin;
+CREATE TABLE IF NOT EXISTS notice_operation_log (
+  Id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  OperationId VARCHAR(64) COLLATE utf8mb4_bin NOT NULL,
+  AdminId BIGINT NOT NULL,
+  AdminName VARCHAR(32) NOT NULL,
+  `Action` VARCHAR(32) NOT NULL,
+  NoticeId BIGINT NULL,
+  Revision BIGINT NULL,
+  TargetSummary TEXT NOT NULL,
+  Outcome VARCHAR(16) NOT NULL DEFAULT 'Unknown' COMMENT 'Unknown 待核对，Success 成功，Rejected 已拒绝',
+  ErrorMessage VARCHAR(500) NULL,
+  CreatedUtc DATETIME(3) NOT NULL,
+  FinishedUtc DATETIME(3) NULL,
+  UNIQUE KEY ux_notice_operation (OperationId),
+  KEY ix_notice_log_notice_id (NoticeId, Id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后台公告操作记录';
+
+USE zombie_game;

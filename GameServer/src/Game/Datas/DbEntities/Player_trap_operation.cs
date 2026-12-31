@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Text;
 
@@ -17,92 +17,92 @@ namespace Game.Datas.DBEntities
            /// Desc:玩家ID
            /// Default:
            /// Nullable:False
-           /// </summary>           
+           /// </summary>
            public long player_id {get;set;}
 
            /// <summary>
            /// Desc:幂等操作ID
            /// Default:
            /// Nullable:False
-           /// </summary>           
+           /// </summary>
            public string operation_id {get;set;}
 
            /// <summary>
-           /// Desc:Trap.TrapID
+           /// Desc:陷阱 ID，操作 3 为 TrapGrid.ID
            /// Default:
            /// Nullable:False
-           /// </summary>           
+           /// </summary>
            public int trap_id {get;set;}
 
            /// <summary>
-           /// Desc:1解锁，2升级
+           /// Desc:1解锁陷阱，2升级陷阱，3解锁上阵格子
            /// Default:
            /// Nullable:False
-           /// </summary>           
+           /// </summary>
            public short operation_type {get;set;}
 
            /// <summary>
            /// Desc:请求发起时的陷阱等级，0表示未解锁
            /// Default:
            /// Nullable:False
-           /// </summary>           
+           /// </summary>
            public ushort expected_level {get;set;}
 
            /// <summary>
            /// Desc:规范化请求内容的SHA-256
            /// Default:
            /// Nullable:False
-           /// </summary>           
+           /// </summary>
            public string request_hash {get;set;}
 
            /// <summary>
            /// Desc:-1处理中，其他为业务结果码
            /// Default:-1
            /// Nullable:False
-           /// </summary>           
+           /// </summary>
            public int result_status {get;set;}
 
            /// <summary>
            /// Desc:服务端实际扣除的材料快照
            /// Default:
            /// Nullable:True
-           /// </summary>           
+           /// </summary>
            public string cost_snapshot_json {get;set;}
+
+           /// <summary>
+           /// Desc:陷阱解锁或升级实际材料扣除快照
+           /// Default:
+           /// Nullable:True
+           /// </summary>
+           public string item_changes_json {get;set;}
 
            /// <summary>
            /// Desc:首次执行的完整响应快照
            /// Default:
            /// Nullable:False
-           /// </summary>           
+           /// </summary>
            public string response_json {get;set;}
 
            /// <summary>
            /// Desc:
            /// Default:
            /// Nullable:False
-           /// </summary>           
+           /// </summary>
            public DateTime created_at {get;set;}
 
            /// <summary>
            /// Desc:
            /// Default:
            /// Nullable:True
-           /// </summary>           
+           /// </summary>
            public DateTime? completed_at {get;set;}
 
            /// <summary>
            /// Desc:
            /// Default:
            /// Nullable:False
-           /// </summary>           
+           /// </summary>
            public DateTime expires_at {get;set;}
-
-           /// <summary>
-           /// Desc:陷阱解锁或升级实际材料扣除快照
-           /// Default:
-           /// Nullable:True
-           /// </summary>           
-           public string item_changes_json {get;set;}
 
     }
 }

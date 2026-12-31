@@ -64,6 +64,13 @@ namespace Game.Datas.Messages
     }
 
     [WireMessage]
+    public sealed class EquipmentDecomposeItemMessage
+    {
+        [WireField(1)] public int itemId;
+        [WireField(2)] public long quantity;
+    }
+
+    [WireMessage]
     public sealed class EquipmentDecomposeResultMessage
     {
         [WireField(1)] public int status;
@@ -71,14 +78,17 @@ namespace Game.Datas.Messages
         [WireField(3)] public string operationId;
         [WireField(4)] public int itemId;
         [WireField(5)] public List<ItemRewardMessage> rewards = new();
+        [WireField(6)] public List<EquipmentDecomposeItemMessage> items = new();
     }
 
     [WireMessage]
     [MessageMeta((short)Module.PLAYER, (short)Cmd.eDecomposeEquipmentReq)]
     public sealed class ReqDecomposeEquipment : Message
     {
+        // Legacy callers set itemId for one copy. A batch sets only items.
         [WireField(1)] public int itemId;
         [WireField(2)] public string operationId;
+        [WireField(3)] public List<EquipmentDecomposeItemMessage> items = new();
         [WireField(10)] public long inventoryVersion;
     }
 

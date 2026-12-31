@@ -28,6 +28,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\GameServer\GameServer.csproj" />
+    <None Include="..\sql\migrations\20261230_global_notice.sql"
+          Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\sql\migrations\20261216_001_business_item_snapshots.sql"
           Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\sql\migrations\20261127_002_player_sign_in.sql;..\sql\migrations\20261215_001_item_change_snapshots.sql"
@@ -40,6 +42,8 @@
           Link="sql\20261207_004_player_trap.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\sql\migrations\20261207_005_player_trap_layout.sql"
           Link="sql\20261207_005_player_trap_layout.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\sql\migrations\20261231_001_trap_grid_unlock.sql"
+          Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\sql\zombie_game.sql;..\sql\migrations\20261203_00?_player_*.sql;..\sql\migrations\20261204_001_task_activity_cycle.sql;..\sql\migrations\20261207_001_player_skill_upgrade.sql"
           Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\GameServer\Configs\**\*"

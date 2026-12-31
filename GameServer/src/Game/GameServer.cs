@@ -54,6 +54,7 @@ namespace Game
             nameof(GemController.DoSetGemSlot), nameof(EquipmentController.DoUpgradeEquipment),
             nameof(EquipmentController.DoSetEquipment), nameof(EquipmentController.DoDecomposeEquipment),
             nameof(TrapController.DoChangeTrap), nameof(TrapController.DoSaveTrapLayout),
+            nameof(TrapController.DoUnlockTrapCell),
             nameof(TaskController.DoUpdateTaskProgress), nameof(TaskController.DoClaimTaskReward),
             nameof(TaskController.DoClaimActivityReward), nameof(MailController.DoReadMail),
             nameof(MailController.DoClaimMail), nameof(MailController.DoClaimAllMail),
@@ -127,7 +128,8 @@ namespace Game
 
             if (role == ServerRole.ServerZone)
             {
-                HttpRouteDispatcher.Instance.Init("/PullingServerZone");
+                MessageFactory.Instance.InitMeesagePool();
+                HttpRouteDispatcher.Instance.Init(["/PullingServerZone", .. NoticeModule.ZoneRoutes]);
                 return;
             }
 
@@ -142,6 +144,8 @@ namespace Game
 
             MessageDispatcher.Instance.Init();
             HttpRouteDispatcher.Instance.Init();
+            HttpRouteDispatcher.Instance.RemoveRoutes(NoticeModule.ZoneRoutes);
+            if (role != ServerRole.Game) HttpRouteDispatcher.Instance.RemoveRoutes("/Internal/NoticeChanged");
             HttpRouteDispatcher.Instance.RemoveRoutes(
                 "/GetAccountId", "/ReqGuestLogin", "/ReqRegisterUser",
                 "/ReqUserLogin", "/ReqUserLogout", "/ReqGuestUpgrade", "/ReqIssueGameTicket",
@@ -230,6 +234,7 @@ namespace Game
             if (role == ServerRole.ServerZone)
             {
                 ServerZoneModule.Instance.Init();
+                DBService.Instance.Init(role);
                 return;
             }
 
@@ -282,6 +287,8 @@ namespace Game
             FrameworkInit();
             GameLogicInit();
             StartNetSocketServer();
+            if (role == ServerRole.ServerZone) NoticeModule.Instance.Start();
+            if (role == ServerRole.Game) ServerNoticeModule.Instance.Start(int.Parse(ConfigurationManager.AppSettings["ServerId"]));
             stopWatch.Stop();
             logger.Info($"\n服务器启动完成,耗时[{stopWatch.ElapsedMilliseconds}]毫秒");
         }
@@ -298,6 +305,8 @@ namespace Game
 
         private async Task ShutdownServices()
         {
+            if (role == ServerRole.ServerZone) await NoticeModule.Instance.StopAsync();
+            if (role == ServerRole.Game) await ServerNoticeModule.Instance.StopAsync();
             await SessionMgr.Instance.StopAsync();
             await GM_AuthSessionMgr.Instance.StopLogoutRetriesAsync();
             if (server != null) await server.Shutdown();

@@ -38,11 +38,12 @@ public sealed class TrapLayoutTaskTests
         Trap[] traps = [Row(41, 4, 3, 2), Row(51, 5, 4), Row(61, 6, 2), Row(11, 1, 3)];
         var cells = Enumerable.Range(0, 32).Select(i => new TrapGrid
         {
-            ID = i + 1, UnlockOrder = i + 1, Row = i / 4, Column = i % 4
+            ID = i + 1, UnlockOrder = i + 1, Row = i / 4, Column = i % 4,
+            DefaultUnlock = (i < 6).ToString(), UnlockCost = i < 6 ? "" : "10001,1000"
         });
         GM_TrapMgr.Instance.Configure(new TrapConfiguration(traps));
         GM_TrapLayoutMgr.Instance.Configure(new TrapLayoutConfiguration(cells,
-            [new LevelRole { ID = "1", TrapCount = "8", ElectricQuantity = "100" }], traps));
+            [new LevelRole { ID = "1", ElectricQuantity = "100" }], traps));
     }
 
     [Fact]

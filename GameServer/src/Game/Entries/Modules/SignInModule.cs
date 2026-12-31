@@ -64,6 +64,7 @@ namespace Game.Entries.Modules
             }
 
             var milestones = new Dictionary<int, TotalSignInDefinition>();
+            var milestoneDays = new HashSet<int>();
             foreach (TotalSignIn row in GM_ConfigMgr.Instance.GetAll<TotalSignIn>())
             {
                 int id = ParsePositive(row.ID, "TotalSignIn.ID");
@@ -77,10 +78,9 @@ namespace Game.Entries.Modules
                 };
                 if (string.IsNullOrWhiteSpace(definition.Background) || !milestones.TryAdd(id, definition))
                     throw new InvalidOperationException($"TotalSignIn {id} is invalid or duplicated.");
+                if (!milestoneDays.Add(definition.TotalDays))
+                    throw new InvalidOperationException($"Duplicate TotalSignIn day {definition.TotalDays}.");
             }
-            if (!milestones.Values.Select(value => value.TotalDays).OrderBy(value => value)
-                    .SequenceEqual(new[] { 7, 15, 25 }))
-                throw new InvalidOperationException("TotalSignIn milestones must be exactly 7, 15 and 25 days.");
 
             GM_SignInMgr.Instance.Configure(
                 daily.ToDictionary(pair => pair.Key,

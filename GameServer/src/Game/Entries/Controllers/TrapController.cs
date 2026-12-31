@@ -19,4 +19,7 @@ public sealed class TrapController
 
     [RequestMapping]
     public object DoSaveTrapLayout(IdSession session, ReqSaveTrapLayout request, long playerId) => TrapModule.Instance.SaveLayout(session, request, playerId);
+
+    [RequestMapping]
+    public object DoUnlockTrapCell(IdSession session, ReqUnlockTrapCell request, long playerId) => TrapModule.Instance.UnlockCell(session, request, playerId);
 }

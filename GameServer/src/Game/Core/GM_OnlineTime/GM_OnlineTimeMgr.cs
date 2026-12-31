@@ -77,6 +77,8 @@ public sealed class GM_OnlineTimeMgr
     // Never block a network callback or the heartbeat reservation on SQL.
     internal void EndSession(IdSession session) => Current(session)?.Close();
     internal long TaskVersion(IdSession session) => Current(session)?.Version ?? 0;
+    internal long? SessionStartedMs(IdSession session) => Current(session) is { Closed: false } state
+        ? new DateTimeOffset(state.StartedUtc).ToUnixTimeMilliseconds() : null;
 
     internal void SettleBeforeTaskRead(long playerId)
     {

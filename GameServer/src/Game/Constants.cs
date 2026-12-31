@@ -62,6 +62,7 @@ namespace Game{
         eAdminMailReq = 1031,
         eAdminConfigReq = 1032,
         eAdminGetAccountBasicInfoReq = 1033,
+        eNoticeHttpReq = 1100,
         eConfigVersionReq = 201,
         eConfigVersionRes = 202,
         eConfigChanged = 205,
@@ -309,6 +310,11 @@ namespace Game{
         eClaimAFKRewardRes = 211,
         eClaimReturnRewardReq = 212,
         eClaimReturnRewardRes = 213,
+        eNoticeListReq = 214,
+        eNoticeListRes = 215,
+        eNoticeChangedRes = 216,
+        eUnlockTrapCellReq = 217,
+        eUnlockTrapCellRes = 218,
         
     }
 

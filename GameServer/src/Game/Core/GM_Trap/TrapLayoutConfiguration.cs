@@ -7,13 +7,17 @@ namespace Game.Core.GM_Trap;
 
 public enum TrapLayoutStatus
 {
-    Success = 1, Conflict = -4, LockedTrap = -5, LockedCell = -6, OccupiedCell = -7,
-    WrongShape = -8, OverPower = -9, Failed = -100, Invalid = -103, Unauthorized = -108
+    Success = 1, InsufficientItems = -3, Conflict = -4, LockedTrap = -5, LockedCell = -6, OccupiedCell = -7,
+    WrongShape = -8, OverPower = -9, Failed = -100, Invalid = -103, Unauthorized = -108, OperationConflict = -130
 }
 
 public sealed record TrapPlacement(int TrapId, int[] CellIds);
-public sealed record TrapLayoutSnapshot(ulong Version, int OpenCells, int PowerLimit, TrapPlacement[] Placements);
+public sealed record TrapLayoutSnapshot(ulong Version, int[] UnlockedCellIds, int PowerLimit, TrapPlacement[] Placements)
+{
+    public int OpenCells => UnlockedCellIds.Length;
+}
 public sealed record TrapLayoutResult(TrapLayoutStatus Status, TrapLayoutSnapshot Layout = null);
+public sealed record TrapCellUnlockResult(TrapLayoutStatus Status, int CellId, bool Changed = false, TrapItem[] Items = null);
 
 internal sealed class TrapLayoutConfiguration
 {
@@ -27,10 +31,13 @@ internal sealed class TrapLayoutConfiguration
         "trap_UI_trap_1503", "trap_UI_trap_1504", "trap_UI_trap_1506"
     };
     private readonly Dictionary<int, TrapGrid> cells;
-    private readonly Dictionary<int, (int OpenCells, int PowerLimit)> bases;
+    private readonly Dictionary<int, int> powerByBaseLevel;
+    private readonly HashSet<int> defaultCells = new();
+    private readonly Dictionary<int, TrapItem> unlockCosts = new();
     private readonly Dictionary<(int, int), Shape> traps;
 
-    internal TrapLayoutConfiguration(IEnumerable<TrapGrid> grid, IEnumerable<LevelRole> levels, IEnumerable<Trap> definitions)
+    internal TrapLayoutConfiguration(IEnumerable<TrapGrid> grid, IEnumerable<LevelRole> levels,
+        IEnumerable<Trap> definitions, Func<int, bool> itemExists = null)
     {
         cells = grid.ToDictionary(cell => cell.ID);
         int columns = cells.Count / Rows;
@@ -40,8 +47,23 @@ internal sealed class TrapLayoutConfiguration
             cells.Values.Select(cell => (cell.Row, cell.Column)).Distinct().Count() != cells.Count ||
             cells.Values.Any(cell => cell.Row is < 0 or >= Rows || cell.Column < 0 || cell.Column >= columns))
             throw new InvalidOperationException("Invalid trap grid configuration.");
-        bases = levels.ToDictionary(row => int.Parse(row.ID), row => (int.Parse(row.TrapCount), int.Parse(row.ElectricQuantity)));
-        if (bases.Count == 0 || bases.Values.Any(row => row.OpenCells < 0 || row.OpenCells > cells.Count || row.PowerLimit < 0))
+        foreach (var cell in cells.Values)
+        {
+            if (!bool.TryParse(cell.DefaultUnlock, out bool open))
+                throw new InvalidOperationException($"TrapGrid {cell.ID} has invalid DefaultUnlock.");
+            if (open)
+            {
+                defaultCells.Add(cell.ID);
+                continue;
+            }
+            var cost = (cell.UnlockCost ?? "").Split(',');
+            if (cost.Length != 2 || !int.TryParse(cost[0], out int itemId) || itemId != 10001 ||
+                !long.TryParse(cost[1], out long gold) || gold <= 0 || itemExists?.Invoke(itemId) == false)
+                throw new InvalidOperationException($"TrapGrid {cell.ID} must have a positive gold UnlockCost.");
+            unlockCosts.Add(cell.ID, new TrapItem(itemId, gold));
+        }
+        powerByBaseLevel = levels.ToDictionary(row => int.Parse(row.ID), row => int.Parse(row.ElectricQuantity));
+        if (powerByBaseLevel.Count == 0 || powerByBaseLevel.Values.Any(limit => limit < 0))
             throw new InvalidOperationException("Invalid trap deployment limits.");
         traps = definitions.ToDictionary(row => (int.Parse(row.TrapID), int.Parse(row.Level)), row =>
         {
@@ -57,10 +79,14 @@ internal sealed class TrapLayoutConfiguration
         });
     }
 
-    internal TrapLayoutSnapshot Snapshot(int baseLevel, ulong version, TrapPlacement[] placements)
+    internal bool HasCell(int id) => cells.ContainsKey(id);
+    internal TrapItem UnlockCost(int id) => unlockCosts.GetValueOrDefault(id);
+
+    internal TrapLayoutSnapshot Snapshot(int baseLevel, ulong version, TrapPlacement[] placements,
+        int[] unlockedCellIds = null)
     {
-        var limits = bases[baseLevel];
-        return new(version, limits.OpenCells, limits.PowerLimit, placements);
+        var open = defaultCells.Union(unlockedCellIds ?? Array.Empty<int>()).Where(HasCell).OrderBy(id => id).ToArray();
+        return new(version, open, powerByBaseLevel[baseLevel], placements);
     }
 
     internal TrapLayoutStatus Validate(TrapLayoutSnapshot snapshot, IReadOnlyDictionary<int, ushort> levels, TrapPlacement[] placements)
@@ -77,7 +103,7 @@ internal sealed class TrapLayoutConfiguration
             var points = new List<TrapGrid>(shape.Size);
             foreach (int id in placement.CellIds)
             {
-                if (!cells.TryGetValue(id, out var cell) || cell.UnlockOrder > snapshot.OpenCells) return TrapLayoutStatus.LockedCell;
+                if (!cells.TryGetValue(id, out var cell) || !snapshot.UnlockedCellIds.Contains(id)) return TrapLayoutStatus.LockedCell;
                 if (!usedCells.Add(id)) return TrapLayoutStatus.OccupiedCell;
                 points.Add(cell);
             }

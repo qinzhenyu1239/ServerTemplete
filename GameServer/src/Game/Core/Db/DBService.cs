@@ -10,6 +10,7 @@ namespace Game.Core.Db
 
         private ConnectionStringSettings connAuthUserStr;
         private ConnectionStringSettings connGameDataStr;
+        private string globalConnection;
         private int commandTimeoutSeconds = 5;
         internal DatabaseTimings Timings { get; private set; }
 
@@ -27,6 +28,9 @@ namespace Game.Core.Db
             ConfigureTimings(bool.TryParse(ConfigurationManager.AppSettings["DatabaseTimingEnabled"], out bool enabled) && enabled);
             connAuthUserStr = role == ServerRole.Login ? Required("connAuthUserStr") : null;
             connGameDataStr = role is ServerRole.Game or ServerRole.Gateway ? Required("connGameDataStr") : null;
+            globalConnection = role == ServerRole.ServerZone
+                ? Environment.GetEnvironmentVariable("ZOMBIE_GLOBAL_CONNECTION") ?? connections["connGlobalDataStr"]?.ConnectionString
+                : null;
             if (int.TryParse(ConfigurationManager.AppSettings["DatabaseCommandTimeoutSeconds"], out int configuredTimeout) &&
                 configuredTimeout > 0)
             {
@@ -37,6 +41,10 @@ namespace Game.Core.Db
                 ? connections[key]
                 : throw new ConfigurationErrorsException($"{role} requires {key}.");
         }
+
+        internal SqlSugarClient GetGlobalInstance() => !string.IsNullOrWhiteSpace(globalConnection)
+            ? CreateClient(globalConnection)
+            : throw new InvalidOperationException("ServerZone requires connGlobalDataStr or ZOMBIE_GLOBAL_CONNECTION for notices.");
 
         public SqlSugarClient GetGameInstance() => CreateClient(connGameDataStr?.ConnectionString
             ?? throw new InvalidOperationException("The game database is not enabled for this role."));
