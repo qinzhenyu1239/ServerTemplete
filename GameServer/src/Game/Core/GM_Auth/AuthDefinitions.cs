@@ -46,6 +46,12 @@ namespace Game.Core.GM_Auth
 
     internal enum RegistrationStatus { Success, AlreadyExists, Failed }
 
+    internal enum AccountChange { ChangePassword, Cancel }
+    internal enum AccountChangeStatus
+    {
+        Success, InvalidSession, WrongPassword, SamePassword, Cancelled, Frozen, Failed
+    }
+
     public sealed class AccountRegistrationCommand
     {
         public string Username { get; init; }

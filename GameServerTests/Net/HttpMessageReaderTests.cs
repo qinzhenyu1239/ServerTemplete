@@ -162,6 +162,30 @@ public sealed class HttpMessageReaderTests : IDisposable
         finally { ticket.Release(); other.Release(); }
     }
 
+    [Fact]
+    public async Task PersonalCenterRoutesRejectSwappedCommandsAndUnknownSessions()
+    {
+        var controller = new Game.Entries.HttpControllers.HttpAuthController();
+        var change = Request(Convert.ToBase64String(MessagePusher.PackMessage(new ReqChangePassword
+        {
+            accessToken = "unknown", oldPassword = "old-password", newPassword = "new-password"
+        }, 0)));
+        var cancel = Request(Convert.ToBase64String(MessagePusher.PackMessage(new ReqCancelAccount
+        {
+            accessToken = "unknown", password = "old-password"
+        }, 0)));
+        var get = Request(Convert.ToBase64String(MessagePusher.PackMessage(new ReqCancelAccount(), 0)), HttpMethod.Get);
+        try
+        {
+            Assert.Null(await controller.DoCancelAccount(get));
+            Assert.Null(await controller.DoChangePassword(cancel));
+            Assert.Null(await controller.DoCancelAccount(change));
+            Assert.Equal(-108, Assert.IsType<ResChangePassword>(await controller.DoChangePassword(change)).status);
+            Assert.Equal(-108, Assert.IsType<ResCancelAccount>(await controller.DoCancelAccount(cancel)).status);
+        }
+        finally { change.Release(); cancel.Release(); get.Release(); }
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("invalid!")]

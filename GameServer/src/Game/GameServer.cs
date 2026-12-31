@@ -138,6 +138,7 @@ namespace Game
             {
                 HttpRouteDispatcher.Instance.Init(
                     "/ReqGuestLogin", "/ReqRegisterUser", "/ReqUserLogin", "/ReqUserLogout",
+                    "/ReqChangePassword", "/ReqCancelAccount",
                     "/ReqGuestUpgrade", "/ReqIssueGameTicket", "/Internal/GetAccountBasicInfo");
                 return;
             }
@@ -148,6 +149,7 @@ namespace Game
             if (role != ServerRole.Game) HttpRouteDispatcher.Instance.RemoveRoutes("/Internal/NoticeChanged");
             HttpRouteDispatcher.Instance.RemoveRoutes(
                 "/GetAccountId", "/ReqGuestLogin", "/ReqRegisterUser",
+                "/ReqChangePassword", "/ReqCancelAccount",
                 "/ReqUserLogin", "/ReqUserLogout", "/ReqGuestUpgrade", "/ReqIssueGameTicket",
                 "/Internal/GetAccountBasicInfo");
             if (role != ServerRole.Game)

@@ -14,6 +14,8 @@
 | HTTP `/ReqIssueGameTicket` | 1003 / 1004 | `accessToken`、`serverId` | 获取一次性进服票据 |
 | TCP `ReqGameAuthenticate` | 1005 / 1006 | `gameTicket`、`serverId`、`clientVersion` | 通过游戏服鉴权 |
 | HTTP `/ReqUserLogout` | 1008 / 1009 | `accessToken`、`accountId`、`refreshToken` | 撤销对应会话和免登录资格 |
+| HTTP `/ReqChangePassword` | 1012 / 1013 | `accessToken`、`oldPassword`、`newPassword` | 修改当前账号密码并撤销旧凭据 |
+| HTTP `/ReqCancelAccount` | 1014 / 1015 | `accessToken`、`password` | 逻辑注销，永久保留账号名和游戏数据 |
 
 `ReqUserLogin` 的账号密码和自动登录字段互斥。成功时 `ResUserLogin` 返回 `status=1`、`uinfo`、`accountIdOrOpenId`、`accessToken`、`refreshToken`、`refreshTokenExpiresAtUnixSeconds` 和 `accessTokenExpiresAtUnixSeconds`。两个时间均为 UTC Unix 秒，账号 ID 使用 64 位整数。
 
@@ -25,9 +27,19 @@
 
 短期访问令牌默认 30 分钟，游戏票据默认 60 秒。关闭游戏不会主动登出。Windows 客户端用 DPAPI，Android 用 Keystore 保护本机免登录凭据，其他平台只保留本次运行的凭据。客户端不保存密码。若服务端已完成轮换但响应丢失，客户端手里的旧凭据会失效，需要重新输入密码。
 
+## 个人中心
+
+切换列表包含当前账号在内的最近五个账号，按登录服地址隔离，按账号 ID 去重。Windows 和 Android 加密保存列表及各账号的凭据，首次读取时迁移原有单账号记录。切换时先用目标账号的凭据请求 `ReqUserLogin`，需要密码时锁定目标账号名。成功后断开旧连接并清理旧账号状态。切换不调用退出接口，原账号保留原有的免登录期限。客服入口打开可关闭的空白页。
+
+改密和注销仅由登录服提供。请求字段按上表从 1 顺序编号，均为字符串。响应字段 1 为 `int status`，字段 2 为可选的 `string errorMessage`。账号身份由当前会话确定。原密码错误返回 `-105`，新旧密码相同返回 `-134`，已注销返回 `-135`，冻结仍返回 `-101`。令牌无效时最多自动登录一次，超时不自动重放写请求。
+
+- 改密需在客户端确认两次新密码一致。成功提示确认后打开登录页，回填账号名并清空密码。
+- 注销需确认并输入当前密码。服务端将 `account.status` 置为 `2`，记录 UTC 时间 `cancelled_at`，保留 UID、账号名和各区角色进度。普通注册和游客转正都不能复用该名称。客户端移除该账号的最近登录记录。
+- 两种操作均在账号变更时清空免登录摘要及到期时间，撤销访问会话，通知各区拒绝旧票据并断开旧连接。游戏服收到通知前可能存在短暂延迟。
+
 ## 主动退出
 
-个人中心和选服页共用 `LoginManager.Singleton.LogoutAsync()`。先清除本机登录凭据、停止连接和重连，再向登录服确认退出。保留账号名以便下次填写。断网时仍完成本机退出，界面提示服务端未确认。
+个人中心和选服页共用 `LoginManager.Singleton.LogoutAsync()`。先清除当前账号的本机登录凭据和回填值、停止连接和重连，再向登录服确认退出。个人中心退出后打开空白登录页，不自动选择其他账号。断网时仍完成本机退出，界面提示服务端未确认。
 
 - 只有登录服开放 `POST /ReqUserLogout`。
 - 请求保留字段 1 `accessToken`，新增字段 2 `accountId` 和字段 3 `refreshToken`。有免登录凭据时优先按账号 ID 和摘要撤销，即使访问令牌过期或登录服重启也可退出。仅传有效的旧版访问令牌时，只有当前会话可以撤销其关联的免登录资格。
@@ -49,12 +61,14 @@
 - 心跳和正常业务请求均刷新单调计时；非法包不刷新。关闭前再次检查活动时间和连接身份。
 - 原有未鉴权连接 10 秒超时继续保留。超时只清理连接，不撤销 accessToken。
 
-通知任务仅保存在内存中，登录服重启会丢失尚未发出的通知。已写入数据库的登出仍然有效。若退出请求没有到达登录服，服务端的免登录凭据仍依靠到期或再次登录替代。
+普通退出和改密的通知任务保存在内存中，登录服重启会丢失尚未发出的通知。已写入数据库的变更仍然有效。若退出请求没有到达登录服，服务端的免登录凭据仍依靠到期或再次登录替代。
+
+账号注销另有重启恢复机制。登录服的 `Data/PendingAccountCancellations/` 目录必须可写，升级时保留。待处理标记文件只以账号 ID 命名，不包含密码或令牌。服务启动按注销时间复核是否已提交，补发未确认的通知，全部收到确认后移除标记。
 WebSocket、网关和对局规则未纳入此次改动。
 
 ## 更新和验证
 
-1. 在 `zombie_auth` 上执行 `sql/migrations/20261231_003_account_refresh_token.sql`。全新安装使用 `sql/zombie_game.sql`。
+1. 在 `zombie_auth` 上依次执行 `sql/migrations/20261231_003_account_refresh_token.sql` 和 `sql/migrations/20261231_004_account_cancelled_at.sql`。已完成前者时仅执行后者。全新安装或完整升级使用 `sql/zombie_game.sql`。升级前确认历史状态值 2 未作他用。
 2. 登录服和客户端配套更新。旧版封面注册只做本地校验，无法在新版登录服创建账号。新版客户端要求登录响应带上两个到期时间和免登录凭据。
 3. 协议变更后执行 `node tools/GameProtocolGenerator/Export-LoginProtocol.mjs` 更新 Unity 消息。客户端测试脚本为 `Tools/Protocol/Test-Login.ps1`。
 4. 服务端的 `AuthLoginTests` 覆盖注册、凭据轮换、到期、并发登录和退出。数据库用例沿用 `GACHA_RUN_DATABASE_TESTS=1` 和 `GACHA_DB_CONFIGURATION_PATH`，在本地测试实例创建并清理独立临时库。

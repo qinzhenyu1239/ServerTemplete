@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS `account` (
   `uchannel` int(8) NOT NULL DEFAULT '0' COMMENT '玩家注册对应的渠道，微信，抖音等',
   `refresh_token_hash` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL DEFAULT NULL COMMENT '免登录凭据的 SHA-256 摘要',
   `refresh_token_expire_at` DATETIME NULL DEFAULT NULL COMMENT '免登录凭据到期时间（UTC）',
+  `cancelled_at` DATETIME NULL DEFAULT NULL COMMENT '账号注销时间（UTC），注销时 status=2',
   PRIMARY KEY (`uid`),
   UNIQUE KEY `uk_account_uname` (`uname`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='存放我们的玩家信息';
@@ -58,6 +59,17 @@ SET @refresh_ddl = (SELECT CASE
 PREPARE refresh_stmt FROM @refresh_ddl;
 EXECUTE refresh_stmt;
 DEALLOCATE PREPARE refresh_stmt;
+
+-- 逻辑注销保留原账号名及唯一索引。正常、冻结账号的注销时间为空。
+SET @cancel_ddl = (SELECT CASE
+  WHEN COUNT(*) = 0 THEN 'ALTER TABLE `account` ADD COLUMN cancelled_at DATETIME NULL DEFAULT NULL COMMENT ''账号注销时间（UTC），注销时 status=2'' AFTER refresh_token_expire_at'
+  WHEN MAX(data_type = 'datetime' AND datetime_precision = 0 AND is_nullable = 'YES' AND column_default IS NULL
+    AND extra = '' AND column_comment = '账号注销时间（UTC），注销时 status=2') = 1 THEN 'SELECT 1'
+  ELSE 'ALTER TABLE `account` MODIFY COLUMN cancelled_at DATETIME NULL DEFAULT NULL COMMENT ''账号注销时间（UTC），注销时 status=2'' AFTER refresh_token_expire_at'
+  END FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'account' AND column_name = 'cancelled_at');
+PREPARE cancel_stmt FROM @cancel_ddl;
+EXECUTE cancel_stmt;
+DEALLOCATE PREPARE cancel_stmt;
 
 -- 导出 zombie_game 的数据库结构
 CREATE DATABASE IF NOT EXISTS `zombie_game` /*!40100 DEFAULT CHARACTER SET utf8 */;

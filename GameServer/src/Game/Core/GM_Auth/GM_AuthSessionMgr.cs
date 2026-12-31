@@ -96,10 +96,10 @@ namespace Game.Core.GM_Auth
         public string CreateLoginSession(long accountId) =>
             CreateLoginSession(accountId, null, null).AccessToken;
 
-        internal UserLoginCredentials CreateUserSession(Account account, string refreshToken) =>
-            CreateLoginSession(checked((long)account.uid), account, refreshToken);
+        internal UserLoginCredentials CreateUserSession(Account account, string refreshToken, string password) =>
+            CreateLoginSession(checked((long)account.uid), account, refreshToken, password);
 
-        private UserLoginCredentials CreateLoginSession(long accountId, Account account, string previousToken)
+        private UserLoginCredentials CreateLoginSession(long accountId, Account account, string previousToken, string password = null)
         {
             if (accountId <= 0) throw new ArgumentOutOfRangeException(nameof(accountId));
 
@@ -126,7 +126,7 @@ namespace Game.Core.GM_Auth
                         refreshExpiresAt = now + 7 * 24 * 60 * 60;
                         if (!GM_AccountEntityMgr.Instance.RotateRefreshToken(account,
                             previousToken == null ? null : HashToken(previousToken), refreshHash,
-                            DateTimeOffset.FromUnixTimeSeconds(refreshExpiresAt).UtcDateTime))
+                            DateTimeOffset.FromUnixTimeSeconds(refreshExpiresAt).UtcDateTime, password))
                             return null;
                     }
                     long nowMilliseconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -211,6 +211,12 @@ namespace Game.Core.GM_Auth
                         return new IssueGameTicketResult { Status = AuthOperationStatus.InvalidAccessToken };
                     }
 
+                    if (session.RefreshHash != null &&
+                        !GM_AccountEntityMgr.Instance.CanIssueAccountTicket(accountId, session.RefreshHash))
+                    {
+                        accessSessions.TryRemove(session.AccessHash, out _);
+                        return new IssueGameTicketResult { Status = AuthOperationStatus.InvalidAccessToken };
+                    }
                     session.GameServerId = serverId;
                     session.GameServerIds.Add(serverId);
                     long issuedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -234,6 +240,11 @@ namespace Game.Core.GM_Auth
                         ExpiresAtUnixSeconds = expiresAt
                     };
                 }
+            }
+            catch (Exception error)
+            {
+                logger.Error(error, "Game ticket authorization failed for account {0}", accountId);
+                return new IssueGameTicketResult { Status = AuthOperationStatus.Failed };
             }
             finally
             {

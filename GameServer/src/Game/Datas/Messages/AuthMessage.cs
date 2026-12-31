@@ -299,4 +299,37 @@ namespace Game.Datas.Messages
         [WireField(1)] public int status;
         [WireField(2)] public string errorMessage;
     }
+
+    [WireMessage]
+    [MessageMeta((short)Module.AUTH, (short)Cmd.eChangePasswordReq)]
+    public sealed class ReqChangePassword : Message
+    {
+        [WireField(1)] public string accessToken;
+        [WireField(2)] public string oldPassword;
+        [WireField(3)] public string newPassword;
+    }
+
+    [WireMessage]
+    [MessageMeta((short)Module.AUTH, (short)Cmd.eChangePasswordRes)]
+    public sealed class ResChangePassword : Message
+    {
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+    }
+
+    [WireMessage]
+    [MessageMeta((short)Module.AUTH, (short)Cmd.eCancelAccountReq)]
+    public sealed class ReqCancelAccount : Message
+    {
+        [WireField(1)] public string accessToken;
+        [WireField(2)] public string password;
+    }
+
+    [WireMessage]
+    [MessageMeta((short)Module.AUTH, (short)Cmd.eCancelAccountRes)]
+    public sealed class ResCancelAccount : Message
+    {
+        [WireField(1)] public int status;
+        [WireField(2)] public string errorMessage;
+    }
 }

@@ -17,6 +17,7 @@ namespace Game.Core.GM_Auth
     {
         private sealed class LogoutNotification
         {
+            public string CancellationFile;
             public LoginSession Marker;
             public long TokenExpiresAt;
             public long Deadline;
@@ -74,16 +75,7 @@ namespace Game.Core.GM_Auth
                             LoginSession marker = current;
                             if (isCurrent)
                             {
-                                marker = new LoginSession
-                                {
-                                    AccountId = login.AccountId, SessionId = CreateRandomToken(),
-                                    SessionVersion = sessionVersions.AddOrUpdate(login.AccountId,
-                                        DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                                        (_, previous) => Math.Max(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), previous + 1)),
-                                    ExpiresAtUnixSeconds = login.ExpiresAtUnixSeconds
-                                };
-                                // Keep the version barrier; this marker has no access token.
-                                currentSessions[login.AccountId] = marker;
+                                marker = RetireSessionLocked(login);
                             }
                             accessSessions.TryRemove(login.AccessHash, out _);
                             // Refresh-only logout may arrive long after the short access token expired.
@@ -116,6 +108,21 @@ namespace Game.Core.GM_Auth
             finally { record.Gate.Release(); }
         }
 
+        private LoginSession RetireSessionLocked(LoginSession login)
+        {
+            long version = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            var marker = new LoginSession
+            {
+                AccountId = login.AccountId, SessionId = CreateRandomToken(),
+                SessionVersion = sessionVersions.AddOrUpdate(login.AccountId, version,
+                    (_, previous) => Math.Max(version, previous + 1)),
+                ExpiresAtUnixSeconds = login.ExpiresAtUnixSeconds
+            };
+            // Keep the version barrier; this marker has no access token.
+            currentSessions[login.AccountId] = marker;
+            return marker;
+        }
+
         private async Task NotifyPendingAsync(LogoutNotification record, CancellationToken cancellation)
         {
             int[] targets = record.Pending.ToArray();
@@ -127,6 +134,8 @@ namespace Game.Core.GM_Auth
                 int delay = record.Failures++ switch { 0 => 1, 1 => 2, 2 => 5, _ => 10 };
                 record.NextAttempt = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + delay;
             }
+            else if (record.CancellationFile != null)
+                ClearCancellationFile(record.CancellationFile);
         }
 
         private async Task<bool> SendLogoutNotificationAsync(LoginSession marker, int serverId, CancellationToken cancellation)

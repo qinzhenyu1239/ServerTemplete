@@ -26,6 +26,16 @@ namespace Game.Entries.HttpControllers
         public async Task<object> DoUserLogout(IFullHttpRequest request) =>
             HttpMessageReader.Read<ReqUserLogout>(request) is { } message ? await AuthModule.Instance.HandlerReqUserLogoutAsync(message) : null;
 
+        [HttpRequestMapping("/ReqChangePassword")]
+        public async Task<object> DoChangePassword(IFullHttpRequest request) =>
+            HttpMessageReader.Read<ReqChangePassword>(request, postOnly: true, strictModule: true) is { } message
+                ? await AuthModule.Instance.HandlerReqChangePasswordAsync(message) : null;
+
+        [HttpRequestMapping("/ReqCancelAccount")]
+        public async Task<object> DoCancelAccount(IFullHttpRequest request) =>
+            HttpMessageReader.Read<ReqCancelAccount>(request, postOnly: true, strictModule: true) is { } message
+                ? await AuthModule.Instance.HandlerReqCancelAccountAsync(message) : null;
+
         [HttpRequestMapping("/ReqGuestUpgrade")]
         public object DoReqGuestUpgrade(IFullHttpRequest request) =>
             HttpMessageReader.Read<ReqGuestUpgrade>(request) is { } message ? AuthModule.Instance.HandlerReqGuestUpgrade(message) : null;

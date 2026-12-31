@@ -52,6 +52,7 @@ namespace Game.Entries.Modules
             }
 
             GM_AuthSessionMgr.Instance.Init(urls);
+            GM_AuthSessionMgr.Instance.RecoverAccountCancellations();
         }
 
         private static void CopyAccountInfo(Account account, AccountInfo accountInfo)
@@ -119,14 +120,18 @@ namespace Game.Entries.Modules
                     await accounts.GetAccountByUsernameAsync(request.uname.Trim());
                 if (account == null || account.is_guest != 0)
                     return Reject(automatic ? Respones.AccountIsNotLogin : Respones.AccountIsNotExist);
+                if (account.status == GM_AccountEntityMgr.CancelledStatus || account.cancelled_at.HasValue)
+                    return Reject(Respones.AccountCancelled);
                 if (account.status != 0) return Reject(Respones.UserIsFreeze);
-                if (!automatic && !accounts.VerifyPassword(account, request.upwd))
-                    return Reject(Respones.UnameOrUpwdError);
 
                 var credentials = GM_AuthSessionMgr.Instance.CreateUserSession(account,
-                    automatic ? request.refreshToken : null);
+                    automatic ? request.refreshToken : null, request.upwd);
                 if (credentials == null)
+                {
+                    if (account.status == GM_AccountEntityMgr.CancelledStatus || account.cancelled_at.HasValue)
+                        return Reject(Respones.AccountCancelled);
                     return Reject(automatic ? Respones.AccountIsNotLogin : Respones.UnameOrUpwdError);
+                }
                 var response = new ResUserLogin
                 {
                     status = (int)Respones.OK,
@@ -146,6 +151,39 @@ namespace Game.Entries.Modules
                 return Reject(Respones.SystemErr);
             }
         }
+
+        public async Task<ResChangePassword> HandlerReqChangePasswordAsync(ReqChangePassword request)
+        {
+            if (!ValidAccountRequest(request?.accessToken, request?.oldPassword) ||
+                string.IsNullOrWhiteSpace(request.newPassword))
+                return new ResChangePassword { status = (int)Respones.InvalidParams };
+            var result = await GM_AuthSessionMgr.Instance.ChangeAccountAsync(request.accessToken,
+                AccountChange.ChangePassword, request.oldPassword, request.newPassword);
+            return new ResChangePassword { status = (int)AccountResult(result) };
+        }
+
+        public async Task<ResCancelAccount> HandlerReqCancelAccountAsync(ReqCancelAccount request)
+        {
+            if (!ValidAccountRequest(request?.accessToken, request?.password))
+                return new ResCancelAccount { status = (int)Respones.InvalidParams };
+            var result = await GM_AuthSessionMgr.Instance.ChangeAccountAsync(request.accessToken,
+                AccountChange.Cancel, request.password, null);
+            return new ResCancelAccount { status = (int)AccountResult(result) };
+        }
+
+        private static bool ValidAccountRequest(string accessToken, string password) =>
+            !string.IsNullOrWhiteSpace(accessToken) && accessToken.Length <= 512 && !string.IsNullOrWhiteSpace(password);
+
+        private static Respones AccountResult(AccountChangeStatus result) => result switch
+        {
+            AccountChangeStatus.Success => Respones.OK,
+            AccountChangeStatus.InvalidSession => Respones.AccountIsNotLogin,
+            AccountChangeStatus.WrongPassword => Respones.UnameOrUpwdError,
+            AccountChangeStatus.SamePassword => Respones.NewPasswordSameAsOld,
+            AccountChangeStatus.Cancelled => Respones.AccountCancelled,
+            AccountChangeStatus.Frozen => Respones.UserIsFreeze,
+            _ => Respones.SystemErr
+        };
 
         public async Task<ResUserLogout> HandlerReqUserLogoutAsync(ReqUserLogout request)
         {
@@ -255,7 +293,8 @@ namespace Game.Entries.Modules
                 GM_AuthSessionMgr.Instance.IssueGameTicket(request.accessToken, request.serverId);
             if (!result.IsSuccess)
             {
-                return new ResIssueGameTicket { status = (int)Respones.AccountIsNotLogin };
+                return new ResIssueGameTicket { status = (int)(result.Status == AuthOperationStatus.Failed
+                    ? Respones.SystemErr : Respones.AccountIsNotLogin) };
             }
 
             return new ResIssueGameTicket

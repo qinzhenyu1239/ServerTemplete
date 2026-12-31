@@ -1,5 +1,9 @@
 using System.Configuration;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using System.Text.RegularExpressions;
+using Framework.Core.Net;
 using Framework.Core.Serializer;
 using Game;
 using Game.Core.Db;
@@ -17,6 +21,48 @@ public sealed class AuthLoginTests
 {
     private const string Username = "login_test";
     private const string Password = "test-password";
+    private const string NewPassword = "changed-password";
+
+    [Fact]
+    public void PersonalCenterMessagesRoundTripInTheAuthModule()
+    {
+        var change = RoundTrip(new ReqChangePassword
+        {
+            accessToken = "access", oldPassword = Password, newPassword = NewPassword
+        }, 1012);
+        Assert.Equal(101, change.GetModule());
+        Assert.Equal("access", change.accessToken);
+        Assert.Equal(Password, change.oldPassword);
+        Assert.Equal(NewPassword, change.newPassword);
+        var changed = RoundTrip(new ResChangePassword { status = -134, errorMessage = "相同密码" }, 1013);
+        Assert.Equal(101, changed.GetModule());
+        Assert.Equal((int)Respones.NewPasswordSameAsOld, changed.status);
+        Assert.Equal("相同密码", changed.errorMessage);
+
+        var cancel = RoundTrip(new ReqCancelAccount { accessToken = "access", password = Password }, 1014);
+        Assert.Equal(101, cancel.GetModule());
+        Assert.Equal("access", cancel.accessToken);
+        Assert.Equal(Password, cancel.password);
+        var cancelled = RoundTrip(new ResCancelAccount { status = -135, errorMessage = "已注销" }, 1015);
+        Assert.Equal(101, cancelled.GetModule());
+        Assert.Equal((int)Respones.AccountCancelled, cancelled.status);
+        Assert.Equal("已注销", cancelled.errorMessage);
+    }
+
+    [Fact]
+    public async Task PersonalCenterRejectsInvalidRequestsBeforeLookingUpAccounts()
+    {
+        Assert.Equal(-103, (await AuthModule.Instance.HandlerReqChangePasswordAsync(null)).status);
+        Assert.Equal(-103, (await AuthModule.Instance.HandlerReqCancelAccountAsync(null)).status);
+        Assert.Equal(-103, (await Change("unknown", " ")).status);
+        Assert.Equal(-103, (await Change("unknown", Password, "")).status);
+        Assert.Equal(-103, (await Cancel("unknown", " ")).status);
+        string oversized = new('x', 513);
+        Assert.Equal(-103, (await Change(oversized)).status);
+        Assert.Equal(-103, (await Cancel(oversized)).status);
+        Assert.Equal(-108, (await Change("unknown")).status);
+        Assert.Equal(-108, (await Cancel("unknown")).status);
+    }
 
     [Fact]
     public void LoginAndLogoutMessagesRoundTripWithOriginalCommandNumbers()
@@ -181,6 +227,303 @@ public sealed class AuthLoginTests
         Assert.True(GM_AuthSessionMgr.Instance.ValidateAccessToken(winner.accessToken).IsSuccess);
         Assert.Equal(1, (await Refresh(winner)).status);
     });
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task FailedChangesLeaveCurrentCredentialsIntactAndReplacedSessionsCannotMutate() => WithAuthDatabase(async db =>
+    {
+        var login = await RegisterAndLogin();
+        Assert.Equal(-105, (await Change(login.accessToken, "wrong")).status);
+        Assert.Equal(-105, (await Cancel(login.accessToken, "wrong")).status);
+        Assert.Equal(-134, (await Change(login.accessToken, Password, Password)).status);
+        Assert.True(GM_AuthSessionMgr.Instance.ValidateAccessToken(login.accessToken).IsSuccess);
+        var current = await Refresh(login);
+        Assert.Equal(1, current.status);
+        Assert.Equal(-108, (await Change(login.accessToken)).status);
+        AssertSessionRevoked(login);
+        Assert.Equal(-108, (await Cancel(login.accessToken)).status);
+        Assert.Equal(1, (await Refresh(current)).status);
+        Assert.Equal(1, (await Login()).status);
+    });
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task PasswordChangeRevokesBothCredentialsAndSurvivesAccountCacheReload() => WithAuthDatabase(async db =>
+    {
+        var login = await RegisterAndLogin();
+        Assert.Equal(1, (await Change(login.accessToken)).status);
+        AssertSessionRevoked(login);
+        Assert.Equal(-108, (await Refresh(login)).status);
+        Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+            "SELECT COUNT(*) FROM account WHERE status=0 AND cancelled_at IS NULL " +
+            "AND refresh_token_hash IS NULL AND refresh_token_expire_at IS NULL"));
+        Assert.Equal(-105, (await Login()).status);
+        Assert.Equal(1, (await Login(NewPassword)).status);
+        GM_AccountEntityMgr.Instance.Init();
+        Assert.Equal(-105, (await Login()).status);
+        var restored = await Login(NewPassword);
+        Assert.Equal(1, restored.status);
+        Assert.Equal(login.accountIdOrOpenId, restored.accountIdOrOpenId);
+    });
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task CancellationKeepsIdentityAndBlocksLoginBeforeAndAfterCacheReload() => WithAuthDatabase(async db =>
+    {
+        var login = await RegisterAndLogin();
+        long start = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        Assert.Equal(1, (await Cancel(login.accessToken)).status);
+        AssertSessionRevoked(login);
+        long cancelledAt = await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+            "SELECT TIMESTAMPDIFF(SECOND,'1970-01-01',cancelled_at) FROM account " +
+            $"WHERE uid={login.accountIdOrOpenId} AND uname='{Username}' AND status=2 " +
+            "AND refresh_token_hash IS NULL AND refresh_token_expire_at IS NULL");
+        Assert.InRange(cancelledAt, start, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        await AssertCancelled(login);
+        GM_AccountEntityMgr.Instance.Init();
+        await AssertCancelled(login);
+        Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db, "SELECT COUNT(*) FROM account"));
+    });
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task GuestCannotAdoptACancelledAccountName() => WithAuthDatabase(async db =>
+    {
+        var login = await RegisterAndLogin();
+        Assert.Equal(1, (await Cancel(login.accessToken)).status);
+        GM_AccountEntityMgr.Instance.Init();
+        var guest = AuthModule.Instance.HandlerReqGuestLogin(new ReqGuestLogin
+        {
+            guestKey = Guid.NewGuid().ToString("N"), channal = (int)Channal.SelfChannal
+        });
+        Assert.Equal(1, guest.status);
+        var upgrade = AuthModule.Instance.HandlerReqGuestUpgrade(new ReqGuestUpgrade
+        {
+            accessToken = guest.accessToken, uname = Username, upwd = NewPassword, unick = "Guest"
+        });
+        Assert.Equal(-104, upgrade.status);
+        Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+            "SELECT COUNT(*) FROM account WHERE is_guest=1 AND status=0"));
+        await AssertCancelled(login);
+    });
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task FrozenAccountStillReturnsTheOriginalStatus() => WithAuthDatabase(async db =>
+    {
+        var login = await RegisterAndLogin();
+        await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(db, "UPDATE account SET status=1");
+        GM_AccountEntityMgr.Instance.Init();
+        Assert.Equal(-101, (await Login()).status);
+        Assert.Equal(-101, (await Refresh(login)).status);
+        Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+            "SELECT COUNT(*) FROM account WHERE status=1 AND cancelled_at IS NULL"));
+    });
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task AStaleLoginProcessCannotChangeOrCancelAfterCredentialReplacement() => WithAuthDatabase(async db =>
+    {
+        var login = await RegisterAndLogin();
+        // Model a second Login process rotating the credential while this process still has its cached account.
+        await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(db,
+            "UPDATE account SET refresh_token_hash=REPEAT('a',64)");
+        Assert.Equal(-108, (await Change(login.accessToken)).status);
+        AssertSessionRevoked(login);
+        Assert.Equal(-108, (await Cancel(login.accessToken)).status);
+        Assert.Equal(1, await GachaMySqlTestEnvironment.ReadScalarAsync(db,
+            "SELECT COUNT(*) FROM account WHERE status=0 AND cancelled_at IS NULL AND refresh_token_hash=REPEAT('a',64)"));
+        GM_AccountEntityMgr.Instance.Init();
+        Assert.Equal(1, (await Login()).status);
+    });
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task AnotherLoginProcessCanChangePasswordOrCancelWithoutLeavingAnAuthorizedTicketIssuer() =>
+        WithAuthDatabase(async db =>
+        {
+            var login = await RegisterAndLogin();
+            var sessions = GM_AuthSessionMgr.Instance;
+            Assert.True(sessions.IssueGameTicket(login.accessToken, 1).IsSuccess);
+            await using var update = new MySqlCommand(
+                "UPDATE account SET upwd=@hash,refresh_token_hash=NULL,refresh_token_expire_at=NULL", db);
+            update.Parameters.AddWithValue("@hash", Framework.Core.Utils.UtilsHelper.Md5(NewPassword));
+            Assert.Equal(1, await update.ExecuteNonQueryAsync());
+            Assert.False(sessions.IssueGameTicket(login.accessToken, 1).IsSuccess);
+            AssertSessionRevoked(login);
+            var replacement = await Login(NewPassword);
+            Assert.Equal(1, replacement.status);
+            await GachaMySqlTestEnvironment.ExecuteNonQueryAsync(db,
+                "UPDATE account SET status=2,cancelled_at=UTC_TIMESTAMP(),refresh_token_hash=NULL,refresh_token_expire_at=NULL");
+            Assert.False(sessions.IssueGameTicket(replacement.accessToken, 1).IsSuccess);
+            AssertSessionRevoked(replacement);
+            Assert.Equal(-135, (await Login(NewPassword)).status);
+            Assert.Equal(-135, (await Refresh(replacement)).status);
+        });
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task PasswordChangeInvalidatesPreviouslyIssuedGameTicket() => CheckIssuedTicket(cancel: false);
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task CancellationInvalidatesPreviouslyIssuedGameTicket() => CheckIssuedTicket(cancel: true);
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task StartupReplaysOnlyCommittedCancellationsUntilAcknowledged() => WithAuthDatabase(async db =>
+    {
+        var login = await RegisterAndLogin();
+        Assert.Equal(1, (await Cancel(login.accessToken)).status);
+        string folder = Directory.CreateTempSubdirectory("account-replay-").FullName;
+        string committed = Path.Combine(folder, login.accountIdOrOpenId + ".pending");
+        string interrupted = Path.Combine(folder, "999.pending");
+        await File.WriteAllTextAsync(committed, "");
+        await File.WriteAllTextAsync(interrupted, "");
+        using var port = new TcpListener(IPAddress.Loopback, 0);
+        port.Start();
+        string url = $"http://127.0.0.1:{((IPEndPoint)port.LocalEndpoint).Port}/";
+        port.Stop();
+        using var receiver = new HttpListener();
+        receiver.Prefixes.Add(url);
+        receiver.Start();
+        var restarted = new GM_AuthSessionMgr();
+        string previous = Environment.GetEnvironmentVariable("GAME_TICKET_HMAC_SECRET");
+        try
+        {
+            Environment.SetEnvironmentVariable("GAME_TICKET_HMAC_SECRET", "auth-login-tests-only-secret-0123456789");
+            restarted.Init(new Dictionary<int, string> { [1] = url + "Internal/InvalidateAccountSession" });
+            GM_AccountEntityMgr.Instance.Init();
+            restarted.RecoverAccountCancellations(folder);
+            Assert.False(File.Exists(interrupted));
+            Assert.True(File.Exists(committed));
+            await ReceiveInvalidation(receiver, login.accountIdOrOpenId);
+            for (int i = 0; i < 100 && File.Exists(committed); i++) await Task.Delay(20);
+            Assert.False(File.Exists(committed));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GAME_TICKET_HMAC_SECRET", previous);
+            await restarted.StopLogoutRetriesAsync();
+            File.Delete(committed);
+            File.Delete(interrupted);
+            Directory.Delete(folder);
+        }
+    });
+
+    private static Task CheckIssuedTicket(bool cancel) => WithAuthDatabase(async db =>
+    {
+        var login = await RegisterAndLogin();
+        var sessions = GM_AuthSessionMgr.Instance;
+        using var port = new TcpListener(IPAddress.Loopback, 0);
+        port.Start();
+        string url = $"http://127.0.0.1:{((IPEndPoint)port.LocalEndpoint).Port}/";
+        port.Stop();
+        using var receiver = new HttpListener();
+        receiver.Prefixes.Add(url);
+        receiver.Start();
+        GM_ConfigMgr.Instance.Writable.NotificationUrls = new Dictionary<int, string>
+        {
+            [1] = url + "Internal/InvalidateAccountSession"
+        };
+        var ticket = sessions.IssueGameTicket(login.accessToken, 1);
+        Assert.True(ticket.IsSuccess);
+        var delivery = ReceiveInvalidation(receiver, login.accountIdOrOpenId);
+        int result = cancel ? (await Cancel(login.accessToken)).status : (await Change(login.accessToken)).status;
+        await delivery;
+        Assert.Equal(1, result);
+        Assert.Equal(AuthOperationStatus.SupersededSession,
+            sessions.AuthenticateGameSession(new IdSession(), ticket.Ticket, 1).Status);
+    });
+
+    private static async Task ReceiveInvalidation(HttpListener receiver, long accountId)
+    {
+        var context = await receiver.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        using var reply = context.Response;
+        Assert.Equal("/Internal/InvalidateAccountSession", context.Request.Url.AbsolutePath);
+        using var reader = new StreamReader(context.Request.InputStream);
+        byte[] packet = Convert.FromBase64String(await reader.ReadToEndAsync());
+        int header = ProtocolPacketLayout.HeaderLength;
+        using var stream = new MemoryStream(packet, header, packet.Length - header);
+        Assert.True(GoogleProtocolCodec.TryDeserialize(typeof(ReqInvalidateAccountSession), stream,
+            out var decoded, out string error), error);
+        var notification = Assert.IsType<ReqInvalidateAccountSession>(decoded);
+        Assert.Equal(accountId, notification.accountId);
+        string result = GameAuthModule.Instance.HandlerSessionInvalidation(notification);
+        Assert.Equal("OK", result);
+        await reply.OutputStream.WriteAsync(Encoding.ASCII.GetBytes(result));
+    }
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task RefreshAndPasswordChangeAreSerialized() => RaceRefreshWithMutation(cancel: false);
+
+    [DatabaseFact, Trait("Category", "Database")]
+    public Task RefreshAndCancellationAreSerialized() => RaceRefreshWithMutation(cancel: true);
+
+    private static Task RaceRefreshWithMutation(bool cancel) => WithAuthDatabase(async db =>
+    {
+        var login = await RegisterAndLogin();
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async Task<ResUserLogin> TryRefresh()
+        {
+            await start.Task;
+            return await Refresh(login);
+        }
+        async Task<int> TryMutate()
+        {
+            await start.Task;
+            return cancel ? (await Cancel(login.accessToken)).status : (await Change(login.accessToken)).status;
+        }
+        var refresh = Task.Run(TryRefresh);
+        var mutation = Task.Run(TryMutate);
+        start.SetResult();
+        await Task.WhenAll(refresh, mutation);
+        var newer = await refresh;
+        var status = await mutation;
+        AssertSessionRevoked(login);
+        if (newer.status == 1)
+        {
+            Assert.Equal(-108, status);
+            Assert.Equal(1, (await Refresh(newer)).status);
+            Assert.Equal(1, (await Login()).status);
+        }
+        else
+        {
+            Assert.Equal(1, status);
+            if (cancel)
+            {
+                Assert.Contains(newer.status, new[] { -108, -135 });
+                await AssertCancelled(login);
+            }
+            else
+            {
+                Assert.Equal(-108, newer.status);
+                Assert.Equal(-105, (await Login()).status);
+                Assert.Equal(1, (await Login(NewPassword)).status);
+            }
+        }
+    });
+
+    private static void AssertSessionRevoked(ResUserLogin login)
+    {
+        var sessions = GM_AuthSessionMgr.Instance;
+        Assert.False(sessions.ValidateAccessToken(login.accessToken).IsSuccess);
+        Assert.Equal(AuthOperationStatus.InvalidAccessToken, sessions.IssueGameTicket(login.accessToken, 1).Status);
+    }
+
+    private static async Task AssertCancelled(ResUserLogin login)
+    {
+        Assert.Equal(-135, (await Login()).status);
+        Assert.Equal(-135, (await Refresh(login)).status);
+        Assert.Equal(-104, Register().status);
+    }
+
+    private static async Task<ResUserLogin> RegisterAndLogin()
+    {
+        Assert.Equal(1, Register().status);
+        var login = await Login();
+        Assert.Equal(1, login.status);
+        return login;
+    }
+
+    private static Task<ResChangePassword> Change(string accessToken, string oldPassword = Password, string newPassword = NewPassword) =>
+        AuthModule.Instance.HandlerReqChangePasswordAsync(new ReqChangePassword
+        {
+            accessToken = accessToken, oldPassword = oldPassword, newPassword = newPassword
+        });
+
+    private static Task<ResCancelAccount> Cancel(string accessToken, string password = Password) =>
+        AuthModule.Instance.HandlerReqCancelAccountAsync(new ReqCancelAccount { accessToken = accessToken, password = password });
 
     private static T RoundTrip<T>(T message, short command) where T : Message
     {

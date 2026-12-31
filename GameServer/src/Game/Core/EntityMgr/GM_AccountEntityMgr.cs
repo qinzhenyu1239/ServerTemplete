@@ -484,6 +484,8 @@ namespace Game.Core.EntityMgr
             GM_AccountEntity entity = GetOrAddEntity(accountId);
             lock (entity.syncRoot)
             {
+                // A delayed lookup must not replace an already updated password or cancellation.
+                if (entity.uAccount.accountInfo != null) return entity;
                 entity.uAccount.accountId = accountId;
                 entity.uAccount.accountInfo = account;
                 if (!string.IsNullOrEmpty(account.uname)) accountIdsByUsername[account.uname] = accountId;

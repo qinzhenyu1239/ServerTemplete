@@ -280,6 +280,8 @@ namespace Framework.Core.Net
                 "/ReqGuestLogin" or
                 "/ReqRegisterUser" or
                 "/ReqUserLogin" or
+                "/ReqChangePassword" or
+                "/ReqCancelAccount" or
                 "/ReqGuestUpgrade" => HttpRequestRateLimitKind.Credential,
                 _ => HttpRequestRateLimitKind.Default
             };

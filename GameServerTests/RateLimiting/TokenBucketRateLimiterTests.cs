@@ -57,6 +57,8 @@ public sealed class RequestRateLimiterTests
     [InlineData("/ReqGuestLogin")]
     [InlineData("/ReqRegisterUser")]
     [InlineData("/ReqUserLogin")]
+    [InlineData("/ReqChangePassword")]
+    [InlineData("/ReqCancelAccount")]
     [InlineData("/ReqGuestUpgrade")]
     public void IsCredentialRoute_RecognizesCredentialEndpoints(string uri)
     {

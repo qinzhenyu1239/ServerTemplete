@@ -132,5 +132,12 @@ namespace Game.Datas.DBEntities
            /// </summary>
            public DateTime? refresh_token_expire_at {get;set;}
 
+           /// <summary>
+           /// Desc:账号注销时间（UTC），注销时 status=2
+           /// Default:
+           /// Nullable:True
+           /// </summary>
+           public DateTime? cancelled_at {get;set;}
+
     }
 }
